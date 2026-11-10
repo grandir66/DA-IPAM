@@ -1,5 +1,14 @@
 # TASKS — DA-IPAM
 
+## 2026-11-10 — Evidenze passive e confronto di rete
+
+Riccardo: valutare Whosthere, Malcolm e LAN-Orangutan per IPAM. Baseline `origin/dev` `2a9969ed`.
+- [x] Piano per gli sviluppatori in `docs/superpowers/plans/2026-11-10-ipam-evidenze-passive-confronto-rete.md`.
+- [x] IPAM usa già mDNS e SSDP come evidenze delle sonde. Edge decodifica annunci multicast sul trunk. Whosthere combina cache ARP e ricerche attive senza root. Il salto utile è collegare gli annunci realmente ascoltati alla stessa attribuzione, con origine e scadenza.
+- [ ] Correlare annunci a sensore, VLAN, MAC e finestra temporale. Distinguere produttore, ruolo e modello. Deduplicare con i dati delle sonde e misurare le correzioni su apparati noti prima di applicare nuovi pesi.
+- [ ] Prova separata JA4/JA4S da Zeek sul mirror di Edge. Importare solo metadati correlabili e trattarli come segnali di stack TLS. Verificare visibilità unicast e licenze per algoritmo e componente.
+- [ ] Prima vista «Cosa è cambiato» per subnet su due giri riusciti e comparabili. Eventi iniziali: nuovo host, MAC diverso allo stesso IP, porta/protocollo nuovi. Poi OS, firmware e confidenza con fonti e revisioni. Per la persistenza evitare duplicazione integrale di ogni giro e prevedere retention.
+
 ## 2026-11-10 — AD Health, confronto con PingCastle
 
 Riccardo: valutare cosa aggiungere al modulo. Verifica del codice di `origin/dev` `0cf74c06`: 58 regole registrate. Analisi statica.

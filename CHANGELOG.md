@@ -4,6 +4,11 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — WinRM: il limite per IP sta nel firewall (25/11/2026)
+
+### Corretto
+- **`Configura-Dominio-DA-IPAM.ps1 -IpDaIpam` e `Configure-WinRM-DA-IPAM.ps1 -AllowFromIP`** scrivevano l'IP di DA-IPAM in `IPv4Filter`, che è l'elenco degli indirizzi locali su cui WinRM ascolta: il servizio avrebbe smesso di ascoltare. Ora l'ascolto resta su tutti gli indirizzi e il limite sta nelle regole firewall. Chi ha già lanciato gli script con l'IP li rilancia. Corretti anche i manuali WinRM e Active Directory.
+
 ## Non rilasciato — Dati ESET delle postazioni letti da DA-Link (17/11/2026)
 
 ### Aggiunto

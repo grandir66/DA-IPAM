@@ -398,8 +398,9 @@ Se il DC è gestito con una CA Enterprise interna, emetti un cert con quel templ
 
 ```powershell
 # Solo DA-IPAM appliance può connettersi via WinRM al DC
-Set-Item WSMan:\localhost\Service\IPv4Filter -Value "192.168.4.8"
-Restart-Service winrm
+# Non si usa IPv4Filter: e' l'elenco degli indirizzi locali su cui WinRM ascolta, non dei client ammessi
+Get-NetFirewallPortFilter -Protocol TCP | Where-Object { $_.LocalPort -contains '5985' } | Get-NetFirewallRule |
+  Where-Object { $_.Direction -eq 'Inbound' -and $_.Enabled -eq 'True' } | Set-NetFirewallRule -RemoteAddress 192.168.4.8
 ```
 
 ### 8.3 Account svc-ipam non interattivo

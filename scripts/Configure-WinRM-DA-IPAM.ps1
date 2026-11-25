@@ -16,7 +16,7 @@
    - Crea listener HTTP 5985 su tutte le interfacce
    - Configura regole firewall (anche Public se workgroup)
    - Se admin custom non-builtin: imposta LocalAccountTokenFilterPolicy=1
-   - (Opzionale) Restringe accesso a IP DA-IPAM appliance via IPv4Filter
+   - (Opzionale) Restringe accesso a IP DA-IPAM appliance con le regole firewall della porta 5985
 
   Verifica al termine listener attivo + self-loopback.
 
@@ -234,24 +234,39 @@ if ($Mode -eq "Workgroup" -or $Mode -eq "WorkgroupCustomAdmin") {
 }
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Step 4: IPv4Filter (whitelist IP DA-IPAM)
+# Step 4: regole firewall ristrette agli IP di DA-IPAM
 # ═══════════════════════════════════════════════════════════════════════════
 
 if ($AllowFromIP) {
     Write-Step "Restrizione accesso WinRM a IP specifici: $AllowFromIP"
 
+    # IPv4Filter sono gli indirizzi LOCALI su cui WinRM ascolta, non i client ammessi: con l'IP di
+    # DA-IPAM il servizio non ascolterebbe piu'. Se un lancio precedente l'ha scritto, si rimette *.
     $currentFilter = (Get-Item WSMan:\localhost\Service\IPv4Filter -ErrorAction SilentlyContinue).Value
-    if ($currentFilter -eq $AllowFromIP) {
-        Write-Ok "IPv4Filter già impostato a $AllowFromIP"
-    } else {
-        if ($PSCmdlet.ShouldProcess("WSMan:\localhost\Service\IPv4Filter", "Set value")) {
+    if ($currentFilter -and $currentFilter -eq $AllowFromIP) {
+        if ($PSCmdlet.ShouldProcess("WSMan:\localhost\Service\IPv4Filter", "Set *")) {
             try {
-                Set-Item WSMan:\localhost\Service\IPv4Filter -Value $AllowFromIP -Force
-                Write-Change "IPv4Filter impostato a $AllowFromIP (era: '$currentFilter')"
+                Set-Item WSMan:\localhost\Service\IPv4Filter -Value "*" -Force -ErrorAction Stop
+                Write-Change "IPv4Filter rimesso a * (era: '$currentFilter', scritto da una versione precedente)"
             } catch {
-                Write-Fail "Impossibile impostare IPv4Filter: $($_.Exception.Message)"
+                Write-Fail "Impossibile rimettere IPv4Filter a *: $($_.Exception.Message)"
             }
         }
+    }
+
+    $indirizzi = @($AllowFromIP -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    try {
+        $regole = @(Get-NetFirewallPortFilter -Protocol TCP -ErrorAction Stop | Where-Object { $_.LocalPort -contains '5985' } |
+            Get-NetFirewallRule | Where-Object { $_.Direction -eq 'Inbound' -and $_.Action -eq 'Allow' -and $_.Enabled -eq 'True' })
+        if ($regole.Count -eq 0) { Write-Fail "Nessuna regola firewall attiva per la porta 5985: restrizione non applicata" }
+        foreach ($r in $regole) {
+            if ($PSCmdlet.ShouldProcess($r.DisplayName, "RemoteAddress $AllowFromIP")) {
+                Set-NetFirewallRule -Name $r.Name -RemoteAddress $indirizzi -ErrorAction Stop
+                Write-Change "Regola '$($r.DisplayName)' ristretta a $AllowFromIP"
+            }
+        }
+    } catch {
+        Write-Fail "Impossibile restringere le regole firewall: $($_.Exception.Message)"
     }
 } else {
     Write-Step "Restrizione IP (skip: -AllowFromIP non specificato)"

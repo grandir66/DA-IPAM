@@ -428,8 +428,9 @@ WinRM esposto sull'intera rete è rischio. Restringere a IP DA-IPAM appliance:
 
 ```powershell
 # Aggiunge restrizione su listener esistente
-Set-Item WSMan:\localhost\Service\IPv4Filter -Value "192.168.4.8"
-Restart-Service winrm
+# Non si usa IPv4Filter: e' l'elenco degli indirizzi locali su cui WinRM ascolta, non dei client ammessi
+Get-NetFirewallPortFilter -Protocol TCP | Where-Object { $_.LocalPort -contains '5985' } | Get-NetFirewallRule |
+  Where-Object { $_.Direction -eq 'Inbound' -and $_.Enabled -eq 'True' } | Set-NetFirewallRule -RemoteAddress 192.168.4.8
 ```
 
 GPO equivalente: vedi §5.
@@ -505,7 +506,8 @@ winrm invoke restore winrm/config
 Enable-PSRemoting -Force -SkipNetworkProfileCheck                     # Reset + reconfig
 
 # === HARDENING ===
-Set-Item WSMan:\localhost\Service\IPv4Filter -Value "192.168.4.8"     # Whitelist IP
+Get-NetFirewallPortFilter -Protocol TCP | Where-Object { $_.LocalPort -contains '5985' } | Get-NetFirewallRule |
+  Where-Object { $_.Direction -eq 'Inbound' -and $_.Enabled -eq 'True' } | Set-NetFirewallRule -RemoteAddress 192.168.4.8
 Set-Item WSMan:\Localhost\Service\Auth\Basic -Value $false            # Disable Basic
 ```
 

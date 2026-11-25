@@ -54,5 +54,9 @@ try {
     $ok = if ($c.Atteso) { $errore -and $errore -like "*$($c.Atteso)*" } else { -not $errore }
     if ($ok) { Write-Host "ok   $($c.Nome)" } else { Write-Host "NO   $($c.Nome): $errore"; $falliti++ }
   }
+  # IPv4Filter/IPv6Filter sono indirizzi locali di ascolto: mai l'IP di DA-IPAM (25/11/2026).
+  $filtri = @(Get-Content $copia | Where-Object { $_ -match "'IPv[46]Filter'" })
+  if ($filtri.Count -eq 2 -and -not ($filtri | Where-Object { $_ -notmatch "'String', '\*'" })) { Write-Host 'ok   filtri di ascolto WinRM a *' }
+  else { Write-Host 'NO   filtri di ascolto WinRM diversi da *'; $falliti++ }
 } finally { Remove-Item $copia -ErrorAction SilentlyContinue }
 exit [int]($falliti -gt 0)

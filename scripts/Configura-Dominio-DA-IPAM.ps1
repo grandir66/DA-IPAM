@@ -25,7 +25,8 @@
   Un account che esiste gia' non viene toccato: ne' password ne' attributi.
   La GPO e' tutta di questo script: a ogni lancio le sue impostazioni (anche GptTmpl.inf) si riscrivono.
   Sui computer delle OU la policy WinRM prende il posto di altre configurazioni WinRM (RMM, Ansible):
-  con -IpDaIpam il servizio risponde solo da quegli IP.
+  WinRM resta in ascolto su tutti gli indirizzi del computer: il limite per IP sta solo nelle regole firewall.
+  Le regole WinRM gia' presenti sui computer non si toccano: se sono aperte, restano aperte.
   Le scritture su AD e SYSVOL vanno tutte al PDC emulator, perche' versione e file restino coerenti.
 
 .PARAMETER OU
@@ -174,31 +175,26 @@ if ($Prova) {
   Fatto "creata ($($gpo.Id))"
 } else { Fatto "esiste gia ($($gpo.Id))" }
 
-# Filtro WinRM: gli IP di DA-IPAM (separati da virgola, come vuole la policy) o * se non dati.
+# IPv4Filter e IPv6Filter sono gli indirizzi LOCALI su cui WinRM ascolta, non i client ammessi: con l'IP di
+# DA-IPAM il servizio smetterebbe di ascoltare. Restano *; chi puo' entrare lo decidono le regole firewall.
 # Nelle regole del firewall invece ogni indirizzo remoto e' una chiave RA4 ripetuta.
-$filtro4 = if ($IpDaIpam) { $IpDaIpam -join ',' } else { '*' }
 $remoto = if ($IpDaIpam) { ($IpDaIpam | ForEach-Object { "RA4=$_|" }) -join '' } else { '' }
 $regole = 'HKLM\Software\Policies\Microsoft\WindowsFirewall\FirewallRules'
 $chiaveWinRM = 'HKLM\Software\Policies\Microsoft\Windows\WinRM\Service'
 $registro = @(
   @('HKLM\SYSTEM\CurrentControlSet\Services\WinRM', 'Start', 'DWord', 2, 'servizio WinRM in avvio automatico'),
   @($chiaveWinRM, 'AllowAutoConfig', 'DWord', 1, 'listener WinRM (gestione remota)'),
-  @($chiaveWinRM, 'IPv4Filter', 'String', $filtro4, "WinRM accetta IPv4 da: $filtro4"),
+  @($chiaveWinRM, 'IPv4Filter', 'String', '*', 'WinRM in ascolto su tutti gli indirizzi IPv4'),
+  @($chiaveWinRM, 'IPv6Filter', 'String', '*', 'WinRM in ascolto su tutti gli indirizzi IPv6'),
   @($regole, 'DA-IPAM-WinRM', 'String', "v2.10|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=5985|$($remoto)Name=DA-IPAM WinRM|Desc=Creata da Configura-Dominio-DA-IPAM.ps1|", 'firewall: WinRM 5985'),
   @($regole, 'DA-IPAM-WMI-EPMap', 'String', "v2.10|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=RPC-EPMap|App=%SystemRoot%\system32\svchost.exe|Svc=RpcSs|$($remoto)Name=DA-IPAM WMI (RPC 135)|Desc=Creata da Configura-Dominio-DA-IPAM.ps1|", 'firewall: RPC 135 per WMI'),
   @($regole, 'DA-IPAM-WMI', 'String', "v2.10|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=RPC|App=%SystemRoot%\system32\svchost.exe|Svc=winmgmt|$($remoto)Name=DA-IPAM WMI|Desc=Creata da Configura-Dominio-DA-IPAM.ps1|", 'firewall: WMI (porte RPC dinamiche)')
 )
-# IPv6: senza restrizione si accetta da tutti; con la restrizione il valore non si scrive (nessun ascolto IPv6).
-if (-not $IpDaIpam) { $registro += , @($chiaveWinRM, 'IPv6Filter', 'String', '*', 'WinRM accetta IPv6 da: *') }
 foreach ($r in $registro) {
   Passo $r[4]
   if ($Prova) { Fatto "$($r[0])\$($r[1])"; continue }
   Set-GPRegistryValue -Server $pdc -Guid $gpo.Id -Key $r[0] -ValueName $r[1] -Type $r[2] -Value $r[3] | Out-Null
   Fatto 'impostato'
-}
-if ($IpDaIpam -and -not $Prova) {
-  # Un lancio precedente senza -IpDaIpam aveva scritto IPv6Filter = *: si toglie.
-  try { Remove-GPRegistryValue -Server $pdc -Guid $gpo.Id -Key $chiaveWinRM -ValueName 'IPv6Filter' -ErrorAction Stop | Out-Null; Fatto 'tolto IPv6Filter di un lancio precedente' } catch { }
 }
 
 # Gruppi con restrizioni ("Membro di"): DA-IPAM Scansioni entra in Administrators locale, gli altri restano.
@@ -253,6 +249,6 @@ if ($Prova) {
   Write-Host '  winrm enumerate winrm/config/listener        (deve esserci il listener HTTP 5985)'
   Write-Host "  net localgroup Administrators                (deve esserci $($dominio.NetBIOSName)\$NomeGruppo)"
   Write-Host "  Get-NetFirewallRule -PolicyStore ActiveStore -DisplayName 'DA-IPAM*'   (le tre regole)"
-  Write-Host 'Se su quei computer un altro strumento usa WinRM (RMM, Ansible), da ora risponde solo dagli IP indicati.'
+  Write-Host 'Le regole firewall WinRM gia'' presenti su quei computer restano come sono: per limitare davvero gli IP vanno ristrette anche quelle.'
   Write-Host "In DA-IPAM: credenziale WinRM $($dominio.NetBIOSName)\$AccountScansioni per le scansioni, $($dominio.NetBIOSName)\$AccountDc per Active Directory."
 }

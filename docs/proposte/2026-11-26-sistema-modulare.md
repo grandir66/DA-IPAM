@@ -15,7 +15,7 @@
 
 | Livello | Contenuto |
 |---|---|
-| **DA-IPAM Base** | appliance, sonda trunk, ascolto del traffico locale, motore SNMP, verifiche di vulnerabilità integrate (controlli sui servizi, CVE dal software, feed exploit), Active Directory, DHCP e DNS letti dal cliente, inventario, Graylog, Network Services, Inventory Agent |
+| **DA-IPAM Base** | appliance, sonda trunk, ascolto del traffico locale, motore SNMP, verifiche di vulnerabilità integrate (controlli sui servizi, CVE dal software, feed exploit), Active Directory, **sicurezza già compresa** (accessi falliti e salute del dominio, porte e servizi aperti, credenziali cifrate sull'appliance), DHCP e DNS letti dal cliente, inventario, Graylog, Network Services, Inventory Agent |
 | **Moduli a pagamento** | Edge · Wazuh · NIS2 · ESET · MeshCentral · Patch Management (Chocolatey) · MDM · Collector esterni |
 | **DATIA** | Zabbix: monitoraggio e grafici nel tempo |
 

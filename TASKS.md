@@ -1,5 +1,28 @@
 # TASKS — DA-IPAM
 
+## 2026-11-30 — Idee da rackward (Riccardo: «mi piacciono tutte le proposte»)
+
+Fonte: https://github.com/Bestbow35/rackward (letto il 30/11: README, decisioni, README dei moduli). **Il codice è AGPL-3.0: si prendono le idee, non il codice.** Solo la `devicetype-library` di NetBox è CC0 e si può incorporare. Confronto con IPAM fatto solo per parole chiave: prima di ogni punto va letto cosa IPAM fa già. Nessun ordine deciso, niente avviato.
+- [ ] Allarmi per causa radice: grafo servizio → macchina → host → uplink → router, un solo messaggio per la cosa più in alto che è giù, attesa di raggruppamento, messaggio di rientro.
+- [ ] Catalogo porte da NetBox (CC0) incorporato e ridotto, più file di disposizione per modello; pannello frontale marcato «approssimativo» quando viene da una regola generica. Tocca pannello frontale e tavola di cablaggio.
+  - Confronto sul codice, 30/11: oggi `pannello-frontale.tsx` (68 righe) disegna tutto allo stesso modo, dispari sopra e pari sotto, SFP riconosciute dal nome (`eSfp`, `numeroPorta` in `src/lib/scheda/porte-da-guardare.ts`); nessuna conoscenza del modello. I campi per l'aggancio ci sono già: `network_devices.model`, `part_number`, `vendor`. La libreria NetBox dà per modello nomi e tipo delle porte, PoE e altezza in U, **non la posizione sul pannello**. Non misurato: quanti modelli veri delle nostre installazioni trovano corrispondenza. Proposta in attesa del sì di Riccardo.
+  - Misura del 30/11 sull'IPAM 192.168.4.8, tenant 70791 (una sola installazione, quasi tutta Ubiquiti), libreria NetBox al commit `7ecc3f75`: 14 modelli distinti di apparati con porte. **Corrispondenza esatta su `model`/`part_number`: 1 su 14** (MikroTik CCR2004-1G-12S+2XS). UniFi via SNMP dà la sigla interna (US48PRO, USF5P, USPM48P…), non il nome di catalogo: **serve una tabella sigla UniFi → nome**; col nome commerciale ne entrano 9 su 14 (per 5 il nome è già in `sysdescr`). Fuori: QNAP QGD-1602P, firewall Stormshield virtuale, e tre sigle UniFi (USWED36, USWED37, UDMEA4C) di cui non ho accertato il nome. Non misurato: HP, Cisco e gli altri marchi delle installazioni dei clienti.
+  - Mockup approvato da Riccardo il 30/11 («Va bene, il piano»): intestazione col modello e l'etichetta «modello da catalogo», sigla letta accanto, numero di porte dal catalogo, fascia PoE sotto le porte, SFP+ riconosciute dal tipo, porta prevista ma non letta tratteggiata col «?», apparato non riconosciuto col disegno di oggi e l'etichetta «disposizione approssimativa».
+  - **Piano, livello Base, in attesa del sì** (nessun passo avviato):
+    - [ ] 1. `scripts/build-catalogo-porte.ts` sul modello di `scripts/build-attribution-kb.ts`: legge la `devicetype-library` a un commit fissato, tiene solo i modelli con porte di rete e i campi produttore, modello, part number, slug, altezza in U, porte (nome, tipo, PoE, sola gestione); scrive `data/catalogo-porte.json.gz` + nota di provenienza (CC0, commit, data). Il file va nel repo: le appliance non scaricano niente.
+    - [ ] 2. `src/lib/catalogo-porte/`: caricamento pigro e `trovaModello({vendor, model, part_number, sysdescr})`, nell'ordine alias nostri → part number → modello → nome dentro `sysdescr`; confronto su testo normalizzato (maiuscole, senza spazi e trattini).
+    - [ ] 3. `src/lib/catalogo-porte/alias.ts`: tabella sigla UniFi → nome di catalogo, scritta da noi dai dati pubblici; dentro solo le sigle accertate, le altre restano «non riconosciuto».
+    - [ ] 4. Funzione pura `disponiPannello(porteLette, modello | null)`: abbina le porte lette a quelle del catalogo per nome e poi per indice, segna le previste non lette, raggruppa per tipo (rame, SFP, SFP+, gestione), calcola le fasce PoE; senza modello rende la disposizione di oggi con `approssimativa: true`. Prove in `src/lib/catalogo-porte/__tests__/` sui 14 modelli misurati il 30/11.
+    - [ ] 5. `pannello-frontale.tsx` e `panoramica.tsx`: resa come da mockup; il modello arriva dalla rotta della scheda (lato server), non dal browser.
+    - [ ] 6. Prove mirate, una schermata a 1920 sulla scheda dello switch USW-Pro-48-PoE, riga in `CHANGELOG.md`, rilascio su `dev`.
+    - Fuori da questo giro: pagina `/cliente/apparati`, rack, tavola di cablaggio, regole di disposizione per famiglia (oggi resta dispari sopra e pari sotto per tutti).
+- [ ] Collegamenti con prova e confidenza (LLDP due lati 100, un lato 80, LACP 60, tabelle MAC 50, manuale 100); le prove in disaccordo in una lista visibile; il dato a mano non viene mai sovrascritto dalla scoperta.
+- [ ] Versioni delle configurazioni degli apparati con segreti mascherati da un'impronta HMAC corta (si vede che è cambiato, non si legge) e confronto affiancato.
+- [ ] Esposizione verso internet: port forward, UPnP, server VPN, tunnel, nomi dei reverse proxy, con voto (pericolo, attenzione, ok) e motivi. Si aggancia al ramo `feat/sicurezza-accessi-honeypot`.
+- [ ] Aggiornamento con ritorno automatico: copia del database prima della migrazione, versione precedente rimessa da sola se la nuova non parte entro 30 secondi. Per le appliance dei clienti.
+- [ ] Minori: modalità demo con rete finta sulla pipeline vera; cancello che confronta la topologia scoperta con una chiave di risposte scritta a mano.
+
+
 
 ## 2026-11-30 — Menu: Credenziali a sé, voce «VA»
 

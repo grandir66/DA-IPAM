@@ -12,10 +12,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Segno } from "@/components/protezione/pezzi";
+import { TIPI, descrizione, linkDellaVoce, type TipoVoce } from "@/lib/archivio-utenti/tipi";
 
 interface Stato { esiste: boolean; autorizzato: boolean; aperto: boolean; scade: number | null; provvisoria: boolean; sbagliati: number }
-interface Voce { percorso: string; gruppo: string; titolo: string; utente: string; url: string; versione: number; segni: string[] }
-interface Dettaglio extends Voce { note: string; segreti: string[]; versioniPrima: number; provenienza: string | null }
+interface Voce { percorso: string; gruppo: string; titolo: string; utente: string; url: string; tipo: TipoVoce; host: string; porta: string; versione: number; segni: string[] }
+interface Dettaglio extends Voce { note: string; segreti: string[]; versioniPrima: number; provenienza: string | null; campi: Record<string, string> }
+/** Il modulo di una voce: i campi in vista del tipo in `vista`, i segreti del tipo in `sec`. */
+interface Modulo { percorso?: string; tipo: TipoVoce; gruppo: string; titolo: string; utente: string; url: string; note: string; vista: Record<string, string>; sec: Record<string, string>; campi: Array<{ nome: string; valore: string }>; togli: string[]; versioneAttesa?: number }
 interface VersionePrima { indietro: number; titolo: string; utente: string; url: string; note: string; segreti: string[] }
 interface RigaRegistro { il: string; azione: string; utente: string; da: string | null; su?: string; dettaglio?: string }
 interface UnaVolta { nome: string; valore: string; avviso: string }
@@ -46,25 +49,32 @@ const SECONDI_VISTA = 30;
  * «era sbagliata». `new-password` lo ferma; gli attributi `data-*` fermano 1Password, LastPass e Bitwarden.
  */
 /**
- * L'indirizzo di una voce come link da aprire (Riccardo, 30/11: «avere il link per aprire i servizi»). Solo http e
- * https: un «javascript:» scritto in una voce non diventa mai un link. Si apre in una scheda nuova, senza dire al
- * servizio da quale pagina si arriva.
+ * Il link per aprire il servizio di una voce (Riccardo, 30/11: «avere il link per aprire i servizi»): Web e API nel
+ * browser, SSH con `ssh://` (sul Mac apre il Terminale). Solo http, https e ssh: un «javascript:» scritto in una voce
+ * non diventa mai un link. Scheda nuova, senza dire al servizio da quale pagina si arriva.
  */
-function linkDelServizio(url: string): string | null {
-  const t = url.trim();
-  if (!t) return null;
+function LinkServizio({ voce, testo }: { voce: Pick<Voce, "tipo" | "url" | "host" | "porta" | "utente">; testo?: string }) {
+  const href = linkDellaVoce(voce);
+  const mostrato = testo ?? (voce.tipo === "ssh" ? voce.host : voce.url);
+  if (!href) return <>{mostrato || "—"}</>;
+  return <a href={href} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" onClick={(e) => e.stopPropagation()} className="font-semibold text-[#0D2537] underline underline-offset-2 hover:text-[#00A7E7]">{mostrato || href} ↗</a>;
+}
+/** Legge un codice QR da un'immagine con il lettore del browser (Chrome, Edge); `null` se il browser non lo ha o il QR non c'è. */
+async function leggiQr(file: File): Promise<string | null> {
+  type Lettore = { detect: (img: ImageBitmap) => Promise<Array<{ rawValue: string }>> };
+  const Costruttore = (window as unknown as { BarcodeDetector?: new (o: { formats: string[] }) => Lettore }).BarcodeDetector;
+  if (!Costruttore) return null;
+  const img = await createImageBitmap(file);
   try {
-    const u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(t) ? t : `https://${t}`);
-    return u.protocol === "https:" || u.protocol === "http:" ? u.href : null;
-  } catch {
-    return null;
+    const trovati = await new Costruttore({ formats: ["qr_code"] }).detect(img);
+    return trovati.find((x) => /^otpauth:/i.test(x.rawValue))?.rawValue ?? trovati[0]?.rawValue ?? null;
+  } finally {
+    img.close();
   }
 }
-function LinkServizio({ url, testo }: { url: string; testo?: string }) {
-  const href = linkDelServizio(url);
-  if (!href) return <>{url || "—"}</>;
-  return <a href={href} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" onClick={(e) => e.stopPropagation()} className="font-semibold text-[#0D2537] underline underline-offset-2 hover:text-[#00A7E7]">{testo ?? url} ↗</a>;
-}
+/** Il campo standard di KeePass dietro un campo del tipo: `url` e `username` stanno fuori da `vista`. */
+const STANDARD_MODULO: Record<string, "url" | "utente"> = { url: "url", username: "utente" };
+const vuotoModulo = (gruppo: string): Modulo => ({ tipo: "web", gruppo, titolo: "", utente: "", url: "", note: "", vista: {}, sec: {}, campi: [], togli: [] });
 const SENZA_RIEMPIMENTO = { autoComplete: "new-password", "data-1p-ignore": "true", "data-lpignore": "true", "data-bwignore": "true", spellCheck: false, autoCapitalize: "off", autoCorrect: "off" } as const;
 const AVVISO = "rounded-lg border-2 border-[#C9A800] bg-[#FFD400] px-3 py-2 font-semibold text-[#0D2537]";
 
@@ -93,7 +103,11 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
   const [cerca, setCerca] = useState("");
   const [dettaglio, setDettaglio] = useState<Dettaglio | null>(null);
   const [vista, setVista] = useState<{ campo: string; valore: string } | null>(null);
-  const [modulo, setModulo] = useState<null | { percorso?: string; gruppo: string; titolo: string; utente: string; url: string; note: string; password: string; campi: Array<{ nome: string; valore: string }>; togli: string[]; versioneAttesa?: number }>(null);
+  const [modulo, setModulo] = useState<Modulo | null>(null);
+  // Il codice 2FA del momento: si mostra finché non scade, con i secondi che restano.
+  const [otp, setOtp] = useState<{ percorso: string; codice: string; scade: number } | null>(null);
+  const [adesso, setAdesso] = useState(() => Date.now());
+  const tickOtp = useRef<ReturnType<typeof setInterval> | null>(null);
   const [f, setF] = useState({ password: "", codice: "", nuova: "", codiceAmm: "", utenteId: "", provvisoria: "" });
   // «Mostra quello che scrivo»: le password dell'archivio si possono vedere mentre si scrivono (30/11, Riccardo non entrava
   // con la password provvisoria appena data, e non c'era modo di vedere cosa stava mandando).
@@ -133,6 +147,15 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
     return () => { if (orologio.current) clearInterval(orologio.current); };
   }, [quadro?.stato.aperto, carica]);
   useEffect(() => () => { if (nascondi.current) clearTimeout(nascondi.current); }, []);
+  useEffect(() => {
+    if (!otp) return;
+    tickOtp.current = setInterval(() => {
+      const t = Date.now();
+      setAdesso(t);
+      if (t >= otp.scade) setOtp(null);
+    }, 1000);
+    return () => { if (tickOtp.current) clearInterval(tickOtp.current); tickOtp.current = null; };
+  }, [otp]);
 
   const fai = useCallback(async (corpo: object, riuscito?: string): Promise<Record<string, unknown> | null> => {
     setInCorso(true);
@@ -271,7 +294,7 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
   const voci = quadro.voci ?? [];
   const gruppi = [...new Set(voci.map((v) => v.gruppo))].sort();
   const q = cerca.trim().toLowerCase();
-  const visibili = voci.filter((v) => (gruppo === null || v.gruppo === gruppo) && (!q || `${v.titolo} ${v.utente} ${v.url}`.toLowerCase().includes(q)));
+  const visibili = voci.filter((v) => (gruppo === null || v.gruppo === gruppo) && (!q || `${v.titolo} ${v.utente} ${v.url} ${v.host}`.toLowerCase().includes(q)));
   const apriVoce = async (percorso: string) => {
     setVista(null);
     setStorico(null);
@@ -301,10 +324,15 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
   const salva = async () => {
     if (!modulo) return;
     const segreti: Record<string, string> = {};
-    if (modulo.password) segreti.password = modulo.password;
+    for (const [k, v] of Object.entries(modulo.sec)) if (v) segreti[k] = v;
     for (const c of modulo.campi) { const nome = c.nome.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); if (nome && c.valore) segreti[nome] = c.valore; }
     for (const t of modulo.togli) if (!(t in segreti)) segreti[t] = "";
-    const d = await fai({ azione: "scrivi", percorso: modulo.percorso, gruppo: modulo.gruppo, titolo: modulo.titolo, utente: modulo.utente, url: modulo.url, note: modulo.note, versioneAttesa: modulo.versioneAttesa, ...(Object.keys(segreti).length ? { segreti } : {}) }, "Salvato.");
+    const campiTipo = descrizione(modulo.tipo).campi;
+    const vista: Record<string, string> = {};
+    for (const c of campiTipo) if (!c.segreto && !STANDARD_MODULO[c.nome]) vista[c.nome] = (modulo.vista[c.nome] ?? "").trim();
+    const conUrl = campiTipo.some((c) => c.nome === "url");
+    const conUtente = campiTipo.some((c) => c.nome === "username");
+    const d = await fai({ azione: "scrivi", percorso: modulo.percorso, tipo: modulo.tipo, campi: vista, gruppo: modulo.gruppo, titolo: modulo.titolo, utente: conUtente ? modulo.utente : "", url: conUrl ? modulo.url : "", note: modulo.note, versioneAttesa: modulo.versioneAttesa, ...(Object.keys(segreti).length ? { segreti } : {}) }, "Salvato.");
     if (!d) return;
     setModulo(null);
     await carica();
@@ -364,17 +392,18 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
         </Pannello>
 
         <Pannello numero={2} titolo="Voci" conteggio={visibili.length} sottotitolo="I segreti non compaiono mai in elenco." corpoClassName="p-0"
-          azioni={<Button size="sm" disabled={inCorso} onClick={() => setModulo({ gruppo: gruppo && gruppo !== CESTINO ? gruppo : "", titolo: "", utente: "", url: "", note: "", password: "", campi: [], togli: [] })}>+ Aggiungi voce</Button>}>
-          <div className="border-b p-2"><Input value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="Cerca in titolo, utente, URL…" aria-label="Cerca fra le voci" /></div>
+          azioni={<Button size="sm" disabled={inCorso} onClick={() => setModulo(vuotoModulo(gruppo && gruppo !== CESTINO ? gruppo : ""))}>+ Aggiungi voce</Button>}>
+          <div className="border-b p-2"><Input value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="Cerca in titolo, utente, indirizzo…" aria-label="Cerca fra le voci" /></div>
           {visibili.length === 0 ? <div className="p-3"><Vuoto titolo={voci.length === 0 ? "L'archivio è vuoto" : "Nessuna voce con questo filtro"} testo={voci.length === 0 ? "Premi «+ Aggiungi voce»." : undefined} /></div> : (
             <Table>
-              <TableHeader><TableRow><TableHead>Titolo</TableHead><TableHead>Utente</TableHead><TableHead>URL</TableHead><TableHead>Gruppo</TableHead><TableHead>Segni</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Titolo</TableHead><TableHead>Tipo</TableHead><TableHead>Utente</TableHead><TableHead>Indirizzo</TableHead><TableHead>Gruppo</TableHead><TableHead>Segni</TableHead></TableRow></TableHeader>
               <TableBody>
                 {visibili.slice(0, 300).map((v) => (
                   <TableRow key={v.percorso} onClick={() => void apriVoce(v.percorso)} className={`cursor-pointer ${dettaglio?.percorso === v.percorso ? "bg-primary/10 font-semibold" : ""}`}>
                     <TableCell>{v.titolo}</TableCell>
+                    <TableCell className="text-[13px]">{descrizione(v.tipo).nome}</TableCell>
                     <TableCell className="font-mono text-[13px]">{v.utente || "—"}</TableCell>
-                    <TableCell className="max-w-64 truncate font-mono text-[13px]"><LinkServizio url={v.url} /></TableCell>
+                    <TableCell className="max-w-64 truncate font-mono text-[13px]"><LinkServizio voce={v} /></TableCell>
                     <TableCell className="text-[13px] text-muted-foreground">{v.gruppo}</TableCell>
                     <TableCell><span className="flex flex-wrap gap-1">{v.segni.map((x) => <Segno key={x} tono="avviso" segno="▲">{NOME_SEGNO[x] ?? x}</Segno>)}</span></TableCell>
                   </TableRow>
@@ -387,10 +416,44 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
         {modulo ? (
           <Pannello numero={3} titolo={modulo.percorso ? "Modifica la voce" : "Voce nuova"}>
             <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); void salva(); }}>
-              {([["titolo", "Titolo"], ["gruppo", "Gruppo"], ["utente", "Utente"], ["url", "URL"]] as const).map(([k, e]) => (
-                <label key={k} className="grid grid-cols-[7rem_1fr] items-center gap-2 text-sm"><span className="text-muted-foreground">{e}</span><Input value={modulo[k]} onChange={(ev) => setModulo({ ...modulo, [k]: ev.target.value })} disabled={k === "gruppo" && Boolean(modulo.percorso)} /></label>
+              <label className="grid grid-cols-[9rem_1fr] items-center gap-2 text-sm"><span className="text-muted-foreground">Tipo di accesso</span>
+                <select value={modulo.tipo} onChange={(ev) => setModulo({ ...modulo, tipo: ev.target.value as TipoVoce })} className="h-9 max-w-md rounded-md border-2 border-border bg-card px-2">
+                  {TIPI.map((t) => <option key={t.tipo} value={t.tipo}>{t.nome}</option>)}
+                </select>
+              </label>
+              {([["titolo", "Titolo"], ["gruppo", "Gruppo"]] as const).map(([k, e]) => (
+                <label key={k} className="grid grid-cols-[9rem_1fr] items-center gap-2 text-sm"><span className="text-muted-foreground">{e}</span><Input value={modulo[k]} onChange={(ev) => setModulo({ ...modulo, [k]: ev.target.value })} disabled={k === "gruppo" && Boolean(modulo.percorso)} /></label>
               ))}
-              <div className="grid grid-cols-[7rem_1fr_auto] items-center gap-2 text-sm"><span className="text-muted-foreground">Password</span><Input type="text" {...SENZA_RIEMPIMENTO} value={modulo.password} onChange={(ev) => setModulo({ ...modulo, password: ev.target.value })} placeholder={modulo.percorso ? "vuoto = resta quella di prima" : ""} className="font-mono" /><Button type="button" size="sm" variant="outline" onClick={() => setModulo({ ...modulo, password: generaPassword() })}>Genera</Button></div>
+              {descrizione(modulo.tipo).campi.map((c) => {
+                const std = STANDARD_MODULO[c.nome];
+                const valore = std ? modulo[std] : c.segreto ? (modulo.sec[c.nome] ?? "") : (modulo.vista[c.nome] ?? "");
+                const cambia = (v: string) => setModulo(std ? { ...modulo, [std]: v } : c.segreto ? { ...modulo, sec: { ...modulo.sec, [c.nome]: v } } : { ...modulo, vista: { ...modulo.vista, [c.nome]: v } });
+                const giaSalvato = Boolean(modulo.percorso && c.segreto && dettaglio?.segreti.includes(c.nome));
+                const segnaposto = giaSalvato ? "vuoto = resta com'è" : (c.segnaposto ?? "");
+                return (
+                  <div key={c.nome} className={`grid ${c.righe ? "items-start" : "items-center"} grid-cols-[9rem_1fr_auto] gap-2 text-sm`}>
+                    <span className={`text-muted-foreground ${c.righe ? "pt-2" : ""}`}>{c.etichetta}</span>
+                    {c.righe ? (
+                      <textarea value={valore} onChange={(ev) => cambia(ev.target.value)} rows={4} placeholder={segnaposto} {...SENZA_RIEMPIMENTO} className="rounded-md border-2 border-border bg-card p-2 font-mono text-[13px]" />
+                    ) : (
+                      <Input type="text" value={valore} onChange={(ev) => cambia(ev.target.value)} placeholder={segnaposto} {...SENZA_RIEMPIMENTO} className={c.segreto ? "font-mono" : ""} />
+                    )}
+                    <span className="flex gap-1">
+                      {c.nome === "password" && <Button type="button" size="sm" variant="outline" onClick={() => cambia(generaPassword())}>Genera</Button>}
+                      {(c.nome === "chiave-privata" || c.nome === "chiave-pubblica") && (
+                        <label className="inline-flex h-8 cursor-pointer items-center rounded-md border-2 border-border px-2 text-[13px] font-semibold">Da file
+                          <input type="file" className="hidden" onChange={async (ev) => { const file = ev.target.files?.[0]; ev.target.value = ""; if (!file) return; if (file.size > 16000) { toast.error("Il file supera i 16 KB: non sembra una chiave."); return; } cambia((await file.text()).trim()); }} />
+                        </label>
+                      )}
+                      {c.nome === "otp" && (
+                        <label className="inline-flex h-8 cursor-pointer items-center rounded-md border-2 border-border px-2 text-[13px] font-semibold">Dal QR
+                          <input type="file" accept="image/*" className="hidden" onChange={async (ev) => { const file = ev.target.files?.[0]; ev.target.value = ""; if (!file) return; const letto = await leggiQr(file).catch(() => null); if (letto) { cambia(letto); toast.success("Codice QR letto."); } else toast.error("Non riesco a leggere il QR da qui: incolla il link otpauth:// o il segreto che il servizio mostra sotto il QR."); }} />
+                        </label>
+                      )}
+                    </span>
+                  </div>
+                );
+              })}
               {modulo.campi.map((c, i) => (
                 <div key={i} className="grid grid-cols-[7rem_10rem_1fr_auto] items-center gap-2 text-sm">
                   <span className="text-muted-foreground">Campo in più</span>
@@ -399,7 +462,7 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
                   <Button type="button" size="sm" variant="outline" onClick={() => setModulo({ ...modulo, campi: modulo.campi.filter((_, j) => j !== i) })}>Togli</Button>
                 </div>
               ))}
-              {modulo.percorso && dettaglio && dettaglio.segreti.filter((x) => x !== "password").map((x) => (
+              {modulo.percorso && dettaglio && dettaglio.segreti.filter((x) => !descrizione(modulo.tipo).campi.some((c) => c.nome === x)).map((x) => (
                 <div key={x} className="grid grid-cols-[7rem_1fr_auto] items-center gap-2 text-sm">
                   <span className="text-muted-foreground">{x}</span>
                   <span className="text-[13px] text-muted-foreground">{modulo.togli.includes(x) ? "verrà tolto al salvataggio" : "resta com'è (per cambiarlo aggiungi un campo con lo stesso nome)"}</span>
@@ -407,27 +470,46 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
                 </div>
               ))}
               <div><Button type="button" size="sm" variant="outline" onClick={() => setModulo({ ...modulo, campi: [...modulo.campi, { nome: "", valore: "" }] })}>+ Campo in più</Button></div>
-              <label className="grid grid-cols-[7rem_1fr] items-start gap-2 text-sm"><span className="pt-2 text-muted-foreground">Note</span><textarea value={modulo.note} onChange={(ev) => setModulo({ ...modulo, note: ev.target.value })} rows={3} className="rounded-md border-2 border-border bg-card p-2" /></label>
+              <label className="grid grid-cols-[9rem_1fr] items-start gap-2 text-sm"><span className="pt-2 text-muted-foreground">Note</span><textarea value={modulo.note} onChange={(ev) => setModulo({ ...modulo, note: ev.target.value })} rows={3} className="rounded-md border-2 border-border bg-card p-2" /></label>
               <div className="flex gap-2 pt-1"><Button type="submit" disabled={inCorso || !modulo.titolo.trim()}>Salva</Button><Button type="button" variant="outline" onClick={() => setModulo(null)}>Annulla</Button></div>
             </form>
           </Pannello>
         ) : dettaglio ? (
           <Pannello numero={3} titolo={dettaglio.titolo} sottotitolo={`versione ${dettaglio.versione} · ${dettaglio.versioniPrima} nello storico · gruppo ${dettaglio.gruppo}`}>
             <dl className="space-y-2 text-sm">
-              <div className="grid grid-cols-[7rem_1fr] gap-2"><dt className="text-muted-foreground">Utente</dt><dd className="font-mono">{dettaglio.utente || "—"}</dd></div>
-              <div className="grid grid-cols-[7rem_1fr] gap-2"><dt className="text-muted-foreground">URL</dt><dd className="font-mono break-all"><LinkServizio url={dettaglio.url} /></dd></div>
-              {dettaglio.segreti.map((c) => (
-                <div key={c} className="grid grid-cols-[7rem_1fr] items-center gap-2">
-                  <dt className="text-muted-foreground">{c === "password" ? "Password" : c}</dt>
-                  <dd className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono break-all">{vista?.campo === c ? vista.valore : "••••••••••••"}</span>
-                    <Button size="sm" variant="outline" disabled={inCorso} onClick={() => void segreto(c, "mostrato")}>Mostra {SECONDI_VISTA} s</Button>
-                    <Button size="sm" variant="outline" disabled={inCorso} onClick={() => void segreto(c, "copiato")}>Copia</Button>
-                  </dd>
-                </div>
-              ))}
+              <div className="grid grid-cols-[9rem_1fr] items-center gap-2"><dt className="text-muted-foreground">Tipo di accesso</dt><dd className="flex flex-wrap items-center gap-2"><span className="font-semibold">{descrizione(dettaglio.tipo).nome}</span>{linkDellaVoce(dettaglio) && <LinkServizio voce={dettaglio} testo={dettaglio.tipo === "ssh" ? "Apri in SSH" : "Apri il servizio"} />}</dd></div>
+              {descrizione(dettaglio.tipo).campi.filter((c) => !c.segreto).map((c) => {
+                const v = c.nome === "url" ? dettaglio.url : c.nome === "username" ? dettaglio.utente : c.nome === "host" ? dettaglio.host : c.nome === "porta" ? dettaglio.porta : (dettaglio.campi[c.nome] ?? "");
+                return <div key={c.nome} className="grid grid-cols-[9rem_1fr] gap-2"><dt className="text-muted-foreground">{c.etichetta}</dt><dd className={`font-mono break-all ${c.righe ? "whitespace-pre-wrap text-[13px]" : ""}`}>{v || "—"}</dd></div>;
+              })}
+              {dettaglio.segreti.map((c) => {
+                const etichetta = descrizione(dettaglio.tipo).campi.find((x) => x.nome === c)?.etichetta ?? TIPI.flatMap((t) => t.campi).find((x) => x.nome === c)?.etichetta ?? c;
+                const codice = c === "otp" && otp?.percorso === dettaglio.percorso ? otp : null;
+                return (
+                  <div key={c} className="grid grid-cols-[9rem_1fr] items-center gap-2">
+                    <dt className="text-muted-foreground">{etichetta}</dt>
+                    <dd className="flex flex-wrap items-center gap-2">
+                      {c === "otp" ? (
+                        <>
+                          <span className="font-mono text-base font-bold tracking-widest">{codice ? `${codice.codice.slice(0, Math.ceil(codice.codice.length / 2))} ${codice.codice.slice(Math.ceil(codice.codice.length / 2))}` : "••• •••"}</span>
+                          {codice && <span className="text-[13px] text-muted-foreground">scade fra {Math.max(0, Math.ceil((codice.scade - adesso) / 1000))} s</span>}
+                          <Button size="sm" disabled={inCorso} onClick={async () => { const d = await fai({ azione: "codice_2fa", percorso: dettaglio.percorso }); if (d && typeof d.codice === "string") { const t = Date.now(); setAdesso(t); setOtp({ percorso: dettaglio.percorso, codice: d.codice, scade: t + Number(d.restano) * 1000 }); } }}>Codice 2FA</Button>
+                          {codice && <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(codice.codice).then(() => toast.success("Codice copiato."), () => toast.error("Il browser non permette di copiare da qui.")); }}>Copia il codice</Button>}
+                          <Button size="sm" variant="outline" disabled={inCorso} onClick={() => void segreto(c, "copiato")}>Copia il segreto</Button>
+                        </>
+                      ) : (
+                        <>
+                          <span className="font-mono break-all whitespace-pre-wrap">{vista?.campo === c ? vista.valore : "••••••••••••"}</span>
+                          <Button size="sm" variant="outline" disabled={inCorso} onClick={() => void segreto(c, "mostrato")}>Mostra {SECONDI_VISTA} s</Button>
+                          <Button size="sm" variant="outline" disabled={inCorso} onClick={() => void segreto(c, "copiato")}>Copia</Button>
+                        </>
+                      )}
+                    </dd>
+                  </div>
+                );
+              })}
               {dettaglio.segreti.length === 0 && <div className="text-muted-foreground">Questa voce non ha segreti.</div>}
-              <div className="grid grid-cols-[7rem_1fr] gap-2"><dt className="text-muted-foreground">Note</dt><dd className="whitespace-pre-wrap">{dettaglio.note || "—"}</dd></div>
+              <div className="grid grid-cols-[9rem_1fr] gap-2"><dt className="text-muted-foreground">Note</dt><dd className="whitespace-pre-wrap">{dettaglio.note || "—"}</dd></div>
             </dl>
             <div className="mt-3 flex flex-wrap gap-2 border-t pt-3">
               {nelCestino ? (
@@ -437,7 +519,7 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
                 </>
               ) : (
                 <>
-                  <Button size="sm" disabled={inCorso} onClick={() => setModulo({ percorso: dettaglio.percorso, gruppo: dettaglio.gruppo, titolo: dettaglio.titolo, utente: dettaglio.utente, url: dettaglio.url, note: dettaglio.note, password: "", campi: [], togli: [], versioneAttesa: dettaglio.versione })}>Modifica</Button>
+                  <Button size="sm" disabled={inCorso} onClick={() => setModulo({ percorso: dettaglio.percorso, tipo: dettaglio.tipo, gruppo: dettaglio.gruppo, titolo: dettaglio.titolo, utente: dettaglio.utente, url: dettaglio.url, note: dettaglio.note, vista: { host: dettaglio.host, porta: dettaglio.porta, ...dettaglio.campi }, sec: {}, campi: [], togli: [], versioneAttesa: dettaglio.versione })}>Modifica</Button>
                   <Button size="sm" variant="outline" disabled={inCorso} onClick={() => setSposta(sposta === null ? "" : null)}>Sposta</Button>
                   <Button size="sm" variant="outline" disabled={inCorso || dettaglio.versioniPrima === 0} onClick={async () => { if (storico) return setStorico(null); const d = await fai({ azione: "storico", percorso: dettaglio.percorso }); if (d?.versioni) setStorico(d.versioni as VersionePrima[]); }}>Storico ({dettaglio.versioniPrima})</Button>
                   <Button size="sm" variant="outline" disabled={inCorso} onClick={async () => { if (await fai({ azione: "cancella", percorso: dettaglio.percorso, versioneAttesa: dettaglio.versione }, "Voce nel cestino: da lì si ripristina o si cancella per sempre.")) { setDettaglio(null); await carica(); } }}>Nel cestino</Button>

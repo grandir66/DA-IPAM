@@ -6,6 +6,7 @@
 import * as kdbxweb from "kdbxweb";
 import { collegaArgon2 } from "../vault/keepass";
 import type { Esito, Persona } from "./motore";
+import { leggiOtp, linkOtp, otpDaKeePass } from "./otp";
 import { scriviMolte, type VoceDaImportare } from "./voci";
 
 export const IMPORTA_MAX_BYTE = 5 * 1024 * 1024;
@@ -34,13 +35,22 @@ export async function leggiKdbx(dati: Uint8Array, password: string): Promise<Voc
     for (const e of g.entries) {
       if (voci.length >= IMPORTA_MAX_VOCI) return;
       const valori: Record<string, string> = {};
+      const titolo = testo(e.fields.get("Title")) || "senza titolo";
+      // La 2FA: il campo `otp` di KeePassXC/KeeWeb (link otpauth) o i `TimeOtp-*` di KeePass 2.47+; una 2FA che non si
+      // legge (un HOTP a contatore, un link rotto) si lascia fuori invece di far fallire l'importazione.
+      const keepass: Record<string, string> = {};
+      for (const [campo, v] of e.fields) if (campo.startsWith("TimeOtp-")) keepass[campo] = testo(v);
+      const otpGrezzo = testo(e.fields.get("otp"));
+      const otpLetto = otpGrezzo ? leggiOtp(otpGrezzo) : null;
+      const otp = otpLetto ? linkOtp(otpLetto, titolo) : otpDaKeePass(keepass, titolo);
+      if (otp) valori.otp = otp;
       for (const [campo, v] of e.fields) {
-        if (campo === "Title") continue;
+        if (campo === "Title" || campo === "otp" || campo.startsWith("TimeOtp-")) continue;
         const nome = STANDARD[campo] ?? nomeCampo(campo);
         const valore = testo(v);
-        if (nome && valore && nome !== "titolo") valori[nome] = valore.slice(0, campo === "Notes" ? 4000 : 2000);
+        if (nome && valore && nome !== "titolo") valori[nome] = valore.slice(0, campo === "Notes" ? 4000 : 16000);
       }
-      voci.push({ gruppo: ["importati", ...percorso].join("/"), titolo: testo(e.fields.get("Title")) || "senza titolo", valori });
+      voci.push({ gruppo: ["importati", ...percorso].join("/"), titolo, valori });
     }
     for (const figlio of g.groups) scendi(figlio, [...percorso, figlio.name ?? "gruppo"]);
   };

@@ -12,11 +12,15 @@ import { ArchivioKdbx, ErroreKdbx, type ValoriVoce } from "../vault/kdbx";
 import { faiCopia } from "./copia";
 import { cartellaArchivio, scriviRegistroArchivio } from "./deposito";
 import type { Esito, Persona } from "./motore";
+import { codiceOtp, leggiOtp, linkOtp } from "./otp";
 import { chiaveAperta } from "./sessioni";
+import { IN_VISTA_TIPI, tipoDi, type TipoVoce } from "./tipi";
 
 const NOME = "utenti";
 /** Campi che non sono segreti: stanno nel dettaglio. Tutti gli altri si leggono solo con `leggiCampo`. */
-const IN_VISTA = new Set(["titolo", "username", "url", "notes", "da-ref"]);
+const IN_VISTA = new Set(["titolo", "username", "url", "notes", "da-ref", ...IN_VISTA_TIPI]);
+/** I campi in vista dei tipi che si scrivono dal modulo (il tipo a parte), con la lunghezza massima. */
+const CAMPI_IN_VISTA: Readonly<Record<string, number>> = { host: 253, porta: 5, "chiave-id": 255, "chiave-pubblica": 8000 };
 /** Il gruppo dove finisce una voce cancellata: da lì si ripristina o si cancella per sempre. */
 export const CESTINO = "cestino";
 const PASSWORD_CORTA = 10;
@@ -28,6 +32,11 @@ export interface VoceElenco {
   titolo: string;
   utente: string;
   url: string;
+  /** Il tipo di accesso (Web, SSH, API, Chiave SSH, Nota sicura); le voci di prima sono «web». */
+  tipo: TipoVoce;
+  /** Per il link delle voci SSH: host e porta stanno in vista. */
+  host: string;
+  porta: string;
   versione: number;
   /** Cosa non va nella password, senza dirla: `debole` (corta), `doppia` (uguale a quella di un'altra voce). */
   segni: string[];
@@ -41,6 +50,8 @@ export interface VoceDettaglio extends VoceElenco {
   versioniPrima: number;
   /** Per una voce nel cestino: il gruppo da cui viene. */
   provenienza: string | null;
+  /** Gli altri campi in vista del tipo (`chiave-id`, `chiave-pubblica`), coi loro valori: non sono segreti. */
+  campi: Record<string, string>;
 }
 
 /** Da un testo scritto da una persona a un segmento di percorso: minuscole, cifre, trattini. */
@@ -76,7 +87,7 @@ async function conArchivio<T>(chi: Persona, scrittura: boolean, ora: number | un
 
 function riga(a: ArchivioKdbx, percorso: string, v: ValoriVoce): VoceElenco {
   const pezzi = percorso.split("/");
-  return { percorso, gruppo: pezzi.slice(0, -1).join("/"), titolo: v.titolo || pezzi[pezzi.length - 1], utente: v.username ?? "", url: v.url ?? "", versione: a.versione(percorso), segni: [] };
+  return { percorso, gruppo: pezzi.slice(0, -1).join("/"), titolo: v.titolo || pezzi[pezzi.length - 1], utente: v.username ?? "", url: v.url ?? "", tipo: tipoDi(v.tipo), host: v.host ?? "", porta: v.porta ?? "", versione: a.versione(percorso), segni: [] };
 }
 
 /** Dopo ogni scrittura riuscita: una copia cifrata verso la chiave di recupero (se c'è). Non fa fallire la scrittura. */
@@ -106,7 +117,7 @@ export async function elencoVoci(chi: Persona, op: { ora?: number } = {}): Promi
 export async function dettaglioVoce(chi: Persona, percorso: string, op: { ora?: number } = {}): Promise<Esito<{ voce: VoceDettaglio }>> {
   const r = await conArchivio(chi, false, op.ora, (a) => {
     const v = a.leggi(percorso);
-    return { ...riga(a, percorso, v), note: v.notes ?? "", segreti: Object.keys(v).filter((k) => !IN_VISTA.has(k) && v[k] !== "").sort(), versioniPrima: a.storico(percorso).length, provenienza: v["da-ref"] || null };
+    return { ...riga(a, percorso, v), note: v.notes ?? "", segreti: Object.keys(v).filter((k) => !IN_VISTA.has(k) && v[k] !== "").sort(), versioniPrima: a.storico(percorso).length, provenienza: v["da-ref"] || null, campi: Object.fromEntries(Object.keys(CAMPI_IN_VISTA).filter((k) => k !== "host" && k !== "porta" && v[k]).map((k) => [k, v[k]])) };
   });
   return r.ok ? { ok: true, voce: r.dato } : r;
 }
@@ -129,6 +140,10 @@ export interface DatiVoce {
   utente?: string;
   url?: string;
   note?: string;
+  /** Il tipo di accesso; assente = resta quello di prima («web» per una voce nuova). */
+  tipo?: TipoVoce;
+  /** I campi in vista del tipo (host, porta, chiave-id, chiave-pubblica). Assente = restano quelli di prima. */
+  campi?: Record<string, string>;
   /** Segreti da scrivere. In modifica, un campo assente resta com'è; una stringa vuota lo toglie. */
   segreti?: Record<string, string>;
   /** La versione che chi salva aveva davanti: se nel frattempo è cambiata, il salvataggio si rifiuta. */
@@ -142,6 +157,21 @@ export async function scriviVoce(chi: Persona, d: DatiVoce, op: { indirizzo?: st
   // Un pezzo che non lascia niente di scrivibile non diventa un gruppo e non risale di cartella.
   const gruppo = d.gruppo.split("/").map(pezzoDiGruppo).filter(Boolean).slice(0, 6).join("/") || "generale";
   for (const k of Object.keys(d.segreti ?? {})) if (IN_VISTA.has(k) || !/^[a-z0-9._-]{1,64}$/.test(k)) return no(400, `Nome di campo non valido: «${k}»`);
+  for (const [k, v] of Object.entries(d.campi ?? {})) {
+    const massimo = CAMPI_IN_VISTA[k];
+    if (massimo === undefined) return no(400, `Campo non valido: «${k}»`);
+    if (v.length > massimo) return no(400, `Il campo «${k}» è troppo lungo`);
+  }
+  const porta = d.campi?.porta?.trim();
+  if (porta && !(/^\d{1,5}$/.test(porta) && Number(porta) > 0 && Number(porta) < 65536)) return no(400, "La porta va da 1 a 65535");
+  if (d.tipo !== undefined && tipoDi(d.tipo) !== d.tipo) return no(400, "Tipo di accesso non valido");
+  // La 2FA si salva sempre come link otpauth:// completo, anche se è stato incollato il solo segreto.
+  const segreti = { ...(d.segreti ?? {}) };
+  if (segreti.otp) {
+    const p = leggiOtp(segreti.otp);
+    if (!p) return no(400, "La 2FA non si legge: serve un link otpauth://totp/… o il segreto in base32");
+    segreti.otp = linkOtp(p, titolo);
+  }
   const nuova = !d.percorso;
   const percorso = d.percorso ?? `${gruppo}/${segmento(titolo)}-${crypto.randomBytes(3).toString("hex")}`;
   const r = await conArchivio(chi, true, op.ora, async (a) => {
@@ -149,8 +179,14 @@ export async function scriviVoce(chi: Persona, d: DatiVoce, op: { indirizzo?: st
     const valori: ValoriVoce = {};
     // I segreti di prima restano, salvo quelli riscritti; un valore vuoto toglie il campo.
     for (const [k, v] of Object.entries(prima)) if (!IN_VISTA.has(k)) valori[k] = v;
-    for (const [k, v] of Object.entries(d.segreti ?? {})) { if (v === "") delete valori[k]; else valori[k] = v; }
+    for (const [k, v] of Object.entries(segreti)) { if (v === "") delete valori[k]; else valori[k] = v; }
     valori.titolo = titolo;
+    const tipo = d.tipo ?? (nuova ? undefined : tipoDi(prima.tipo));
+    if (tipo && tipo !== "web") valori.tipo = tipo;
+    for (const k of Object.keys(CAMPI_IN_VISTA)) {
+      const v = d.campi ? d.campi[k]?.trim() : prima[k];
+      if (v) valori[k] = v;
+    }
     if (d.utente?.trim()) valori.username = d.utente.trim();
     if (d.url?.trim()) valori.url = d.url.trim();
     if (d.note?.trim()) valori.notes = d.note;
@@ -268,4 +304,19 @@ export async function scriviMolte(chi: Persona, voci: readonly VoceDaImportare[]
   scriviRegistroArchivio({ azione: "voci_importate", utente: chi.nome, utenteId: chi.id, da: op.indirizzo ?? null, dettaglio: `${r.dato} voci` }, new Date(op.ora ?? Date.now()));
   await copiaDopoScrittura(chi, op);
   return { ok: true, scritte: r.dato };
+}
+
+/**
+ * Il codice 2FA del momento di una voce: lo calcola il server, il segreto non esce. Ogni codice dato va nel registro,
+ * come la lettura di un segreto.
+ */
+export async function codice2fa(chi: Persona, op: { percorso: string; indirizzo?: string | null; ora?: number }): Promise<Esito<{ codice: string; restano: number }>> {
+  const ora = op.ora ?? Date.now();
+  const r = await conArchivio(chi, false, op.ora, (a) => a.leggi(op.percorso).otp ?? "");
+  if (!r.ok) return r;
+  if (!r.dato) return no(404, "La voce non ha una 2FA");
+  const p = leggiOtp(r.dato);
+  if (!p) return no(409, "La 2FA salvata non si legge: riscrivila");
+  scriviRegistroArchivio({ azione: "voce_letta", utente: chi.nome, utenteId: chi.id, da: op.indirizzo ?? null, su: op.percorso, dettaglio: "otp · codice" }, new Date(ora));
+  return { ok: true, ...codiceOtp(p, ora) };
 }

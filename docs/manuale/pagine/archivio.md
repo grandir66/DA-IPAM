@@ -43,11 +43,29 @@ A sinistra i gruppi, in fondo il **cestino**. **Cerca fra le voci** guarda titol
 
 | Colonna | Che cosa dice |
 |---|---|
-| **Titolo**, **Utente**, **URL**, **Gruppo** | Quello che si è scritto nella voce. I segreti non compaiono mai in elenco. |
+| **Titolo**, **Utente**, **Gruppo** | Quello che si è scritto nella voce. I segreti non compaiono mai in elenco. |
+| **Tipo** | Il tipo di accesso: Web, SSH, API, Chiave SSH, Nota sicura. |
+| **Indirizzo** | Per Web e API l'indirizzo, per SSH l'host. Se si può aprire è un link (↗) che apre il servizio in una scheda nuova; per SSH apre il Terminale con `ssh://`. |
 | **Segni** | ▲ **password corta** (meno di 10 caratteri) o **uguale a un'altra** voce. La password non viene mostrata. |
 
-**+ Aggiungi voce** apre il modulo: gruppo, titolo, utente, URL, note, **Password** (con **Genera**, che ne propone
-una casuale) e **Campo in più** per altri segreti (un PIN, una risposta di sicurezza).
+**+ Aggiungi voce** apre il modulo. Prima si sceglie il **Tipo di accesso**, poi compaiono i suoi campi:
+
+| Tipo | Campi | Segreti |
+|---|---|---|
+| **Web** | Indirizzo, Utente | Password (con **Genera**), 2FA |
+| **SSH** | Host, Porta, Utente | Password, Chiave privata (**Da file**), Passphrase della chiave, 2FA |
+| **API** | Indirizzo, Chiave (id) | Token, Secret key |
+| **Chiave SSH** | Chiave pubblica (**Da file**) | Chiave privata (**Da file**), Passphrase |
+| **Nota sicura** | — | Testo |
+
+In modifica un segreto lasciato vuoto resta quello di prima. **+ Campo in più** aggiunge altri segreti (un PIN, una
+risposta di sicurezza). Le voci create prima dei tipi sono «Web».
+
+**La 2FA del servizio.** Nel campo **2FA** si incolla il link `otpauth://…` o il segreto che il servizio mostra sotto
+il codice QR; **Dal QR** lo legge da un'immagine del QR (funziona in Chrome ed Edge). Si salva sempre come link
+`otpauth://`, lo stesso formato di KeePassXC, KeeWeb e Keepass2Android. Avvertenza: password e 2FA nello stesso
+archivio diventano un fattore solo per chi apre l'archivio. Va bene per gli account di servizio condivisi; per gli
+account personali importanti la 2FA resta meglio sul telefono.
 
 ## Il dettaglio di una voce
 
@@ -55,6 +73,11 @@ Un clic sulla riga apre il dettaglio a destra. I segreti restano nascosti:
 
 - **Mostra 30 s**: fa vedere quel segreto per trenta secondi;
 - **Copia**: lo mette negli appunti senza mostrarlo.
+- **Codice 2FA**: per la 2FA mostra il codice del momento, diviso in due gruppi, con i secondi che restano; sparisce
+  quando scade. **Copia il codice** lo mette negli appunti; **Copia il segreto** copia il link `otpauth://` (per
+  portarlo su un telefono). Il codice lo calcola DA-IPAM: il segreto non arriva al browser.
+
+In cima al dettaglio, accanto al tipo, **Apri il servizio ↗** (o **Apri in SSH ↗**) apre l'indirizzo della voce.
 
 Ogni «Mostra» e ogni «Copia» lascia una riga nel registro, col nome di chi l'ha fatto.
 

@@ -10,7 +10,7 @@ import { apriArchivio, chiHaAccesso, chiudiArchivio, creaArchivio, daiAccesso, s
 import { haSecondoFattore, verificaCodicePerArchivio } from "@/lib/archivio-utenti/secondo-fattore";
 import { senzaSecondoFattore } from "@/lib/archivio-utenti/senza-fattore";
 import { MASSIMO_MS, SENZA_GESTI_MS, chiaveAperta } from "@/lib/archivio-utenti/sessioni";
-import { cancellaVoce, dettaglioVoce, elencoVoci, leggiCampo, ripristinaVersione, scriviVoce, spostaVoce, storicoVoce } from "@/lib/archivio-utenti/voci";
+import { cancellaVoce, codice2fa, dettaglioVoce, elencoVoci, leggiCampo, ripristinaVersione, scriviVoce, spostaVoce, storicoVoce } from "@/lib/archivio-utenti/voci";
 
 export const dynamic = "force-dynamic";
 
@@ -33,10 +33,12 @@ const schema = z.discriminatedUnion("azione", [
   z.object({ azione: z.literal("togli_accesso"), codiceAmministratore: testo(80), utenteId: z.number().int().positive() }),
   z.object({ azione: z.literal("sostituisci_codice"), codiceAmministratore: testo(80) }),
   z.object({ azione: z.literal("dettaglio"), percorso: testo(300) }),
+  z.object({ azione: z.literal("codice_2fa"), percorso: testo(300) }),
   z.object({ azione: z.literal("campo"), percorso: testo(300), campo: testo(64), modo: z.enum(["mostrato", "copiato"]) }),
   z.object({
     azione: z.literal("scrivi"), percorso: testo(300).optional(), gruppo: testo(200), titolo: testo(120), utente: testo(200).optional(), url: testo(500).optional(),
-    note: testo(4000).optional(), segreti: z.record(testo(64), testo(2000)).optional(), versioneAttesa: z.number().int().nonnegative().optional(),
+    tipo: z.enum(["web", "ssh", "api", "chiave-ssh", "nota"]).optional(), campi: z.record(z.string().max(64), testo(8000)).optional(),
+    note: testo(4000).optional(), segreti: z.record(testo(64), testo(16000)).optional(), versioneAttesa: z.number().int().nonnegative().optional(),
   }),
   z.object({ azione: z.literal("cancella"), percorso: testo(300), versioneAttesa: z.number().int().nonnegative().optional() }),
   z.object({ azione: z.literal("sposta"), percorso: testo(300), gruppo: testo(200), versioneAttesa: z.number().int().nonnegative().optional() }),
@@ -99,6 +101,7 @@ export async function POST(request: Request) {
       }
       case "sostituisci_codice": return rispondi(await sostituisciCodiceAmministratore({ chi, codiceAmministratore: d.codiceAmministratore }, dip));
       case "dettaglio": return rispondi(await dettaglioVoce(chi, d.percorso));
+      case "codice_2fa": return rispondi(await codice2fa(chi, { percorso: d.percorso, indirizzo }));
       case "campo": return rispondi(await leggiCampo(chi, { percorso: d.percorso, campo: d.campo, modo: d.modo, indirizzo }));
       case "scrivi": return rispondi(await scriviVoce(chi, d, { indirizzo }));
       case "cancella": return rispondi(await cancellaVoce(chi, d.percorso, { versioneAttesa: d.versioneAttesa, indirizzo }));

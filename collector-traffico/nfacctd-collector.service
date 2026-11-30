@@ -12,7 +12,8 @@ KillSignal=SIGINT
 TimeoutStopSec=30
 Restart=on-failure
 RestartSec=10
-MemoryMax=128M
+# 256 MB: con l'apparato e le interfacce nell'aggregazione un router di core occupa 95 MB (misura del 01/12).
+MemoryMax=256M
 
 [Install]
 WantedBy=multi-user.target

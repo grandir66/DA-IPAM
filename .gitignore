@@ -55,6 +55,8 @@ data/*
 # scripts/build-attribution-kb.ts ma committato per evitare download a runtime.
 !data/attribution-kb.sqlite
 !data/NOTICE-attribution-kb.md
+!data/catalogo-porte.json.gz
+!data/NOTICE-catalogo-porte.md
 # Backup data-dir generati dai fix runtime (es. data.wrong-*, data.backup-*):
 # non devono mai sporcare la working tree e bloccare l'auto-update.
 data.wrong-*

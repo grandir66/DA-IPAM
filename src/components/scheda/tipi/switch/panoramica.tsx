@@ -5,7 +5,7 @@
  * scelta, «Porte da guardare» con i filtri a chip e sotto le VLAN in breve (8), vicini, hardware se noto, fonti. Deve stare in
  * 1440×900 senza scorrere la pagina: la tabella scorre dentro il suo riquadro.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type { SwitchPort } from "@/types";
@@ -18,6 +18,8 @@ import { StrisciaNumeri } from "../../striscia-numeri";
 import type { ContestoScheda } from "../../contesto";
 import { vlanDaMatrice } from "@/lib/scheda/vlan-switch";
 import { PannelloFrontale } from "./pannello-frontale";
+import { fetchJson } from "@/lib/fetch-json";
+import type { RispostaModelloPorte } from "@/app/api/devices/[id]/modello-porte/route";
 import { AttaccatoCella, PoePorta, StatoPorta, Velocita, colonneConDato } from "./celle";
 import { attaccatoA, porteDi, viciniDi } from "./dati-porte";
 import { useVlanSwitch } from "./vlan";
@@ -67,6 +69,18 @@ export function PanoramicaSwitch({ ctx }: { ctx: ContestoScheda }) {
   // Con la lettura delle VLAN via SNMP la Panoramica conta come la tab (stessa matrice); senza, i PVID di switch_ports.
   const { stato: statoVlan } = useVlanSwitch((device?.switch_vlan_n ?? 0) > 0 ? device?.id : undefined);
   const vlanLette = statoVlan.fase === "ok" && statoVlan.dati.matrice.qualita !== "solo_pvid" ? vlanDaMatrice(statoVlan.dati.matrice) : null;
+
+  // Modello nel catalogo delle porte: finché non arriva (o se la richiesta fallisce) il pannello è quello generico.
+  const [modelloPorte, setModelloPorte] = useState<RispostaModelloPorte["trovato"]>(null);
+  const idApparato = device?.id;
+  useEffect(() => {
+    if (!idApparato) return;
+    let vivo = true;
+    fetchJson<RispostaModelloPorte>(`/api/devices/${idApparato}/modello-porte`)
+      .then((r) => { if (vivo) setModelloPorte(r.ok ? r.data.trovato : null); })
+      .catch(() => { if (vivo) setModelloPorte(null); });
+    return () => { vivo = false; };
+  }, [idApparato]);
 
   const guarda = useMemo(() => porteDaGuardare(porte), [porte]);
   const motiviPer = useMemo(() => new Map(guarda.map((g) => [g.porta.id, g.motivi])), [guarda]);
@@ -126,7 +140,7 @@ export function PanoramicaSwitch({ ctx }: { ctx: ContestoScheda }) {
       <StrisciaNumeri caselle={caselle} onApriTab={apriTab} />
 
       <Riquadro titolo="Pannello frontale" vuoto={porte.length === 0}>
-        <PannelloFrontale porte={porte} scelta={scelta} onScegli={setScelta} />
+        <PannelloFrontale porte={porte} scelta={scelta} onScegli={setScelta} modello={modelloPorte} />
       </Riquadro>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">

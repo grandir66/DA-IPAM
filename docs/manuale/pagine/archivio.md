@@ -14,6 +14,20 @@ Si arriva da **Sicurezza › Archivio**. La voce la vede chiunque sia collegato,
 l'accesso. Il ruolo nell'installazione non conta: comanda chi possiede il **codice dell'amministratore dell'archivio**.
 Nessuna schermata nel manuale.
 
+## Le schede
+
+Ad archivio aperto la pagina ha cinque schede: l'uso di tutti i giorni sta da solo, l'amministrazione a parte.
+
+| Scheda | Cosa c'è |
+|---|---|
+| **Credenziali** | Le cassette e i loro gruppi, le voci, il dettaglio: cercare, leggere, aggiungere, cambiare, condividere. |
+| **Cassette e membri** | Le cassette che vedi, **+ Nuova cassetta**, i membri della cassetta scelta. Chi è responsabile li cambia, gli altri li vedono soltanto. |
+| **Accessi e codice** | Il **codice dell'amministratore** (si scrive una volta e si cancella da solo dopo 5 minuti), le persone con l'accesso, i membri della Comune, la sostituzione del codice e della chiave di recupero. |
+| **Copie e importazione** | Le copie cifrate, **Scarica una copia**, l'importazione di un file KeePass nella cassetta scelta. |
+| **Registro** | Chi ha aperto, letto, cambiato; la casella sopra filtra per persona, azione, voce o cassetta. |
+
+Le caselle dei codici e delle password non si fanno riempire dal browser: si scrivono a mano (o si incollano).
+
 ## Crearlo (una volta sola)
 
 Finché non esiste, la pagina dice «L'archivio non è ancora stato creato». Un amministratore dell'installazione preme
@@ -113,7 +127,7 @@ Ogni «Mostra» e ogni «Copia» lascia una riga nel registro, col nome di chi l
 ## Il riquadro «Membri»
 
 Compare per la Comune e le condivise. Elenca chi è membro, col livello (**solo lettura** o **lettura e scrittura**) e se
-è **responsabile**. Il responsabile (o chi scrive il **Codice dell'amministratore**) può:
+è **responsabile**. Sta nella scheda **Cassette e membri** (per la Comune, in **Accessi e codice**, col codice). Il responsabile può:
 
 - **Aggiungi o cambia un membro**: persona, livello, **responsabile**, poi **Salva**. Si aggiunge solo chi ha
   l'accesso all'archivio e l'ha aperto almeno una volta;

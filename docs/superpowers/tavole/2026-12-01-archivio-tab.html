@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Tavola — Archivio: uso separato dall'amministrazione (DA-IPAM), 01/12/2026</title>
+<!-- Tavola di progetto, non codice dell'app. Dati finti. -->
+<link href="https://fonts.googleapis.com/css2?family=Signika:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0D2537;--cian:#00A7E7;--giallo:#FFD400;--bg:#EDEDED;--mf:#5A6B75;--bordo:#CFD3D7}
+*{box-sizing:border-box}
+body{margin:0;width:1920px;background:var(--bg);color:var(--navy);font:15px/1.4 Signika,system-ui,sans-serif}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:14px}
+.app{display:flex}
+.lato{width:232px;background:var(--navy);color:#E7EAEB;padding:18px 0;min-height:2050px}
+.lato b{display:block;padding:0 20px 16px;font-size:20px;color:#fff}
+.lato div{padding:9px 20px}.lato .qui{background:var(--cian);color:var(--navy);font-weight:600}
+.corpo{flex:1;padding:18px 24px 28px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:18px;margin:34px 0 8px;border-top:3px solid var(--navy);padding-top:14px}
+.n{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:13px;background:var(--giallo);color:var(--navy);font-weight:700;font-size:14px;border:2px solid var(--navy);margin-right:6px}
+.stato{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--bordo);border-left:6px solid var(--navy);border-radius:8px;padding:10px 14px;margin-top:12px}
+.tab{display:flex;gap:6px;margin-top:12px;border-bottom:3px solid var(--navy)}
+.tab span{padding:10px 18px;border:2px solid var(--bordo);border-bottom:none;border-radius:8px 8px 0 0;background:#f3f4f5;font-weight:500}
+.tab span.on{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:600}
+.tab span.dx{margin-left:auto}
+.griglia{display:grid;gap:12px;margin-top:12px}
+.pan{background:#fff;border:1px solid var(--bordo);border-radius:10px;padding:12px 14px}
+.pan h3{margin:0 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:#1E5A80}
+.riga{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px}
+.riga.on{background:#E3F3FB;border:2px solid var(--navy);font-weight:600}
+.btn{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:8px;border:2px solid var(--navy);background:#fff;font:600 14px Signika,sans-serif;white-space:nowrap}
+.btn.pri{background:var(--navy);color:#fff}
+.nota{color:var(--mf);font-size:14px}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bordo)}th{font-size:13px;color:var(--mf)}
+.pill{display:inline-flex;padding:1px 9px;border-radius:6px;border:2px solid var(--navy);font-weight:600;font-size:13px}
+.pill.g{background:var(--giallo)}.pill.p{background:var(--navy);color:#fff}
+.campo{display:flex;align-items:center;gap:8px;margin:6px 0}.campo span{width:200px;color:var(--mf)}.campo i{flex:1;height:32px;border:2px solid var(--bordo);border-radius:8px;display:block;background:#fafbfb}
+.leg{background:#fff;border:2px solid var(--navy);border-radius:10px;padding:12px 16px;margin-top:12px}
+.leg li{margin:4px 0}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="lato"><b>DA-IPAM</b><div>Rete</div><div>Sicurezza</div><div class="qui">Archivio</div><div>Protezione</div></div>
+<div class="corpo">
+<h1>Archivio — proposta: due tab, uso e amministrazione separati</h1>
+<div class="nota">Riccardo, 01/12: «sono parti separate: la gestione della cartella delle password da quella di amministrazione e di gestione dei gruppi. Usa dei tab». Dati finti.</div>
+
+<div class="stato"><span class="n">1</span><b>Archivio delle credenziali</b><span class="pill p">aperto</span><span class="nota">si richiude fra 08:41 · 23 voci in 4 cassette</span><span style="margin-left:auto" class="btn pri">Chiudi ora</span></div>
+
+<div class="tab"><span class="n">2</span><span class="on">Credenziali</span><span>Cassette e membri</span><span>Accessi e codice</span><span>Copie e importazione</span><span class="dx">Registro</span></div>
+
+<h2>Tab «Credenziali» — l'uso di tutti i giorni (solo cercare, leggere, scrivere voci)</h2>
+<div class="griglia" style="grid-template-columns:18rem 1fr 34rem">
+ <div class="pan"><h3><span class="n">3</span>Cassette</h3>
+  <div class="riga on">Personale di riccardo <span class="nota" style="margin-left:auto">5</span></div>
+  <div class="riga">Comune <span class="nota" style="margin-left:auto">12</span></div>
+  <div class="riga">Rete <span class="pill">solo lettura</span><span class="nota" style="margin-left:auto">4</span></div>
+  <div class="riga">Fornitori <span class="nota" style="margin-left:auto">2</span></div>
+  <div class="nota" style="margin-top:10px;border-top:1px solid var(--bordo);padding-top:8px">Gruppi di «Personale»</div>
+  <div class="riga">Tutti</div><div class="riga">server</div><div class="riga">cestino</div>
+  <div class="nota" style="margin-top:8px">Niente «+ Nuova» qui: le cassette si creano nel tab «Cassette e membri».</div>
+ </div>
+ <div class="pan"><h3><span class="n">4</span>Voci <span style="float:right" class="btn">+ Aggiungi voce</span></h3>
+  <div class="campo"><i></i></div>
+  <table><tr><th>Titolo</th><th>Tipo</th><th>Utente</th><th>Indirizzo</th><th>Gruppo</th><th>Segni</th></tr>
+  <tr><td>Proxmox pve</td><td>SSH</td><td class="mono">root</td><td class="mono">pve.example ↗</td><td>server</td><td></td></tr>
+  <tr><td>Portale fornitore</td><td>Web</td><td class="mono">riccardo</td><td class="mono">portale.example ↗</td><td>server</td><td><span class="pill g">▲ password corta</span></td></tr></table>
+ </div>
+ <div class="pan"><h3><span class="n">5</span>Dettaglio della voce</h3>
+  <div class="nota">cassetta «Personale» · gruppo server · versione 3</div>
+  <div class="campo"><span>Tipo di accesso</span><b>SSH</b>&nbsp;<span class="btn">Apri in SSH ↗</span></div>
+  <div class="campo"><span>Password</span><span class="mono">••••••••</span><span class="btn">Mostra 30 s</span><span class="btn">Copia</span></div>
+  <div class="campo"><span>2FA</span><b class="mono">482 913</b>&nbsp;<span class="nota">scade fra 18 s</span><span class="btn">Copia il codice</span></div>
+  <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap"><span class="btn pri">Modifica</span><span class="btn">Sposta di gruppo</span><span class="btn">Condividi in un'altra cassetta</span><span class="btn">Storico (2)</span><span class="btn">Nel cestino</span></div>
+ </div>
+</div>
+<div class="leg"><b>Cosa sparisce da questo tab:</b> il riquadro dei membri, il codice dell'amministratore, gli accessi, le copie, l'importazione, il registro. Qui restano solo cassette, gruppi, voci e il dettaglio.</div>
+
+<h2>Tab «Cassette e membri» — per chi è responsabile di una cassetta</h2>
+<div class="griglia" style="grid-template-columns:24rem 1fr">
+ <div class="pan"><h3><span class="n">6</span>Le cassette che vedi <span style="float:right" class="btn">+ Nuova cassetta</span></h3>
+  <table><tr><th>Cassetta</th><th>Tipo</th><th>Tu</th><th>Membri</th></tr>
+  <tr><td>Personale di riccardo</td><td>solo tua</td><td>—</td><td>—</td></tr>
+  <tr><td>Comune</td><td>di tutti</td><td>scrittura</td><td>2</td></tr>
+  <tr style="background:#E3F3FB;font-weight:600"><td>Fornitori</td><td>condivisa</td><td><span class="pill p">responsabile</span></td><td>3</td></tr>
+  <tr><td>Rete</td><td>condivisa</td><td>lettura</td><td>4</td></tr></table>
+ </div>
+ <div class="pan"><h3><span class="n">7</span>Membri di «Fornitori» <span style="float:right"><span class="btn">Rinomina</span> <span class="btn">Elimina</span></span></h3>
+  <table><tr><th>Persona</th><th>Livello</th><th>Responsabile</th><th></th></tr>
+  <tr><td>riccardo (tu)</td><td>lettura e scrittura</td><td>sì</td><td><span class="btn">Togli</span></td></tr>
+  <tr><td>m.locusti</td><td>solo lettura</td><td>—</td><td><span class="btn">Cambia</span> <span class="btn">Togli</span></td></tr></table>
+  <div class="campo" style="margin-top:10px"><span>Aggiungi</span><i style="flex:0 0 220px"></i><i style="flex:0 0 180px"></i><span class="btn pri">Aggiungi</span></div>
+  <div class="nota">Le cassette dove non sei responsabile si vedono qui in sola lettura: membri e livelli, senza pulsanti. Togliere un membro rifà la chiave.</div>
+ </div>
+</div>
+
+<h2>Tab «Accessi e codice» — solo chi ha il codice dell'amministratore dell'archivio</h2>
+<div class="griglia" style="grid-template-columns:1fr 1fr">
+ <div class="pan"><h3><span class="n">8</span>Sblocca con il codice</h3>
+  <div class="campo"><span>Codice dell'amministratore</span><i></i><span class="btn pri">Sblocca</span></div>
+  <div class="nota">Si scrive una volta per tutte le azioni di questo tab, vale 5 minuti, poi va riscritto. Senza codice il tab mostra solo chi ha l'accesso.</div>
+ </div>
+ <div class="pan"><h3><span class="n">9</span>Persone con l'accesso</h3>
+  <table><tr><th>Persona</th><th>Dal</th><th>Stato</th><th></th></tr>
+  <tr><td>m.locusti</td><td>30/11</td><td><span class="pill g">▲ password provvisoria</span></td><td><span class="btn">Ridai</span> <span class="btn">Togli</span></td></tr>
+  <tr><td>riccardo</td><td>30/11</td><td>—</td><td><span class="btn">Ridai</span> <span class="btn">Togli</span></td></tr></table>
+  <div class="campo"><span>Dai l'accesso a</span><i></i><i></i><span class="btn pri">Dai l'accesso</span></div>
+ </div>
+ <div class="pan"><h3><span class="n">10</span>Membri della Comune</h3><div class="nota">Come il riquadro 7, ma per la Comune (la decide il codice).</div></div>
+ <div class="pan"><h3><span class="n">11</span>Codice e chiave di recupero</h3>
+  <div style="display:flex;gap:6px"><span class="btn">Sostituisci il codice</span><span class="btn">Sostituisci la chiave di recupero</span></div>
+  <div class="nota">Il nuovo valore si vede una volta sola.</div></div>
+</div>
+
+<h2>Tab «Copie e importazione» e «Registro»</h2>
+<div class="griglia" style="grid-template-columns:1fr 1fr 1fr">
+ <div class="pan"><h3><span class="n">12</span>Copie cifrate</h3><div class="nota">30 copie · ultima oggi 00:12 · si aprono solo con la chiave di recupero</div></div>
+ <div class="pan"><h3><span class="n">13</span>Scarica una copia / Importa</h3><div class="nota">Come oggi; l'importazione chiede in quale cassetta.</div></div>
+ <div class="pan"><h3><span class="n">14</span>Registro</h3><div class="nota">Tabella a pagina intera, con filtri per persona, cassetta, azione.</div></div>
+</div>
+
+<div class="leg"><b>In tutte le caselle di codici e password:</b> il browser non deve riempirle da solo (oggi in «Codice dell'amministratore» e «Password di quel file» compare un pallino messo da Chrome). Le faccio come caselle di testo mascherate, che i gestori di password non riconoscono.</div>
+</div></div>
+</body>
+</html>

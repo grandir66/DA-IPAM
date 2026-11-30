@@ -7,6 +7,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 ## Non rilasciato — Esposizione verso internet vista dal router (01/12/2026)
 
 ### Aggiunto
+- **Archivio: cinque schede, l'uso separato dall'amministrazione** (Riccardo, 01/12: «sono parti separate: la gestione della cartella delle password da quella di amministrazione e di gestione dei gruppi. Usa dei tab»). «Credenziali» per l'uso di tutti i giorni; «Cassette e membri», «Accessi e codice» (il codice dell'amministratore si scrive una volta e si cancella dopo 5 minuti), «Copie e importazione», «Registro» con filtro. Le caselle di codici e password sono testo mascherato: il browser non ci mette più la password salvata.
 - Tab Sicurezza dei router e firewall MikroTik e Stormshield (solo amministratore): riquadro «Esposizione verso internet» con port forward e pubblicazioni NAT, UPnP, servizi di gestione, DNS e proxy aperti, server VPN, ognuno con un voto (pericolo, attenzione, ok) e il motivo. Si legge dall'ultima copia della configurazione, quindi nessun accesso nuovo all'apparato e nessuna tabella: il calcolo prende pochi millisecondi. Vulcan vede l'esposizione da fuori; questo dice cosa l'apparato apre da dentro. Le prove usano configurazioni inventate (il repo è pubblico).
 
 ## Non rilasciato — Avviso al cambio di configurazione e copia dei database prima dell'aggiornamento (30/11/2026)

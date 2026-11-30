@@ -141,13 +141,13 @@ export function QuadroEsposizioneVista({ quadro }: { quadro: QuadroEsposizione }
                   <td className="py-1.5 pr-2">
                     {r.apparati.map((a, j) => (
                       <div key={`${a.id}-${j}`} className="break-words">
-                        <NomeApparato nome={a.nome} hostId={a.hostId} />{a.ingresso && <span className="text-muted-foreground"> · {a.ingresso}</span>}
+                        <NomeApparato nome={a.nome} hostId={a.hostId} />{a.ingressi.length > 0 && <span className="text-muted-foreground"> · {a.ingressi.join(", ")}</span>}
                       </div>
                     ))}
                   </td>
                   <td className="py-1.5">
                     {r.voce.motivo}
-                    {[...new Set(r.apparati.map((a) => a.nota).filter(Boolean))].map((n) => <div key={n} className="text-[11.5px] text-muted-foreground">{n}</div>)}
+                    {[...new Set(r.apparati.flatMap((a) => a.note))].map((n) => <div key={n} className="text-[11.5px] text-muted-foreground">{n}</div>)}
                   </td>
                 </tr>
               ))}

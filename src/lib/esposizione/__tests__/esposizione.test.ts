@@ -137,4 +137,16 @@ describe("raccolta di più apparati", () => {
     assert.equal(q.totali.pericolo, 2);
     assert.equal(q.apparati[2].conteggi, null);
   });
+
+  it("lo stesso apparato su due linee compare una volta, con le due linee", async () => {
+    const { raccogli } = await import("../raccogli");
+    const e = calcolaEsposizione("stormshield", [
+      "### ./Filter/slotinfo", "[Global]", "Active=1", "### ./Filter/01", "[NAT]",
+      'nat from internet on out1 to p1 port https -> from original to WEB arp port https rulename "a"',
+      'nat from internet on out2 to p2 port https -> from original to WEB arp port https rulename "b"',
+    ].join("\n"));
+    const q = raccogli([{ id: 1, nome: "FW", hostId: null, marca: "stormshield", copiaDel: "2026-12-01 10:00:00", esposizione: e }]);
+    assert.equal(q.righe.length, 1);
+    assert.deepEqual(q.righe[0].apparati.map((a) => [a.nome, a.ingressi]), [["FW", ["out1", "out2"]]]);
+  });
 });

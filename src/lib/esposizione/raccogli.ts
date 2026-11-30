@@ -18,7 +18,8 @@ export interface ApparatoEsposto {
 
 export interface RigaRaccolta {
   voce: VoceEsposizione;
-  apparati: Array<{ id: number; nome: string; hostId: number | null; nota: string | null; ingresso: string | null }>;
+  /** Un apparato una volta sola: se pubblica la stessa cosa su più linee, le linee e le note stanno insieme. */
+  apparati: Array<{ id: number; nome: string; hostId: number | null; ingressi: string[]; note: string[] }>;
 }
 
 export interface QuadroEsposizione {
@@ -37,7 +38,10 @@ export function raccogli(apparati: ApparatoEsposto[]): QuadroEsposizione {
       const k = chiave(v);
       let g = gruppi.get(k);
       if (!g) { g = { voce: v, apparati: [] }; gruppi.set(k, g); }
-      g.apparati.push({ id: a.id, nome: a.nome, hostId: a.hostId, nota: v.nota, ingresso: v.ingresso });
+      let ap = g.apparati.find((x) => x.id === a.id);
+      if (!ap) { ap = { id: a.id, nome: a.nome, hostId: a.hostId, ingressi: [], note: [] }; g.apparati.push(ap); }
+      if (v.ingresso && !ap.ingressi.includes(v.ingresso)) ap.ingressi.push(v.ingresso);
+      if (v.nota && !ap.note.includes(v.nota)) ap.note.push(v.nota);
     }
   }
   const righe = [...gruppi.values()].sort((x, y) => ORDINE_VOTO[x.voce.voto] - ORDINE_VOTO[y.voce.voto] || y.apparati.length - x.apparati.length);

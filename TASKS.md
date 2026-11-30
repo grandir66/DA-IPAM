@@ -34,6 +34,12 @@ Fonte: https://github.com/Bestbow35/rackward (letto il 30/11: README, decisioni,
 - [ ] Versioni delle configurazioni degli apparati con segreti mascherati da un'impronta HMAC corta (si vede che è cambiato, non si legge) e confronto affiancato.
 - [ ] Esposizione verso internet: port forward, UPnP, server VPN, tunnel, nomi dei reverse proxy, con voto (pericolo, attenzione, ok) e motivi. Si aggancia al ramo `feat/sicurezza-accessi-honeypot`.
 - [ ] Aggiornamento con ritorno automatico: copia del database prima della migrazione, versione precedente rimessa da sola se la nuova non parte entro 30 secondi. Per le appliance dei clienti.
+- Confronto col codice delle idee rimaste, 30/11 (Claude, su `origin/dev`):
+  - **Collegamenti con prova: già fatto.** `src/lib/topology/links.ts` e `model-types.ts` hanno le fonti in ordine di fiducia (`LINK_SOURCE_RANK`: manuale, uplink UniFi, LLDP/CDP, MNDP, tabella MAC, VM), il «perché» di ogni linea (`PassoPerche`), il manuale che vince, «Ignora» per cavo e gli «altri cavi visti». Niente da prendere.
+  - **Aggiornamento con ritorno: già fatto dal 16/10.** `scripts/update.sh` costruisce nella cartella non in uso (`.next-a`/`.next-b`), controlla `/api/health` dopo il riavvio e torna indietro da solo. Manca solo la copia del database prima dell'aggiornamento (le migrazioni sono additive, quindi rischio basso).
+  - **Versioni delle configurazioni: manca.** Oggi la tab «Configurazione» dei MikroTik mostra la configurazione in diretta e «Scarica .rsc», ma non tiene copie né confronti (lo dice il commento in `router/configurazione.tsx`). Candidato più utile.
+  - **Esposizione verso internet: manca il lato interno.** Dal router si legge solo il numero di regole NAT (`device-info.ts`), non l'elenco dei port forward. Vulcan (EASM) vede l'esposizione da fuori; IPAM potrebbe dire cosa il router apre da dentro e incrociarlo. Si aggancia al ramo sicurezza.
+  - **Allarmi per causa radice: si sovrappone a Zabbix/DATIA.** IPAM notifica (SMTP, webhook) solo sicurezza, salute dello scheduler, salute dell'appliance e tentativi di accesso; i guasti di rete li segue Zabbix. Idea alternativa di Claude, non verificata: IPAM, che conosce la topologia, passa a Zabbix le dipendenze fra host, così Zabbix manda un solo allarme per l'apparato a monte.
 - [ ] Minori: modalità demo con rete finta sulla pipeline vera; cancello che confronta la topologia scoperta con una chiave di risposte scritta a mano.
 
 

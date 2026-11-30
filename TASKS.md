@@ -4,7 +4,9 @@
 
 Riccardo, 30/11: «vorrei analizzare la api di eset per acquisire il maggior numero di informazioni possibili […] guardiamo che dati recuperare e poi decidiamo dove inserire i dati come gestire l'acquisizione e come presentarle».
 - [x] Analisi scritta: `docs/proposte/2026-11-30-api-eset.md` (cosa leggiamo oggi via DA-Link, cosa espone ESET, catalogo dei dati, proposta). Nessun codice toccato, nessuna chiamata a ESET.
-- [ ] Riccardo risponde alle nove domande del §7 (console cloud o on-prem, ESET Inspect, solo lettura o anche azioni, quali dati per primi); poi si decide dove metterli e come presentarli. Il lavoro tocca anche DA-Link (contratto `/api/v1/eset/appliance`).
+- [x] Riccardo, 30/11: «sicuramente dovremmo acquisire tutto quanto è possibile dal device management, asset management, application, vulnerability, patch, incidenti e problemi rilevati». Fatto: le sei aree a fondo (§3) e l'elenco di tutti i campi con «oggi sì/Link/no» (Appendice A); la proposta è diventata un ordine, non una selezione.
+- [x] Riccardo, 30/11: «parte delle informazioni andranno ovviamente a wazuh altre servono per da-ipam». Fatto: colonna «Destinazione» nel catalogo (§6), come gli eventi arrivano a Wazuh (§5), strade distinte per IPAM e per Wazuh (§7.2, §7.3). Trovato: IPAM legge già i rilevamenti ESET da Wazuh (app ufficiale di ESET, categoria «Rilevamenti ESET»), quindi niente doppio giro da Link.
+- [ ] Riccardo risponde alle undici domande del §9 (console cloud o on-prem, ESET Inspect, divisione Wazuh / IPAM, da dove IPAM legge gli eventi, ordine, azioni); poi si decide dove mettere i dati e come presentarli. Il lavoro tocca anche DA-Link (contratto `/api/v1/eset/appliance`).
 
 ## 2026-11-30 — Idee da rackward (Riccardo: «mi piacciono tutte le proposte»)
 

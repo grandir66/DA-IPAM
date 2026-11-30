@@ -1,7 +1,7 @@
 /**
  * Confronto riga per riga fra due versioni di una configurazione (30/11/2026). Modulo puro, usato dal server e dal
- * browser. Algoritmo di Myers (differenza minima), dopo aver tolto inizio e fine in comune; oltre `MAX_DIFFERENZE`
- * le due versioni si mostrano come tutte tolte e tutte aggiunte, invece di bloccare la pagina.
+ * browser. Algoritmo di Myers (differenza minima), a tratti fra le intestazioni comuni; oltre `MAX_DIFFERENZE` in un
+ * tratto, quel tratto si mostra tutto tolto e tutto aggiunto, invece di bloccare la pagina.
  */
 import { intestazione } from "./sezioni";
 
@@ -27,11 +27,13 @@ function righe(t: string): string[] {
 function myers(x: string[], y: string[]): Array<["=" | "-" | "+", number, number]> | null {
   const n = x.length, m = y.length, max = n + m;
   if (max === 0) return [];
-  const off = max;
-  const v = new Int32Array(2 * max + 2);
+  // k sta in [-d-1, d+1] con d ≤ lim: il vettore basta di 2·lim+3, non di 2·(n+m) (una copia per passo).
+  const lim = Math.min(max, MAX_DIFFERENZE);
+  const off = lim + 1;
+  const v = new Int32Array(2 * lim + 3);
   const tracce: Int32Array[] = [];
   let finito = -1;
-  for (let d = 0; d <= Math.min(max, MAX_DIFFERENZE); d++) {
+  for (let d = 0; d <= lim; d++) {
     tracce.push(v.slice());
     for (let k = -d; k <= d; k += 2) {
       let i = k === -d || (k !== d && v[off + k - 1] < v[off + k + 1]) ? v[off + k + 1] : v[off + k - 1] + 1;
@@ -58,28 +60,50 @@ function myers(x: string[], y: string[]): Array<["=" | "-" | "+", number, number
   return passi.reverse();
 }
 
-/** Le modifiche riga per riga da `vecchio` a `nuovo`. */
-export function confronta(vecchio: string, nuovo: string): Modifica[] {
-  const x = righe(vecchio), y = righe(nuovo);
+/** Un tratto: tolti inizio e fine in comune, Myers sul resto; oltre il tetto tutto tolto e tutto aggiunto. */
+function confrontaTratto(x: string[], y: string[], baseA: number, baseB: number, out: Modifica[]): void {
   let testa = 0;
   while (testa < x.length && testa < y.length && x[testa] === y[testa]) testa++;
   let coda = 0;
   while (coda < x.length - testa && coda < y.length - testa && x[x.length - 1 - coda] === y[y.length - 1 - coda]) coda++;
-  const out: Modifica[] = [];
-  for (let i = 0; i < testa; i++) out.push({ tipo: "uguale", a: i + 1, b: i + 1, testo: x[i] });
+  for (let i = 0; i < testa; i++) out.push({ tipo: "uguale", a: baseA + i + 1, b: baseB + i + 1, testo: x[i] });
   const xm = x.slice(testa, x.length - coda), ym = y.slice(testa, y.length - coda);
   const passi = myers(xm, ym);
+  const a0 = baseA + testa, b0 = baseB + testa;
   if (passi) {
     for (const [t, i, j] of passi) {
-      if (t === "=") out.push({ tipo: "uguale", a: testa + i + 1, b: testa + j + 1, testo: xm[i] });
-      else if (t === "-") out.push({ tipo: "tolta", a: testa + i + 1, b: null, testo: xm[i] });
-      else out.push({ tipo: "aggiunta", a: null, b: testa + j + 1, testo: ym[j] });
+      if (t === "=") out.push({ tipo: "uguale", a: a0 + i + 1, b: b0 + j + 1, testo: xm[i] });
+      else if (t === "-") out.push({ tipo: "tolta", a: a0 + i + 1, b: null, testo: xm[i] });
+      else out.push({ tipo: "aggiunta", a: null, b: b0 + j + 1, testo: ym[j] });
     }
   } else {
-    xm.forEach((r, i) => out.push({ tipo: "tolta", a: testa + i + 1, b: null, testo: r }));
-    ym.forEach((r, j) => out.push({ tipo: "aggiunta", a: null, b: testa + j + 1, testo: r }));
+    xm.forEach((r, i) => out.push({ tipo: "tolta", a: a0 + i + 1, b: null, testo: r }));
+    ym.forEach((r, j) => out.push({ tipo: "aggiunta", a: null, b: b0 + j + 1, testo: r }));
   }
-  for (let c = coda; c > 0; c--) out.push({ tipo: "uguale", a: x.length - c + 1, b: y.length - c + 1, testo: x[x.length - c] });
+  for (let c = coda; c > 0; c--) out.push({ tipo: "uguale", a: baseA + x.length - c + 1, b: baseB + y.length - c + 1, testo: x[x.length - c] });
+}
+
+/**
+ * Le modifiche riga per riga da `vecchio` a `nuovo`. Prima si abbinano le intestazioni (file Stormshield, sezioni
+ * MikroTik e ini) con Myers sul loro solo elenco, poi si confronta ogni tratto fra due intestazioni abbinate. Così il
+ * tetto vale per tratto e non per il testo intero: il 30/11 sullo Stormshield 9 file tolti (3.251 righe) superavano il
+ * tetto e il confronto mostrava +49.045 −52.272, cioè tutto cambiato.
+ */
+export function confronta(vecchio: string, nuovo: string): Modifica[] {
+  const x = righe(vecchio), y = righe(nuovo);
+  const hx: number[] = [], hy: number[] = [];
+  x.forEach((r, i) => { if (intestazione(r)) hx.push(i); });
+  y.forEach((r, j) => { if (intestazione(r)) hy.push(j); });
+  const abbinate = myers(hx.map((i) => x[i]), hy.map((j) => y[j]));
+  const out: Modifica[] = [];
+  let pa = 0, pb = 0;
+  for (const [t, i, j] of abbinate ?? []) {
+    if (t !== "=") continue;
+    const a = hx[i], b = hy[j];
+    if (a > pa || b > pb) confrontaTratto(x.slice(pa, a), y.slice(pb, b), pa, pb, out);
+    pa = a; pb = b;
+  }
+  confrontaTratto(x.slice(pa), y.slice(pb), pa, pb, out);
   return out;
 }
 

@@ -126,6 +126,17 @@ describe("confronto", () => {
     assert.equal(r.aggiunte, n);
     assert.equal(r.tolte, n);
   });
+
+  it("file tolti oltre il tetto: si conta solo quel che manca (Stormshield, 30/11)", () => {
+    const file = (nome: string, n: number) => [`### ./${nome}`, ...Array.from({ length: n }, (_, i) => `${nome}_${i}=1`)].join("\n");
+    const resto = Array.from({ length: 50 }, (_, i) => file(`f${i}`, 20));
+    const a = [file("network.orig", MAX_DIFFERENZE + 200), ...resto, file("route.orig", 300)].join("\n") + "\n";
+    const b = resto.join("\n").replace("f7_3=1", "f7_3=2") + "\n";
+    const r = riepiloga(confronta(a, b));
+    assert.equal(r.tolte, MAX_DIFFERENZE + 201 + 301 + 1);
+    assert.equal(r.aggiunte, 1);
+    assert.deepEqual(r.sezioni, ["./network.orig", "./f7", "./route.orig"]);
+  });
 });
 
 describe("comandi", () => {

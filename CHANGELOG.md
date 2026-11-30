@@ -8,6 +8,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 ### Corretto
 - Copie della configurazione Stormshield: `UpdPwd` (politica No/Can/Must) e `MinTokenLifeSpan` (durata) non sono più mascherati come segreti, perché sono impostazioni da leggere nel confronto.
+- Confronto fra versioni a tratti, file per file: con più di 3.000 righe cambiate in tutto (il 30/11 sullo Stormshield, 9 file tolti, 3.251 righe) mostrava l'intera configurazione come tolta e riaggiunta. Il tetto ora vale per tratto, e la memoria del confronto non cresce più con la lunghezza del testo.
 - Lo scarico salta le copie di riserva del firewall (`*.orig`, `network.g2.5`) e le pagine HTML di blocco del filtro web: cambiavano senza essere configurazione e sporcavano il confronto.
 
 ## Non rilasciato — Dati ESET delle postazioni letti da DA-Link (17/11/2026)

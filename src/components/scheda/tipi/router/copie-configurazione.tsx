@@ -248,12 +248,31 @@ export function CopieConfigurazione({ deviceId, nome }: { deviceId: number; nome
                 </label>
               )}
             </div>
-            {righe ? <Confronto righe={righe} /> : <p className="text-sm text-muted-foreground">Caricamento del testo…</p>}
-            <ul className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-muted-foreground">
+            {!righe ? (
+              <p className="text-sm text-muted-foreground">Caricamento del testo…</p>
+            ) : vecchia ? (
+              <Confronto righe={righe} />
+            ) : (
+              // Prima copia: niente da confrontare, il testo intero su una colonna.
+              <div className="max-h-[560px] overflow-auto rounded-md border font-mono text-[13px] leading-relaxed">
+                <table className="w-full table-fixed border-collapse">
+                  <colgroup><col className="w-12" /><col /></colgroup>
+                  <tbody>
+                    {righe.map((r, i) => r.tipo === "riga" && r.destra ? (
+                      <tr key={i} className="align-top">
+                        <td className="select-none px-2 text-right text-muted-foreground">{r.destra.n}</td>
+                        <td className="whitespace-pre-wrap break-all px-2">{r.destra.testo}</td>
+                      </tr>
+                    ) : null)}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {vecchia && <ul className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-muted-foreground">
               <li><span className="bg-muted px-1 font-mono line-through">barrata</span> tolta</li>
               <li><span className="border-l-[3px] border-[#0D2537] bg-muted px-1 font-mono font-semibold dark:border-slate-200">marcata</span> aggiunta</li>
               <li><span className="font-mono">[mascherato 3fa1]</span>: un segreto cambiato cambia le 4 cifre, non si legge</li>
-            </ul>
+            </ul>}
           </div>
         </div>
       )}

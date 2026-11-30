@@ -72,7 +72,7 @@ describe("normalizzazione", () => {
 
   it("nomi di campo", () => {
     for (const s of ["password", "Password", "PSK", "wpa2-pre-shared-key", "authentication-key", "private-key", "BindPassword", "community"]) assert.equal(eCampoSegreto(s), true, s);
-    for (const s of ["public-key", "name", "keepalive", "vlan-id", "key-exchange"]) assert.equal(eCampoSegreto(s), false, s);
+    for (const s of ["public-key", "name", "keepalive", "vlan-id", "key-exchange", "password-authentication"]) assert.equal(eCampoSegreto(s), false, s);
     assert.equal(marcaConfigurazione("stormshield"), "stormshield");
     assert.equal(marcaConfigurazione("ubiquiti"), null);
   });

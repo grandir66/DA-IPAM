@@ -22,7 +22,8 @@ export function marcaConfigurazione(vendor: string | null | undefined): MarcaCon
  * Escono i nomi che lo sembrano soltanto (`public-key`, `key-exchange`, `rekey`).
  */
 const SEGRETO = /(password|passwd|pwd|secret|psk|pre-?shared|passphrase|community|private-?key|auth(entication)?-?key|token|apikey|api-key|keytab)/i;
-const NON_SEGRETO = /public|exchange|rekey|key-?size|keepalive|lifetime|^key$/i;
+// `password-authentication` (RouterOS `/ip ssh`) è un'impostazione sì/no, non un segreto: si deve leggere (visto il 30/11 sul router vero).
+const NON_SEGRETO = /public|exchange|rekey|key-?size|keepalive|lifetime|^key$|-authentication$/i;
 
 export function eCampoSegreto(nome: string): boolean {
   return SEGRETO.test(nome) && !NON_SEGRETO.test(nome);

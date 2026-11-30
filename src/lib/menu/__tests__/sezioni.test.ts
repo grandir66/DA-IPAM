@@ -11,7 +11,7 @@ test("«Reti dal trunk» è della sezione Rete, «Tabella ARP» di Topologia", (
 
 test("«Sorgenti» e «VA dall'Edge» non si confondono con la pagina che le contiene", () => {
   assert.equal(sezioneDelPercorso("/dhcp/sources")?.scheda.etichetta, "Sorgenti");
-  assert.equal(sezioneDelPercorso("/vulnerabilities/scansioni")?.sezione.nome, "Scansioni");
+  assert.equal(sezioneDelPercorso("/vulnerabilities/scansioni")?.sezione.nome, "VA");
   assert.equal(sezioneDelPercorso("/vulnerabilities"), null);
 });
 
@@ -19,7 +19,8 @@ test("nel menu si accende la prima pagina della sezione, non le altre voci", () 
   assert.equal(voceAccesaDallaSezione("/arp-table", "/topology"), true);
   assert.equal(voceAccesaDallaSezione("/controllo-classificazione", "/discovery"), true);
   assert.equal(voceAccesaDallaSezione("/vulnerabilities/scansioni", "/vulnerabilities"), false);
-  assert.equal(voceAccesaDallaSezione("/vulnerabilities/scansioni", "/scans"), true);
+  assert.equal(voceAccesaDallaSezione("/vulnerabilities/scansioni", "/scans"), false);
+  assert.equal(voceAccesaDallaSezione("/vulnerabilities/scansioni", "/vulnerabilities/scansioni"), true);
   assert.equal(voceAccesaDallaSezione("/networks/3", "/networks"), null);
 });
 

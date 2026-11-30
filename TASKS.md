@@ -4,6 +4,8 @@
 ## 2026-11-30 — Menu: Credenziali a sé, voce «VA»
 
 - [x] Riccardo: «la pagina archivi che contiene le credenziali dovrebbe andare nella pagina credenziali, che porteremo fuori dalla parte network e metteremo sotto a network e Sicurezza». Fatto: «Credenziali» voce a sé dopo Sicurezza, «Archivio» sua scheda (`lib/menu/sezioni.ts`, `components/shared/sidebar.tsx`). Prove del menu verdi; non guardato a schermo.
+- [x] Riccardo, 30/11: «vorrei VA come voce di menù a parte, essendo un pacchetto separato, possiamo metterlo a livello di sicurezza e network, come le credenziali». Fatto: voce «VA» nel menu (sezione `VA` in `lib/menu/sezioni.ts`), Scansioni resta solo interne. Prove del menu verdi; non guardato a schermo.
+- [ ] Tavola della voce VA mostrata il 30/11 (schede Rapporto, Nuova scansione, Per tipo di apparato, Pianificate e storico; rapporto dedicato che confluisce in Findings con origine «VA»): aspetta il sì di Riccardo e la risposta su «estratta da Edge» (Edge continua a eseguire, o VA senza Edge?).
 - [ ] Riccardo: «la parte di VA estratta da Edge la metteremo in una voce specifica VA del menù con la sua modalità di definizione delle scansioni e un suo report delle vulnerabilità dedicato, che confluirà comunque sotto findings». Da proporre con una tavola prima di scrivere: oggi è la scheda «VA dall'Edge» di Scansioni (`/vulnerabilities/scansioni`). Aspetta il suo sì.
 
 ## 2026-11-26 — Apparati di DatIA Mon: punto d'ingresso della gestione di Zabbix (approvato il 26/11)

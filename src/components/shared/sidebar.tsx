@@ -114,7 +114,7 @@ const networkSubItems: readonly SubItem[] = [
 // diventano grigie senza il modulo che le alimenta (`condizione`).
 const sicurezzaSubItems: readonly SubItem[] = [
   // Dal 12/11/2026 per domanda e non per motore: cosa c'è da sistemare, cosa ho lanciato, com'è esposta la rete.
-  // «Scansioni» = Interne + VA dall'Edge; «Rete» = Servizi di rete + Segmentazione + Reti dal trunk (schede).
+  // «Scansioni» = le interne (il VA dall'Edge è una voce a sé dal 30/11/2026); «Rete» = Servizi di rete + Segmentazione + Reti dal trunk (schede).
   { href: "/vulnerabilities", label: "Findings", icon: ShieldAlert },
   { href: "/scans", label: "Scansioni", icon: Scan },
   { href: "/servizi-rete", label: "Rete", icon: Plug },
@@ -650,6 +650,10 @@ export function Sidebar() {
         {/* Sicurezza (Riccardo, 19/10 sera): Vulnerabilità, Alert sicurezza, Health AD */}
         <NavGroup icon={ShieldHalf} label="Sicurezza" items={sicurezzaItems} open={sicurezzaOpen} setOpen={setSicurezzaOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
         {/* Credenziali (Riccardo, 30/11/2026): fuori da Network, voce a sé sotto Network e Sicurezza; l'Archivio è una sua scheda. */}
+        {/* VA (Riccardo, 30/11/2026): pacchetto separato, voce a sé allo stesso livello di Network e Sicurezza; grigia senza Edge. */}
+        {motivoBlocco("scansioni_va", presenze)
+          ? <VoceBloccata label="VA" icon={Bug} motivo={motivoBlocco("scansioni_va", presenze) ?? ""} />
+          : <NavItem href="/vulnerabilities/scansioni" icon={Bug} label="VA" active={isActive("/vulnerabilities/scansioni")} collapsed={collapsed} onNavigate={closeMobile} />}
         <NavItem href="/credentials" icon={Key} label="Credenziali" active={isActive("/credentials")} collapsed={collapsed} onNavigate={closeMobile} />
         {/* DATIA MON: monitoraggio (Zabbix), pagina del cliente, aggiunta apparati e configurazione. */}
         {datiaMonItems.length > 0 && (

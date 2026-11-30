@@ -68,9 +68,11 @@ export const SEZIONI: readonly Sezione[] = [
     { href: "/patch-management/cve", etichetta: "CVE" },
     { href: "/patch-management/history", etichetta: "Storico" },
   ] },
-  { nome: "Scansioni", schede: [
-    { href: "/scans", etichetta: "Interne" },
-    { href: "/vulnerabilities/scansioni", etichetta: "VA dall'Edge" },
+  // VA (Riccardo, 30/11/2026: «vorrei VA come voce di menù a parte, essendo un pacchetto separato… a livello di
+  // sicurezza e network, come le credenziali»). Prima era la scheda «VA dall'Edge» di Scansioni, che ora è una pagina
+  // sola (le scansioni interne) e non ha più schede. Qui arriveranno il rapporto dedicato e le pianificate.
+  { nome: "VA", schede: [
+    { href: "/vulnerabilities/scansioni", etichetta: "Scansioni VA" },
   ] },
   { nome: "Rete", schede: [
     // Nomi e gruppi di Riccardo, 24/11/2026 («renderle più parlanti»): le prime mandano prove sulla rete, le altre

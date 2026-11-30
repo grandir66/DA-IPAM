@@ -6,6 +6,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 ## Non rilasciato — Dati ESET delle postazioni letti da DA-Link (17/11/2026)
 
+- **Menu: «VA» è una voce a sé, allo stesso livello di Network e Sicurezza** (Riccardo, 30/11/2026: «essendo un pacchetto separato»). Prima era la scheda «VA dall'Edge» dentro Scansioni; ora Scansioni è la sola pagina delle scansioni interne. La voce è grigia sulle installazioni senza Edge. L'indirizzo della pagina non cambia.
 - **Menu: «Credenziali» è una voce a sé, sotto Network e Sicurezza, e «Archivio» è una sua scheda** (Riccardo, 30/11/2026). Prima Credenziali stava dentro Network e l'Archivio dentro Sicurezza e in coda a Protezione: le credenziali si cercavano in tre posti. Gli indirizzi delle pagine non cambiano.
 
 ### Corretto

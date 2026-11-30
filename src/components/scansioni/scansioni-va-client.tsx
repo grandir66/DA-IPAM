@@ -25,6 +25,7 @@ import {
 } from "@/components/shared/console";
 import { LoadError } from "@/components/shared/load-error";
 import { PerDevice } from "./per-device";
+import { PianificateEUltime } from "./pianificate";
 import { RegistroImpianti, RiquadroConsenso } from "./impianti-consenso";
 import { Stato } from "./stato-va";
 import { ScheduleBuilder, type ScheduleBuilderValue } from "@/components/networks/schedule-builder";
@@ -175,7 +176,7 @@ export function ScansioniVaClient() {
   // Le schede stanno nella fila in alto (`lib/menu/sezioni.ts`, 30/11/2026): qui si legge solo quale è aperta.
   const router = useRouter();
   const tab = useSearchParams()?.get("tab");
-  const scheda: "device" | "profilo" | "registro" = tab === "profilo" || tab === "registro" ? tab : "device";
+  const scheda: "device" | "profilo" | "registro" | "piano" = tab === "profilo" || tab === "registro" || tab === "piano" ? tab : "device";
   const [perConsenso, setPerConsenso] = useState<ReteScansione | null>(null);
   const [voce, setVoce] = useState<IdVoce>("bilanciato");
   const [ambito, setAmbito] = useState<EdgeTargetingMode>("full_subnet");
@@ -379,7 +380,7 @@ export function ScansioniVaClient() {
         />
       )}
 
-      {scheda === "registro" ? <RegistroImpianti /> : scheda === "device" ? <PerDevice quadro={quadro} amministratore={amministratore} onRileggi={leggi} nomeUtente={session?.user?.name ?? session?.user?.email ?? "chi è entrato"} /> : (<>
+      {scheda === "piano" ? <PianificateEUltime reti={quadro.reti} /> : scheda === "registro" ? <RegistroImpianti /> : scheda === "device" ? <PerDevice quadro={quadro} amministratore={amministratore} onRileggi={leggi} nomeUtente={session?.user?.name ?? session?.user?.email ?? "chi è entrato"} /> : (<>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <TesseraNumero titolo="Reti scelte" valore={scelteValide.length} qualifica={`su ${quadro.reti.length}`} />
         <TesseraNumero

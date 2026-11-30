@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Loader2, RotateCw, Search } from "lucide-react";
+import { Download, Loader2, RotateCw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BadgeGravita, BarraStato, Pannello, TesseraNumero, Vuoto } from "@/components/shared/console";
@@ -16,7 +16,7 @@ import { Pagination } from "@/components/shared/pagination";
 import { fetchJson } from "@/lib/fetch-json";
 import { dataOra } from "@/lib/hosts/pulizia-testi";
 import { cn } from "@/lib/utils";
-import type { AggregatedVuln } from "@/lib/db-tenant";
+import type { AggregatedVuln, VulnHostRow } from "@/lib/db-tenant";
 import type { QuadroScansioni } from "@/lib/vuln/scansioni-va-regole";
 
 type Gravita = "Critical" | "High" | "Medium" | "Low";
@@ -30,8 +30,17 @@ const PER_PAGINA = 50;
 const NUOVA = "/vulnerabilities/scansioni?tab=device";
 const IN_FINDINGS = "/vulnerabilities?motore=edge";
 
+type Vista = "vulnerabilita" | "apparato";
+const ROTTA: Record<Vista, string> = { vulnerabilita: "/api/vulnerabilities", apparato: "/api/vulnerabilities/per-host" };
+
+/** Un campo del file CSV: fra virgolette, con le virgolette raddoppiate; niente formule per chi lo apre in Excel. */
+function campo(v: string | number | null | undefined): string {
+  const t = v == null ? "" : String(v);
+  return `"${(/^[=+\-@]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"`;
+}
+
 interface Risposta {
-  data: AggregatedVuln[];
+  data: Array<AggregatedVuln | VulnHostRow>;
   total: number;
   totalPages: number;
   severity_rollup: Record<Gravita, number>;
@@ -45,16 +54,57 @@ export function RapportoVaClient() {
   const [gravita, setGravita] = useState<Gravita | null>(null);
   const [cerca, setCerca] = useState("");
   const [pagina, setPagina] = useState(1);
+  const [vista, setVista] = useState<Vista>("vulnerabilita");
+  const [apparati, setApparati] = useState<number | null>(null);
+  const [scarico, setScarico] = useState<"fermo" | "in_corso" | "errore">("fermo");
 
   const leggi = useCallback(async () => {
     setCaricamento(true);
     const sp = new URLSearchParams({ motore: "edge", page: String(pagina), pageSize: String(PER_PAGINA) });
     if (gravita) sp.set("severity", gravita);
     if (cerca.trim()) sp.set("search", cerca.trim());
-    const r = await fetchJson<Risposta>(`/api/vulnerabilities?${sp.toString()}`);
+    const r = await fetchJson<Risposta>(`${ROTTA[vista]}?${sp.toString()}`);
     if (r.ok) { setDati(r.data); setErrore(null); } else setErrore(r.message);
     setCaricamento(false);
-  }, [pagina, gravita, cerca]);
+  }, [pagina, gravita, cerca, vista]);
+
+  // Quanti apparati hanno almeno una vulnerabilità del VA: il totale della vista per apparato, senza filtri.
+  useEffect(() => {
+    void fetchJson<Risposta>("/api/vulnerabilities/per-host?motore=edge&pageSize=1").then((r) => setApparati(r.ok ? r.data.total : null));
+  }, []);
+
+  /** Scarica tutto ciò che la vista mostra con i filtri di adesso, non solo la pagina aperta. */
+  const scarica = useCallback(async () => {
+    setScarico("in_corso");
+    const righe: string[] = [];
+    righe.push((vista === "vulnerabilita"
+      ? ["Gravità", "CVSS", "CVE", "Cosa riguarda", "Apparati", "Exploit noto", "Vista il"]
+      : ["Apparato", "Indirizzo", "Rete", "Più grave", "Critiche", "Alte", "Medie", "Basse", "Totale", "Vista il"]).map(campo).join(";"));
+    for (let p = 1; p <= 50; p++) {
+      const sp = new URLSearchParams({ motore: "edge", page: String(p), pageSize: "200" });
+      if (gravita) sp.set("severity", gravita);
+      if (cerca.trim()) sp.set("search", cerca.trim());
+      const r = await fetchJson<Risposta>(`${ROTTA[vista]}?${sp.toString()}`);
+      if (!r.ok) { setScarico("errore"); return; }
+      for (const x of r.data.data) {
+        if (vista === "vulnerabilita") {
+          const v = x as AggregatedVuln;
+          righe.push([v.severity, v.cvss_score, v.cve_id, v.package_label, v.host_count, v.exploit ? "sì" : "no", dataOra(v.latest_scanned_at)].map(campo).join(";"));
+        } else {
+          const h = x as VulnHostRow;
+          righe.push([h.hostname, h.ip, h.network_name, h.top_severity, h.counts.Critical, h.counts.High, h.counts.Medium, h.counts.Low, h.vuln_count, dataOra(h.latest_scanned_at)].map(campo).join(";"));
+        }
+      }
+      if (p >= r.data.totalPages) break;
+    }
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + righe.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `rapporto-va-${vista === "vulnerabilita" ? "vulnerabilita" : "apparati"}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setScarico("fermo");
+  }, [vista, gravita, cerca]);
 
   useEffect(() => {
     const t = setTimeout(() => void leggi(), 250);
@@ -84,12 +134,15 @@ export function RapportoVaClient() {
             <Button size="sm" variant="ghost" disabled={caricamento} onClick={() => void leggi()}>
               {caricamento ? <Loader2 className="size-4 animate-spin" /> : <RotateCw className="size-4" />} Rileggi
             </Button>
+            <Button size="sm" variant="outline" disabled={scarico === "in_corso" || !dati || dati.total === 0} onClick={() => void scarica()} title="Un file CSV con tutte le righe dei filtri di adesso">
+              {scarico === "in_corso" ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />} {scarico === "errore" ? "Scarico non riuscito: riprova" : "Scarica rapporto"}
+            </Button>
             <Button size="sm" nativeButton={false} render={<Link href={NUOVA} />}>Nuova scansione</Button>
           </>
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {GRAVITA.map((g) => (
           <button
             key={g.id}
@@ -102,16 +155,32 @@ export function RapportoVaClient() {
             <TesseraNumero titolo={g.nome} valore={rollup ? rollup[g.id] : null} icona={<BadgeGravita gravita={g.id} />} />
           </button>
         ))}
+        <TesseraNumero titolo="Apparati colpiti" valore={apparati} />
       </div>
 
       <Pannello
-        titolo="Vulnerabilità trovate dal VA"
+        titolo={vista === "vulnerabilita" ? "Vulnerabilità trovate dal VA" : "Apparati con vulnerabilità trovate dal VA"}
         conteggio={dati?.total}
         sottotitolo="Dell'ultima scansione di ogni rete, con la gravità che dà Edge."
         azioni={
+          <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex" role="group" aria-label="Come raggruppare">
+            {([["vulnerabilita", "Per vulnerabilità"], ["apparato", "Per apparato"]] as const).map(([id, nome], i) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={vista === id}
+                className={cn("h-9 border px-3 text-[13px] font-semibold", i === 0 ? "rounded-l-md" : "-ml-px rounded-r-md", vista === id ? "border-foreground bg-foreground text-background" : "bg-card hover:bg-muted")}
+                onClick={() => { if (vista !== id) { setDati(null); setVista(id); setPagina(1); } }}
+              >
+                {nome}
+              </button>
+            ))}
+          </span>
           <div className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input aria-label="Cerca una vulnerabilità" placeholder="CVE o nome" className="h-9 w-56 pl-8" value={cerca} onChange={(e) => { setCerca(e.target.value); setPagina(1); }} />
+            <Input aria-label="Cerca" placeholder="CVE, nome o indirizzo" className="h-9 w-56 pl-8" value={cerca} onChange={(e) => { setCerca(e.target.value); setPagina(1); }} />
+          </div>
           </div>
         }
         piede={
@@ -134,6 +203,43 @@ export function RapportoVaClient() {
               azione={filtrata ? undefined : <Link href={NUOVA} className="text-sm font-semibold text-cian-testo hover:underline">Nuova scansione ›</Link>}
             />
           </div>
+        ) : vista === "apparato" ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-[13px]">
+              <thead className="border-b text-left text-muted-foreground">
+                <tr>
+                  <th className="px-3 py-2 font-medium">Apparato</th>
+                  <th className="px-3 py-2 font-medium">Indirizzo</th>
+                  <th className="px-3 py-2 font-medium">Rete</th>
+                  <th className="px-3 py-2 font-medium">Più grave</th>
+                  <th className="px-3 py-2 text-right font-medium">Critiche</th>
+                  <th className="px-3 py-2 text-right font-medium">Alte</th>
+                  <th className="px-3 py-2 text-right font-medium">Medie</th>
+                  <th className="px-3 py-2 text-right font-medium">Basse</th>
+                  <th className="px-3 py-2 text-right font-medium">Totale</th>
+                  <th className="px-3 py-2 font-medium">Vista il</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(dati.data as VulnHostRow[]).map((h) => (
+                  <tr key={h.host_key} className="border-b last:border-0">
+                    <td className="px-3 py-2 font-semibold">
+                      {h.host_id != null ? <Link href={`/hosts/${h.host_id}`} className="hover:underline">{h.hostname ?? h.ip}</Link> : h.hostname ?? "non in inventario"}
+                    </td>
+                    <td className="px-3 py-2 font-mono">{h.ip}</td>
+                    <td className="px-3 py-2">{h.network_name ?? "—"}</td>
+                    <td className="px-3 py-2"><BadgeGravita gravita={h.top_severity} /></td>
+                    <td className="px-3 py-2 text-right font-mono">{h.counts.Critical}</td>
+                    <td className="px-3 py-2 text-right font-mono">{h.counts.High}</td>
+                    <td className="px-3 py-2 text-right font-mono">{h.counts.Medium}</td>
+                    <td className="px-3 py-2 text-right font-mono">{h.counts.Low}</td>
+                    <td className="px-3 py-2 text-right font-mono">{h.vuln_count}</td>
+                    <td className="px-3 py-2 whitespace-nowrap">{dataOra(h.latest_scanned_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-[13px]">
@@ -149,7 +255,7 @@ export function RapportoVaClient() {
                 </tr>
               </thead>
               <tbody>
-                {dati.data.map((v) => (
+                {(dati.data as AggregatedVuln[]).map((v) => (
                   <tr key={v.key} className="border-b last:border-0">
                     <td className="px-3 py-2"><BadgeGravita gravita={v.severity} /></td>
                     <td className="px-3 py-2 font-mono">{v.cvss_score != null ? v.cvss_score.toFixed(1) : "—"}</td>

@@ -1,6 +1,6 @@
 ---
 percorso: /vulnerabilities/scansioni
-titolo: VA dall'Edge — lanciare e pianificare le scansioni di vulnerabilità
+titolo: VA — lanciare e pianificare le scansioni di vulnerabilità
 versione: 0.9.1367
 aggiornata: 2026-11-26
 ---
@@ -12,7 +12,8 @@ scansione dell'istanza. Si sceglie cosa scansionare, quanto a fondo e quando; l'
 in [Findings](pagine/vulnerabilities.md). La pagina tiene conto degli **impianti** (PLC, HMI, apparati di campo,
 IoT): una scansione può fermarli, quindi di serie restano fuori e si includono solo con un consenso scritto.
 
-Si arriva da **Sicurezza › Scansioni**, scheda **VA dall'Edge**. Schede, tabelle e ricerca funzionano come altrove:
+Si arriva dalla voce **VA** del menu, schede sotto **Nuova scansione**. La prima scheda della voce è il
+[rapporto](pagine/vulnerabilities-scansioni-rapporto.md) di ciò che le scansioni hanno trovato. Schede, tabelle e ricerca funzionano come altrove:
 vedi le [parti comuni dell'interfaccia](../INTERFACCIA.md).
 
 Chi è in **sola lettura** vede tutto ma non lancia né salva: i pulsanti di avvio dicono **Solo lettura** e le
@@ -22,16 +23,18 @@ caselle di orari e giorni sono grigie. Ricognizioni, consensi, inclusioni e lanc
 
 ![La testata e le schede](/manuale/vulnerabilities-scansioni/testata.png)
 
-In cima le schede di **Scansioni**: [Interne](pagine/scans.md) e **VA dall'Edge**. Accanto al titolo **Rapporti in
-Vulnerabilità ›** porta ai risultati. Sotto, la riga **Edge**: acceso, non risponde o spento, con il nome e la versione
-della sonda; se la sonda è vecchia compare ● **Sonda da aggiornare**. Se il modulo Edge è spento la pagina lo dice
-(**Le scansioni VA partono da Edge**) con **Vai al modulo Edge ›**.
+In cima le schede della voce **VA**: [Rapporto](pagine/vulnerabilities-scansioni-rapporto.md), poi i modi di
+lanciare una scansione e le due schede di sola lettura. Sotto, la riga **Edge**: acceso, non risponde o spento, con
+il nome e la versione della sonda; se la sonda è vecchia compare ● **Sonda da aggiornare**. Se il modulo Edge è spento
+la pagina lo dice (**Le scansioni VA partono da Edge**) con **Vai al modulo Edge ›**.
 
 1. `tasto:rotate-cw` **Rileggi**: rilegge profili e stato delle reti dalla sonda.
-2. **Per device**: un gruppo per tipo di device, anche nella stessa rete. È il modo consigliato: ogni famiglia di
-   apparati ha il suo profilo.
-3. **Un profilo solo**: lo stesso profilo su più reti insieme.
-4. **Registro impianti**: consensi e scansioni sulle reti con impianti, in ordine di tempo.
+2. **Per tipo di apparato**: un gruppo per tipo di device, anche nella stessa rete. È il modo consigliato: ogni
+   famiglia di apparati ha il suo profilo.
+3. **Un profilo su più reti**: lo stesso profilo su più reti insieme.
+4. **Pianificate e ultime**: per ogni rete la pianificazione, cosa gira adesso, quando è stata fatta l'ultima
+   scansione e com'è finita. Sola lettura: si cambia dalle due schede precedenti.
+5. **Registro impianti**: consensi e scansioni sulle reti con impianti, in ordine di tempo.
 
 ## Per device
 

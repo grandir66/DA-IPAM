@@ -10992,6 +10992,8 @@ export interface VulnHostOpts {
   sortDir?: "asc" | "desc";
   /** Anche i rilievi delle scansioni superate; di base solo l'ultima di ogni rete. */
   precedenti?: boolean;
+  /** Solo le righe di un motore, prima di raggruppare: conteggi e riepilogo sono allora i suoi (rapporto VA, 30/11/2026). */
+  soloMotore?: "edge" | "wazuh" | "eset";
 }
 
 export interface VulnHostResult {
@@ -11055,7 +11057,8 @@ function infoExploit(rows: RawVulnRow[], exploitDi: ExploitDi | undefined): Map<
 }
 
 export function getVulnerabilitiesByHost(opts: VulnHostOpts): VulnHostResult {
-  const rows = leggiRigheVuln(opts.osFamilies, opts.precedenti);
+  const lette = leggiRigheVuln(opts.osFamilies, opts.precedenti);
+  const rows = opts.soloMotore ? lette.filter((r) => motoreDiFonte(r.source) === opts.soloMotore) : lette;
   const info = infoExploit(rows, opts.exploitDi);
 
   // Il riepilogo in testa resta quello delle vulnerabilità distinte, come nella vista per CVE.

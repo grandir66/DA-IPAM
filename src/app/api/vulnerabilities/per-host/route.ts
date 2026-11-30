@@ -31,6 +31,8 @@ const QuerySchema = z.object({
   sortDir: z.enum(["asc", "desc"]).default("desc"),
   // Anche le scansioni superate (pulsante della pagina); di base solo l'ultima di ogni rete (27/10/2026).
   precedenti: z.enum(["1", "true"]).optional(),
+  // Solo ciò che ha trovato un motore (rapporto della voce VA, 30/11/2026).
+  motore: z.enum(["edge"]).optional(),
 });
 
 /** «a,b,c» → i soli valori ammessi dall'enum. */
@@ -63,6 +65,7 @@ export async function GET(request: Request) {
     sortBy: q.sortBy,
     sortDir: q.sortDir,
     precedenti: q.precedenti != null,
+    soloMotore: q.motore,
   };
 
   return withTenantFromSession(() => {

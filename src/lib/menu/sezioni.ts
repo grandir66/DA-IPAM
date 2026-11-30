@@ -77,7 +77,8 @@ export const SEZIONI: readonly Sezione[] = [
     { href: "/vulnerabilities/scansioni/rapporto", etichetta: "Rapporto" },
     { href: "/vulnerabilities/scansioni", etichetta: "Per tipo di apparato", tab: "device", gruppo: "Nuova scansione", stacco: true },
     { href: "/vulnerabilities/scansioni", etichetta: "Un profilo su più reti", tab: "profilo" },
-    { href: "/vulnerabilities/scansioni", etichetta: "Registro impianti", tab: "registro", stacco: true },
+    { href: "/vulnerabilities/scansioni", etichetta: "Pianificate e ultime", tab: "piano", stacco: true },
+    { href: "/vulnerabilities/scansioni", etichetta: "Registro impianti", tab: "registro" },
   ] },
   { nome: "Rete", schede: [
     // Nomi e gruppi di Riccardo, 24/11/2026 («renderle più parlanti»): le prime mandano prove sulla rete, le altre

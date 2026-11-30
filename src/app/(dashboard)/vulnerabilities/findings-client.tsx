@@ -89,7 +89,9 @@ type OrdineElenco = "gravita" | "epss" | "host" | "visto" | "titolo";
 
 function ElencoFindings({ vistaIniziale }: { vistaIniziale: Vista }) {
   const admin = useEAdmin();
-  const [motore, setMotore] = useState<MotoreRilievo>("tutti");
+  // `?motore=edge`: il rapporto della voce VA apre Findings già sul suo motore (30/11/2026).
+  const [motore, setMotore] = useState<MotoreRilievo>(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("motore") === "edge" ? "edge" : "tutti");
   const [gravita, setGravita] = useState<Set<Severity>>(new Set());
   const [q, setQ] = useState("");
   const [cerca, setCerca] = useState("");

@@ -71,8 +71,13 @@ export const SEZIONI: readonly Sezione[] = [
   // VA (Riccardo, 30/11/2026: «vorrei VA come voce di menù a parte, essendo un pacchetto separato… a livello di
   // sicurezza e network, come le credenziali»). Prima era la scheda «VA dall'Edge» di Scansioni, che ora è una pagina
   // sola (le scansioni interne) e non ha più schede. Qui arriveranno il rapporto dedicato e le pianificate.
+  // Le schede sono quelle della tavola approvata il 30/11: il rapporto di ciò che ha trovato il VA, poi i modi di
+  // lanciarlo, che prima erano una seconda fila dentro la pagina (`?tab=`; senza parametro si apre la prima).
   { nome: "VA", schede: [
-    { href: "/vulnerabilities/scansioni", etichetta: "Scansioni VA" },
+    { href: "/vulnerabilities/scansioni/rapporto", etichetta: "Rapporto" },
+    { href: "/vulnerabilities/scansioni", etichetta: "Per tipo di apparato", tab: "device", gruppo: "Nuova scansione", stacco: true },
+    { href: "/vulnerabilities/scansioni", etichetta: "Un profilo su più reti", tab: "profilo" },
+    { href: "/vulnerabilities/scansioni", etichetta: "Registro impianti", tab: "registro", stacco: true },
   ] },
   { nome: "Rete", schede: [
     // Nomi e gruppi di Riccardo, 24/11/2026 («renderle più parlanti»): le prime mandano prove sulla rete, le altre

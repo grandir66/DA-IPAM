@@ -20,7 +20,9 @@ test("nel menu si accende la prima pagina della sezione, non le altre voci", () 
   assert.equal(voceAccesaDallaSezione("/controllo-classificazione", "/discovery"), true);
   assert.equal(voceAccesaDallaSezione("/vulnerabilities/scansioni", "/vulnerabilities"), false);
   assert.equal(voceAccesaDallaSezione("/vulnerabilities/scansioni", "/scans"), false);
-  assert.equal(voceAccesaDallaSezione("/vulnerabilities/scansioni", "/vulnerabilities/scansioni"), true);
+  assert.equal(voceAccesaDallaSezione("/vulnerabilities/scansioni", "/vulnerabilities/scansioni/rapporto"), true);
+  assert.equal(sezioneDelPercorso("/vulnerabilities/scansioni", null, "profilo")?.scheda.etichetta, "Un profilo su più reti");
+  assert.equal(sezioneDelPercorso("/vulnerabilities/scansioni")?.scheda.etichetta, "Per tipo di apparato");
   assert.equal(voceAccesaDallaSezione("/networks/3", "/networks"), null);
 });
 

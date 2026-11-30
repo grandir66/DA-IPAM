@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { ScansioniVaClient } from "@/components/scansioni/scansioni-va-client";
 
 export const metadata = {
@@ -5,5 +6,6 @@ export const metadata = {
 };
 
 export default function ScansioniVaPage() {
-  return <ScansioniVaClient />;
+  // `useSearchParams` (la scheda aperta) vuole un confine Suspense.
+  return <Suspense fallback={null}><ScansioniVaClient /></Suspense>;
 }

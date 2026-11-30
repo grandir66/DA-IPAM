@@ -653,7 +653,7 @@ export function Sidebar() {
         {/* VA (Riccardo, 30/11/2026): pacchetto separato, voce a sé allo stesso livello di Network e Sicurezza; grigia senza Edge. */}
         {motivoBlocco("scansioni_va", presenze)
           ? <VoceBloccata label="VA" icon={Bug} motivo={motivoBlocco("scansioni_va", presenze) ?? ""} />
-          : <NavItem href="/vulnerabilities/scansioni" icon={Bug} label="VA" active={isActive("/vulnerabilities/scansioni")} collapsed={collapsed} onNavigate={closeMobile} />}
+          : <NavItem href="/vulnerabilities/scansioni/rapporto" icon={Bug} label="VA" active={isActive("/vulnerabilities/scansioni/rapporto")} collapsed={collapsed} onNavigate={closeMobile} />}
         <NavItem href="/credentials" icon={Key} label="Credenziali" active={isActive("/credentials")} collapsed={collapsed} onNavigate={closeMobile} />
         {/* DATIA MON: monitoraggio (Zabbix), pagina del cliente, aggiunta apparati e configurazione. */}
         {datiaMonItems.length > 0 && (

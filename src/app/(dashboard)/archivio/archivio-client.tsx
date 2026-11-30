@@ -40,6 +40,12 @@ interface Quadro {
   copie?: { chiave: boolean; quante: number; ultima: string | null };
 }
 const SECONDI_VISTA = 30;
+/**
+ * Il browser non deve riempire le caselle dell'archivio. Chrome ignora `autocomplete="off"` sui campi password e ci
+ * mette la password salvata per DA-IPAM: il 30/11 Riccardo ha dato a sé l'accesso e poi la password provvisoria
+ * «era sbagliata». `new-password` lo ferma; gli attributi `data-*` fermano 1Password, LastPass e Bitwarden.
+ */
+const SENZA_RIEMPIMENTO = { autoComplete: "new-password", "data-1p-ignore": "true", "data-lpignore": "true", "data-bwignore": "true", spellCheck: false, autoCapitalize: "off", autoCorrect: "off" } as const;
 const AVVISO = "rounded-lg border-2 border-[#C9A800] bg-[#FFD400] px-3 py-2 font-semibold text-[#0D2537]";
 
 async function chiedi(corpo: object): Promise<{ ok: boolean; stato: number; dati: Record<string, unknown> }> {
@@ -69,6 +75,9 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
   const [vista, setVista] = useState<{ campo: string; valore: string } | null>(null);
   const [modulo, setModulo] = useState<null | { percorso?: string; gruppo: string; titolo: string; utente: string; url: string; note: string; password: string; campi: Array<{ nome: string; valore: string }>; togli: string[]; versioneAttesa?: number }>(null);
   const [f, setF] = useState({ password: "", codice: "", nuova: "", codiceAmm: "", utenteId: "", provvisoria: "" });
+  // «Mostra quello che scrivo»: le password dell'archivio si possono vedere mentre si scrivono (30/11, Riccardo non entrava
+  // con la password provvisoria appena data, e non c'era modo di vedere cosa stava mandando).
+  const [vedi, setVedi] = useState(false);
   const orologio = useRef<ReturnType<typeof setInterval> | null>(null);
   const nascondi = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -124,10 +133,15 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
   // Installazione di prova: il secondo fattore è tolto dal file d'ambiente. L'avviso resta fisso finché è così.
   const senza = quadro?.senzaSecondoFattore === true;
   const avvisoSenza = senza ? <p className={AVVISO}>▲ Installazione di prova: il secondo fattore dell&apos;archivio è tolto. Si apre con la sola password principale. Si rimette togliendo la riga DA_ARCHIVIO_SENZA_SECONDO_FATTORE dal file d&apos;ambiente e riavviando DA-IPAM.</p> : null;
+  const mostra = (
+    <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
+      <input type="checkbox" checked={vedi} onChange={(e) => setVedi(e.target.checked)} /> Mostra quello che scrivo
+    </label>
+  );
   const campo = (nome: keyof typeof f, etichetta: string, tipo = "password", segnaposto = "") => (
     <label className="grid grid-cols-[13rem_1fr] items-center gap-2 text-sm">
       <span className="text-muted-foreground">{etichetta}</span>
-      <Input type={tipo} value={f[nome]} onChange={(e) => setF({ ...f, [nome]: e.target.value })} placeholder={segnaposto} autoComplete="off" className="max-w-md font-mono" />
+      <Input type={tipo === "password" && vedi ? "text" : tipo} value={f[nome]} onChange={(e) => setF({ ...f, [nome]: e.target.value })} placeholder={segnaposto} {...SENZA_RIEMPIMENTO} className="max-w-md font-mono" />
     </label>
   );
 
@@ -193,6 +207,7 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
           </select>
         </label>
         {campo("provvisoria", "Password provvisoria (14+)", "text")}
+        {mostra}
         <div className="flex flex-wrap gap-2">
           <Button disabled={inCorso || !f.codiceAmm || !f.utenteId || f.provvisoria.length < 14} onClick={async () => { if (await fai({ azione: "dai_accesso", codiceAmministratore: f.codiceAmm, utenteId: Number(f.utenteId), passwordProvvisoria: f.provvisoria }, "Accesso dato: la password provvisoria va cambiata alla prima apertura.")) { setF({ ...f, codiceAmm: "", provvisoria: "", utenteId: "" }); await carica(); } }}>Dai o ridai l&apos;accesso</Button>
           <Button variant="outline" disabled={inCorso || !f.codiceAmm || !f.utenteId} onClick={async () => { if (await fai({ azione: "togli_accesso", codiceAmministratore: f.codiceAmm, utenteId: Number(f.utenteId) }, "Accesso tolto.")) { setF({ ...f, codiceAmm: "", utenteId: "" }); await carica(); } }}>Togli l&apos;accesso</Button>
@@ -219,6 +234,7 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
                 {campo("password", stato.provvisoria ? "Password provvisoria" : "Password principale")}
                 {stato.provvisoria && campo("nuova", "Nuova password (14+)")}
                 {!senza && campo("codice", "Codice a 6 cifre", "text", "123456")}
+                {mostra}
                 {stato.provvisoria && <p className="text-[13px] text-muted-foreground">La tua password è provvisoria: sceglierne una nuova è obbligatorio per aprire.</p>}
                 {stato.sbagliati > 0 && <p className={AVVISO}>▲ {stato.sbagliati} tentativi sbagliati negli ultimi 15 minuti · al quinto si blocca per 15 minuti e parte un avviso</p>}
                 <Button type="submit" disabled={inCorso || !f.password || (!senza && f.codice.trim().length !== 6) || (stato.provvisoria && f.nuova.length < 14)}>Apri per 10 minuti</Button>
@@ -354,7 +370,7 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
               {([["titolo", "Titolo"], ["gruppo", "Gruppo"], ["utente", "Utente"], ["url", "URL"]] as const).map(([k, e]) => (
                 <label key={k} className="grid grid-cols-[7rem_1fr] items-center gap-2 text-sm"><span className="text-muted-foreground">{e}</span><Input value={modulo[k]} onChange={(ev) => setModulo({ ...modulo, [k]: ev.target.value })} disabled={k === "gruppo" && Boolean(modulo.percorso)} /></label>
               ))}
-              <div className="grid grid-cols-[7rem_1fr_auto] items-center gap-2 text-sm"><span className="text-muted-foreground">Password</span><Input type="text" autoComplete="off" value={modulo.password} onChange={(ev) => setModulo({ ...modulo, password: ev.target.value })} placeholder={modulo.percorso ? "vuoto = resta quella di prima" : ""} className="font-mono" /><Button type="button" size="sm" variant="outline" onClick={() => setModulo({ ...modulo, password: generaPassword() })}>Genera</Button></div>
+              <div className="grid grid-cols-[7rem_1fr_auto] items-center gap-2 text-sm"><span className="text-muted-foreground">Password</span><Input type="text" {...SENZA_RIEMPIMENTO} value={modulo.password} onChange={(ev) => setModulo({ ...modulo, password: ev.target.value })} placeholder={modulo.percorso ? "vuoto = resta quella di prima" : ""} className="font-mono" /><Button type="button" size="sm" variant="outline" onClick={() => setModulo({ ...modulo, password: generaPassword() })}>Genera</Button></div>
               {modulo.campi.map((c, i) => (
                 <div key={i} className="grid grid-cols-[7rem_10rem_1fr_auto] items-center gap-2 text-sm">
                   <span className="text-muted-foreground">Campo in più</span>
@@ -444,15 +460,15 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
             </p>
             <div className="space-y-2 rounded-lg border-2 p-3">
               <p className="font-semibold">Scarica una copia</p>
-              <label className="grid grid-cols-[13rem_1fr] items-center gap-2"><span className="text-muted-foreground">Frase per questo file (14+)</span><Input type="text" autoComplete="off" value={copia.frase} onChange={(e) => setCopia({ ...copia, frase: e.target.value })} className="max-w-md font-mono" /></label>
-              {!senza && <label className="grid grid-cols-[13rem_1fr] items-center gap-2"><span className="text-muted-foreground">Il tuo codice a 6 cifre</span><Input type="text" autoComplete="off" value={copia.codice} onChange={(e) => setCopia({ ...copia, codice: e.target.value })} placeholder="123456" className="max-w-md font-mono" /></label>}
+              <label className="grid grid-cols-[13rem_1fr] items-center gap-2"><span className="text-muted-foreground">Frase per questo file (14+)</span><Input type="text" {...SENZA_RIEMPIMENTO} value={copia.frase} onChange={(e) => setCopia({ ...copia, frase: e.target.value })} className="max-w-md font-mono" /></label>
+              {!senza && <label className="grid grid-cols-[13rem_1fr] items-center gap-2"><span className="text-muted-foreground">Il tuo codice a 6 cifre</span><Input type="text" {...SENZA_RIEMPIMENTO} value={copia.codice} onChange={(e) => setCopia({ ...copia, codice: e.target.value })} placeholder="123456" className="max-w-md font-mono" /></label>}
               <Button size="sm" disabled={inCorso || copia.frase.length < 14 || (!senza && copia.codice.trim().length !== 6)} onClick={() => void scarica()}>Scarica il file .kdbx</Button>
               <p className="text-[13px] text-muted-foreground">Il file contiene TUTTO l&apos;archivio e si apre con la sola frase: sceglila lunga, e non lasciare il file in giro. Lo scaricamento va nel registro.</p>
             </div>
             <div className="space-y-2 rounded-lg border-2 p-3">
               <p className="font-semibold">Importa un file KeePass (.kdbx)</p>
               <input ref={fileImporta} type="file" accept=".kdbx" className="block text-sm" aria-label="File .kdbx da importare" />
-              <label className="grid grid-cols-[13rem_1fr] items-center gap-2"><span className="text-muted-foreground">Password di quel file</span><Input type="password" autoComplete="off" value={copia.password} onChange={(e) => setCopia({ ...copia, password: e.target.value })} className="max-w-md font-mono" /></label>
+              <label className="grid grid-cols-[13rem_1fr] items-center gap-2"><span className="text-muted-foreground">Password di quel file</span><Input type="password" {...SENZA_RIEMPIMENTO} value={copia.password} onChange={(e) => setCopia({ ...copia, password: e.target.value })} className="max-w-md font-mono" /></label>
               <Button size="sm" variant="outline" disabled={inCorso || !copia.password} onClick={() => void importa()}>Importa nel gruppo «importati»</Button>
               <p className="text-[13px] text-muted-foreground">La password del file si usa e si dimentica. Solo file senza key file, fino a 5 MB e 2000 voci; il cestino del file non si importa.</p>
             </div>

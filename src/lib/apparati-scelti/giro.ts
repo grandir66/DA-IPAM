@@ -25,7 +25,8 @@ import {
   type RunArpPollOptions,
 } from "@/lib/cron/jobs";
 import { leggiInfoApparato } from "@/lib/devices/lettura-info";
-import { copieAutomaticheAccese } from "@/lib/config-versioni/db";
+import { avvisoCambioAcceso, copieAutomaticheAccese } from "@/lib/config-versioni/db";
+import { mandaAvvisoCambio } from "@/lib/config-versioni/avviso";
 import { copiaConfigurazione } from "@/lib/config-versioni/lettura";
 import { marcaConfigurazione } from "@/lib/config-versioni/normalizza";
 import { conLucchettoApparato, entroTempoApparato, TEMPO_APPARATO_MS } from "@/lib/devices/lucchetto-apparato";
@@ -169,7 +170,13 @@ export async function runApparatiScelti(jobId: number, opzioni: OpzioniGiro = {}
       // dare, dopo le letture e fuori dal loro tempo. Un errore resta scritto nella scheda e non tocca l'esito del giro.
       if (r.stato === "fatto" && marcaConfigurazione(device.vendor)) {
         try {
-          if (copieAutomaticheAccese()) await conLucchettoApparato(id, () => copiaConfigurazione(device, "automatica", null));
+          if (copieAutomaticheAccese()) {
+            const c = await conLucchettoApparato(id, () => copiaConfigurazione(device, "automatica", null));
+            // Avviso solo per un cambio vero: non per la prima copia (aggiunte null), non per una lettura uguale.
+            if (c.stato === "fatto" && c.valore.ok && c.valore.esito === "nuova" && c.valore.versione.aggiunte !== null && avvisoCambioAcceso()) {
+              await mandaAvvisoCambio(device, c.valore.versione);
+            }
+          }
         } catch (e) {
           console.warn(`[apparati_scelti] job #${jobId}, apparato #${id}: copia della configurazione non riuscita (${e instanceof Error ? e.name : "errore"})`);
         }

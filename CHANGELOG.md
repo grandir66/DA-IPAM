@@ -4,6 +4,15 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Avviso al cambio di configurazione e copia dei database prima dell'aggiornamento (30/11/2026)
+
+### Aggiunto
+- Copie della configurazione: interruttore «avvisami quando cambia» accanto alle copie automatiche (spento di serie). Quando una copia automatica trova la configurazione cambiata, parte un messaggio sui canali delle notifiche (email, webhook) con apparato, righe aggiunte e tolte e sezioni toccate, mai i valori: il messaggio esce dall'installazione. Senza avviso, un cambio lo vedeva solo chi apriva la tab.
+- `scripts/update.sh` copia i database che l'app migra (hub, ipam, tenant) in `data/copia-pre-aggiornamento/` prima del riavvio, con `VACUUM INTO` (coerente col servizio acceso). Il ritorno automatico rimetteva la build vecchia ma non i dati; ora c'è la copia per tornare indietro anche con quelli. Una copia sola, sovrascritta; senza sqlite3 o con meno del doppio dello spazio la copia si salta e lo stato dell'aggiornamento lo dice.
+
+### Corretto
+- Nel confronto le sezioni ini dei file Stormshield portano il nome del file (`./ldap [Config]`): da sola `[Config]` compare in decine di file e non diceva dove.
+
 ## Non rilasciato — Copie Stormshield più pulite (30/11/2026)
 
 ### Corretto

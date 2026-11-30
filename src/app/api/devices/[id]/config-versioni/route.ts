@@ -5,13 +5,14 @@
  * GET  /api/devices/[id]/config-versioni?versione=N   → { versione, testo } (testo normalizzato e mascherato)
  * POST /api/devices/[id]/config-versioni { azione: "leggi" }                      → legge adesso e salva se è cambiata
  * POST /api/devices/[id]/config-versioni { azione: "automatiche", accese: bool }  → interruttore delle copie automatiche
+ * POST /api/devices/[id]/config-versioni { azione: "avviso", accese: bool }       → interruttore dell'avviso al cambio
  */
 import { NextResponse } from "next/server";
 import { requireAdmin, isAuthError } from "@/lib/api-auth";
 import { withTenantFromSession } from "@/lib/api-tenant";
 import { getNetworkDeviceById } from "@/lib/db-tenant";
 import { conLucchettoApparato } from "@/lib/devices/lucchetto-apparato";
-import { copieAutomaticheAccese, elencoVersioni, impostaCopieAutomatiche, testoVersione, ultimaLettura, type UltimaLettura, type VersioneConfig } from "@/lib/config-versioni/db";
+import { avvisoCambioAcceso, copieAutomaticheAccese, elencoVersioni, impostaAvvisoCambio, impostaCopieAutomatiche, testoVersione, ultimaLettura, type UltimaLettura, type VersioneConfig } from "@/lib/config-versioni/db";
 import { copiaConfigurazione } from "@/lib/config-versioni/lettura";
 import { marcaConfigurazione, type MarcaConfigurazione } from "@/lib/config-versioni/normalizza";
 
@@ -20,6 +21,7 @@ export interface RispostaVersioniConfig {
   versioni: VersioneConfig[];
   ultima: UltimaLettura | null;
   automatiche: boolean;
+  avviso: boolean;
 }
 
 type RouteParams = { params: Promise<{ id: string }> };
@@ -49,6 +51,7 @@ export async function GET(request: Request, { params }: RouteParams) {
       versioni: elencoVersioni(deviceId),
       ultima: ultimaLettura(deviceId),
       automatiche: copieAutomaticheAccese(),
+      avviso: avvisoCambioAcceso(),
     };
     return NextResponse.json(body, { headers: NO_STORE });
   });
@@ -66,6 +69,10 @@ export async function POST(request: Request, { params }: RouteParams) {
     if (corpo?.azione === "automatiche" && typeof corpo.accese === "boolean") {
       impostaCopieAutomatiche(corpo.accese);
       return NextResponse.json({ automatiche: corpo.accese });
+    }
+    if (corpo?.azione === "avviso" && typeof corpo.accese === "boolean") {
+      impostaAvvisoCambio(corpo.accese);
+      return NextResponse.json({ avviso: corpo.accese });
     }
     if (corpo?.azione !== "leggi") return NextResponse.json({ error: "Azione non valida" }, { status: 400 });
     if (!marcaConfigurazione(device.vendor)) return NextResponse.json({ error: "Marca non supportata per le copie della configurazione" }, { status: 400 });

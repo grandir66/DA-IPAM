@@ -146,6 +146,16 @@ export function CopieConfigurazione({ deviceId, nome }: { deviceId: number; nome
     } else toast.error(r.message);
   }
 
+  async function cambiaAvviso(accese: boolean) {
+    const r = await fetchJson<{ avviso: boolean }>(`/api/devices/${deviceId}/config-versioni`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ azione: "avviso", accese }),
+    });
+    if (r.ok) {
+      toast.success(accese ? "Avviso al cambio acceso: arriva sui canali delle notifiche" : "Avviso al cambio spento");
+      await carica();
+    } else toast.error(r.message);
+  }
+
   function scarica() {
     if (!vMostrata || testi[vMostrata.id] === undefined) return;
     const url = URL.createObjectURL(new Blob([testi[vMostrata.id]], { type: "text/plain" }));
@@ -190,6 +200,10 @@ export function CopieConfigurazione({ deviceId, nome }: { deviceId: number; nome
         <label className="ml-auto flex items-center gap-2">
           <input type="checkbox" checked={dati.automatiche} onChange={(e) => void cambiaAutomatiche(e.target.checked)} />
           copia automatica con la scansione automatica (tutti gli apparati dell&apos;istanza)
+        </label>
+        <label className={cn("flex items-center gap-2", !dati.automatiche && "text-muted-foreground")} title="Email e webhook configurati in Impostazioni › Notifiche. Solo per le copie automatiche; il messaggio non contiene valori.">
+          <input type="checkbox" checked={dati.avviso} disabled={!dati.automatiche} onChange={(e) => void cambiaAvviso(e.target.checked)} />
+          avvisami quando cambia
         </label>
       </div>
 

@@ -3,7 +3,7 @@
  * browser. Algoritmo di Myers (differenza minima), a tratti fra le intestazioni comuni; oltre `MAX_DIFFERENZE` in un
  * tratto, quel tratto si mostra tutto tolto e tutto aggiunto, invece di bloccare la pagina.
  */
-import { intestazione } from "./sezioni";
+import { intestazione, sezioneCompleta } from "./sezioni";
 
 export type TipoRiga = "uguale" | "tolta" | "aggiunta";
 
@@ -117,10 +117,11 @@ export interface Riepilogo {
 /** Sezione di ogni modifica: l'ultima intestazione vista (nella versione nuova per le aggiunte e le uguali, nella vecchia per le tolte). */
 function sezioniDi(mod: Modifica[]): Array<string | null> {
   let sa: string | null = null, sb: string | null = null;
+  let fa: string | null = null, fb: string | null = null;
   return mod.map((m) => {
-    const h = intestazione(m.testo);
-    if (m.tipo !== "aggiunta" && h) sa = h;
-    if (m.tipo !== "tolta" && h) sb = h;
+    const file = m.testo.startsWith("### ") ? m.testo.slice(4).trim() : null;
+    if (m.tipo !== "aggiunta") { if (file) fa = file; const h = sezioneCompleta(m.testo, fa); if (h) sa = h; }
+    if (m.tipo !== "tolta") { if (file) fb = file; const h = sezioneCompleta(m.testo, fb); if (h) sb = h; }
     return m.tipo === "tolta" ? sa : sb;
   });
 }
@@ -170,7 +171,7 @@ export function affianca(mod: Modifica[], contesto: number | null = 3): RigaAffi
       continue;
     }
     const s = sez[i];
-    if (contesto !== null && s && s !== sezioneMostrata && intestazione(mod[i].testo) !== s) {
+    if (contesto !== null && s && s !== sezioneMostrata && !(intestazione(mod[i].testo) && s.endsWith(intestazione(mod[i].testo)!))) {
       out.push({ tipo: "sezione", testo: s });
     }
     if (s) sezioneMostrata = s;

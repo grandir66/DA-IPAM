@@ -14,6 +14,7 @@ import type { ConfigurazioneNormalizzata } from "./normalizza";
 
 export const VERSIONI_PER_APPARATO = 100;
 const IMPOSTAZIONE_AUTOMATICA = "config_versioni_automatiche";
+const IMPOSTAZIONE_AVVISO = "config_versioni_avviso";
 
 const pronti = new WeakSet<Database.Database>();
 
@@ -136,4 +137,13 @@ export function copieAutomaticheAccese(): boolean {
 
 export function impostaCopieAutomatiche(accese: boolean): void {
   setTenantSetting(IMPOSTAZIONE_AUTOMATICA, accese ? "1" : "0");
+}
+
+/** Avviso (email/webhook delle notifiche) quando una copia automatica trova la configurazione cambiata. Spento di serie. */
+export function avvisoCambioAcceso(): boolean {
+  return getTenantSetting(IMPOSTAZIONE_AVVISO) === "1";
+}
+
+export function impostaAvvisoCambio(acceso: boolean): void {
+  setTenantSetting(IMPOSTAZIONE_AVVISO, acceso ? "1" : "0");
 }

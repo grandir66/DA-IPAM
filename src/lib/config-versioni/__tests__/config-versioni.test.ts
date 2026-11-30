@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { eCampoSegreto, mascheraSegreti, normalizzaMikrotik, normalizzaStormshield, marcaConfigurazione } from "../normalizza";
 import { COMANDO, SCRIPT_STORMSHIELD } from "../comandi";
 import { affianca, confronta, riepiloga, MAX_DIFFERENZE } from "../confronto";
+import { testoAvviso } from "../avviso";
 
 const CHIAVE = Buffer.alloc(32, 7);
 
@@ -137,6 +138,13 @@ describe("confronto", () => {
     assert.equal(r.aggiunte, 1);
     assert.deepEqual(r.sezioni, ["./network.orig", "./f7", "./route.orig"]);
   });
+
+  it("sezione ini col nome del file davanti", () => {
+    const a = "### ./ldap\n[Config]\nA=1\n### ./dhcp\n[Config]\nB=1\n";
+    const r = riepiloga(confronta(a, a.replace("B=1", "B=2")));
+    assert.deepEqual(r.sezioni, ["./dhcp [Config]"]);
+    assert.ok(!affianca(confronta(a, a.replace("B=1", "B=2")), 0).some((x) => x.tipo === "sezione" && x.testo === "[Config]"));
+  });
 });
 
 describe("comandi", () => {
@@ -145,5 +153,17 @@ describe("comandi", () => {
     assert.doesNotMatch(SCRIPT_STORMSHIELD, /['!]/);
     assert.match(SCRIPT_STORMSHIELD, /printf "### %s\\n" "\$f"/);
     assert.match(SCRIPT_STORMSHIELD, /-not -name "\*\.orig"/);
+  });
+});
+
+describe("avviso al cambio", () => {
+  const v = { id: 4, letta_il: "2026-11-30 22:49:00", impronta: "x", righe: 10, aggiunte: 2, tolte: 1, sezioni: Array.from({ length: 12 }, (_, i) => `s${i}`), mascherati: 0, origine: "automatica" as const, utente: null };
+  it("dice apparato, righe e sezioni, mai i valori", () => {
+    const m = testoAvviso({ id: 15, name: "SNS-EVA2", host: "10.0.0.1" }, v, "ipam");
+    assert.equal(m.subject, "[ipam] DA-IPAM: configurazione cambiata su SNS-EVA2");
+    assert.match(m.text, /SNS-EVA2 \(10\.0\.0\.1\)/);
+    assert.match(m.text, /Righe aggiunte: 2 · righe tolte: 1/);
+    assert.match(m.text, /s9 e altre 2/);
+    assert.doesNotMatch(m.text, /mascherato|=/);
   });
 });

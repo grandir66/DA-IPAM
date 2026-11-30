@@ -276,6 +276,42 @@ restart_service() {
   fi
 }
 
+# Copia dei database prima del riavvio (30/11/2026): le migrazioni girano all'avvio dell'app nuova. Sono additive,
+# ma una copia coerente permette di tornare indietro anche coi dati. Si copiano i database che l'app migra (hub, ipam,
+# tenant), non i cataloghi scaricati (cve-intel, exploit-intel), che si riscaricano. Una copia sola, sovrascritta a ogni
+# aggiornamento; VACUUM INTO è coerente anche col servizio acceso. Senza sqlite3 o senza spazio la copia si salta e lo
+# si dice (stato avviso), senza fermare l'aggiornamento.
+copia_database() {
+  local dati="$APP_DIR/data" dest="$APP_DIR/data/copia-pre-aggiornamento" tmp elenco="" f
+  for f in "$dati/hub.db" "$dati/ipam.db" "$dati"/tenants/*.db; do [ -s "$f" ] && elenco="$elenco $f"; done
+  [ -z "$elenco" ] && return 0
+  if ! command -v sqlite3 >/dev/null 2>&1; then
+    echo ">>> copia dei database saltata: sqlite3 non installato"; stato avviso "copia dei database saltata: sqlite3 non installato"; return 0
+  fi
+  local serve libero
+  # shellcheck disable=SC2086
+  serve=$(du -ck $elenco | tail -1 | cut -f1)
+  libero=$(df -Pk "$dati" | awk 'NR==2 {print $4}')
+  if [ -z "$libero" ] || [ "$libero" -lt $((serve * 2)) ]; then
+    echo ">>> copia dei database saltata: servono $((serve * 2)) KB liberi, ce ne sono ${libero:-?}"
+    stato avviso "copia dei database saltata: spazio insufficiente"; return 0
+  fi
+  tmp="$dest.nuova"; rm -rf "$tmp"; mkdir -p "$tmp/tenants"
+  for f in $elenco; do
+    case "$f" in */tenants/*) d="$tmp/tenants/$(basename "$f")" ;; *) d="$tmp/$(basename "$f")" ;; esac
+    if ! sqlite3 "$f" "VACUUM INTO '$d'"; then
+      echo ">>> copia dei database non riuscita su $(basename "$f"): saltata"; stato avviso "copia dei database non riuscita"
+      rm -rf "$tmp"; return 0
+    fi
+  done
+  git rev-parse HEAD > "$tmp/DA_COMMIT_NUOVO" 2>/dev/null || true
+  [ -n "${PRIMA:-}" ] && echo "$PRIMA" > "$tmp/DA_COMMIT_PRIMA"
+  rm -rf "$dest"; mv "$tmp" "$dest"
+  echo ">>> database copiati in $dest ($((serve / 1024)) MB)"
+}
+FASE="copia_database"; stato fase copia_database
+copia_database
+
 # Scambio: da qui un avvio dell'app usa la build nuova.
 FASE="scambio"; stato fase scambio
 SERVIZIO_ATTIVO=false

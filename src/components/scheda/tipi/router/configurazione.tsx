@@ -3,8 +3,9 @@
 /**
  * Tab «Configurazione» di router e firewall: conteggi delle regole (filter · NAT · mangle, dalla scansione), stato
  * del firewall se l'apparato lo dichiara, hardware, informazioni di rete (SNMP) e — per i MikroTik in SSH e solo
- * all'amministratore — la configurazione in diretta con «Scarica .rsc». L'elenco delle regole, le copie di
- * configurazione e le VPN non si raccolgono ancora: non hanno un riquadro.
+ * all'amministratore — la configurazione in diretta con «Scarica .rsc». In testa, per MikroTik e Stormshield in SSH, le
+ * copie della configurazione con le versioni e il confronto (`copie-configurazione.tsx`, 30/11/2026). L'elenco delle
+ * regole e le VPN non si raccolgono ancora: non hanno un riquadro.
  */
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -18,6 +19,7 @@ import { Riquadro } from "../../riquadro";
 import { SezioneSnmp } from "../../dettagli/sistema";
 import type { ContestoScheda } from "../../contesto";
 import { eMikrotikSsh, regoleDi } from "./dati-router";
+import { CopieConfigurazione } from "./copie-configurazione";
 
 interface ConfigMikrotik {
   exportFull: string;
@@ -80,6 +82,9 @@ export function ConfigurazioneRouter({ ctx }: { ctx: ContestoScheda }) {
 
   return (
     <div className="space-y-4">
+      {isAdmin && device && device.protocol === "ssh" && (device.vendor === "mikrotik" || device.vendor === "stormshield") && (
+        <CopieConfigurazione deviceId={device.id} nome={displayName ?? device.name ?? ""} />
+      )}
       <Riquadro titolo="Regole del firewall" vuoto={!regole && !statoFw}>
         {regole && (
           <div className="grid max-w-xl grid-cols-3 gap-3">

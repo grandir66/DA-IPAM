@@ -1,5 +1,11 @@
 # TASKS — DA-IPAM
 
+
+## 2026-11-30 — Menu: Credenziali a sé, voce «VA»
+
+- [x] Riccardo: «la pagina archivi che contiene le credenziali dovrebbe andare nella pagina credenziali, che porteremo fuori dalla parte network e metteremo sotto a network e Sicurezza». Fatto: «Credenziali» voce a sé dopo Sicurezza, «Archivio» sua scheda (`lib/menu/sezioni.ts`, `components/shared/sidebar.tsx`). Prove del menu verdi; non guardato a schermo.
+- [ ] Riccardo: «la parte di VA estratta da Edge la metteremo in una voce specifica VA del menù con la sua modalità di definizione delle scansioni e un suo report delle vulnerabilità dedicato, che confluirà comunque sotto findings». Da proporre con una tavola prima di scrivere: oggi è la scheda «VA dall'Edge» di Scansioni (`/vulnerabilities/scansioni`). Aspetta il suo sì.
+
 ## 2026-11-26 — Apparati di DatIA Mon: punto d'ingresso della gestione di Zabbix (approvato il 26/11)
 Riccardo, 26/11: «la tabella è quasi un prototipo: non ci sono filtri, colonne modificabili, utilizzo del tasto destro, raggruppamenti gestibili e da forzare, gestione dei modelli e degli agenti… il punto di ingresso della gestione della integrazione, senza l'esigenza di passare dalla UI di da-zabbix».
 Piano, censimento e tavola: `docs/superpowers/plans/2026-11-26-apparati-zabbix-punto-di-ingresso.md`. Nessun codice applicativo finché non approva la tavola.

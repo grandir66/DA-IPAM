@@ -39,7 +39,28 @@ l'archivio non ha per questo l'accesso: se lo deve dare col codice, come a chiun
 
 ## L'elenco delle voci
 
-A sinistra i gruppi, in fondo il **cestino**. **Cerca fra le voci** guarda titolo, utente e URL.
+A sinistra le **cassette**, e sotto i gruppi della cassetta scelta (in fondo il **cestino**). **Cerca fra le voci**
+guarda titolo, utente e indirizzo della cassetta scelta.
+
+## Le cassette
+
+Ogni voce sta in una cassetta, e una cassetta la vede solo chi ne è membro. Non è un divieto della pagina: ogni
+cassetta ha la sua chiave, e la riceve solo chi è membro.
+
+| Cassetta | Chi la vede |
+|---|---|
+| **Personale** (solo tua) | Solo tu. Nasce da sola alla prima apertura. Non ha membri. |
+| **Comune** (di tutti) | Chi ha l'accesso all'archivio. I membri li decide chi ha il codice dell'amministratore. |
+| **Condivise** | I membri scelti da chi è responsabile. **+ Nuova** ne crea una: chi la crea ne è responsabile. |
+
+Il codice dell'amministratore dell'archivio può aprire tutte le cassette, personali comprese: è quello che permette di
+ridare l'accesso a chi dimentica la password.
+
+**Condividere una voce** vuol dire spostarla: nel dettaglio, **Condividi** chiede la cassetta di arrivo e **Sposta qui**
+la porta lì. La voce resta una sola; lo storico delle versioni non la segue. Per condividerla con una o due persone si
+crea una cassetta con loro.
+
+Su una cassetta in **solo lettura** si leggono i segreti ma non si aggiunge, cambia o cancella niente.
 
 | Colonna | Che cosa dice |
 |---|---|
@@ -89,6 +110,16 @@ Ogni «Mostra» e ogni «Copia» lascia una riga nel registro, col nome di chi l
 | **Nel cestino** | Sposta la voce nel cestino. Da lì **Ripristina** la rimette nel gruppo da cui veniva. |
 | **Cancella per sempre** | Solo dal cestino: la voce sparisce davvero. |
 
+## Il riquadro «Membri»
+
+Compare per la Comune e le condivise. Elenca chi è membro, col livello (**solo lettura** o **lettura e scrittura**) e se
+è **responsabile**. Il responsabile (o chi scrive il **Codice dell'amministratore**) può:
+
+- **Aggiungi o cambia un membro**: persona, livello, **responsabile**, poi **Salva**. Si aggiunge solo chi ha
+  l'accesso all'archivio e l'ha aperto almeno una volta;
+- **Togli**: la persona esce e la cassetta cambia chiave, così la sua chiave di prima non apre più niente;
+- **Rinomina** ed **Elimina la cassetta** (solo vuota, cestino compreso).
+
 ## Il riquadro «Accessi»
 
 Elenca chi ha l'accesso. Tutte le azioni chiedono il **Codice dell'amministratore**:
@@ -112,7 +143,7 @@ l'ultima; la stessa cosa compare nella riga «Copia dell'archivio» di
   Chi scarica resta scritto nel registro;
 - **Importa un file KeePass (.kdbx)**: si sceglie il **File .kdbx da importare** (fino a 5 MB e 2000 voci) e la
   **Password di quel file**; le voci entrano nel gruppo «importati», coi loro gruppi sotto. Il cestino del file non
-  viene importato. Gli allegati non si importano.
+  viene importato. Gli allegati non si importano. Le voci entrano nella cassetta scelta a sinistra.
 
 ## Il riquadro «Registro dell'archivio»
 

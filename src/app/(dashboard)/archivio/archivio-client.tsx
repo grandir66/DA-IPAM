@@ -15,10 +15,13 @@ import { Segno } from "@/components/protezione/pezzi";
 import { TIPI, descrizione, linkDellaVoce, type TipoVoce } from "@/lib/archivio-utenti/tipi";
 
 interface Stato { esiste: boolean; autorizzato: boolean; aperto: boolean; scade: number | null; provvisoria: boolean; sbagliati: number }
-interface Voce { percorso: string; gruppo: string; titolo: string; utente: string; url: string; tipo: TipoVoce; host: string; porta: string; versione: number; segni: string[] }
+interface Voce { percorso: string; cassetta: string; gruppo: string; titolo: string; utente: string; url: string; tipo: TipoVoce; host: string; porta: string; versione: number; segni: string[] }
 interface Dettaglio extends Voce { note: string; segreti: string[]; versioniPrima: number; provenienza: string | null; campi: Record<string, string> }
 /** Il modulo di una voce: i campi in vista del tipo in `vista`, i segreti del tipo in `sec`. */
-interface Modulo { percorso?: string; tipo: TipoVoce; gruppo: string; titolo: string; utente: string; url: string; note: string; vista: Record<string, string>; sec: Record<string, string>; campi: Array<{ nome: string; valore: string }>; togli: string[]; versioneAttesa?: number }
+type Livello = "lettura" | "scrittura";
+interface CassettaV { id: string; nome: string; genere: "comune" | "personale" | "condivisa"; livello: Livello; responsabile: boolean; membri: Array<{ utenteId: number; utente: string; livello: Livello; responsabile: boolean }> }
+const NOME_GENERE: Record<CassettaV["genere"], string> = { personale: "solo tua", comune: "di tutti", condivisa: "condivisa" };
+interface Modulo { percorso?: string; cassetta?: string; tipo: TipoVoce; gruppo: string; titolo: string; utente: string; url: string; note: string; vista: Record<string, string>; sec: Record<string, string>; campi: Array<{ nome: string; valore: string }>; togli: string[]; versioneAttesa?: number }
 interface VersionePrima { indietro: number; titolo: string; utente: string; url: string; note: string; segreti: string[] }
 interface RigaRegistro { il: string; azione: string; utente: string; da: string | null; su?: string; dettaglio?: string }
 interface UnaVolta { nome: string; valore: string; avviso: string }
@@ -39,7 +42,7 @@ function generaPassword(): string {
 }
 interface Quadro {
   stato: Stato; secondoFattore: boolean; senzaSecondoFattore?: boolean; puoCreare: boolean; io: number;
-  voci?: Voce[]; accessi?: Array<{ utenteId: number; utente: string; dal: string; provvisoria: boolean }>;
+  voci?: Voce[]; cassette?: CassettaV[]; accessi?: Array<{ utenteId: number; utente: string; dal: string; provvisoria: boolean; chiave?: boolean }>;
   copie?: { chiave: boolean; quante: number; ultima: string | null };
 }
 const SECONDI_VISTA = 30;
@@ -74,7 +77,7 @@ async function leggiQr(file: File): Promise<string | null> {
 }
 /** Il campo standard di KeePass dietro un campo del tipo: `url` e `username` stanno fuori da `vista`. */
 const STANDARD_MODULO: Record<string, "url" | "utente"> = { url: "url", username: "utente" };
-const vuotoModulo = (gruppo: string): Modulo => ({ tipo: "web", gruppo, titolo: "", utente: "", url: "", note: "", vista: {}, sec: {}, campi: [], togli: [] });
+const vuotoModulo = (gruppo: string, cassetta?: string): Modulo => ({ cassetta, tipo: "web", gruppo, titolo: "", utente: "", url: "", note: "", vista: {}, sec: {}, campi: [], togli: [] });
 const SENZA_RIEMPIMENTO = { autoComplete: "new-password", "data-1p-ignore": "true", "data-lpignore": "true", "data-bwignore": "true", spellCheck: false, autoCapitalize: "off", autoCorrect: "off" } as const;
 const AVVISO = "rounded-lg border-2 border-[#C9A800] bg-[#FFD400] px-3 py-2 font-semibold text-[#0D2537]";
 
@@ -100,6 +103,11 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
   const [copia, setCopia] = useState({ frase: "", codice: "", password: "" });
   const fileImporta = useRef<HTMLInputElement | null>(null);
   const [gruppo, setGruppo] = useState<string | null>(null);
+  // Cassette (30/11/2026): quella scelta a sinistra; i membri, la cassetta nuova, «Condividi».
+  const [cassetta, setCassetta] = useState<string | null>(null);
+  const [membro, setMembro] = useState({ a: "", livello: "lettura" as Livello, responsabile: false, codice: "" });
+  const [nuovaCassetta, setNuovaCassetta] = useState<string | null>(null);
+  const [condividi, setCondividi] = useState<string | null>(null);
   const [cerca, setCerca] = useState("");
   const [dettaglio, setDettaglio] = useState<Dettaglio | null>(null);
   const [vista, setVista] = useState<{ campo: string; valore: string } | null>(null);
@@ -176,6 +184,11 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
   // Installazione di prova: il secondo fattore è tolto dal file d'ambiente. L'avviso resta fisso finché è così.
   const senza = quadro?.senzaSecondoFattore === true;
   const avvisoSenza = senza ? <p className={AVVISO}>▲ Installazione di prova: il secondo fattore dell&apos;archivio è tolto. Si apre con la sola password principale. Si rimette togliendo la riga DA_ARCHIVIO_SENZA_SECONDO_FATTORE dal file d&apos;ambiente e riavviando DA-IPAM.</p> : null;
+  const campoCodice = (
+    <label className="grid grid-cols-[13rem_1fr] items-center gap-2 text-sm"><span className="text-muted-foreground">Codice dell&apos;amministratore</span>
+      <Input type="password" value={membro.codice} onChange={(e) => setMembro({ ...membro, codice: e.target.value })} placeholder="XXXX-XXXX-… (solo se non sei responsabile)" {...SENZA_RIEMPIMENTO} className="max-w-md font-mono" />
+    </label>
+  );
   const mostra = (
     <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
       <input type="checkbox" checked={vedi} onChange={(e) => setVedi(e.target.checked)} /> Mostra quello che scrivo
@@ -292,9 +305,13 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
 
   // ── Aperto ──
   const voci = quadro.voci ?? [];
-  const gruppi = [...new Set(voci.map((v) => v.gruppo))].sort();
+  const cassette = quadro.cassette ?? [];
+  const corrente = cassette.find((c) => c.id === cassetta) ?? cassette[0];
+  const vociCassetta = voci.filter((v) => v.cassetta === corrente?.id);
+  const puoScrivere = corrente?.livello === "scrittura";
+  const gruppi = [...new Set(vociCassetta.map((v) => v.gruppo))].sort();
   const q = cerca.trim().toLowerCase();
-  const visibili = voci.filter((v) => (gruppo === null || v.gruppo === gruppo) && (!q || `${v.titolo} ${v.utente} ${v.url} ${v.host}`.toLowerCase().includes(q)));
+  const visibili = vociCassetta.filter((v) => (gruppo === null || v.gruppo === gruppo) && (!q || `${v.titolo} ${v.utente} ${v.url} ${v.host}`.toLowerCase().includes(q)));
   const apriVoce = async (percorso: string) => {
     setVista(null);
     setStorico(null);
@@ -332,7 +349,7 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
     for (const c of campiTipo) if (!c.segreto && !STANDARD_MODULO[c.nome]) vista[c.nome] = (modulo.vista[c.nome] ?? "").trim();
     const conUrl = campiTipo.some((c) => c.nome === "url");
     const conUtente = campiTipo.some((c) => c.nome === "username");
-    const d = await fai({ azione: "scrivi", percorso: modulo.percorso, tipo: modulo.tipo, campi: vista, gruppo: modulo.gruppo, titolo: modulo.titolo, utente: conUtente ? modulo.utente : "", url: conUrl ? modulo.url : "", note: modulo.note, versioneAttesa: modulo.versioneAttesa, ...(Object.keys(segreti).length ? { segreti } : {}) }, "Salvato.");
+    const d = await fai({ azione: "scrivi", percorso: modulo.percorso, ...(modulo.percorso ? {} : { cassetta: modulo.cassetta }), tipo: modulo.tipo, campi: vista, gruppo: modulo.gruppo, titolo: modulo.titolo, utente: conUtente ? modulo.utente : "", url: conUrl ? modulo.url : "", note: modulo.note, versioneAttesa: modulo.versioneAttesa, ...(Object.keys(segreti).length ? { segreti } : {}) }, "Salvato.");
     if (!d) return;
     setModulo(null);
     await carica();
@@ -359,14 +376,61 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
     const byte = new Uint8Array(await file.arrayBuffer());
     let testo = "";
     for (let i = 0; i < byte.length; i += 0x8000) testo += String.fromCharCode(...byte.subarray(i, i + 0x8000));
-    const d = await fai({ azione: "importa", file: btoa(testo), password: copia.password });
+    const d = await fai({ azione: "importa", file: btoa(testo), password: copia.password, cassetta: corrente?.id });
     if (!d) return;
     setCopia({ ...copia, password: "" });
     if (fileImporta.current) fileImporta.current.value = "";
-    toast.success(`Importate ${String(d.scritte)} voci nel gruppo «importati»${d.troncato ? " (il file ne aveva di più: importate le prime 2000)" : ""}.`);
+    toast.success(`Importate ${String(d.scritte)} voci nel gruppo «importati» della cassetta «${corrente?.nome ?? ""}»${d.troncato ? " (il file ne aveva di più: importate le prime 2000)" : ""}.`);
     await carica();
   };
   const nelCestino = dettaglio?.gruppo === CESTINO;
+  const scriveVoce = dettaglio ? cassette.find((c) => c.id === dettaglio.cassetta)?.livello === "scrittura" : false;
+  const scegliCassetta = (id: string) => { setCassetta(id); setGruppo(null); setDettaglio(null); setModulo(null); setCondividi(null); };
+  const accessi = quadro.accessi ?? [];
+  const gestisce = Boolean(corrente && corrente.genere !== "personale" && (corrente.responsabile || membro.codice));
+  const pannelloMembri = corrente && corrente.genere !== "personale" ? (
+    <Pannello titolo={`Membri di «${corrente.nome}»`} conteggio={corrente.membri.length}
+      sottotitolo={corrente.genere === "comune" ? "La Comune la gestisce chi ha il codice dell'amministratore dell'archivio." : corrente.responsabile ? "Sei responsabile: decidi chi entra e con quale livello." : "I membri li decide chi è responsabile della cassetta."}>
+      <Table>
+        <TableHeader><TableRow><TableHead>Persona</TableHead><TableHead>Livello</TableHead><TableHead>Responsabile</TableHead><TableHead /></TableRow></TableHeader>
+        <TableBody>
+          {corrente.membri.map((m) => (
+            <TableRow key={m.utenteId}>
+              <TableCell>{m.utente}{m.utenteId === quadro.io ? " (tu)" : ""}</TableCell>
+              <TableCell>{m.livello === "scrittura" ? "lettura e scrittura" : "solo lettura"}</TableCell>
+              <TableCell>{m.responsabile ? "sì" : "—"}</TableCell>
+              <TableCell className="text-right">{gestisce && <Button size="sm" variant="outline" disabled={inCorso} onClick={async () => { if (window.confirm(`Togliere ${m.utente} da «${corrente.nome}»? La cassetta cambia chiave.`) && (await fai({ azione: "togli_membro", cassetta: corrente.id, utenteId: m.utenteId, ...(membro.codice ? { codiceAmministratore: membro.codice } : {}) }, "Membro tolto: la cassetta ha una chiave nuova."))) await carica(); }}>Togli</Button>}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <p className="mt-2 text-[13px] text-muted-foreground">Il codice dell&apos;amministratore dell&apos;archivio può sempre aprire questa cassetta, per ridare l&apos;accesso a chi perde la password.</p>
+      <div className="mt-3 space-y-2 rounded-lg border-2 p-3 text-sm">
+        <p className="font-semibold">Aggiungi o cambia un membro</p>
+        {!corrente.responsabile && campoCodice}
+        <div className="flex flex-wrap items-center gap-2">
+          <select value={membro.a} onChange={(e) => setMembro({ ...membro, a: e.target.value })} className="h-9 rounded-md border-2 border-border bg-card px-2">
+            <option value="">persona…</option>
+            {accessi.map((u) => <option key={u.utenteId} value={u.utenteId} disabled={!u.chiave}>{u.utente}{u.chiave ? "" : " (non ha ancora aperto l'archivio)"}</option>)}
+          </select>
+          <select value={membro.livello} onChange={(e) => setMembro({ ...membro, livello: e.target.value as Livello })} className="h-9 rounded-md border-2 border-border bg-card px-2">
+            <option value="lettura">solo lettura</option>
+            <option value="scrittura">lettura e scrittura</option>
+          </select>
+          {corrente.genere === "condivisa" && <label className="flex items-center gap-1 text-[13px]"><input type="checkbox" checked={membro.responsabile} onChange={(e) => setMembro({ ...membro, responsabile: e.target.checked })} /> responsabile</label>}
+          <Button size="sm" disabled={inCorso || !membro.a || !gestisce} onClick={async () => { if (await fai({ azione: "membro", cassetta: corrente.id, utenteId: Number(membro.a), livello: membro.livello, ...(corrente.genere === "condivisa" ? { responsabile: membro.responsabile } : {}), ...(membro.codice ? { codiceAmministratore: membro.codice } : {}) }, "Membro salvato.")) { setMembro({ ...membro, a: "", responsabile: false }); await carica(); } }}>Salva</Button>
+        </div>
+        <p className="text-[13px] text-muted-foreground">Si aggiunge solo chi ha già l&apos;accesso all&apos;archivio e l&apos;ha aperto almeno una volta. Togliere un membro rifà la chiave della cassetta.</p>
+      </div>
+      {corrente.genere === "condivisa" && corrente.responsabile && (
+        <div className="mt-3 flex flex-wrap gap-2 border-t pt-3">
+          <Button size="sm" variant="outline" disabled={inCorso} onClick={async () => { const nome = window.prompt("Nuovo nome della cassetta", corrente.nome); if (nome && (await fai({ azione: "rinomina_cassetta", cassetta: corrente.id, nome }, "Cassetta rinominata."))) await carica(); }}>Rinomina</Button>
+          <Button size="sm" variant="destructive" disabled={inCorso || vociCassetta.length > 0} onClick={async () => { if (window.confirm(`Eliminare la cassetta «${corrente.nome}»?`) && (await fai({ azione: "elimina_cassetta", cassetta: corrente.id }, "Cassetta eliminata."))) { setCassetta(null); await carica(); } }}>Elimina la cassetta</Button>
+          {vociCassetta.length > 0 && <span className="self-center text-[13px] text-muted-foreground">si elimina solo vuota, cestino compreso</span>}
+        </div>
+      )}
+    </Pannello>
+  ) : null;
 
   return (
     <>
@@ -374,17 +438,35 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
         acceso
         titolo="Archivio delle credenziali"
         stato="aperto"
-        dettagli={[restano !== null ? `si richiude fra ${mmss(restano)}` : "aperto", `${voci.length} voci in ${gruppi.length} gruppi`]}
+        dettagli={[restano !== null ? `si richiude fra ${mmss(restano)}` : "aperto", `${voci.length} voci in ${cassette.length} cassette`]}
         azioni={<Button onClick={async () => { await fai({ azione: "chiudi" }, "Archivio chiuso."); await carica(); }} disabled={inCorso}>Chiudi ora</Button>}
       />
       <div className="grid gap-3 xl:grid-cols-[18rem_1fr_34rem]">
-        <Pannello numero={1} titolo="Gruppi" conteggio={gruppi.length} corpoClassName="p-2">
+        <Pannello numero={1} titolo="Cassette" conteggio={cassette.length} corpoClassName="p-2"
+          azioni={<Button size="sm" variant="outline" disabled={inCorso} onClick={() => setNuovaCassetta(nuovaCassetta === null ? "" : null)}>+ Nuova</Button>}>
+          {nuovaCassetta !== null && (
+            <form className="mb-2 flex gap-1" onSubmit={async (e) => { e.preventDefault(); const d = await fai({ azione: "crea_cassetta", nome: nuovaCassetta }, "Cassetta creata: sei responsabile."); if (d?.id) { setNuovaCassetta(null); await carica(); scegliCassetta(String(d.id)); } }}>
+              <Input value={nuovaCassetta} onChange={(e) => setNuovaCassetta(e.target.value)} placeholder="nome (es. Rete)" autoFocus />
+              <Button type="submit" size="sm" disabled={inCorso || !nuovaCassetta.trim()}>Crea</Button>
+            </form>
+          )}
           <ul className="space-y-1">
+            {cassette.map((c) => (
+              <li key={c.id}>
+                <button type="button" onClick={() => scegliCassetta(c.id)} className={`flex w-full items-center justify-between gap-2 rounded-lg border-2 px-3 py-1.5 text-left text-sm ${corrente?.id === c.id ? "border-foreground bg-primary/10 font-semibold" : "border-transparent hover:bg-muted"}`}>
+                  <span className="min-w-0"><span className="block truncate">{c.nome}</span><span className="block text-[13px] font-normal text-muted-foreground">{NOME_GENERE[c.genere]}{c.livello === "lettura" ? " · solo lettura" : ""}{c.genere === "condivisa" ? ` · ${c.membri.length} membri` : ""}</span></span>
+                  <span className="font-mono text-[13px]">{voci.filter((v) => v.cassetta === c.id).length}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 border-t px-1 pt-2 text-[13px] font-semibold text-muted-foreground">Gruppi di «{corrente?.nome ?? ""}»</p>
+          <ul className="mt-1 space-y-1">
             {[null, ...gruppi].map((g) => (
               <li key={g ?? "*"}>
                 <button type="button" onClick={() => setGruppo(g)} className={`flex w-full items-center justify-between rounded-lg border-2 px-3 py-1.5 text-left text-sm ${gruppo === g ? "border-foreground bg-primary/10 font-semibold" : "border-transparent hover:bg-muted"}`}>
                   <span>{g ?? "Tutti"}</span>
-                  <span className="font-mono text-[13px]">{g === null ? voci.length : voci.filter((v) => v.gruppo === g).length}</span>
+                  <span className="font-mono text-[13px]">{g === null ? vociCassetta.length : vociCassetta.filter((v) => v.gruppo === g).length}</span>
                 </button>
               </li>
             ))}
@@ -392,9 +474,9 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
         </Pannello>
 
         <Pannello numero={2} titolo="Voci" conteggio={visibili.length} sottotitolo="I segreti non compaiono mai in elenco." corpoClassName="p-0"
-          azioni={<Button size="sm" disabled={inCorso} onClick={() => setModulo(vuotoModulo(gruppo && gruppo !== CESTINO ? gruppo : ""))}>+ Aggiungi voce</Button>}>
+          azioni={<Button size="sm" disabled={inCorso || !puoScrivere} title={puoScrivere ? undefined : "Su questa cassetta hai solo la lettura"} onClick={() => setModulo(vuotoModulo(gruppo && gruppo !== CESTINO ? gruppo : "", corrente?.id))}>+ Aggiungi voce</Button>}>
           <div className="border-b p-2"><Input value={cerca} onChange={(e) => setCerca(e.target.value)} placeholder="Cerca in titolo, utente, indirizzo…" aria-label="Cerca fra le voci" /></div>
-          {visibili.length === 0 ? <div className="p-3"><Vuoto titolo={voci.length === 0 ? "L'archivio è vuoto" : "Nessuna voce con questo filtro"} testo={voci.length === 0 ? "Premi «+ Aggiungi voce»." : undefined} /></div> : (
+          {visibili.length === 0 ? <div className="p-3"><Vuoto titolo={vociCassetta.length === 0 ? "La cassetta è vuota" : "Nessuna voce con questo filtro"} testo={vociCassetta.length === 0 && puoScrivere ? "Premi «+ Aggiungi voce»." : undefined} /></div> : (
             <Table>
               <TableHeader><TableRow><TableHead>Titolo</TableHead><TableHead>Tipo</TableHead><TableHead>Utente</TableHead><TableHead>Indirizzo</TableHead><TableHead>Gruppo</TableHead><TableHead>Segni</TableHead></TableRow></TableHeader>
               <TableBody>
@@ -475,7 +557,7 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
             </form>
           </Pannello>
         ) : dettaglio ? (
-          <Pannello numero={3} titolo={dettaglio.titolo} sottotitolo={`versione ${dettaglio.versione} · ${dettaglio.versioniPrima} nello storico · gruppo ${dettaglio.gruppo}`}>
+          <Pannello numero={3} titolo={dettaglio.titolo} sottotitolo={`cassetta «${cassette.find((c) => c.id === dettaglio.cassetta)?.nome ?? ""}» · gruppo ${dettaglio.gruppo} · versione ${dettaglio.versione} · ${dettaglio.versioniPrima} nello storico${scriveVoce ? "" : " · solo lettura"}`}>
             <dl className="space-y-2 text-sm">
               <div className="grid grid-cols-[9rem_1fr] items-center gap-2"><dt className="text-muted-foreground">Tipo di accesso</dt><dd className="flex flex-wrap items-center gap-2"><span className="font-semibold">{descrizione(dettaglio.tipo).nome}</span>{linkDellaVoce(dettaglio) && <LinkServizio voce={dettaglio} testo={dettaglio.tipo === "ssh" ? "Apri in SSH" : "Apri il servizio"} />}</dd></div>
               {descrizione(dettaglio.tipo).campi.filter((c) => !c.segreto).map((c) => {
@@ -514,18 +596,32 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
             <div className="mt-3 flex flex-wrap gap-2 border-t pt-3">
               {nelCestino ? (
                 <>
-                  <Button size="sm" disabled={inCorso} onClick={async () => { const d = await fai({ azione: "sposta", percorso: dettaglio.percorso, gruppo: dettaglio.provenienza ?? "generale", versioneAttesa: dettaglio.versione }, "Voce ripristinata."); if (d) { await carica(); await apriVoce(String(d.percorso)); } }}>Ripristina in «{dettaglio.provenienza ?? "generale"}»</Button>
-                  <Button size="sm" variant="destructive" disabled={inCorso} onClick={async () => { if (window.confirm(`Cancellare PER SEMPRE «${dettaglio.titolo}»?`) && (await fai({ azione: "cancella", percorso: dettaglio.percorso, versioneAttesa: dettaglio.versione }, "Voce cancellata per sempre."))) { setDettaglio(null); await carica(); } }}>Cancella per sempre</Button>
+                  <Button size="sm" disabled={inCorso || !scriveVoce} onClick={async () => { const d = await fai({ azione: "sposta", percorso: dettaglio.percorso, gruppo: dettaglio.provenienza ?? "generale", versioneAttesa: dettaglio.versione }, "Voce ripristinata."); if (d) { await carica(); await apriVoce(String(d.percorso)); } }}>Ripristina in «{dettaglio.provenienza ?? "generale"}»</Button>
+                  <Button size="sm" variant="destructive" disabled={inCorso || !scriveVoce} onClick={async () => { if (window.confirm(`Cancellare PER SEMPRE «${dettaglio.titolo}»?`) && (await fai({ azione: "cancella", percorso: dettaglio.percorso, versioneAttesa: dettaglio.versione }, "Voce cancellata per sempre."))) { setDettaglio(null); await carica(); } }}>Cancella per sempre</Button>
                 </>
               ) : (
                 <>
-                  <Button size="sm" disabled={inCorso} onClick={() => setModulo({ percorso: dettaglio.percorso, tipo: dettaglio.tipo, gruppo: dettaglio.gruppo, titolo: dettaglio.titolo, utente: dettaglio.utente, url: dettaglio.url, note: dettaglio.note, vista: { host: dettaglio.host, porta: dettaglio.porta, ...dettaglio.campi }, sec: {}, campi: [], togli: [], versioneAttesa: dettaglio.versione })}>Modifica</Button>
-                  <Button size="sm" variant="outline" disabled={inCorso} onClick={() => setSposta(sposta === null ? "" : null)}>Sposta</Button>
+                  <Button size="sm" disabled={inCorso || !scriveVoce} onClick={() => setModulo({ percorso: dettaglio.percorso, tipo: dettaglio.tipo, gruppo: dettaglio.gruppo, titolo: dettaglio.titolo, utente: dettaglio.utente, url: dettaglio.url, note: dettaglio.note, vista: { host: dettaglio.host, porta: dettaglio.porta, ...dettaglio.campi }, sec: {}, campi: [], togli: [], versioneAttesa: dettaglio.versione })}>Modifica</Button>
+                  <Button size="sm" variant="outline" disabled={inCorso || !scriveVoce} onClick={() => setSposta(sposta === null ? "" : null)}>Sposta</Button>
+                  <Button size="sm" variant="outline" disabled={inCorso || !scriveVoce} onClick={() => setCondividi(condividi === null ? "" : null)}>Condividi</Button>
                   <Button size="sm" variant="outline" disabled={inCorso || dettaglio.versioniPrima === 0} onClick={async () => { if (storico) return setStorico(null); const d = await fai({ azione: "storico", percorso: dettaglio.percorso }); if (d?.versioni) setStorico(d.versioni as VersionePrima[]); }}>Storico ({dettaglio.versioniPrima})</Button>
-                  <Button size="sm" variant="outline" disabled={inCorso} onClick={async () => { if (await fai({ azione: "cancella", percorso: dettaglio.percorso, versioneAttesa: dettaglio.versione }, "Voce nel cestino: da lì si ripristina o si cancella per sempre.")) { setDettaglio(null); await carica(); } }}>Nel cestino</Button>
+                  <Button size="sm" variant="outline" disabled={inCorso || !scriveVoce} onClick={async () => { if (await fai({ azione: "cancella", percorso: dettaglio.percorso, versioneAttesa: dettaglio.versione }, "Voce nel cestino: da lì si ripristina o si cancella per sempre.")) { setDettaglio(null); await carica(); } }}>Nel cestino</Button>
                 </>
               )}
             </div>
+            {condividi !== null && !nelCestino && (
+              <div className="mt-2 space-y-2 rounded-lg border-2 p-3 text-sm">
+                <p className="font-semibold">Sposta la voce in un&apos;altra cassetta</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select value={condividi} onChange={(e) => setCondividi(e.target.value)} className="h-9 rounded-md border-2 border-border bg-card px-2">
+                    <option value="">cassetta…</option>
+                    {cassette.filter((c) => c.id !== dettaglio.cassetta && c.livello === "scrittura").map((c) => <option key={c.id} value={c.id}>{c.nome} ({NOME_GENERE[c.genere]})</option>)}
+                  </select>
+                  <Button size="sm" disabled={inCorso || !condividi} onClick={async () => { const d = await fai({ azione: "condividi", percorso: dettaglio.percorso, cassetta: condividi, versioneAttesa: dettaglio.versione }, "Voce spostata."); if (d) { setCondividi(null); scegliCassetta(condividi); await carica(); await apriVoce(String(d.percorso)); } }}>Sposta qui</Button>
+                </div>
+                <p className="text-[13px] text-muted-foreground">La voce resta una sola: la vede chi è membro della cassetta di arrivo. Lo storico delle versioni non la segue. Per condividerla con una o due persone crea una cassetta con loro.</p>
+              </div>
+            )}
             {sposta !== null && (
               <form className="mt-2 flex flex-wrap items-center gap-2" onSubmit={async (e) => { e.preventDefault(); const d = await fai({ azione: "sposta", percorso: dettaglio.percorso, gruppo: sposta, versioneAttesa: dettaglio.versione }, "Voce spostata."); if (d) { setSposta(null); await carica(); await apriVoce(String(d.percorso)); } }}>
                 <Input value={sposta} onChange={(e) => setSposta(e.target.value)} placeholder="gruppo di destinazione (es. fornitori/portali)" list="gruppi-archivio" className="max-w-xs" aria-label="Gruppo di destinazione" />
@@ -541,7 +637,7 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
                   {storico.map((v) => (
                     <li key={v.indietro} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2 py-1.5">
                       <span><b>{v.titolo || "—"}</b> · <span className="font-mono text-[13px]">{v.utente || "—"}</span> · <span className="text-[13px] text-muted-foreground">segreti: {v.segreti.join(", ") || "nessuno"}</span></span>
-                      <Button size="sm" variant="outline" disabled={inCorso} onClick={async () => { if (await fai({ azione: "ripristina", percorso: dettaglio.percorso, indietro: v.indietro, versioneAttesa: dettaglio.versione }, "Versione ripristinata: quella di adesso è andata nello storico.")) { await carica(); await apriVoce(dettaglio.percorso); } }}>Ripristina</Button>
+                      <Button size="sm" variant="outline" disabled={inCorso || !scriveVoce} onClick={async () => { if (await fai({ azione: "ripristina", percorso: dettaglio.percorso, indietro: v.indietro, versioneAttesa: dettaglio.versione }, "Versione ripristinata: quella di adesso è andata nello storico.")) { await carica(); await apriVoce(dettaglio.percorso); } }}>Ripristina</Button>
                     </li>
                   ))}
                 </ul>
@@ -554,6 +650,7 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
         )}
       </div>
       <div className="grid gap-3 xl:grid-cols-2">
+        {pannelloMembri}
         <Pannello titolo="Copie dell'archivio" sottotitolo="La copia cifrata si fa da sola a ogni salvataggio e a ogni apertura; quella a mano è un file KeePass che apri ovunque.">
           <div className="space-y-3 text-sm">
             <p>

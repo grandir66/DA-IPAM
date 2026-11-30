@@ -15,7 +15,7 @@ import crypto from "node:crypto";
 import { ArchivioKdbx, ErroreKdbx, type ValoriVoce } from "../vault/kdbx";
 import { COMUNE, chiaveDi, fileCassetta, leggiBuste, leggiCassette } from "./cassette";
 import { faiCopia } from "./copia";
-import { cartellaArchivio, scriviRegistroArchivio } from "./deposito";
+import { scriviRegistroArchivio } from "./deposito";
 import type { Esito, Persona } from "./motore";
 import { codiceOtp, leggiOtp, linkOtp } from "./otp";
 import { chiaveAperta } from "./sessioni";

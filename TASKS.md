@@ -1,5 +1,11 @@
 # TASKS — DA-IPAM
 
+## 2026-11-30 — Analisi delle API di ESET
+
+Riccardo, 30/11: «vorrei analizzare la api di eset per acquisire il maggior numero di informazioni possibili […] guardiamo che dati recuperare e poi decidiamo dove inserire i dati come gestire l'acquisizione e come presentarle».
+- [x] Analisi scritta: `docs/proposte/2026-11-30-api-eset.md` (cosa leggiamo oggi via DA-Link, cosa espone ESET, catalogo dei dati, proposta). Nessun codice toccato, nessuna chiamata a ESET.
+- [ ] Riccardo risponde alle nove domande del §7 (console cloud o on-prem, ESET Inspect, solo lettura o anche azioni, quali dati per primi); poi si decide dove metterli e come presentarli. Il lavoro tocca anche DA-Link (contratto `/api/v1/eset/appliance`).
+
 ## 2026-11-30 — Idee da rackward (Riccardo: «mi piacciono tutte le proposte»)
 
 Fonte: https://github.com/Bestbow35/rackward (letto il 30/11: README, decisioni, README dei moduli). **Il codice è AGPL-3.0: si prendono le idee, non il codice.** Solo la `devicetype-library` di NetBox è CC0 e si può incorporare. Confronto con IPAM fatto solo per parole chiave: prima di ogni punto va letto cosa IPAM fa già. Nessun ordine deciso, niente avviato.

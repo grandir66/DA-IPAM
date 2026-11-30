@@ -6,7 +6,11 @@ Riccardo, 30/11: «vorrei analizzare la api di eset per acquisire il maggior num
 - [x] Analisi scritta: `docs/proposte/2026-11-30-api-eset.md` (cosa leggiamo oggi via DA-Link, cosa espone ESET, catalogo dei dati, proposta). Nessun codice toccato, nessuna chiamata a ESET.
 - [x] Riccardo, 30/11: «sicuramente dovremmo acquisire tutto quanto è possibile dal device management, asset management, application, vulnerability, patch, incidenti e problemi rilevati». Fatto: le sei aree a fondo (§3) e l'elenco di tutti i campi con «oggi sì/Link/no» (Appendice A); la proposta è diventata un ordine, non una selezione.
 - [x] Riccardo, 30/11: «parte delle informazioni andranno ovviamente a wazuh altre servono per da-ipam». Fatto: colonna «Destinazione» nel catalogo (§6), come gli eventi arrivano a Wazuh (§5), strade distinte per IPAM e per Wazuh (§7.2, §7.3). Trovato: IPAM legge già i rilevamenti ESET da Wazuh (app ufficiale di ESET, categoria «Rilevamenti ESET»), quindi niente doppio giro da Link.
-- [ ] Riccardo risponde alle undici domande del §9 (console cloud o on-prem, ESET Inspect, divisione Wazuh / IPAM, da dove IPAM legge gli eventi, ordine, azioni); poi si decide dove mettere i dati e come presentarli. Il lavoro tocca anche DA-Link (contratto `/api/v1/eset/appliance`).
+- [x] Riccardo, 30/11, risposte: «tutto cloud» · ESET Inspect «non lo so» · Vulnerability & Patch Management su tutti i clienti «no» · «solo lettura (forse in ipam potrebbe anche servire l'applicazione della patch)» · licenze e consumi «assolutamente sì» · priorità «fai tu» · acquisizione «sì tramite da-link poi trasferiremo cosa serve» · rilevamenti e incidenti anche in IPAM «sì» · syslog «va bene link». Scritte nel §9 del documento.
+- [ ] Prossimo passo, da approvare: piano della tappa 1 **in DA-Link** (Link legge e tiene tutto ciò che le sei aree espongono, più le licenze MSP); poi contratto Link → IPAM, poi Wazuh. Una riga gemella va nel `TASKS.md` di DA-Link quando parte.
+- [ ] Da misurare in sola lettura: quali clienti hanno ESET Inspect e quali Vulnerability & Patch Management (dai dati che Link ha già).
+- [ ] Domande rimaste (§9): dove vedere licenze e consumi; eventi in IPAM da Wazuh o da Link per chi ha Wazuh; Link che scrive in Wazuh al posto dell'app di ESET; conferma del criterio di divisione.
+- [ ] Idea rimandata (Riccardo, 30/11): applicare una patch ESET da IPAM. Non in questo lavoro; è una scrittura sulle macchine dei clienti (zona rossa).
 
 ## 2026-11-30 — Idee da rackward (Riccardo: «mi piacciono tutte le proposte»)
 

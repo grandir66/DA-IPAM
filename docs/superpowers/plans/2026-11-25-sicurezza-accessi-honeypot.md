@@ -664,3 +664,64 @@ con la chiave Domarc **provato una volta da Riccardo** prima di contare su di lu
 - **E3.** Hub: lo converto (fermo di 20-30 minuti, snapshot e backup prima)?
 - **E4.** Appliance già dai clienti: conversione sul posto una alla volta, o solo alla prossima reinstallazione?
 - **E5.** Oltre al TPM: aggiungo i backup cifrati lato PBS con chiave separata (consigliato)? Legame a Secure Boot e sblocco da rete li lascerei fuori per ora.
+
+## 14. Parte D2 — Cassette: password personali e condivise (30/11/2026, piano da approvare)
+
+**Richiesta di Riccardo (30/11)**: «volevo sapere se è possibile gestire le password per utente e condividere quelle
+che si decide di condividere con uno o più utenti». **Scelte (Riccardo, 30/11: «Sì, come consigli»)**:
+
+1. Recupero della cassetta personale: chi ha il codice dell'amministratore dell'archivio può ridare l'accesso, e con
+   questo potrebbe anche leggerla (scelta a). La cassetta personale protegge dai colleghi, non da chi ha quel codice.
+2. Chiunque abbia l'accesso all'archivio crea una cassetta condivisa e ne è responsabile: aggiunge e toglie i membri.
+   Chi ha il codice dell'amministratore interviene su tutte.
+3. Due livelli per membro: «lettura» e «lettura e scrittura».
+4. Condividere = spostare la voce in una cassetta condivisa: una voce sola, le modifiche le vedono tutti.
+5. L'archivio di oggi diventa la cassetta «Comune», con chi ha già l'accesso.
+
+**Livello: completo** (credenziali, zona rossa). Stima: 6-8 giornate.
+
+### 14.1 Come è fatto
+
+- **Una cassetta = un file KDBX con la sua chiave** (`cassette/<id>.kdbx`, chiave K_c casuale, mai su disco in chiaro).
+  La cassetta «Comune» è il file `utenti.kdbx` di oggi con la sua chiave di oggi: niente da ricifrare.
+- **Una coppia di chiavi per persona** (age X25519, la libreria delle copie, già provata): la pubblica sta in chiaro su
+  disco; la privata è dentro la serratura di oggi, cifrata con la password principale (Argon2id + AES-GCM, invariati).
+  Una sola password apre tutto.
+- **Una busta per membro e cassetta**: K_c cifrata verso la chiave pubblica del membro (`buste.json`: cassetta,
+  utente, livello, busta). Per aggiungere un membro basta la sua chiave pubblica e la K_c di chi lo aggiunge: il nuovo
+  membro non deve essere presente. **Chi non ha la busta non ha la chiave**: non è un divieto della pagina.
+- **Il codice dell'amministratore dell'archivio ha anche lui una coppia di chiavi** ed è destinatario di ogni cassetta,
+  personali comprese (scelta 1). «Dai o ridai l'accesso» crea alla persona una coppia nuova con la password provvisoria
+  e le reincarta tutte le sue cassette con il codice.
+- **Togliere un membro rifà la chiave della cassetta** (KDBX risalvato con K_c nuova, buste rifatte per chi resta): la
+  busta vecchia non apre più niente.
+- **Lettura e scrittura** si decidono nel server, che è l'unico a scrivere i file: è una regola dell'applicazione,
+  mentre l'appartenenza è crittografica. Lo si dice nella pagina e nella guida.
+- **Apertura**: password → privata (un solo Argon2, come oggi) → si aprono le buste → la sessione tiene in memoria le
+  chiavi delle cassette, con gli stessi 10/60 minuti di oggi.
+- **Copie**: la copia cifrata verso la chiave di recupero contiene tutte le cassette, le buste e le chiavi; il
+  ripristino rimette tutto. «Scarica una copia» porta via solo le cassette che chi scarica vede, un gruppo per cassetta.
+- **Passaggio dal formato di oggi senza fermi**: alla prima apertura dopo l'aggiornamento ogni persona riceve la sua
+  coppia di chiavi (la password c'è in quel momento) e la busta della «Comune»; il codice dell'amministratore si
+  converte al primo uso. Finché non si converte, l'accesso di oggi continua a funzionare.
+
+### 14.2 Tappe
+
+| Tappa | Cosa | File | Fatto quando |
+|---|---|---|---|
+| C0 | Coppie di chiavi per persona e per il codice dell'amministratore, buste, passaggio dal formato di oggi | `chiavi.ts` (nuovo), `serrature.ts`, `motore.ts`, `sessioni.ts` | prove: un archivio di oggi si apre e si converte; serratura vecchia e nuova convivono; nessuna privata su disco |
+| C1 | Cassette: personale creata da sola, crea/rinomina/elimina (solo vuota) le condivise, membri e livello, chiave rifatta quando si toglie un membro | `cassette.ts` (nuovo), `motore.ts` | prove: chi non è membro non apre il file nemmeno leggendolo da disco; tolto un membro, la sua busta vecchia non apre la cassetta; il lettore non scrive |
+| C2 | Voci su più cassette: elenco di quelle aperte, «Condividi» = sposta fra cassette, segni calcolati solo su ciò che si vede | `voci.ts`, `importa.ts` | prove: spostare fra cassette porta i segreti; lo storico non segue (detto a schermo) |
+| C3 | Pagina: cassette a sinistra, riquadro «Membri» della cassetta, «Condividi» sulla voce | `archivio-client.tsx`, `route.ts` | build; una schermata a 1920 |
+| C4 | Copie, «Scarica una copia», importazione in una cassetta scelta | `copia.ts`, `route.ts` | prova: ripristino da copia con più cassette, ognuno riapre con la sua password |
+| C5 | Registro (cassetta in ogni riga), Stato della protezione, guida della pagina, ADR 0044, collaudo sull'IPAM 192.168.4.8 | `deposito.ts`, `protezione/stato.ts`, `docs/` | resa provata da Riccardo |
+
+Prove viste fallire per ogni tappa (zona rossa). Snapshot della VM 533 prima di portarlo sull'IPAM.
+
+### 14.3 Cosa diventa difficile
+
+- Chi ha il codice dell'amministratore può leggere anche le cassette personali (scelta 1): va detto a chi usa
+  l'archivio, nella pagina.
+- Ogni cassetta in più è un file da aprire: con decine di cassette l'apertura rallenta (le buste sono veloci, il KDBX
+  costa). Da misurare in C2.
+- Spostare una voce fra cassette perde il suo storico (l'API KDBX tiene lo storico dentro il file).

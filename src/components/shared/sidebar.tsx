@@ -36,6 +36,7 @@ import {
   Workflow,
   BookOpen,
   ShieldCheck,
+  Earth,
   MonitorSmartphone,
   ExternalLink,
   Bug,
@@ -118,6 +119,8 @@ const sicurezzaSubItems: readonly SubItem[] = [
   { href: "/vulnerabilities", label: "Findings", icon: ShieldAlert },
   { href: "/scans", label: "Scansioni", icon: Scan },
   { href: "/servizi-rete", label: "Rete", icon: Plug },
+  // Esposizione verso internet (Riccardo, 01/12/2026): voce a sé, per tutti i router e firewall insieme, non nella scheda.
+  { href: "/esposizione", label: "Esposizione", icon: Earth },
   // Protezione dell'installazione (25/11/2026, ADR 0041): le schede sono solo per gli amministratori.
   { href: "/protezione", label: "Protezione", icon: ShieldCheck },
   // Endpoint (Wazuh): grigia senza il modulo che la alimenta (`condizione`).
@@ -462,7 +465,7 @@ export function Sidebar() {
     networkSubItems.some((d) => voceAccesaDallaSezione(pathname, d.href) ?? pathname.startsWith(d.href))
   );
   const [sicurezzaOpen, setSicurezzaOpen] = useState(() =>
-    ["/vulnerabilities", "/security-alerts", "/sicurezza-dominio", "/arp-table/trunk", "/segmentazione", "/traffico", "/servizi-rete", "/scans", "/protezione"].some((h) => pathname.startsWith(h))
+    ["/vulnerabilities", "/security-alerts", "/sicurezza-dominio", "/arp-table/trunk", "/segmentazione", "/traffico", "/servizi-rete", "/scans", "/protezione", "/esposizione"].some((h) => pathname.startsWith(h))
   );
   const [inventoryOpen, setInventoryOpen] = useState(() =>
     inventorySubItems.some((d) => pathname.startsWith(d.href))

@@ -9,9 +9,9 @@
 
 **Architettura in una riga:** `nfacctd`/`sfacctd` (pacchetto `pmacct`, già installato sui collector) ricevono in UDP, il servizio `collector-traffico` piega e scrive nel suo SQLite, IPAM legge col cursore. Niente componenti nuovi, niente libreria Node, niente ricevitore sull'hub.
 
-**Livello di controllo proposto:** leggero (lavoro di più tappe su un progetto in esercizio). Nessuna zona rossa nel codice; la configurazione degli apparati veri è fuori dal codice e si fa solo col sì di Riccardo, apparato per apparato.
+**Livello di controllo proposto:** leggero (lavoro di più tappe su un progetto in esercizio). Nessuna zona rossa nel codice; la configurazione degli apparati veri è fuori dal codice e si fa solo col sì di Riccardo, apparato per apparato. La prova del Task 0 tocca il router di core in produzione: solo i comandi scritti lì, con copia della configurazione prima e ritorno indietro pronto.
 
-**Stima:** 3-4 sessioni di lavoro (tappe 1-4 circa mezza giornata l'una, tappa 5 due ore più l'apparato, tappa 6 una giornata con la proposta dell'interfaccia).
+**Stima:** 3-4 sessioni di lavoro, più un'ora per la prova sul router di core (Task 0) (tappe 1-4 circa mezza giornata l'una, tappa 5 due ore più l'apparato, tappa 6 una giornata con la proposta dell'interfaccia).
 
 **Stato:** in attesa dell'approvazione · **Ultimo aggiornamento:** 2026-12-01
 
@@ -115,13 +115,14 @@ Resta com'è nel collector (`sfacctd`, UDP 6343), acceso solo dove c'è uno swit
 
 ## 5. Domande aperte per Riccardo
 
-1. Banco: parto da un MikroTik **virtuale (CHR) su PX-NAS** che esporta verso `collector-banco`, e il router di core vero solo dopo, col tuo sì?
+1. Prova sul router di core di Domarc (Task 0): **chi applica i comandi** sul router, tu o io con l'accesso che mi indichi? E **in che orario**?
 2. Ricevitore: va bene nel collector di traffico, con la forma «solo flussi» per i clienti senza copia (anche sull'appliance accanto a IPAM)?
 3. MikroTik: IPAM **legge e propone** i comandi, non li applica. Va bene, o vuoi anche il pulsante «applica»?
 4. Stormshield: quale firewall posso usare per la prova, e che versione ha?
 5. Dove il router fa NAT: basta «interno ↔ esterno», o vuoi salvati anche gli indirizzi tradotti?
 6. «Visione multidimensionale»: apparato e interfaccia d'ingresso/uscita bastano, o vuoi altro (VLAN, classe di servizio)?
 7. sFlow: c'è uno switch da provare subito, o resta pronto e spento?
+8. Dopo la prova sul router di core serve ancora il banco col MikroTik virtuale (CHR) su PX-NAS per le prove «cattive» (FastTrack, NAT, campionamento), che sul router vero non farei?
 
 ## 6. Vincoli
 
@@ -131,7 +132,7 @@ Resta com'è nel collector (`sfacctd`, UDP 6343), acceso solo dove c'è uno swit
 - IPAM: ogni rotta apre con la guardia d'accesso e passa da `withTenantFromSession`; tabelle nuove con `CREATE TABLE IF NOT EXISTS` in `assicuraTabelleTraffico`, colonne nuove con `ALTER TABLE` idempotente, nessun CHECK, nessuna chiave esterna.
 - Interfaccia: si propone a Riccardo oggetto per oggetto prima di scriverla; stati distinti per forma e luminosità; `docs/STILE-UI.md`.
 - Verifiche entro 2 minuti: `python3 -m unittest discover -s collector-traffico/tests -t collector-traffico`, `node --import tsx --test "src/lib/traffico/**/*.test.ts"`, `npx tsc --noEmit`. Il cancello completo una volta sola, prima del live.
-- Nessun apparato vivo si tocca senza il sì di Riccardo per quell'apparato. Le prove esistenti non si modificano per farle passare.
+- Nessun apparato vivo si tocca senza il sì di Riccardo per quell'apparato. Indirizzi e nomi degli apparati veri non entrano nei file versionati. Le prove esistenti non si modificano per farle passare.
 
 ## 7. Casi da non dimenticare
 
@@ -148,6 +149,56 @@ Resta com'è nel collector (`sfacctd`, UDP 6343), acceso solo dove c'è uno swit
 
 ## Tappe
 
+### [ ] Task 0 — Prova sul dato vero: il router di core di Domarc esporta verso IPAM
+
+Riccardo, 01/12: «per fari testo potremmo anceh configurare il router di core di doamrc per inviare i flussi così puoi decifrarli». Viene **prima** del codice: serve a vedere i pacchetti veri (versione, modello IPFIX, interfacce, NAT) e a correggere le tappe dopo su quello che arriva davvero. **Niente parte finché Riccardo non approva e non risponde alla domanda 1.**
+
+Indirizzi e nome del router non stanno in questo file (repo pubblico): `<IP-IPAM>` è l'IPAM ufficiale di Domarc (sonda libera per i collaudi), `<IP-ROUTER>` l'indirizzo del router sulla rete di gestione. I valori veri si prendono dall'inventario al momento.
+
+**Lato IPAM (prima del router).**
+- Snapshot della VM prima di toccare (`pre-flussi-AAAAMMGG`, uno solo, poi controllo `fsfreeze-status`); nome e nodo nel resoconto.
+- `apt-get install -y pmacct` con `NEEDRESTART_MODE=l`; i servizi che il pacchetto accende da solo si spengono (`pmacctd`, `nfacctd`, `sfacctd`, `uacctd`).
+- `nfacctd` lanciato **a mano** per la durata della prova, con una configurazione di prova in una cartella temporanea: porta 2055, file degli ammessi con il solo `<IP-ROUTER>`, uscita JSON ogni 60 secondi con `peer_src_ip, in_iface, out_iface, src_host, dst_host, proto, src_port, dst_port`. Non entra nel prodotto e non scrive nel database di IPAM.
+- Porta UDP 2055 aperta **solo** a `<IP-ROUTER>`. Se il filtro «Chi può collegarsi» è acceso su quella macchina, l'indirizzo va nel gruppo «Ricezione dati» dalla sua pagina (d'accordo con la sessione della sicurezza accessi; nota: il gruppo apre a quell'indirizzo anche le altre porte di ricezione, syslog e trap). Se è in «osserva» o spento, una regola `nftables` di prova, tolta a fine prova.
+- In parallelo, 60 secondi di `tcpdump -n udp port 2055 -w` in una cartella temporanea, per avere i pacchetti grezzi da decifrare (versione e modello). Il file resta sulla macchina, non va nel repo.
+
+**Lato router (RouterOS), nell'ordine.**
+
+```
+# 1. Prima di toccare: copia della configurazione e fotografia del carico
+/export file=prima-traffic-flow
+/system resource print
+/ip traffic-flow print
+/ip traffic-flow target print
+
+# 2. Destinazione (prima, così all'accensione c'è già)
+/ip traffic-flow target add dst-address=<IP-IPAM> port=2055 version=ipfix src-address=<IP-ROUTER> v9-template-timeout=1m
+
+# 3. Accensione
+/ip traffic-flow set interfaces=all cache-entries=16k active-flow-timeout=1m inactive-flow-timeout=15s enabled=yes
+
+# 4. Controllo dopo 5 minuti
+/system resource print
+/ip traffic-flow print
+```
+
+Per tornare indietro (due righe, effetto immediato, non serve riavvio):
+
+```
+/ip traffic-flow set enabled=no
+/ip traffic-flow target remove [find dst-address=<IP-IPAM>]
+```
+
+- Se Traffic Flow risulta **già acceso** verso un'altra destinazione (passo 1), non si cambiano i suoi valori generali: si aggiunge solo la destinazione e lo si dice a Riccardo.
+- `interfaces=all` nella prova, per vedere tutto; se il carico sale si restringe alle interfacce instradate (elenco scelto con Riccardo).
+- **Effetto atteso sul carico:** Traffic Flow lavora sulla CPU del router, solo sul traffico che già passa dalla CPU; il costo cresce col numero di flussi, non coi byte. In uscita sono pochi pacchetti UDP al secondo verso IPAM. La memoria in più è la tabella dei flussi (`cache-entries`). **Quanto vale su questo router non è noto: si misura**, con `/system resource print` prima e dopo. **Regola di arresto:** se la CPU media sale di più di 10 punti o il router mostra perdita di pacchetti, si spegne subito con le due righe qui sopra.
+- Niente campionamento nella prova (vogliamo il dato intero); nessun'altra parte della configurazione si tocca.
+- La prova dura da un'ora a un giorno, deciso con Riccardo; a fine prova o si spegne o resta acceso in attesa del Task 1.
+
+**Cosa si ricava (scritto in `collector-traffico/README.md`, senza indirizzi):** versione e campi che il router manda davvero; se le interfacce arrivano come `ifIndex`; cosa si vede dove c'è NAT; flussi al minuto e quindi righe per finestra; byte contati contro i contatori delle interfacce del router sullo stesso intervallo; carico prima e dopo.
+
+**Verifica:** file JSON di `nfacctd` con righe il cui apparato è `<IP-ROUTER>`; un pacchetto mandato alla 2055 da un altro indirizzo non produce righe; carico del router prima e dopo scritto nel resoconto.
+
 ### [ ] Task 1 — Collector: l'apparato come dimensione, elenco chiuso, solo flussi
 
 **File** (in `collector-traffico/`): `nfacctd.conf`, `sfacctd.conf`, `installa.sh`, `collector/__main__.py`, `collector/archivio.py`, `collector/api.py`, `README.md`; prove nuove `tests/test_apparati.py`, esempi `tests/dati/`.
@@ -161,9 +212,9 @@ Resta com'è nel collector (`sfacctd`, UDP 6343), acceso solo dove c'è uno swit
 
 **Verifica:** prove `unittest` verdi, comprese: due apparati con lo stesso flusso → una riga col massimo; apparato non ammesso → nessuna riga; `ESPORTATORI` vuoto → `installa.sh` rifiuta di accendere. Le 21 e più prove esistenti restano verdi senza toccarle.
 
-### [ ] Task 2 — Banco con un MikroTik vero (o CHR) e misura
+### [ ] Task 2 — Banco con un MikroTik virtuale (CHR) e misura
 
-**Dipende da:** Task 1 e dalla risposta 1.
+**Dipende da:** Task 1 e dalla risposta 8 (se dopo il Task 0 non serve più, si annulla con `[-]` e le misure fatte sul router di core vanno nel README).
 
 - MikroTik del banco che instrada fra due reti di prova ed esporta verso `collector-banco`.
 - Si misurano e si scrivono in `collector-traffico/README.md`: v5, v9 e IPFIX letti tutti; flusso lungo con timeout 30m e 1m; FastTrack acceso e spento; NAT nei due versi; `interfaces=all` conta una volta; campionamento 1 su N riportato al totale; CPU del router; byte contati contro byte mandati con `iperf3`.

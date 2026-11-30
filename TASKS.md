@@ -3,9 +3,10 @@
 ## 2026-12-01 — Raccolta dei flussi dagli apparati (NetFlow, IPFIX, sFlow)
 
 Riccardo, 01/12: «vorrei aggiungere una funzione di collect del traffico legato al utilizzo di netflow/sflow o tecnogie similari, come abbiamo i collector distribuiti che abbiamo già implementato»; si parte dai MikroTik, poi gli Stormshield.
-Piano e analisi: `docs/superpowers/plans/2026-12-01-raccolta-flussi-netflow-sflow.md` (non si ricopia qui). Livello proposto: leggero. **In attesa del sì di Riccardo e delle risposte alle 7 domande del §5.** Riprende e chiude il Task 7 `[!]` del piano `2026-11-20-collector-traffico.md`: `nfacctd`/`sfacctd`, la colonna `fonte` e le porte 2055/6343 ci sono già, mai provati con un apparato vero.
+Piano e analisi: `docs/superpowers/plans/2026-12-01-raccolta-flussi-netflow-sflow.md` (non si ricopia qui). Livello proposto: leggero. **In attesa del sì di Riccardo e delle risposte alle 8 domande del §5.** Riprende e chiude il Task 7 `[!]` del piano `2026-11-20-collector-traffico.md`: `nfacctd`/`sfacctd`, la colonna `fonte` e le porte 2055/6343 ci sono già, mai provati con un apparato vero.
 - [x] Analisi e piano scritti (01/12). Nessun codice toccato, nessuna macchina toccata.
-- [ ] Risposte di Riccardo alle domande (banco con CHR, collector «solo flussi», proporre o applicare i comandi, quale Stormshield, NAT, dimensioni, sFlow).
+- [ ] Risposte di Riccardo alle domande (chi applica sul router di core e quando, collector «solo flussi», proporre o applicare i comandi, quale Stormshield, NAT, dimensioni, sFlow).
+- [ ] Riccardo, 01/12: «per fari testo potremmo anceh configurare il router di core di doamrc per inviare i flussi così puoi decifrarli». Scritto nel piano come **Task 0** (prima del codice): comandi RouterOS esatti, copia della configurazione prima, ritorno indietro, regola di arresto sul carico, porta aperta solo al router. Aspetta la risposta su chi applica i comandi e in che orario.
 - [ ] Task 1 — Collector: apparato come dimensione, elenco chiuso degli esportatori, forma «solo flussi».
 - [ ] Task 2 — Banco con un MikroTik e misura.
 - [ ] Task 3 — IPAM legge apparati e interfacce.

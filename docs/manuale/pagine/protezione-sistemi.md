@@ -10,7 +10,7 @@ aggiornata: 2026-11-26
 Mostra **i sistemi che in questo momento hanno una connessione aperta con la macchina** di DA-IPAM, nei due versi:
 chi ci chiama e chi chiamiamo noi. Serve a riconoscere un collegamento che non dovrebbe esserci.
 
-Si arriva dalla scheda **Sistemi remoti** di **Sicurezza › Protezione** (le schede sono descritte in
+Si arriva dalla scheda **Sistemi remoti** di **Protezione** (in fondo al menu, accanto a Impostazioni) (le schede sono descritte in
 [Stato della protezione](pagine/protezione.md)). Solo amministratori. Nessuna schermata nel manuale.
 
 ## Le voci della pagina

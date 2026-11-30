@@ -4,6 +4,11 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Protezione accanto alle Impostazioni (01/12/2026)
+
+### Cambiato
+- **Menu: «Protezione» sta in fondo, accanto a Impostazioni e Config; sotto Sicurezza resta «Esche e tentativi»** (Riccardo, 01/12/2026: «riguarda più la protezione di IPAM, quindi nelle impostazioni, anche se è importante; al limite le esche e i risultati sono sotto sicurezza»). Stato della protezione, Porte presentate, Chi può collegarsi, Utenti, Sistemi remoti, Moduli e container parlano dell'installazione; Esche e Tentativi e blocchi dicono chi prova a entrare. Gli indirizzi delle pagine non cambiano.
+
 ## Non rilasciato — Flussi dagli apparati nel collector di traffico (01/12/2026)
 
 ### Aggiunto

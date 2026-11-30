@@ -62,3 +62,15 @@ test("le pagine sotto Impostazioni senza una scheda loro accendono quella da cui
   assert.equal(sezioneDelPercorso("/settings/vault")?.sezione.nome, "Config");
   assert.equal(sezioneDelPercorso("/settings/updates")?.sezione.nome, "Impostazioni");
 });
+
+test("Protezione sta con le Impostazioni; Esche e tentativi restano sotto Sicurezza (Riccardo, 01/12/2026)", () => {
+  const nomi = (n: string) => SEZIONI.find((s) => s.nome === n)?.schede.map((x) => x.etichetta);
+  assert.deepEqual(nomi("Protezione"), ["Stato della protezione", "Porte presentate", "Chi può collegarsi", "Utenti", "Sistemi remoti", "Moduli e container"]);
+  assert.deepEqual(nomi("Esche e tentativi"), ["Esche", "Tentativi e blocchi"]);
+  assert.equal(nomeSezione("/protezione"), "Protezione");
+  assert.equal(nomeSezione("/protezione/accessi"), "Protezione");
+  assert.equal(nomeSezione("/protezione/esche"), "Esche e tentativi");
+  assert.equal(nomeSezione("/protezione/tentativi"), "Esche e tentativi");
+  assert.equal(voceAccesaDallaSezione("/protezione/tentativi", "/protezione/esche"), true);
+  assert.equal(voceAccesaDallaSezione("/protezione/tentativi", "/protezione"), false);
+});

@@ -11,7 +11,7 @@ Mostra **chi può entrare in DA-IPAM**, con quale ruolo, se usa la seconda verif
 da dove. Serve a trovare utenze che non servono più e amministratori senza seconda verifica, e a limitare gli
 indirizzi da cui un utente può entrare.
 
-Si arriva dalla scheda **Utenti** di **Sicurezza › Protezione** (le schede sono descritte in
+Si arriva dalla scheda **Utenti** di **Protezione** (in fondo al menu, accanto a Impostazioni) (le schede sono descritte in
 [Stato della protezione](pagine/protezione.md)). Solo amministratori. Nessuna schermata nel manuale.
 
 ## Le voci della pagina

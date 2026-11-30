@@ -10,7 +10,7 @@ aggiornata: 2026-11-26
 Elenca **i container dei moduli** che girano sulla macchina di DA-IPAM, con l'immagine, le porte e i permessi che
 hanno. Serve a controllare che nessun modulo abbia più accesso del necessario.
 
-Si arriva dalla scheda **Moduli e container** di **Sicurezza › Protezione** (le schede sono descritte in
+Si arriva dalla scheda **Moduli e container** di **Protezione** (in fondo al menu, accanto a Impostazioni) (le schede sono descritte in
 [Stato della protezione](pagine/protezione.md)). Solo amministratori. Nessuna schermata nel manuale.
 
 ## Le voci della pagina

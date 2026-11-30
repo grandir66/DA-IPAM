@@ -12,7 +12,7 @@ servizio di sistema) e chi oggi la può raggiungere. Serve a scoprire porte aper
 nessuno riconosce. La pagina si guarda soltanto: chi può raggiungere cosa si decide in
 [Chi può collegarsi](pagine/protezione-accessi.md).
 
-Si arriva dalla scheda **Porte presentate** di **Sicurezza › Protezione** (le schede sono descritte in
+Si arriva dalla scheda **Porte presentate** di **Protezione** (in fondo al menu, accanto a Impostazioni) (le schede sono descritte in
 [Stato della protezione](pagine/protezione.md)). Solo amministratori. Nessuna schermata nel manuale.
 
 ## Le voci della pagina

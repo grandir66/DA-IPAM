@@ -100,7 +100,12 @@ export const SEZIONI: readonly Sezione[] = [
     { href: "/protezione/utenti", etichetta: "Utenti", per: "admin" },
     { href: "/protezione/sistemi", etichetta: "Sistemi remoti", per: "admin" },
     { href: "/protezione/moduli", etichetta: "Moduli e container", per: "admin" },
-    { href: "/protezione/esche", etichetta: "Esche", per: "admin", stacco: true },
+  ] },
+  // Esche e tentativi (Riccardo, 01/12/2026: «il menù protezione… riguarda più la protezione di IPAM, quindi nelle
+  // impostazioni… al limite le esche e i risultati sono sotto sicurezza»). Dal menu Sicurezza si apre questa fila;
+  // «Protezione» (le sei schede qui sopra) si apre dal menu accanto a Impostazioni e Config. Gli indirizzi non cambiano.
+  { nome: "Esche e tentativi", schede: [
+    { href: "/protezione/esche", etichetta: "Esche", per: "admin" },
     { href: "/protezione/tentativi", etichetta: "Tentativi e blocchi", per: "admin" },
   ] },
   // Impostazioni e Config (Riccardo, 14/11/2026). Prima: «uniformare i tab… utenti, aggiornamenti, moduli, istanza sono

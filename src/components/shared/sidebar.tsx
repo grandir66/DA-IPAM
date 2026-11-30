@@ -51,7 +51,7 @@ import {
   type LucideIcon,
   FileCode2,
   Plug,
-  PlusCircle, Settings as IconaImpostazioni,
+  PlusCircle, Settings as IconaImpostazioni, Footprints,
 } from "lucide-react";
 import { nomeSezione, voceAccesaDallaSezione } from "@/lib/menu/sezioni";
 import { Suspense, useState, useEffect, useMemo, useRef } from "react";
@@ -121,8 +121,9 @@ const sicurezzaSubItems: readonly SubItem[] = [
   { href: "/servizi-rete", label: "Rete", icon: Plug },
   // Esposizione verso internet (Riccardo, 01/12/2026): voce a sé, per tutti i router e firewall insieme, non nella scheda.
   { href: "/esposizione", label: "Esposizione", icon: Earth },
-  // Protezione dell'installazione (25/11/2026, ADR 0041): le schede sono solo per gli amministratori.
-  { href: "/protezione", label: "Protezione", icon: ShieldCheck },
+  // Esche e tentativi (Riccardo, 01/12/2026): qui resta chi prova a entrare. Il resto di Protezione (ADR 0041) riguarda
+  // l'installazione e sta in fondo al menu, accanto a Impostazioni e Config.
+  { href: "/protezione/esche", label: "Esche e tentativi", icon: Footprints },
   // Endpoint (Wazuh): grigia senza il modulo che la alimenta (`condizione`).
   { href: "/security-alerts", label: "Alert sicurezza", icon: Siren, condizione: "alert_sicurezza" },
   { href: "/sicurezza-dominio", label: "Sicurezza del dominio", icon: KeyRound },
@@ -205,6 +206,10 @@ function VociImpostazioni({ tab, pathname, isAdmin, collapsed, onNavigate }: Pro
       <NavItem href="/settings" icon={Settings} label="Impostazioni" active={sezione === "Impostazioni"} collapsed={collapsed} onNavigate={onNavigate} />
       {isAdmin && (
         <NavItem href="/settings?tab=scansione" icon={ClipboardList} label="Config" active={sezione === "Config"} collapsed={collapsed} onNavigate={onNavigate} />
+      )}
+      {/* Protezione dell'installazione: qui dal 01/12/2026 (Riccardo), prima era sotto Sicurezza. Solo amministratori. */}
+      {isAdmin && (
+        <NavItem href="/protezione" icon={ShieldCheck} label="Protezione" active={nomeSezione(pathname) === "Protezione"} collapsed={collapsed} onNavigate={onNavigate} />
       )}
     </>
   );
@@ -465,7 +470,7 @@ export function Sidebar() {
     networkSubItems.some((d) => voceAccesaDallaSezione(pathname, d.href) ?? pathname.startsWith(d.href))
   );
   const [sicurezzaOpen, setSicurezzaOpen] = useState(() =>
-    ["/vulnerabilities", "/security-alerts", "/sicurezza-dominio", "/arp-table/trunk", "/segmentazione", "/traffico", "/servizi-rete", "/scans", "/protezione", "/esposizione"].some((h) => pathname.startsWith(h))
+    ["/vulnerabilities", "/security-alerts", "/sicurezza-dominio", "/arp-table/trunk", "/segmentazione", "/traffico", "/servizi-rete", "/scans", "/protezione/esche", "/protezione/tentativi", "/esposizione"].some((h) => pathname.startsWith(h))
   );
   const [inventoryOpen, setInventoryOpen] = useState(() =>
     inventorySubItems.some((d) => pathname.startsWith(d.href))

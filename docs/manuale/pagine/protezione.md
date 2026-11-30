@@ -11,7 +11,7 @@ Dice in una pagina sola **come è difesa questa installazione di DA-IPAM**: una 
 utenti, servizi, chiavi), con lo stato, cosa vuol dire, la gravità e il rimedio. Serve a vedere a colpo d'occhio cosa
 è a posto e cosa resta da sistemare, e ad andare dritti alla pagina dove si rimedia.
 
-Si arriva da **Sicurezza › Protezione**. La pagina e tutte le sue schede le vede **solo un amministratore**: chi è in
+Si arriva da **Protezione** (in fondo al menu, accanto a Impostazioni). La pagina e tutte le sue schede le vede **solo un amministratore**: chi è in
 sola lettura trova la scritta «Pagina riservata agli amministratori di questa istanza». Tabelle e schede funzionano
 come altrove: vedi le [parti comuni dell'interfaccia](../INTERFACCIA.md).
 

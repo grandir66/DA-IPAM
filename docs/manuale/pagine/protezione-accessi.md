@@ -11,7 +11,7 @@ Decide **da quali indirizzi si arriva alle porte della macchina**, gruppo di por
 filtro che lo fa rispettare. È pensata per non chiudersi fuori: prima si osserva chi arriva, poi si prova per poco
 tempo, poi si conferma.
 
-Si arriva dalla scheda **Chi può collegarsi** di **Sicurezza › Protezione** (le schede sono descritte in
+Si arriva dalla scheda **Chi può collegarsi** di **Protezione** (in fondo al menu, accanto a Impostazioni) (le schede sono descritte in
 [Stato della protezione](pagine/protezione.md)). Solo amministratori. Nessuna schermata nel manuale.
 
 Finché non si preme **Metti in osservazione** o **Applica in prova**, quello che si cambia nella pagina è una

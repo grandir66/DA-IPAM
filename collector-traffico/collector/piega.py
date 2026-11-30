@@ -51,7 +51,7 @@ def da_pmacct(testo: str) -> list[dict]:
         if not isinstance(o, dict) or "ip_src" not in o or "ip_dst" not in o:
             continue
         try:
-            righe.append({
+            r = {
                 "src": str(o["ip_src"]),
                 "dst": str(o["ip_dst"]),
                 "proto": numero_proto(o.get("ip_proto", 0)),
@@ -59,7 +59,15 @@ def da_pmacct(testo: str) -> list[dict]:
                 "dport": int(o.get("port_dst", 0) or 0),
                 "byte": int(o.get("bytes", 0) or 0),
                 "pacchetti": int(o.get("packets", 0) or 0),
-            })
+            }
+            # Solo nei flussi esportati dagli apparati (nfacctd, sfacctd): chi l'ha mandato e da dove a dove.
+            if "peer_ip_src" in o:
+                r["apparato"] = str(o["peer_ip_src"])
+                r["if_in"] = int(o.get("iface_in", 0) or 0)
+                r["if_out"] = int(o.get("iface_out", 0) or 0)
+                r["versione"] = int(o.get("export_proto_version", 0) or 0)
+                r["campionamento"] = int(o.get("sampling_rate", 0) or 0)
+            righe.append(r)
         except (TypeError, ValueError):
             continue
     return righe

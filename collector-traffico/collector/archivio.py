@@ -55,6 +55,18 @@ CREATE TABLE IF NOT EXISTS accesso (
   protocollo TEXT NOT NULL, utente TEXT NOT NULL, dominio TEXT NOT NULL DEFAULT '', esito TEXT NOT NULL, volte INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_accesso_inizio ON accesso (inizio);
 """
+CREATE_APPARATI = """
+CREATE TABLE IF NOT EXISTS apparato_flussi (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, inizio TEXT NOT NULL, durata_s INTEGER NOT NULL, apparato TEXT NOT NULL,
+  fonte TEXT NOT NULL, if_in INTEGER NOT NULL, if_out INTEGER NOT NULL,
+  byte INTEGER NOT NULL, pacchetti INTEGER NOT NULL, flussi INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_apparato_flussi_inizio ON apparato_flussi (inizio);
+CREATE TABLE IF NOT EXISTS apparato (
+  indirizzo TEXT NOT NULL, fonte TEXT NOT NULL, primo_visto TEXT NOT NULL, ultimo_visto TEXT NOT NULL,
+  versione INTEGER NOT NULL DEFAULT 0, campionamento INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (indirizzo, fonte));
+"""
+COLONNE_APPARATO = ("seq", "inizio", "durata_s", "apparato", "fonte", "if_in", "if_out", "byte", "pacchetti", "flussi")
 COLONNE_ACCESSO = ("seq", "inizio", "client", "server", "protocollo", "utente", "dominio", "esito", "volte")
 # ZONA ROSSA (nomi utente): sul collector restano 2 giorni, quanto basta perché IPAM li legga anche dopo un fermo.
 GIORNI_ACCESSI = 2
@@ -85,6 +97,7 @@ def apri(percorso: str) -> sqlite3.Connection:
     db.executescript(CREATE_ESTERNI)
     db.executescript(CREATE_CONNESSIONI)
     db.executescript(CREATE_ACCESSI)
+    db.executescript(CREATE_APPARATI)
     # Archivio nato prima di NetFlow e sFlow: la colonna si aggiunge, le righe vecchie sono mirror.
     if "fonte" not in [c[1] for c in db.execute("PRAGMA table_info(coppia)")]:
         db.execute("ALTER TABLE coppia ADD COLUMN fonte TEXT NOT NULL DEFAULT 'mirror'")
@@ -260,6 +273,40 @@ def leggi_accessi(db: sqlite3.Connection, dopo: int, limite: int):
     return _leggi(db, "accesso", COLONNE_ACCESSO, dopo, limite)
 
 
+def scrivi_apparati(db: sqlite3.Connection, inizio: str, fonte: str, porte: list[dict], visti: list[dict] | None = None,
+                    durata_s: int = FINESTRA_S) -> int:
+    """La finestra vista dagli apparati: byte per coppia di interfacce, e chi ha mandato (con l'ora della finestra)."""
+    with transazione(db):
+        db.executemany(
+            "INSERT INTO apparato_flussi (inizio, durata_s, apparato, fonte, if_in, if_out, byte, pacchetti, flussi) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [(inizio, durata_s, p["apparato"], fonte, p["if_in"], p["if_out"], p["byte"], p["pacchetti"], p["flussi"]) for p in porte],
+        )
+        db.executemany(
+            "INSERT INTO apparato (indirizzo, fonte, primo_visto, ultimo_visto, versione, campionamento) VALUES (?, ?, ?, ?, ?, ?)"
+            " ON CONFLICT(indirizzo, fonte) DO UPDATE SET ultimo_visto = MAX(ultimo_visto, excluded.ultimo_visto),"
+            " versione = excluded.versione, campionamento = excluded.campionamento",
+            [(v["indirizzo"], fonte, inizio, inizio, v["versione"], v["campionamento"]) for v in (visti or [])],
+        )
+    return len(porte)
+
+
+def leggi_apparati(db: sqlite3.Connection, dopo: int, limite: int):
+    return _leggi(db, "apparato_flussi", COLONNE_APPARATO, dopo, limite)
+
+
+def stato_apparati(db: sqlite3.Connection) -> list[dict]:
+    """Gli apparati che hanno mandato flussi: per IPAM, che li lega all'inventario. `ultimo_visto` è l'inizio
+    dell'ultima finestra con loro righe: un apparato dichiarato che tace si riconosce da qui."""
+    colonne = ("indirizzo", "fonte", "primo_visto", "ultimo_visto", "versione", "campionamento")
+    return [dict(zip(colonne, r)) for r in db.execute(f"SELECT {', '.join(colonne)} FROM apparato ORDER BY indirizzo, fonte")]
+
+
+def aggiungi_stato(db: sqlite3.Connection, chiave: str, quanto: int) -> None:
+    """Un contatore in `stato` che cresce (es. le righe di flussi rifiutate)."""
+    if quanto:
+        metti_stato(db, chiave, int(leggi_stato(db, chiave, "0") or 0) + int(quanto))
+
+
 def sfoltisci(db: sqlite3.Connection, giorni: int = 7) -> int:
     """Butta le finestre più vecchie di `giorni`. Ritorna quante righe ha tolto."""
     with transazione(db):
@@ -270,6 +317,8 @@ def sfoltisci(db: sqlite3.Connection, giorni: int = 7) -> int:
         db.execute("DELETE FROM esterno WHERE inizio < datetime('now', ?)", (f"-{int(giorni)} days",))
         db.execute("DELETE FROM nome_ip WHERE visto < datetime('now', ?)", (f"-{int(giorni)} days",))
         db.execute("DELETE FROM connessione WHERE inizio < datetime('now', ?)", (f"-{int(giorni)} days",))
+        db.execute("DELETE FROM apparato_flussi WHERE inizio < datetime('now', ?)", (f"-{int(giorni)} days",))
+        db.execute("DELETE FROM apparato WHERE ultimo_visto < datetime('now', ?)", (f"-{int(giorni)} days",))
         db.execute("DELETE FROM accesso WHERE inizio < datetime('now', ?)", (f"-{min(int(giorni), GIORNI_ACCESSI)} days",))
     return tolte
 

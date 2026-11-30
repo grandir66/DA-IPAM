@@ -1,6 +1,7 @@
 [Unit]
 Description=Collector di traffico: sFlow dagli apparati (sfacctd, UDP 6343)
-After=network-online.target
+After=network-online.target collector-flussi-filtro.service
+Wants=collector-flussi-filtro.service
 PartOf=collector-traffico.service
 
 [Service]

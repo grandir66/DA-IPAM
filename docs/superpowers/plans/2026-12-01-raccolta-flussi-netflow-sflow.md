@@ -13,7 +13,7 @@
 
 **Stima:** 3-4 sessioni di lavoro, più un'ora per la prova sul router di core (Task 0) (tappe 1-4 circa mezza giornata l'una, tappa 5 due ore più l'apparato, tappa 6 una giornata con la proposta dell'interfaccia).
 
-**Stato:** Task 0 fatto in parte il 01/12 (cattura e decifrazione, vedi l'esito); il resto in attesa dell'approvazione · **Ultimo aggiornamento:** 2026-12-01
+**Stato:** approvato da Riccardo il 01/12 («Sì, parti»). Task 0 fatto in parte, Task 1 chiuso; prossimo il Task 2 (collector vero con un apparato vero) · **Ultimo aggiornamento:** 2026-12-01
 
 ---
 
@@ -213,7 +213,9 @@ Per tornare indietro (due righe, effetto immediato, non serve riavvio):
 - **Chiuso il 01/12 (Riccardo: «Sì, fallo»):** `/ip traffic-flow set enabled=no`, 3 secondi, `enabled=yes`. Verifica: su IPAM 276 pacchetti in 8 secondi prima, **0 in 20 secondi dopo**; valori generali uguali a prima (`interfaces=all`, `cache-entries=64k`, timeout 1m/15s), resta la sola destinazione che c'era; carico 4%. Quindi **il rimedio funziona**: per fermare davvero una destinazione tolta serve spegnere e riaccendere Traffic Flow, che fa un buco di qualche secondo verso tutti i collector. Non verificato: che l'altro collector abbia ripreso a ricevere (non è nostro).
 - **Non fatto:** `nfacctd` vero sui pacchetti (non installato su IPAM); confronto dei byte coi contatori delle interfacce; prova che un altro indirizzo venga rifiutato.
 
-### [ ] Task 1 — Collector: l'apparato come dimensione, elenco chiuso, solo flussi
+### [x] Task 1 — Collector: l'apparato come dimensione, elenco chiuso, solo flussi
+
+Verifica (01/12): `python3 -m unittest discover -s collector-traffico/tests -t collector-traffico` → 131 prove, OK (113 di prima non toccate, 18 nuove in `tests/test_apparati.py`); `bash -n installa.sh` pulito; regole generate accettate da `nft -c -f` su una Debian vera (solo controllo, non caricate). Chiavi di pmacct confermate sui sorgenti 1.7.8 (`nfacctd_allow_file`, primitive `peer_src_ip`, `in_iface`, `out_iface`, `export_proto_version`, `sampling_rate`; nel JSON `peer_ip_src`, `iface_in`, `iface_out`). **Non verificato**: `installa.sh` eseguito su una VM e `nfacctd` vero con la nuova aggregazione (è il Task 2). **Scostamenti**: file nuovo `collector/apparati.py` e unità `collector-flussi-filtro.service`; trovato e corretto che col profilo avanzato (Zeek) i file dei flussi non venivano letti; il riconoscimento delle «due numerazioni di sequenza» non si può fare dal file di `nfacctd` e resta fuori; `print_cache_entries` portato a 65537 dopo la misura sul router di core.
 
 **File** (in `collector-traffico/`): `nfacctd.conf`, `sfacctd.conf`, `installa.sh`, `collector/__main__.py`, `collector/archivio.py`, `collector/api.py`, `README.md`; prove nuove `tests/test_apparati.py`, esempi `tests/dati/`.
 

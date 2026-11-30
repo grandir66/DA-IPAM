@@ -1,0 +1,14 @@
+[Unit]
+Description=Collector di traffico: filtro sulle porte dei flussi (solo gli apparati dichiarati)
+Before=nfacctd-collector.service sfacctd-collector.service
+ConditionPathExists=/etc/collector-traffico/flussi.nft
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Le regole le scrive installa.sh da ESPORTATORI: le porte UDP 2055 e 6343 rispondono solo a quegli indirizzi.
+ExecStart=/usr/sbin/nft -f /etc/collector-traffico/flussi.nft
+ExecStop=/usr/sbin/nft delete table inet collector_flussi
+
+[Install]
+WantedBy=multi-user.target

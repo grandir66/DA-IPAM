@@ -4,6 +4,14 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Flussi dagli apparati nel collector di traffico (01/12/2026)
+
+### Aggiunto
+- Collector di traffico: i flussi esportati da router, firewall e switch (NetFlow v5/v9, IPFIX, sFlow) portano ora **l'apparato che li ha mandati e le interfacce d'ingresso e d'uscita**. Perché: Riccardo vuole la stessa struttura dei flussi vista «dagli oggetti di rete», e senza l'apparato due router sulla stessa strada si sommavano. Fra apparati vale il massimo, non la somma. Rotta nuova `GET /v1/apparati`, apparati visti in `/v1/stato`.
+- Elenco chiuso di chi può mandare (`ESPORTATORI` in `collector.env`), applicato tre volte (nftables, file degli ammessi di pmacct, scarto nel servizio): prima `nfacctd` accettava flussi da chiunque arrivasse alla porta. Con l'elenco vuoto i ricevitori non partono.
+- `FLUSSI=netflow,sflow` (tutti e due insieme) e `installa.sh --solo-flussi` per le sedi senza copia del traffico. Col profilo avanzato (Zeek) i file dei flussi ora si leggono: prima restavano nella cartella.
+- Nel README i comandi per MikroTik e la trappola trovata in prova su RouterOS 7.24: disattivare o togliere una destinazione di Traffic Flow non ferma l'invio.
+
 ## Non rilasciato — Esposizione verso internet vista dal router (01/12/2026)
 
 ### Aggiunto

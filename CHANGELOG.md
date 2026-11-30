@@ -4,6 +4,11 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Esposizione verso internet vista dal router (01/12/2026)
+
+### Aggiunto
+- Tab Sicurezza dei router e firewall MikroTik e Stormshield (solo amministratore): riquadro «Esposizione verso internet» con port forward e pubblicazioni NAT, UPnP, servizi di gestione, DNS e proxy aperti, server VPN, ognuno con un voto (pericolo, attenzione, ok) e il motivo. Si legge dall'ultima copia della configurazione, quindi nessun accesso nuovo all'apparato e nessuna tabella: il calcolo prende pochi millisecondi. Vulcan vede l'esposizione da fuori; questo dice cosa l'apparato apre da dentro. Le prove usano configurazioni inventate (il repo è pubblico).
+
 ## Non rilasciato — Avviso al cambio di configurazione e copia dei database prima dell'aggiornamento (30/11/2026)
 
 ### Aggiunto

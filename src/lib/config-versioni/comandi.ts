@@ -8,7 +8,10 @@ import type { MarcaConfigurazione } from "./normalizza";
  */
 export const SCRIPT_STORMSHIELD = [
   'cd /usr/Firewall/ConfigFiles 2>/dev/null || { echo "DA-IPAM: ConfigFiles non trovata" >&2; exit 3; };',
-  'find . -type f -size -1024k -not -name "*.pem" -not -name "*.key" -not -name "*.p12" -not -name "*.pfx" -not -name "*.der" -not -name "*.crt" -not -name "*.cer" 2>/dev/null',
+  'find . -type f -size -1024k -not -name "*.pem" -not -name "*.key" -not -name "*.p12" -not -name "*.pfx" -not -name "*.der" -not -name "*.crt" -not -name "*.cer"',
+  // Copie di riserva del firewall (`network.orig`, `network.g2.5`) e pagine HTML di blocco del filtro web: rumore nel
+  // confronto, non configurazione (viste il 30/11 su SNS EVA2). `slotinfo` di BlockPage resta.
+  '-not -name "*.orig" -not -name "*.g[0-9]*" -not -path "./URLFiltering/BlockPage/[0-9]*" 2>/dev/null',
   '| LC_ALL=C sort | while IFS= read -r f; do if grep -Iq . "$f" 2>/dev/null; then printf "### %s\\n" "$f"; cat "$f"; printf "\\n"; fi; done',
 ].join(" ");
 

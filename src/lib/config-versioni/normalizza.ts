@@ -24,8 +24,8 @@ export function marcaConfigurazione(vendor: string | null | undefined): MarcaCon
 const SEGRETO = /(password|passwd|pwd|secret|psk|pre-?shared|passphrase|community|private-?key|auth(entication)?-?key|token|apikey|api-key|keytab)/i;
 // `password-authentication` (RouterOS `/ip ssh`) è un'impostazione sì/no, non un segreto: si deve leggere (visto il 30/11 sul router vero).
 // Visto il 30/11 su SNS EVA2: `PwdExpire`, `TokenTimeout`, `MsrpcGetusertoken` (protocollo), `kpasswd_udp` (porta) sono
-// impostazioni, non segreti.
-const NON_SEGRETO = /public|exchange|rekey|key-?size|keepalive|lifetime|^key$|-authentication$|timeout|retransmit|expire|counter|^msrpc|^kpasswd/i;
+// impostazioni, non segreti. Idem `UpdPwd` (politica No/Can/Must) e `MinTokenLifeSpan` (durata).
+const NON_SEGRETO = /public|exchange|rekey|key-?size|keepalive|lifetime|lifespan|^updpwd$|^key$|-authentication$|timeout|retransmit|expire|counter|^msrpc|^kpasswd/i;
 /** Campi «…Key» che sono segreti solo quando il valore è lungo: `ServerKey` di ./ldap (43 caratteri) sì, `MsbkrpBackupKey=Pass` no. */
 const CHIAVE_SE_LUNGA = /key$/i;
 const LUNGA = 16;

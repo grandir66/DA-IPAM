@@ -73,7 +73,7 @@ describe("normalizzazione", () => {
 
   it("nomi di campo", () => {
     for (const s of ["password", "Password", "PSK", "wpa2-pre-shared-key", "authentication-key", "private-key", "BindPassword", "community"]) assert.equal(eCampoSegreto(s), true, s);
-    for (const s of ["public-key", "name", "keepalive", "vlan-id", "key-exchange", "password-authentication", "PwdExpire", "TokenTimeout", "MsrpcGetusertoken", "kpasswd_udp"]) assert.equal(eCampoSegreto(s), false, s);
+    for (const s of ["public-key", "name", "keepalive", "vlan-id", "key-exchange", "password-authentication", "PwdExpire", "TokenTimeout", "MsrpcGetusertoken", "kpasswd_udp", "UpdPwd", "MinTokenLifeSpan"]) assert.equal(eCampoSegreto(s), false, s);
     // «…Key» è segreto solo con un valore lungo (SNS EVA2, 30/11: ServerKey di ./ldap sì, MsbkrpBackupKey=Pass no)
     assert.equal(eCampoSegreto("ServerKey", "s".repeat(43)), true);
     assert.equal(eCampoSegreto("MsbkrpBackupKey", "Pass"), false);
@@ -133,5 +133,6 @@ describe("comandi", () => {
     assert.equal(COMANDO.stormshield, `/bin/sh -c '${SCRIPT_STORMSHIELD}'`);
     assert.doesNotMatch(SCRIPT_STORMSHIELD, /['!]/);
     assert.match(SCRIPT_STORMSHIELD, /printf "### %s\\n" "\$f"/);
+    assert.match(SCRIPT_STORMSHIELD, /-not -name "\*\.orig"/);
   });
 });

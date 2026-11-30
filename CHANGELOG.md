@@ -4,6 +4,12 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Copie Stormshield più pulite (30/11/2026)
+
+### Corretto
+- Copie della configurazione Stormshield: `UpdPwd` (politica No/Can/Must) e `MinTokenLifeSpan` (durata) non sono più mascherati come segreti, perché sono impostazioni da leggere nel confronto.
+- Lo scarico salta le copie di riserva del firewall (`*.orig`, `network.g2.5`) e le pagine HTML di blocco del filtro web: cambiavano senza essere configurazione e sporcavano il confronto.
+
 ## Non rilasciato — Dati ESET delle postazioni letti da DA-Link (17/11/2026)
 
 - **Copie della configurazione di router e firewall, con le versioni e il confronto** (Riccardo, 30/11/2026, idea presa da rackward). Prima la tab «Configurazione» dei MikroTik leggeva l'export solo in diretta e non ne teneva copia: non si poteva sapere cosa era cambiato. Ora, per MikroTik e Stormshield in SSH e solo per l'amministratore, «Leggi adesso» salva la configurazione e una versione nuova nasce solo quando qualcosa cambia; il confronto affiancato mostra righe tolte (barrate) e aggiunte (marcate) per sezione. I segreti sono mascherati con 4 cifre di un'impronta HMAC (un segreto cambiato si vede, non si legge); la riga con data e ora dell'export MikroTik si toglie, altrimenti ogni lettura sembrerebbe nuova. Le copie automatiche col giro della scansione automatica nascono spente: le accende l'amministratore dalla tab. Si tengono le ultime 100 versioni per apparato. La lettura non passa dal motore di acquisizione, che per scelta non manda mai comandi di export. Stormshield: letti i file di testo di `/usr/Firewall/ConfigFiles`, non ancora provato su un apparato vero. Provato il 30/11 sul router DA-RT-CORE dell'IPAM 4.8: 530 righe, seconda lettura «uguale»; da lì `password-authentication` (impostazione sì/no) non si maschera più. Stormshield provato lo stesso giorno su SNS EVA2: la shell di `admin` è csh, quindi lo script gira in `/bin/sh`; 1.882 file, 52.334 righe, seconda lettura «uguale»; maschera estesa a `ServerKey` di `./ldap` (campi «…Key» con valore lungo) e tolta da timeout, scadenze, porte e protocolli.

@@ -6,11 +6,13 @@ import { getUserById } from "@/lib/db-hub";
 import { copiaConFrase, difettoFrase, statoCopie } from "@/lib/archivio-utenti/copia";
 import { leggiRegistroArchivio, scriviRegistroArchivio } from "@/lib/archivio-utenti/deposito";
 import { IMPORTA_MAX_BYTE, importaKdbx } from "@/lib/archivio-utenti/importa";
-import { apriArchivio, chiHaAccesso, chiudiArchivio, creaArchivio, daiAccesso, sostituisciChiaveRecupero, sostituisciCodiceAmministratore, statoArchivio, togliAccesso, type Dipendenze, type Esito, type Persona } from "@/lib/archivio-utenti/motore";
+import { cassetteVisibili, creaCondivisa, eliminaCondivisa, impostaMembro, rinominaCassetta, togliMembro } from "@/lib/archivio-utenti/condivise";
+import { chiaveDi, leggiCassette } from "@/lib/archivio-utenti/cassette";
+import { apriArchivio, chiHaAccesso, chiudiArchivio, creaArchivio, daiAccesso, privataDalCodice, sostituisciChiaveRecupero, sostituisciCodiceAmministratore, statoArchivio, togliAccesso, type Dipendenze, type Esito, type Persona } from "@/lib/archivio-utenti/motore";
 import { haSecondoFattore, verificaCodicePerArchivio } from "@/lib/archivio-utenti/secondo-fattore";
 import { senzaSecondoFattore } from "@/lib/archivio-utenti/senza-fattore";
 import { MASSIMO_MS, SENZA_GESTI_MS, chiaveAperta } from "@/lib/archivio-utenti/sessioni";
-import { cancellaVoce, codice2fa, dettaglioVoce, elencoVoci, leggiCampo, ripristinaVersione, scriviVoce, spostaVoce, storicoVoce } from "@/lib/archivio-utenti/voci";
+import { cancellaVoce, codice2fa, condividiVoce, dettaglioVoce, elencoVoci, leggiCampo, ripristinaVersione, scriviVoce, spostaVoce, storicoVoce } from "@/lib/archivio-utenti/voci";
 
 export const dynamic = "force-dynamic";
 
@@ -36,19 +38,25 @@ const schema = z.discriminatedUnion("azione", [
   z.object({ azione: z.literal("codice_2fa"), percorso: testo(300) }),
   z.object({ azione: z.literal("campo"), percorso: testo(300), campo: testo(64), modo: z.enum(["mostrato", "copiato"]) }),
   z.object({
-    azione: z.literal("scrivi"), percorso: testo(300).optional(), gruppo: testo(200), titolo: testo(120), utente: testo(200).optional(), url: testo(500).optional(),
+    azione: z.literal("scrivi"), percorso: testo(300).optional(), cassetta: testo(40).optional(), gruppo: testo(200), titolo: testo(120), utente: testo(200).optional(), url: testo(500).optional(),
     tipo: z.enum(["web", "ssh", "api", "chiave-ssh", "nota"]).optional(), campi: z.record(z.string().max(64), testo(8000)).optional(),
     note: testo(4000).optional(), segreti: z.record(testo(64), testo(16000)).optional(), versioneAttesa: z.number().int().nonnegative().optional(),
   }),
   z.object({ azione: z.literal("cancella"), percorso: testo(300), versioneAttesa: z.number().int().nonnegative().optional() }),
   z.object({ azione: z.literal("sposta"), percorso: testo(300), gruppo: testo(200), versioneAttesa: z.number().int().nonnegative().optional() }),
   z.object({ azione: z.literal("storico"), percorso: testo(300) }),
+  z.object({ azione: z.literal("condividi"), percorso: testo(300), cassetta: testo(40), versioneAttesa: z.number().int().nonnegative().optional() }),
+  z.object({ azione: z.literal("crea_cassetta"), nome: testo(60) }),
+  z.object({ azione: z.literal("rinomina_cassetta"), cassetta: testo(40), nome: testo(60) }),
+  z.object({ azione: z.literal("elimina_cassetta"), cassetta: testo(40) }),
+  z.object({ azione: z.literal("membro"), cassetta: testo(40), utenteId: z.number().int().positive(), livello: z.enum(["lettura", "scrittura"]), responsabile: z.boolean().optional(), codiceAmministratore: testo(80).optional() }),
+  z.object({ azione: z.literal("togli_membro"), cassetta: testo(40), utenteId: z.number().int().positive(), codiceAmministratore: testo(80).optional() }),
   z.object({ azione: z.literal("ripristina"), percorso: testo(300), indietro: z.number().int().min(1).max(10), versioneAttesa: z.number().int().nonnegative().optional() }),
   z.object({ azione: z.literal("registro") }),
   z.object({ azione: z.literal("sostituisci_chiave_recupero"), codiceAmministratore: testo(80) }),
   z.object({ azione: z.literal("scarica"), frase: testo(256), codice: testo(12) }),
   // Il file arriva in base64: 5 MB di file sono circa 7 milioni di caratteri.
-  z.object({ azione: z.literal("importa"), file: z.string().max(Math.ceil(IMPORTA_MAX_BYTE * 1.4)), password: testo(256) }),
+  z.object({ azione: z.literal("importa"), file: z.string().max(Math.ceil(IMPORTA_MAX_BYTE * 1.4)), password: testo(256), cassetta: testo(40).optional() }),
 ]);
 
 const rispondi = (e: Esito<object>) => (e.ok ? NextResponse.json(e) : NextResponse.json({ error: e.errore }, { status: e.stato }));
@@ -64,7 +72,7 @@ export async function GET() {
     const base = { stato, secondoFattore: haSecondoFattore(chi.id), senzaSecondoFattore: senzaSecondoFattore(), puoCreare: chi.ruolo === "admin" || chi.ruolo === "superadmin", senzaGestiMs: SENZA_GESTI_MS, massimoMs: MASSIMO_MS, io: chi.id };
     if (!stato.aperto) return NextResponse.json(base);
     const voci = await elencoVoci(chi);
-    return NextResponse.json({ ...base, voci: voci.ok ? voci.voci : [], accessi: chiHaAccesso(), copie: statoCopie() });
+    return NextResponse.json({ ...base, voci: voci.ok ? voci.voci : [], cassette: cassetteVisibili(chi), accessi: chiHaAccesso(), copie: statoCopie() });
   } catch (e) {
     console.error("[archivio] stato:", e instanceof Error ? e.name : "errore");
     return NextResponse.json({ error: "Stato dell'archivio non letto" }, { status: 500 });
@@ -107,6 +115,26 @@ export async function POST(request: Request) {
       case "cancella": return rispondi(await cancellaVoce(chi, d.percorso, { versioneAttesa: d.versioneAttesa, indirizzo }));
       case "sposta": return rispondi(await spostaVoce(chi, d, { indirizzo }));
       case "storico": return rispondi(await storicoVoce(chi, d.percorso));
+      case "condividi": return rispondi(await condividiVoce(chi, d, { indirizzo }));
+      case "crea_cassetta": return rispondi(await creaCondivisa(chi, { nome: d.nome, indirizzo }));
+      case "rinomina_cassetta": return rispondi(await rinominaCassetta(chi, { cassetta: d.cassetta, nome: d.nome, indirizzo }));
+      case "elimina_cassetta": {
+        const voci = await elencoVoci(chi);
+        if (!voci.ok) return rispondi(voci);
+        return rispondi(await eliminaCondivisa(chi, { cassetta: d.cassetta, voci: voci.voci.filter((v) => v.cassetta === d.cassetta).length, indirizzo }));
+      }
+      case "membro":
+      case "togli_membro": {
+        let privataAmministratore: string | undefined;
+        if (d.codiceAmministratore) {
+          const p = await privataDalCodice(chi, d.codiceAmministratore, dip);
+          if (!p.ok) return rispondi(p);
+          privataAmministratore = p.privata;
+        }
+        return rispondi(d.azione === "membro"
+          ? await impostaMembro(chi, { cassetta: d.cassetta, a: d.utenteId, livello: d.livello, responsabile: d.responsabile, privataAmministratore, indirizzo })
+          : await togliMembro(chi, { cassetta: d.cassetta, a: d.utenteId, privataAmministratore, indirizzo }));
+      }
       case "ripristina": return rispondi(await ripristinaVersione(chi, d, { indirizzo }));
       case "sostituisci_chiave_recupero": return rispondi(await sostituisciChiaveRecupero({ chi, codiceAmministratore: d.codiceAmministratore }, dip));
       case "registro": {
@@ -121,7 +149,14 @@ export async function POST(request: Request) {
         if (difetto) return NextResponse.json({ error: difetto }, { status: 400 });
         // Portare fuori tutto l'archivio vuole di nuovo il codice a sei cifre, anche a sessione aperta.
         if (!verificaCodicePerArchivio(chi.id, d.codice, Date.now())) return NextResponse.json({ error: "Codice a 6 cifre non valido" }, { status: 403 });
-        const file = await copiaConFrase(aperta.chiave, d.frase);
+        // Porta fuori le cassette che questa persona vede, un gruppo per cassetta.
+        const privata = new TextDecoder().decode(aperta.chiave);
+        const cassette: Array<{ id: string; nome: string; chiave: Uint8Array }> = [];
+        for (const c of leggiCassette()) {
+          const k = await chiaveDi(chi.id, privata, c.id);
+          if (k) cassette.push({ id: c.id, nome: c.nome, chiave: k.chiave });
+        }
+        const file = await copiaConFrase(cassette, d.frase).finally(() => { for (const c of cassette) c.chiave.fill(0); });
         scriviRegistroArchivio({ azione: "copia_scaricata", utente: chi.nome, utenteId: chi.id, da: indirizzo, ...(senzaSecondoFattore() ? { dettaglio: "senza secondo fattore" } : {}) });
         return NextResponse.json({ ok: true, nome: `archivio-${new Date().toISOString().slice(0, 10)}.kdbx`, file: Buffer.from(file).toString("base64") });
       }
@@ -132,7 +167,7 @@ export async function POST(request: Request) {
         } catch {
           return NextResponse.json({ error: "File non valido" }, { status: 400 });
         }
-        return rispondi(await importaKdbx(chi, { dati: new Uint8Array(dati), password: d.password, indirizzo }));
+        return rispondi(await importaKdbx(chi, { dati: new Uint8Array(dati), password: d.password, cassetta: d.cassetta, indirizzo }));
       }
     }
   } catch (e) {

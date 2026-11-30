@@ -21,6 +21,7 @@ import fs from "node:fs";
 import { unisci } from "../percorsi";
 import { scriviTentativi } from "../protezione/tentativi";
 import { ArchivioKdbx, ErroreKdbx, creaArchivioKdbx } from "../vault/kdbx";
+import { COMUNE, ID_AMMINISTRATORE, chiaveDi, chiavePubblicaDi, creaCassetta, leggiBuste, leggiCassette, mettiBuste, nuovaIdentita, rifaiChiave, scriviCassette, scriviChiavePubblica, togliBuste, type Livello } from "./cassette";
 import { faiCopia, nuovaChiaveRecupero, scriviChiavePubblicaRecupero } from "./copia";
 import { cartellaArchivio, scriviRegistroArchivio } from "./deposito";
 import { apriSerratura, creaSerratura, difettoPassword, type Serratura } from "./serrature";
@@ -84,7 +85,6 @@ function scriviSerrature(serrature: Serratura[]): void {
 }
 
 /** La serratura dell'amministratore dell'archivio: la apre il suo codice, non una persona. Id 0, che nessun utente ha. */
-const ID_AMMINISTRATORE = 0;
 function leggiSerraturaAmministratore(): Serratura | null {
   try {
     const s = JSON.parse(fs.readFileSync(fileAmministratore(), "utf8")) as Serratura;
@@ -101,6 +101,33 @@ export function nuovoCodiceAmministratore(): string {
   let testo = "";
   for (let i = 0; i < 32; i++) testo += alfabeto[byte[i] % 32];
   return (testo.match(/.{4}/g) ?? []).join("-");
+}
+
+const testo = (b: Uint8Array): string => new TextDecoder().decode(b);
+const byte = (t: string): Uint8Array => new TextEncoder().encode(t);
+
+/** La cassetta personale di una persona: c'è sempre, nasce alla prima apertura. */
+export const idPersonale = (utenteId: number): string => `p-${utenteId}`;
+async function assicuraPersonale(persona: { id: number; nome: string }): Promise<void> {
+  if (leggiCassette().some((c) => c.id === idPersonale(persona.id))) return;
+  await creaCassetta({ nome: `Personale di ${persona.nome}`, genere: "personale", proprietario: persona.id, responsabili: [persona.id], membri: [{ utenteId: persona.id, livello: "scrittura" }] });
+}
+
+/**
+ * Le cassette di questa persona a cui manca la busta del codice dell'amministratore (create prima che il codice avesse
+ * una chiave): gliela aggiunge chi le apre, così il recupero vale per tutte.
+ */
+async function riparaBusteAmministratore(utenteId: number, privata: string): Promise<void> {
+  if (!chiavePubblicaDi(ID_AMMINISTRATORE)) return;
+  const buste = leggiBuste();
+  for (const b of buste.filter((x) => x.utenteId === utenteId)) {
+    if (buste.some((x) => x.cassetta === b.cassetta && x.utenteId === ID_AMMINISTRATORE)) continue;
+    const k = await chiaveDi(utenteId, privata, b.cassetta);
+    if (k) {
+      await mettiBuste(b.cassetta, k.chiave, [{ utenteId: ID_AMMINISTRATORE, livello: "scrittura" }]);
+      k.chiave.fill(0);
+    }
+  }
 }
 
 /** Il codice come lo scrive una persona: maiuscole, senza spazi; i trattini restano. */
@@ -150,20 +177,36 @@ const CONTO_CODICE = -1;
  * Apre la serratura dell'amministratore col codice presentato. Chi lo presenta deve essere un utente collegato (va
  * nel registro), ma il suo ruolo non conta. `null` = codice sbagliato, o troppi tentativi.
  */
-async function conCodiceAmministratore(chi: Persona, codice: string, dip: Pick<Dipendenze, "ora" | "indirizzo">): Promise<{ chiave: Uint8Array } | { errore: { ok: false; stato: number; errore: string } }> {
+async function conCodiceAmministratore(chi: Persona, codice: string, dip: Pick<Dipendenze, "ora" | "indirizzo">): Promise<{ privata: string } | { errore: { ok: false; stato: number; errore: string } }> {
   const ora = dip.ora?.() ?? Date.now();
   const s = leggiSerraturaAmministratore();
   if (!s) return { errore: no(409, "L'archivio non ha un codice dell'amministratore valido") };
   if (sbagliatiRecenti(CONTO_CODICE, ora).length >= TENTATIVI_MASSIMI) return { errore: no(429, "Troppi codici sbagliati: riprova fra 15 minuti") };
-  const chiave = await apriSerratura(s, normalizzaCodice(codice));
-  if (!chiave) {
+  const dentro = await apriSerratura(s, normalizzaCodice(codice));
+  if (!dentro) {
     sbagliatiRecenti(CONTO_CODICE, ora).push(ora);
     scriviRegistroArchivio({ azione: "codice_amministratore_rifiutato", utente: chi.nome, utenteId: chi.id, da: dip.indirizzo ?? null }, new Date(ora));
     scriviTentativi([{ il: new Date(ora).toISOString(), fonte: "archivio", indirizzo: dip.indirizzo ?? null, utente: chi.nome.slice(0, 64), cosa: "codice dell'amministratore dell'archivio rifiutato" }]);
     return { errore: no(403, "Codice dell'amministratore dell'archivio non valido") };
   }
   tentativi().delete(CONTO_CODICE);
-  return { chiave };
+  if (s.contenuto === "identita") {
+    const privata = testo(dentro);
+    dentro.fill(0);
+    return { privata };
+  }
+  // Formato di prima delle cassette: dentro c'è la chiave della Comune. Il codice riceve la sua coppia di chiavi e la
+  // busta della Comune, e la serratura si riscrive con la privata (stesso codice).
+  try {
+    const id = await nuovaIdentita();
+    scriviChiavePubblica(ID_AMMINISTRATORE, "amministratore dell'archivio", id.pubblica);
+    await mettiBuste(COMUNE, dentro, [{ utenteId: ID_AMMINISTRATORE, livello: "scrittura" }]);
+    const nuova = await creaSerratura(byte(id.privata), normalizzaCodice(codice), { utenteId: ID_AMMINISTRATORE, utente: "amministratore dell'archivio", scrittaDa: chi.id, provvisoria: false, adesso: new Date(ora), contenuto: "identita" });
+    scriviAtomico(fileAmministratore(), JSON.stringify(nuova, null, 1));
+    return { privata: id.privata };
+  } finally {
+    dentro.fill(0);
+  }
 }
 
 /**
@@ -180,14 +223,19 @@ export async function creaArchivio(op: { chi: Persona; codice: string }, dip: Di
   const chiave = await creaArchivioKdbx(cartellaArchivio(), NOME, { scriviKeyfile: false });
   try {
     const codiceAmministratore = nuovoCodiceAmministratore();
-    const s = await creaSerratura(chiave, codiceAmministratore, { utenteId: ID_AMMINISTRATORE, utente: "amministratore dell'archivio", scrittaDa: op.chi.id, provvisoria: false, adesso: new Date(ora) });
+    // Il codice ha una coppia di chiavi: la privata sta nella sua serratura, la pubblica riceve la busta di ogni cassetta.
+    const id = await nuovaIdentita();
+    const s = await creaSerratura(byte(id.privata), codiceAmministratore, { utenteId: ID_AMMINISTRATORE, utente: "amministratore dell'archivio", scrittaDa: op.chi.id, provvisoria: false, adesso: new Date(ora), contenuto: "identita" });
     scriviAtomico(fileAmministratore(), JSON.stringify(s, null, 1));
+    scriviChiavePubblica(ID_AMMINISTRATORE, "amministratore dell'archivio", id.pubblica);
+    scriviCassette([{ id: COMUNE, nome: "Comune", genere: "comune", proprietario: null, responsabili: [], creata: new Date(ora).toISOString() }]);
+    await mettiBuste(COMUNE, chiave, [{ utenteId: ID_AMMINISTRATORE, livello: "scrittura" }]);
     scriviSerrature([]);
     // La chiave di recupero delle copie: la pubblica resta qui, la privata esce UNA volta e la tiene il cliente.
     const recupero = await nuovaChiaveRecupero();
     scriviChiavePubblicaRecupero(recupero.pubblica);
     scriviRegistroArchivio({ azione: "creato", utente: op.chi.nome, utenteId: op.chi.id, da: dip.indirizzo ?? null, ...(dip.senzaSecondoFattore ? { dettaglio: "senza secondo fattore" } : {}) }, new Date(ora));
-    await faiCopia(chiave, { adesso: new Date(ora), chi: op.chi, indirizzo: dip.indirizzo });
+    await faiCopia({ adesso: new Date(ora), chi: op.chi, indirizzo: dip.indirizzo });
     return { ok: true, codiceAmministratore, chiaveRecupero: recupero.privata };
   } finally {
     chiave.fill(0);
@@ -215,32 +263,50 @@ export async function apriArchivio(op: { chi: Persona; password: string; codice:
     return no(403, "Password principale o codice non validi");
   };
 
-  const chiave = await apriSerratura(mia, op.password);
-  if (!chiave) return sbagliato("password");
+  const dentro = await apriSerratura(mia, op.password);
+  if (!dentro) return sbagliato("password");
   try {
     if (!dip.verificaCodice(op.chi.id, op.codice, ora)) return sbagliato("codice");
-    // La chiave deve aprire davvero l'archivio: una serratura rimasta da un archivio rifatto non vale.
-    try {
-      (await ArchivioKdbx.apri(cartellaArchivio(), NOME, chiave)).chiudi();
-    } catch (e) {
-      return no(e instanceof ErroreKdbx && e.codice === "chiave" ? 409 : 500, "La tua serratura non apre questo archivio: chiedi a chi ha il codice dell'amministratore di ridarti l'accesso");
-    }
     if (mia.provvisoria) {
       if (!op.nuovaPassword) return no(428, "La tua password è provvisoria: scegline una nuova per aprire");
       const difetto = difettoPassword(op.nuovaPassword);
       if (difetto) return no(400, difetto);
       if (op.nuovaPassword === op.password) return no(400, "La password nuova deve essere diversa da quella provvisoria");
-      const nuova = await creaSerratura(chiave, op.nuovaPassword, { utenteId: op.chi.id, utente: op.chi.nome, scrittaDa: op.chi.id, provvisoria: false, adesso: new Date(ora) });
-      scriviSerrature(leggiSerrature().map((s) => (s.utenteId === op.chi.id ? nuova : s)));
-      scriviRegistroArchivio({ azione: "password_cambiata", utente: op.chi.nome, utenteId: op.chi.id, da }, new Date(ora));
     }
+    const password = mia.provvisoria && op.nuovaPassword ? op.nuovaPassword : op.password;
+    let privata: string;
+    if (mia.contenuto === "identita") {
+      privata = testo(dentro);
+      // Una serratura rimasta da un archivio rifatto non apre nessuna busta: non vale.
+      const mie = leggiBuste().filter((b) => b.utenteId === op.chi.id);
+      if (mie.length > 0 && !(await chiaveDi(op.chi.id, privata, mie[0].cassetta))) return no(409, "La tua serratura non apre questo archivio: chiedi a chi ha il codice dell'amministratore di ridarti l'accesso");
+    } else {
+      // Formato di prima delle cassette: dentro c'è la chiave della Comune. Deve aprirla davvero; poi la persona riceve
+      // la sua coppia di chiavi e la busta della Comune, e la serratura si riscrive con la privata.
+      try {
+        (await ArchivioKdbx.apri(cartellaArchivio(), NOME, dentro)).chiudi();
+      } catch (e) {
+        return no(e instanceof ErroreKdbx && e.codice === "chiave" ? 409 : 500, "La tua serratura non apre questo archivio: chiedi a chi ha il codice dell'amministratore di ridarti l'accesso");
+      }
+      const id = await nuovaIdentita();
+      privata = id.privata;
+      scriviChiavePubblica(op.chi.id, op.chi.nome, id.pubblica);
+      await mettiBuste(COMUNE, dentro, [{ utenteId: op.chi.id, livello: "scrittura" }]);
+    }
+    if (mia.contenuto !== "identita" || mia.provvisoria) {
+      const nuova = await creaSerratura(byte(privata), password, { utenteId: op.chi.id, utente: op.chi.nome, scrittaDa: op.chi.id, provvisoria: false, adesso: new Date(ora), contenuto: "identita" });
+      scriviSerrature(leggiSerrature().map((s) => (s.utenteId === op.chi.id ? nuova : s)));
+      if (mia.provvisoria) scriviRegistroArchivio({ azione: "password_cambiata", utente: op.chi.nome, utenteId: op.chi.id, da }, new Date(ora));
+    }
+    await assicuraPersonale(op.chi);
+    await riparaBusteAmministratore(op.chi.id, privata);
     tentativi().delete(op.chi.id);
-    await faiCopia(chiave, { adesso: new Date(ora), chi: op.chi, indirizzo: da });
-    const scade = apriSessione(op.chi.id, chiave, ora);
+    await faiCopia({ adesso: new Date(ora), chi: op.chi, indirizzo: da });
+    const scade = apriSessione(op.chi.id, byte(privata), ora);
     scriviRegistroArchivio({ azione: "aperto", utente: op.chi.nome, utenteId: op.chi.id, da, ...(dip.senzaSecondoFattore ? { dettaglio: "senza secondo fattore" } : {}) }, new Date(ora));
     return { ok: true, scade };
   } finally {
-    chiave.fill(0);
+    dentro.fill(0);
   }
 }
 
@@ -262,13 +328,25 @@ export async function daiAccesso(op: { chi: Persona; codiceAmministratore: strin
   if (difetto) return no(400, difetto);
   const adm = await conCodiceAmministratore(op.chi, op.codiceAmministratore, dip);
   if ("errore" in adm) return adm.errore;
-  try {
-    const nuova = await creaSerratura(adm.chiave, op.passwordProvvisoria, { utenteId: op.a.id, utente: op.a.nome, scrittaDa: op.chi.id, provvisoria: true, adesso: new Date(ora) });
-    scriviSerrature([...leggiSerrature().filter((s) => s.utenteId !== op.a.id), nuova]);
-    await faiCopia(adm.chiave, { adesso: new Date(ora), chi: op.chi, indirizzo: dip.indirizzo });
-  } finally {
-    adm.chiave.fill(0);
+  // Una coppia di chiavi nuova: quella di prima (se c'era) smette di valere. Le cassette di cui era membro si
+  // reincartano per la chiave nuova col codice dell'amministratore, che le ha tutte; chi non era in nessuna riceve la Comune.
+  const prima = leggiBuste().filter((b) => b.utenteId === op.a.id).map((b) => ({ cassetta: b.cassetta, livello: b.livello }));
+  const personale = leggiCassette().some((c) => c.id === idPersonale(op.a.id));
+  const verso: Array<{ cassetta: string; livello: Livello }> = prima.length > 0 ? prima : [{ cassetta: COMUNE, livello: "scrittura" }];
+  if (personale && !verso.some((v) => v.cassetta === idPersonale(op.a.id))) verso.push({ cassetta: idPersonale(op.a.id), livello: "scrittura" });
+  const id = await nuovaIdentita();
+  scriviChiavePubblica(op.a.id, op.a.nome, id.pubblica);
+  togliBuste((b) => b.utenteId === op.a.id);
+  for (const v of verso) {
+    const k = await chiaveDi(ID_AMMINISTRATORE, adm.privata, v.cassetta);
+    if (!k) continue;
+    await mettiBuste(v.cassetta, k.chiave, [{ utenteId: op.a.id, livello: v.livello }]);
+    k.chiave.fill(0);
   }
+  const nuova = await creaSerratura(byte(id.privata), op.passwordProvvisoria, { utenteId: op.a.id, utente: op.a.nome, scrittaDa: op.chi.id, provvisoria: true, adesso: new Date(ora), contenuto: "identita" });
+  scriviSerrature([...leggiSerrature().filter((s) => s.utenteId !== op.a.id), nuova]);
+  await assicuraPersonale(op.a);
+  await faiCopia({ adesso: new Date(ora), chi: op.chi, indirizzo: dip.indirizzo });
   // Chi riceve una serratura nuova perde la sessione aperta con la vecchia e il conto dei tentativi.
   chiudiSessione(op.a.id);
   tentativi().delete(op.a.id);
@@ -284,9 +362,20 @@ export async function togliAccesso(op: { chi: Persona; codiceAmministratore: str
   const adm = await conCodiceAmministratore(op.chi, op.codiceAmministratore, dip);
   if ("errore" in adm) return adm.errore;
   scriviSerrature(tutte.filter((s) => s.utenteId !== op.a.id));
-  await faiCopia(adm.chiave, { adesso: new Date(ora), chi: op.chi, indirizzo: dip.indirizzo });
-  adm.chiave.fill(0);
   chiudiSessione(op.a.id);
+  // Le cassette condivise di cui era membro cambiano chiave: la sua busta vecchia non apre più niente. La sua cassetta
+  // personale resta, chiusa per il solo codice dell'amministratore: se l'accesso torna, torna anche lei.
+  const sue = leggiBuste().filter((b) => b.utenteId === op.a.id).map((b) => b.cassetta);
+  togliBuste((b) => b.utenteId === op.a.id);
+  scriviChiavePubblica(op.a.id, op.a.nome, null);
+  for (const c of sue) {
+    if (c === idPersonale(op.a.id)) continue;
+    const k = await chiaveDi(ID_AMMINISTRATORE, adm.privata, c);
+    if (!k) continue;
+    await rifaiChiave(c, k.chiave);
+    k.chiave.fill(0);
+  }
+  await faiCopia({ adesso: new Date(ora), chi: op.chi, indirizzo: dip.indirizzo });
   scriviRegistroArchivio({ azione: "accesso_tolto", utente: op.chi.nome, utenteId: op.chi.id, da: dip.indirizzo ?? null, su: op.a.nome }, new Date(ora));
   return { ok: true };
 }
@@ -299,21 +388,19 @@ export async function sostituisciCodiceAmministratore(op: { chi: Persona; codice
   const ora = dip.ora?.() ?? Date.now();
   const adm = await conCodiceAmministratore(op.chi, op.codiceAmministratore, dip);
   if ("errore" in adm) return adm.errore;
-  try {
-    const nuovo = nuovoCodiceAmministratore();
-    const s = await creaSerratura(adm.chiave, nuovo, { utenteId: ID_AMMINISTRATORE, utente: "amministratore dell'archivio", scrittaDa: op.chi.id, provvisoria: false, adesso: new Date(ora) });
-    scriviAtomico(fileAmministratore(), JSON.stringify(s, null, 1));
-    scriviRegistroArchivio({ azione: "codice_amministratore_sostituito", utente: op.chi.nome, utenteId: op.chi.id, da: dip.indirizzo ?? null }, new Date(ora));
-    await faiCopia(adm.chiave, { adesso: new Date(ora), chi: op.chi, indirizzo: dip.indirizzo });
-    return { ok: true, codiceAmministratore: nuovo };
-  } finally {
-    adm.chiave.fill(0);
-  }
+  const nuovo = nuovoCodiceAmministratore();
+  const s = await creaSerratura(byte(adm.privata), nuovo, { utenteId: ID_AMMINISTRATORE, utente: "amministratore dell'archivio", scrittaDa: op.chi.id, provvisoria: false, adesso: new Date(ora), contenuto: "identita" });
+  scriviAtomico(fileAmministratore(), JSON.stringify(s, null, 1));
+  scriviRegistroArchivio({ azione: "codice_amministratore_sostituito", utente: op.chi.nome, utenteId: op.chi.id, da: dip.indirizzo ?? null }, new Date(ora));
+  await faiCopia({ adesso: new Date(ora), chi: op.chi, indirizzo: dip.indirizzo });
+  return { ok: true, codiceAmministratore: nuovo };
 }
 
 /** Chi ha l'accesso: mai niente della serratura, solo chi, da quando, se la password è provvisoria. */
-export function chiHaAccesso(): Array<{ utenteId: number; utente: string; dal: string; provvisoria: boolean }> {
-  return leggiSerrature().map((s) => ({ utenteId: s.utenteId, utente: s.utente, dal: s.creata, provvisoria: s.provvisoria })).sort((a, b) => a.utente.localeCompare(b.utente));
+export function chiHaAccesso(): Array<{ utenteId: number; utente: string; dal: string; provvisoria: boolean; chiave: boolean }> {
+  // `chiave`: ha già una coppia di chiavi, quindi si può aggiungere a una cassetta (chi non ha mai aperto dopo
+  // l'arrivo delle cassette non ce l'ha ancora).
+  return leggiSerrature().map((s) => ({ utenteId: s.utenteId, utente: s.utente, dal: s.creata, provvisoria: s.provvisoria, chiave: chiavePubblicaDi(s.utenteId) !== null })).sort((a, b) => a.utente.localeCompare(b.utente));
 }
 
 /**
@@ -325,13 +412,15 @@ export async function sostituisciChiaveRecupero(op: { chi: Persona; codiceAmmini
   const ora = dip.ora?.() ?? Date.now();
   const adm = await conCodiceAmministratore(op.chi, op.codiceAmministratore, dip);
   if ("errore" in adm) return adm.errore;
-  try {
-    const recupero = await nuovaChiaveRecupero();
-    scriviChiavePubblicaRecupero(recupero.pubblica);
-    scriviRegistroArchivio({ azione: "chiave_recupero_sostituita", utente: op.chi.nome, utenteId: op.chi.id, da: dip.indirizzo ?? null }, new Date(ora));
-    await faiCopia(adm.chiave, { adesso: new Date(ora), chi: op.chi, indirizzo: dip.indirizzo });
-    return { ok: true, chiaveRecupero: recupero.privata };
-  } finally {
-    adm.chiave.fill(0);
-  }
+  const recupero = await nuovaChiaveRecupero();
+  scriviChiavePubblicaRecupero(recupero.pubblica);
+  scriviRegistroArchivio({ azione: "chiave_recupero_sostituita", utente: op.chi.nome, utenteId: op.chi.id, da: dip.indirizzo ?? null }, new Date(ora));
+  await faiCopia({ adesso: new Date(ora), chi: op.chi, indirizzo: dip.indirizzo });
+  return { ok: true, chiaveRecupero: recupero.privata };
+}
+
+/** La privata del codice dell'amministratore, per chi gestisce le cassette col codice (Comune, membri di tutte). */
+export async function privataDalCodice(chi: Persona, codiceAmministratore: string, dip: Pick<Dipendenze, "ora" | "indirizzo"> = {}): Promise<Esito<{ privata: string }>> {
+  const adm = await conCodiceAmministratore(chi, codiceAmministratore, dip);
+  return "errore" in adm ? adm.errore : { ok: true, privata: adm.privata };
 }

@@ -6,9 +6,14 @@
  *
  * Una voce sta in un gruppo; il percorso nel file è `<gruppo>/<identificativo>`, in lettere minuscole (il formato di
  * `vault/kdbx.ts`). Il titolo come lo scrive una persona sta nel campo `titolo`.
+ *
+ * Cassette (30/11/2026): fuori da qui il percorso porta anche la cassetta, `@<cassetta>/<gruppo>/<id>`; per la Comune
+ * resta com'era, senza prefisso. Ogni operazione apre la busta di chi chiama: chi non è membro della cassetta non ha
+ * la chiave; chi ha la sola lettura non scrive.
  */
 import crypto from "node:crypto";
 import { ArchivioKdbx, ErroreKdbx, type ValoriVoce } from "../vault/kdbx";
+import { COMUNE, chiaveDi, fileCassetta, leggiBuste, leggiCassette } from "./cassette";
 import { faiCopia } from "./copia";
 import { cartellaArchivio, scriviRegistroArchivio } from "./deposito";
 import type { Esito, Persona } from "./motore";
@@ -16,7 +21,6 @@ import { codiceOtp, leggiOtp, linkOtp } from "./otp";
 import { chiaveAperta } from "./sessioni";
 import { IN_VISTA_TIPI, tipoDi, type TipoVoce } from "./tipi";
 
-const NOME = "utenti";
 /** Campi che non sono segreti: stanno nel dettaglio. Tutti gli altri si leggono solo con `leggiCampo`. */
 const IN_VISTA = new Set(["titolo", "username", "url", "notes", "da-ref", ...IN_VISTA_TIPI]);
 /** I campi in vista dei tipi che si scrivono dal modulo (il tipo a parte), con la lunghezza massima. */
@@ -27,7 +31,9 @@ const PASSWORD_CORTA = 10;
 const no = (stato: number, errore: string): { ok: false; stato: number; errore: string } => ({ ok: false, stato, errore });
 
 export interface VoceElenco {
+  /** Con la cassetta davanti (`@c-…/gruppo/id`), salvo per la Comune. */
   percorso: string;
+  cassetta: string;
   gruppo: string;
   titolo: string;
   utente: string;
@@ -65,12 +71,28 @@ function pezzoDiGruppo(testo: string): string {
   return s === "voce" && !/voce/i.test(testo) ? "" : s;
 }
 
-async function conArchivio<T>(chi: Persona, scrittura: boolean, ora: number | undefined, f: (a: ArchivioKdbx) => T | Promise<T>): Promise<Esito<{ dato: T }>> {
+/** Da un percorso di fuori alla cassetta e al percorso dentro il suo file. */
+export function separa(percorso: string): { cassetta: string; interno: string } {
+  if (!percorso.startsWith("@")) return { cassetta: COMUNE, interno: percorso };
+  const i = percorso.indexOf("/");
+  return i > 1 ? { cassetta: percorso.slice(1, i), interno: percorso.slice(i + 1) } : { cassetta: "", interno: "" };
+}
+export const fuori = (cassetta: string, interno: string): string => (cassetta === COMUNE ? interno : `@${cassetta}/${interno}`);
+
+async function conCassetta<T>(chi: Persona, cassetta: string, scrittura: boolean, ora: number | undefined, f: (a: ArchivioKdbx) => T | Promise<T>): Promise<Esito<{ dato: T }>> {
   const aperta = chiaveAperta(chi.id, { ora });
   if (!aperta) return no(423, "L'archivio è chiuso: aprilo con la tua password principale e il codice");
+  if (!leggiCassette().some((c) => c.id === cassetta)) return no(404, "Cassetta non trovata");
+  const k = await chiaveDi(chi.id, new TextDecoder().decode(aperta.chiave), cassetta);
+  if (!k) return no(403, "Non sei fra i membri di questa cassetta");
+  if (scrittura && k.livello !== "scrittura") {
+    k.chiave.fill(0);
+    return no(403, "Su questa cassetta hai solo la lettura");
+  }
   let a: ArchivioKdbx | null = null;
   try {
-    a = await ArchivioKdbx.apri(cartellaArchivio(), NOME, aperta.chiave, { scrittura });
+    const { cartella, nome } = fileCassetta(cassetta);
+    a = await ArchivioKdbx.apri(cartella, nome, k.chiave, { scrittura });
     return { ok: true, dato: await f(a) };
   } catch (e) {
     if (e instanceof ErroreKdbx) {
@@ -82,42 +104,57 @@ async function conArchivio<T>(chi: Persona, scrittura: boolean, ora: number | un
     return no(500, "Operazione non riuscita");
   } finally {
     a?.chiudi();
+    k.chiave.fill(0);
   }
 }
 
-function riga(a: ArchivioKdbx, percorso: string, v: ValoriVoce): VoceElenco {
+/** Le operazioni su una voce: la cassetta viene dal percorso. */
+function conVoce<T>(chi: Persona, percorso: string, scrittura: boolean, ora: number | undefined, f: (a: ArchivioKdbx, interno: string) => T | Promise<T>): Promise<Esito<{ dato: T }>> {
+  const { cassetta, interno } = separa(percorso);
+  if (!cassetta || !interno) return Promise.resolve(no(400, "Percorso non valido"));
+  return conCassetta(chi, cassetta, scrittura, ora, (a) => f(a, interno));
+}
+
+function riga(a: ArchivioKdbx, cassetta: string, percorso: string, v: ValoriVoce): VoceElenco {
   const pezzi = percorso.split("/");
-  return { percorso, gruppo: pezzi.slice(0, -1).join("/"), titolo: v.titolo || pezzi[pezzi.length - 1], utente: v.username ?? "", url: v.url ?? "", tipo: tipoDi(v.tipo), host: v.host ?? "", porta: v.porta ?? "", versione: a.versione(percorso), segni: [] };
+  return { percorso: fuori(cassetta, percorso), cassetta, gruppo: pezzi.slice(0, -1).join("/"), titolo: v.titolo || pezzi[pezzi.length - 1], utente: v.username ?? "", url: v.url ?? "", tipo: tipoDi(v.tipo), host: v.host ?? "", porta: v.porta ?? "", versione: a.versione(percorso), segni: [] };
 }
 
 /** Dopo ogni scrittura riuscita: una copia cifrata verso la chiave di recupero (se c'è). Non fa fallire la scrittura. */
 async function copiaDopoScrittura(chi: Persona, op: { indirizzo?: string | null; ora?: number }): Promise<void> {
-  const aperta = chiaveAperta(chi.id, { ora: op.ora, tocca: false });
-  if (aperta) await faiCopia(aperta.chiave, { adesso: new Date(op.ora ?? Date.now()), chi, indirizzo: op.indirizzo });
+  if (chiaveAperta(chi.id, { ora: op.ora, tocca: false })) await faiCopia({ adesso: new Date(op.ora ?? Date.now()), chi, indirizzo: op.indirizzo });
 }
 
 export async function elencoVoci(chi: Persona, op: { ora?: number } = {}): Promise<Esito<{ voci: VoceElenco[] }>> {
-  const r = await conArchivio(chi, false, op.ora, (a) => {
-    const lette = a.elenca().map((p) => ({ p, v: a.leggi(p) }));
-    // Le password si guardano qui, in memoria, solo per contare: fuori escono i segni, mai i valori.
-    const quante = new Map<string, number>();
-    for (const { p, v } of lette) if (v.password && !p.startsWith(`${CESTINO}/`)) quante.set(v.password, (quante.get(v.password) ?? 0) + 1);
-    return lette.map(({ p, v }) => {
-      const x = riga(a, p, v);
-      if (v.password && !p.startsWith(`${CESTINO}/`)) {
-        if (v.password.length < PASSWORD_CORTA) x.segni.push("debole");
-        if ((quante.get(v.password) ?? 0) > 1) x.segni.push("doppia");
-      }
-      return x;
-    });
+  if (!chiaveAperta(chi.id, { ora: op.ora })) return no(423, "L'archivio è chiuso: aprilo con la tua password principale e il codice");
+  const mie = new Set(leggiBuste().filter((b) => b.utenteId === chi.id).map((b) => b.cassetta));
+  const lette: Array<{ x: VoceElenco; password: string | undefined }> = [];
+  for (const c of leggiCassette().filter((x) => mie.has(x.id))) {
+    const r = await conCassetta(chi, c.id, false, op.ora, (a) => a.elenca().map((p) => {
+      const v = a.leggi(p);
+      return { x: riga(a, c.id, p, v), password: p.startsWith(`${CESTINO}/`) ? undefined : v.password };
+    }));
+    if (r.ok) lette.push(...r.dato);
+  }
+  // Le password si guardano qui, in memoria, solo per contare: fuori escono i segni, mai i valori. Il confronto vale
+  // fra tutte le cassette che questa persona vede.
+  const quante = new Map<string, number>();
+  for (const { password } of lette) if (password) quante.set(password, (quante.get(password) ?? 0) + 1);
+  const voci = lette.map(({ x, password }) => {
+    if (password) {
+      if (password.length < PASSWORD_CORTA) x.segni.push("debole");
+      if ((quante.get(password) ?? 0) > 1) x.segni.push("doppia");
+    }
+    return x;
   });
-  return r.ok ? { ok: true, voci: r.dato.sort((x, y) => x.gruppo.localeCompare(y.gruppo) || x.titolo.localeCompare(y.titolo)) } : r;
+  return { ok: true, voci: voci.sort((x, y) => x.cassetta.localeCompare(y.cassetta) || x.gruppo.localeCompare(y.gruppo) || x.titolo.localeCompare(y.titolo)) };
 }
 
 export async function dettaglioVoce(chi: Persona, percorso: string, op: { ora?: number } = {}): Promise<Esito<{ voce: VoceDettaglio }>> {
-  const r = await conArchivio(chi, false, op.ora, (a) => {
-    const v = a.leggi(percorso);
-    return { ...riga(a, percorso, v), note: v.notes ?? "", segreti: Object.keys(v).filter((k) => !IN_VISTA.has(k) && v[k] !== "").sort(), versioniPrima: a.storico(percorso).length, provenienza: v["da-ref"] || null, campi: Object.fromEntries(Object.keys(CAMPI_IN_VISTA).filter((k) => k !== "host" && k !== "porta" && v[k]).map((k) => [k, v[k]])) };
+  const r = await conVoce(chi, percorso, false, op.ora, (a, interno) => {
+    const v = a.leggi(interno);
+    const { cassetta } = separa(percorso);
+    return { ...riga(a, cassetta, interno, v), note: v.notes ?? "", segreti: Object.keys(v).filter((k) => !IN_VISTA.has(k) && v[k] !== "").sort(), versioniPrima: a.storico(interno).length, provenienza: v["da-ref"] || null, campi: Object.fromEntries(Object.keys(CAMPI_IN_VISTA).filter((k) => k !== "host" && k !== "porta" && v[k]).map((k) => [k, v[k]])) };
   });
   return r.ok ? { ok: true, voce: r.dato } : r;
 }
@@ -125,7 +162,7 @@ export async function dettaglioVoce(chi: Persona, percorso: string, op: { ora?: 
 /** Il valore di UN campo segreto. Ogni lettura va nel registro: chi, quale voce, quale campo, mostrato o copiato. */
 export async function leggiCampo(chi: Persona, op: { percorso: string; campo: string; modo: "mostrato" | "copiato"; indirizzo?: string | null; ora?: number }): Promise<Esito<{ valore: string }>> {
   if (IN_VISTA.has(op.campo) || !/^[a-z0-9._-]{1,64}$/.test(op.campo)) return no(400, "Campo non valido");
-  const r = await conArchivio(chi, false, op.ora, (a) => a.leggi(op.percorso)[op.campo]);
+  const r = await conVoce(chi, op.percorso, false, op.ora, (a, interno) => a.leggi(interno)[op.campo]);
   if (!r.ok) return r;
   if (r.dato === undefined || r.dato === "") return no(404, "La voce non ha questo campo");
   scriviRegistroArchivio({ azione: "voce_letta", utente: chi.nome, utenteId: chi.id, da: op.indirizzo ?? null, su: op.percorso, dettaglio: `${op.campo} · ${op.modo}` }, new Date(op.ora ?? Date.now()));
@@ -135,6 +172,8 @@ export async function leggiCampo(chi: Persona, op: { percorso: string; campo: st
 export interface DatiVoce {
   /** Percorso della voce da cambiare; assente = voce nuova. */
   percorso?: string;
+  /** Per una voce nuova: in quale cassetta (assente = la Comune). */
+  cassetta?: string;
   gruppo: string;
   titolo: string;
   utente?: string;
@@ -173,9 +212,9 @@ export async function scriviVoce(chi: Persona, d: DatiVoce, op: { indirizzo?: st
     segreti.otp = linkOtp(p, titolo);
   }
   const nuova = !d.percorso;
-  const percorso = d.percorso ?? `${gruppo}/${segmento(titolo)}-${crypto.randomBytes(3).toString("hex")}`;
-  const r = await conArchivio(chi, true, op.ora, async (a) => {
-    const prima: ValoriVoce = nuova ? {} : a.leggi(percorso);
+  const percorso = d.percorso ?? fuori(d.cassetta ?? COMUNE, `${gruppo}/${segmento(titolo)}-${crypto.randomBytes(3).toString("hex")}`);
+  const r = await conVoce(chi, percorso, true, op.ora, async (a, interno) => {
+    const prima: ValoriVoce = nuova ? {} : a.leggi(interno);
     const valori: ValoriVoce = {};
     // I segreti di prima restano, salvo quelli riscritti; un valore vuoto toglie il campo.
     for (const [k, v] of Object.entries(prima)) if (!IN_VISTA.has(k)) valori[k] = v;
@@ -190,7 +229,7 @@ export async function scriviVoce(chi: Persona, d: DatiVoce, op: { indirizzo?: st
     if (d.utente?.trim()) valori.username = d.utente.trim();
     if (d.url?.trim()) valori.url = d.url.trim();
     if (d.note?.trim()) valori.notes = d.note;
-    const versione = a.scrivi(percorso, valori, { versioneAttesa: nuova ? 0 : d.versioneAttesa });
+    const versione = a.scrivi(interno, valori, { versioneAttesa: nuova ? 0 : d.versioneAttesa });
     await a.salva();
     return versione;
   });
@@ -204,12 +243,12 @@ export async function scriviVoce(chi: Persona, d: DatiVoce, op: { indirizzo?: st
  * Cancella una voce: la prima volta la mette nel **cestino** (ricordando da dove viene), da lì la toglie per sempre.
  */
 export async function cancellaVoce(chi: Persona, percorso: string, op: { versioneAttesa?: number; indirizzo?: string | null; ora?: number } = {}): Promise<Esito<{ nelCestino: boolean }>> {
-  if (!percorso.startsWith(`${CESTINO}/`)) {
+  if (!separa(percorso).interno.startsWith(`${CESTINO}/`)) {
     const r = await spostaVoce(chi, { percorso, gruppo: CESTINO, versioneAttesa: op.versioneAttesa }, op);
     return r.ok ? { ok: true, nelCestino: true } : r;
   }
-  const r = await conArchivio(chi, true, op.ora, async (a) => {
-    a.cancella(percorso, { versioneAttesa: op.versioneAttesa });
+  const r = await conVoce(chi, percorso, true, op.ora, async (a, interno) => {
+    a.cancella(interno, { versioneAttesa: op.versioneAttesa });
     await a.salva();
     return true;
   });
@@ -224,26 +263,60 @@ export async function cancellaVoce(chi: Persona, percorso: string, op: { version
  * delle versioni di prima non la segue. Verso il cestino ricorda il gruppo di partenza.
  */
 export async function spostaVoce(chi: Persona, d: { percorso: string; gruppo: string; versioneAttesa?: number }, op: { indirizzo?: string | null; ora?: number } = {}): Promise<Esito<{ percorso: string }>> {
-  const pezzi = d.percorso.split("/");
+  const { cassetta, interno } = separa(d.percorso);
+  const pezzi = interno.split("/");
   const ultimo = pezzi[pezzi.length - 1];
   const daGruppo = pezzi.slice(0, -1).join("/");
   const gruppo = d.gruppo.split("/").map(pezzoDiGruppo).filter(Boolean).slice(0, 6).join("/");
   if (!gruppo) return no(400, "Manca il gruppo di destinazione");
   if (gruppo === daGruppo) return no(400, "La voce è già in quel gruppo");
   const nuovo = `${gruppo}/${ultimo}`;
-  const r = await conArchivio(chi, true, op.ora, async (a) => {
-    const valori = { ...a.leggi(d.percorso) };
+  const r = await conVoce(chi, d.percorso, true, op.ora, async (a, vecchio) => {
+    const valori = { ...a.leggi(vecchio) };
     if (gruppo === CESTINO) valori["da-ref"] = daGruppo;
     else delete valori["da-ref"];
     a.scrivi(nuovo, valori, { versioneAttesa: 0 });
-    a.cancella(d.percorso, { versioneAttesa: d.versioneAttesa });
+    a.cancella(vecchio, { versioneAttesa: d.versioneAttesa });
     await a.salva();
     return true;
   });
   if (!r.ok) return r;
   scriviRegistroArchivio({ azione: "voce_spostata", utente: chi.nome, utenteId: chi.id, da: op.indirizzo ?? null, su: d.percorso, dettaglio: `verso ${gruppo}` }, new Date(op.ora ?? Date.now()));
   await copiaDopoScrittura(chi, op);
-  return { ok: true, percorso: nuovo };
+  return { ok: true, percorso: fuori(cassetta, nuovo) };
+}
+
+/**
+ * «Condividi»: sposta la voce in un'altra cassetta (Riccardo, 30/11: condividere = spostare, una voce sola). Serve la
+ * scrittura su tutte e due. Si scrive prima nella cassetta di arrivo e poi si toglie da quella di partenza: un guasto
+ * a metà lascia una voce doppia, mai nessuna. Lo storico delle versioni non la segue.
+ */
+export async function condividiVoce(chi: Persona, d: { percorso: string; cassetta: string; versioneAttesa?: number }, op: { indirizzo?: string | null; ora?: number } = {}): Promise<Esito<{ percorso: string }>> {
+  const da = separa(d.percorso);
+  if (!da.cassetta || !da.interno) return no(400, "Percorso non valido");
+  if (da.cassetta === d.cassetta) return no(400, "La voce è già in quella cassetta");
+  const letta = await conVoce(chi, d.percorso, true, op.ora, (a, interno) => ({ ...a.leggi(interno) }));
+  if (!letta.ok) return letta;
+  const valori: ValoriVoce = letta.dato;
+  delete valori["da-ref"];
+  const pezzi = da.interno.split("/");
+  const gruppo = pezzi[0] === CESTINO ? "generale" : pezzi.slice(0, -1).join("/");
+  const nuovo = `${gruppo}/${pezzi[pezzi.length - 1]}`;
+  const scritta = await conCassetta(chi, d.cassetta, true, op.ora, async (a) => {
+    a.scrivi(nuovo, valori, { versioneAttesa: 0 });
+    await a.salva();
+    return true;
+  });
+  if (!scritta.ok) return scritta;
+  const tolta = await conVoce(chi, d.percorso, true, op.ora, async (a, interno) => {
+    a.cancella(interno, { versioneAttesa: d.versioneAttesa });
+    await a.salva();
+    return true;
+  });
+  scriviRegistroArchivio({ azione: "voce_spostata", utente: chi.nome, utenteId: chi.id, da: op.indirizzo ?? null, su: d.percorso, dettaglio: `verso la cassetta ${d.cassetta}` }, new Date(op.ora ?? Date.now()));
+  await copiaDopoScrittura(chi, op);
+  if (!tolta.ok) return no(tolta.stato, `Copiata nella cassetta nuova, ma non tolta dalla vecchia: ${tolta.errore}`);
+  return { ok: true, percorso: fuori(d.cassetta, nuovo) };
 }
 
 export interface VersionePrima {
@@ -258,16 +331,16 @@ export interface VersionePrima {
 
 /** Le versioni di prima di una voce, dalla più recente: i campi in vista e i NOMI dei segreti, mai i valori. */
 export async function storicoVoce(chi: Persona, percorso: string, op: { ora?: number } = {}): Promise<Esito<{ versioni: VersionePrima[] }>> {
-  const r = await conArchivio(chi, false, op.ora, (a) => a.storico(percorso).map((v, i) => ({ indietro: i + 1, titolo: v.titolo ?? "", utente: v.username ?? "", url: v.url ?? "", note: v.notes ?? "", segreti: Object.keys(v).filter((k) => !IN_VISTA.has(k) && v[k] !== "").sort() })));
+  const r = await conVoce(chi, percorso, false, op.ora, (a, interno) => a.storico(interno).map((v, i) => ({ indietro: i + 1, titolo: v.titolo ?? "", utente: v.username ?? "", url: v.url ?? "", note: v.notes ?? "", segreti: Object.keys(v).filter((k) => !IN_VISTA.has(k) && v[k] !== "").sort() })));
   return r.ok ? { ok: true, versioni: r.dato } : r;
 }
 
 /** Rimette com'era una versione di prima: diventa una versione nuova, quella corrente va nello storico. */
 export async function ripristinaVersione(chi: Persona, d: { percorso: string; indietro: number; versioneAttesa?: number }, op: { indirizzo?: string | null; ora?: number } = {}): Promise<Esito<{ versione: number }>> {
-  const r = await conArchivio(chi, true, op.ora, async (a) => {
-    const prima = a.storico(d.percorso)[d.indietro - 1];
+  const r = await conVoce(chi, d.percorso, true, op.ora, async (a, interno) => {
+    const prima = a.storico(interno)[d.indietro - 1];
     if (!prima) return null;
-    const versione = a.scrivi(d.percorso, prima, { versioneAttesa: d.versioneAttesa });
+    const versione = a.scrivi(interno, prima, { versioneAttesa: d.versioneAttesa });
     await a.salva();
     return versione;
   });
@@ -285,9 +358,9 @@ export interface VoceDaImportare {
 }
 
 /** Scrive molte voci nuove con un solo salvataggio (importazione). Dà quante ne ha scritte. */
-export async function scriviMolte(chi: Persona, voci: readonly VoceDaImportare[], op: { indirizzo?: string | null; ora?: number } = {}): Promise<Esito<{ scritte: number }>> {
+export async function scriviMolte(chi: Persona, voci: readonly VoceDaImportare[], op: { cassetta?: string; indirizzo?: string | null; ora?: number } = {}): Promise<Esito<{ scritte: number }>> {
   if (voci.length === 0) return { ok: true, scritte: 0 };
-  const r = await conArchivio(chi, true, op.ora, async (a) => {
+  const r = await conCassetta(chi, op.cassetta ?? COMUNE, true, op.ora, async (a) => {
     let n = 0;
     for (const v of voci) {
       const gruppo = v.gruppo.split("/").map(pezzoDiGruppo).filter(Boolean).slice(0, 6).join("/") || "importati";
@@ -312,7 +385,7 @@ export async function scriviMolte(chi: Persona, voci: readonly VoceDaImportare[]
  */
 export async function codice2fa(chi: Persona, op: { percorso: string; indirizzo?: string | null; ora?: number }): Promise<Esito<{ codice: string; restano: number }>> {
   const ora = op.ora ?? Date.now();
-  const r = await conArchivio(chi, false, op.ora, (a) => a.leggi(op.percorso).otp ?? "");
+  const r = await conVoce(chi, op.percorso, false, op.ora, (a, interno) => a.leggi(interno).otp ?? "");
   if (!r.ok) return r;
   if (!r.dato) return no(404, "La voce non ha una 2FA");
   const p = leggiOtp(r.dato);

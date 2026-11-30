@@ -58,7 +58,7 @@ test("si aggiunge una voce; l'elenco e il dettaglio non portano mai il segreto, 
   for (const cosa of [elenco, dett]) assert.equal(JSON.stringify(cosa).includes(SEGRETO) || JSON.stringify(cosa).includes("4321"), false, "un segreto è uscito senza essere chiesto");
   // Sul disco il segreto è dentro il KDBX cifrato: in chiaro non c'è da nessuna parte.
   const dir = path.join(DIR, "archivio-utenti");
-  assert.equal(fs.readdirSync(dir).some((f) => fs.readFileSync(path.join(dir, f)).toString("latin1").includes(SEGRETO)), false);
+  assert.equal(fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => fs.statSync(path.join(dir, f)).isFile()).some((f) => fs.readFileSync(path.join(dir, f)).toString("latin1").includes(SEGRETO)), false);
 });
 
 test("un segreto si legge un campo per volta, e ogni lettura finisce nel registro con chi, quale voce e quale campo", async () => {

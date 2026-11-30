@@ -59,7 +59,7 @@ export async function leggiKdbx(dati: Uint8Array, password: string): Promise<Voc
   return voci;
 }
 
-export async function importaKdbx(chi: Persona, op: { dati: Uint8Array; password: string; indirizzo?: string | null }): Promise<Esito<{ scritte: number; troncato: boolean }>> {
+export async function importaKdbx(chi: Persona, op: { dati: Uint8Array; password: string; cassetta?: string; indirizzo?: string | null }): Promise<Esito<{ scritte: number; troncato: boolean }>> {
   if (op.dati.length === 0 || op.dati.length > IMPORTA_MAX_BYTE) return { ok: false, stato: 400, errore: "Il file è vuoto o supera i 5 MB" };
   let voci: VoceDaImportare[];
   try {
@@ -67,6 +67,6 @@ export async function importaKdbx(chi: Persona, op: { dati: Uint8Array; password
   } catch (e) {
     return { ok: false, stato: 400, errore: e instanceof Error ? e.message : "File non leggibile" };
   }
-  const r = await scriviMolte(chi, voci, { indirizzo: op.indirizzo });
+  const r = await scriviMolte(chi, voci, { cassetta: op.cassetta, indirizzo: op.indirizzo });
   return r.ok ? { ok: true, scritte: r.scritte, troncato: voci.length >= IMPORTA_MAX_VOCI } : r;
 }

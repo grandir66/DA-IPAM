@@ -27,6 +27,11 @@ export interface Serratura {
   provvisoria: boolean;
   /** Chi l'ha scritta (id dell'utente), per il registro. */
   scrittaDa: number;
+  /**
+   * Cosa c'è dentro: `identita` = la chiave privata age della persona (le cassette, dal 30/11/2026); assente = la chiave
+   * della cassetta Comune (il formato di prima, si converte alla prima apertura).
+   */
+  contenuto?: "identita";
 }
 
 /** Perché una password non va bene; `null` = va bene. */
@@ -44,7 +49,7 @@ async function deriva(password: string, sale: Buffer): Promise<Buffer> {
 
 const dato = (utenteId: number): Buffer => Buffer.from(`da-ipam.archivio-utenti.serratura.v1|${utenteId}`);
 
-export async function creaSerratura(chiave: Uint8Array, password: string, op: { utenteId: number; utente: string; scrittaDa: number; provvisoria: boolean; adesso?: Date }): Promise<Serratura> {
+export async function creaSerratura(chiave: Uint8Array, password: string, op: { utenteId: number; utente: string; scrittaDa: number; provvisoria: boolean; adesso?: Date; contenuto?: "identita" }): Promise<Serratura> {
   const difetto = difettoPassword(password);
   if (difetto) throw new Error(difetto);
   if (chiave.length < 16) throw new Error("Chiave dell'archivio non valida");
@@ -57,7 +62,7 @@ export async function creaSerratura(chiave: Uint8Array, password: string, op: { 
     const cifrato = Buffer.concat([c.update(Buffer.from(chiave)), c.final()]);
     return {
       formato: 1, utenteId: op.utenteId, utente: op.utente.slice(0, 64), sale: sale.toString("base64"), iv: iv.toString("base64"),
-      tag: c.getAuthTag().toString("base64"), cifrato: cifrato.toString("base64"), creata: (op.adesso ?? new Date()).toISOString(), provvisoria: op.provvisoria, scrittaDa: op.scrittaDa,
+      tag: c.getAuthTag().toString("base64"), cifrato: cifrato.toString("base64"), creata: (op.adesso ?? new Date()).toISOString(), provvisoria: op.provvisoria, scrittaDa: op.scrittaDa, ...(op.contenuto ? { contenuto: op.contenuto } : {}),
     };
   } finally {
     k.fill(0);

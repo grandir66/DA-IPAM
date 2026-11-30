@@ -5,9 +5,9 @@
  * - **Chiave di recupero**: una coppia age X25519. La pubblica sta accanto all'archivio (`recupero.pub`); la privata
  *   si mostra UNA volta, quando nasce, e non sta mai sul disco. Sulla macchina non c'è niente che apra le copie.
  * - **Copia automatica**: a ogni salvataggio e a ogni apertura, un file `utenti-<quando>.copia.age` nella cartella
- *   delle copie, cifrato verso la pubblica. Dentro c'è tutto ciò che serve a ripartire su un'altra macchina:
- *   l'archivio, le serrature, e la chiave dell'archivio. Con la sola chiave privata di recupero si riapre tutto:
- *   per questo va tenuta fuori dalla macchina.
+ *   delle copie, cifrato verso la pubblica. Dentro c'è tutto ciò che serve a ripartire su un'altra macchina: le
+ *   cassette, le serrature, le buste e le chiavi pubbliche (dal 30/11/2026, formato 2). Ripristinata la copia, ognuno
+ *   riapre con la sua password; senza la chiave privata di recupero la copia non si apre.
  * - **Scarica una copia**: un file `.kdbx` standard, cifrato con una frase scelta in quel momento, che KeePassXC apre.
  *
  * `age-encryption` si carica solo quando serve (`await import`), come in `vault/archivio.ts`.
@@ -17,6 +17,7 @@ import * as kdbxweb from "kdbxweb";
 import { resolveDataDir } from "../data-dir";
 import { elencaCartella, unisci } from "../percorsi";
 import { collegaArgon2 } from "../vault/keepass";
+import { cartellaCassette, fileCassetta, fileIn } from "./cassette";
 import { cartellaArchivio, scriviRegistroArchivio } from "./deposito";
 
 const NOME = "utenti";
@@ -57,14 +58,22 @@ export function chiavePubblicaRecupero(): string | null {
 }
 
 interface Involto {
-  formato: 1;
+  /** 1 = prima delle cassette (un solo archivio e la sua chiave); 2 = cassette, buste e chiavi pubbliche. */
+  formato: 1 | 2;
   il: string;
-  /** I file dell'archivio, in base64: `utenti.kdbx`, `serrature.json`, `amministratore.json`. */
+  /** I file dell'archivio, in base64, col percorso relativo alla cartella dell'archivio (`cassette/c-….kdbx`). */
   file: Record<string, string>;
-  /** La chiave dell'archivio (il key file), in base64: con questa e l'archivio si riapre tutto. */
-  chiave: string;
+  /** Solo formato 1: la chiave dell'archivio di allora. */
+  chiave?: string;
 }
-const FILE_COPIATI = [`${NOME}.kdbx`, "serrature.json", "amministratore.json"] as const;
+/** I file che una copia porta: tutto ciò che serve a riaprire, niente lucchetti, provvisori o segni. */
+const FILE_RADICE = [`${NOME}.kdbx`, "serrature.json", "amministratore.json", "cassette.json", "buste.json", "chiavi-pubbliche.json", "recupero.pub"] as const;
+function fileDaCopiare(): string[] {
+  const fuori: string[] = FILE_RADICE.filter((f) => fs.existsSync(unisci(cartellaArchivio(), f)));
+  for (const f of fileIn(cartellaCassette())) if (/^(p-\d{1,9}|c-[0-9a-f]{12})\.kdbx$/.test(f)) fuori.push(`cassette/${f}`);
+  return fuori;
+}
+const NOME_VALIDO = /^(utenti\.kdbx|serrature\.json|amministratore\.json|cassette\.json|buste\.json|chiavi-pubbliche\.json|recupero\.pub|cassette\/(p-\d{1,9}|c-[0-9a-f]{12})\.kdbx)$/;
 
 function nomiCopie(): string[] {
   try {
@@ -78,18 +87,15 @@ function nomiCopie(): string[] {
  * Fa una copia adesso. Senza chiave pubblica di recupero non fa niente e dà `null` (lo dice lo stato). Non lancia:
  * una copia che non riesce non deve far fallire il salvataggio che l'ha chiesta, ma finisce nel journal.
  */
-export async function faiCopia(chiave: Uint8Array, op: { adesso?: Date; chi?: { id: number; nome: string }; indirizzo?: string | null } = {}): Promise<string | null> {
+export async function faiCopia(op: { adesso?: Date; chi?: { id: number; nome: string }; indirizzo?: string | null } = {}): Promise<string | null> {
   const pubblica = chiavePubblicaRecupero();
   if (!pubblica) return null;
   const adesso = op.adesso ?? new Date();
   try {
     const file: Record<string, string> = {};
-    for (const f of FILE_COPIATI) {
-      const p = unisci(cartellaArchivio(), f);
-      if (fs.existsSync(p)) file[f] = fs.readFileSync(p).toString("base64");
-    }
+    for (const f of fileDaCopiare()) file[f] = fs.readFileSync(unisci(cartellaArchivio(), ...f.split("/"))).toString("base64");
     if (!file[`${NOME}.kdbx`]) return null;
-    const involto: Involto = { formato: 1, il: adesso.toISOString(), file, chiave: Buffer.from(chiave).toString("base64") };
+    const involto: Involto = { formato: 2, il: adesso.toISOString(), file };
     const { Encrypter } = await age();
     const e = new Encrypter();
     e.addRecipient(pubblica);
@@ -134,8 +140,14 @@ export async function apriCopia(cifrato: Uint8Array, privata: string): Promise<I
   } catch {
     throw new Error("La chiave di recupero non apre questa copia");
   }
-  const involto = JSON.parse(testo) as Involto;
-  if (involto.formato !== 1 || !involto.file?.[`${NOME}.kdbx`] || !involto.chiave) throw new Error("Il file non è una copia dell'archivio");
+  let involto: Involto;
+  try {
+    involto = JSON.parse(testo) as Involto;
+  } catch {
+    throw new Error("Il file non è una copia dell'archivio");
+  }
+  const forma = involto && typeof involto.file === "object" && involto.file !== null && Boolean(involto.file[`${NOME}.kdbx`]) && Object.keys(involto.file).every((f) => NOME_VALIDO.test(f));
+  if (!forma || !((involto.formato === 1 && involto.chiave) || involto.formato === 2)) throw new Error("Il file non è una copia dell'archivio");
   return involto;
 }
 
@@ -146,19 +158,23 @@ export async function apriCopia(cifrato: Uint8Array, privata: string): Promise<I
 export async function ripristinaCopia(cifrato: Uint8Array, privata: string, destinazione: string = cartellaArchivio()): Promise<{ il: string; file: string[] }> {
   const involto = await apriCopia(cifrato, privata);
   if (fs.existsSync(unisci(destinazione, `${NOME}.kdbx`))) throw new Error("Qui c'è già un archivio: non lo sovrascrivo");
-  collegaArgon2();
-  const chiave = Buffer.from(involto.chiave, "base64");
-  const dati = Buffer.from(involto.file[`${NOME}.kdbx`], "base64");
-  await kdbxweb.Kdbx.load(dati.buffer.slice(dati.byteOffset, dati.byteOffset + dati.byteLength) as ArrayBuffer, new kdbxweb.Credentials(null, chiave.buffer.slice(chiave.byteOffset, chiave.byteOffset + chiave.byteLength) as ArrayBuffer));
+  if (involto.formato === 1 && involto.chiave) {
+    // Formato di prima: la chiave dentro la copia deve aprire l'archivio dentro la copia.
+    collegaArgon2();
+    const chiave = Buffer.from(involto.chiave, "base64");
+    const dati = Buffer.from(involto.file[`${NOME}.kdbx`], "base64");
+    await kdbxweb.Kdbx.load(dati.buffer.slice(dati.byteOffset, dati.byteOffset + dati.byteLength) as ArrayBuffer, new kdbxweb.Credentials(null, chiave.buffer.slice(chiave.byteOffset, chiave.byteOffset + chiave.byteLength) as ArrayBuffer));
+    chiave.fill(0);
+  }
   fs.mkdirSync(destinazione, { recursive: true, mode: 0o700 });
   const scritti: string[] = [];
-  for (const f of FILE_COPIATI) {
-    if (!involto.file[f]) continue;
-    fs.writeFileSync(unisci(destinazione, f), Buffer.from(involto.file[f], "base64"), { mode: 0o600 });
+  for (const [f, v] of Object.entries(involto.file)) {
+    const pezzi = f.split("/");
+    if (pezzi.length > 1) fs.mkdirSync(unisci(destinazione, ...pezzi.slice(0, -1)), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(unisci(destinazione, ...pezzi), Buffer.from(v, "base64"), { mode: 0o600 });
     scritti.push(f);
   }
-  chiave.fill(0);
-  return { il: involto.il, file: scritti };
+  return { il: involto.il, file: scritti.sort() };
 }
 
 /** Perché una frase per la copia a mano non va bene; `null` = va bene. */
@@ -173,14 +189,24 @@ export function difettoFrase(frase: string): string | null {
  * «Scarica una copia»: lo stesso archivio, ma cifrato con una frase al posto della chiave interna. È un file KDBX 4
  * standard: lo apre KeePassXC con la sola frase, senza DA-IPAM.
  */
-export async function copiaConFrase(chiave: Uint8Array, frase: string): Promise<Uint8Array> {
+export async function copiaConFrase(cassette: ReadonlyArray<{ id: string; nome: string; chiave: Uint8Array }>, frase: string): Promise<Uint8Array> {
   const difetto = difettoFrase(frase);
   if (difetto) throw new Error(difetto);
   collegaArgon2();
-  const dati = fs.readFileSync(unisci(cartellaArchivio(), `${NOME}.kdbx`));
-  const k = Buffer.from(chiave);
-  const db = await kdbxweb.Kdbx.load(dati.buffer.slice(dati.byteOffset, dati.byteOffset + dati.byteLength) as ArrayBuffer, new kdbxweb.Credentials(null, k.buffer.slice(k.byteOffset, k.byteOffset + k.byteLength) as ArrayBuffer));
-  await db.credentials.setKeyFile(null);
-  await db.credentials.setPassword(kdbxweb.ProtectedValue.fromString(frase));
-  return new Uint8Array(await db.save());
+  const ab = (b: Uint8Array): ArrayBuffer => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
+  const fuori = kdbxweb.Kdbx.create(new kdbxweb.Credentials(kdbxweb.ProtectedValue.fromString(frase)), "Archivio");
+  fuori.setVersion(4);
+  fuori.setKdf(kdbxweb.Consts.KdfId.Argon2id);
+  // Un gruppo per cassetta, coi gruppi e le voci di dentro (e il loro storico): il file lo apre KeePassXC con la sola frase.
+  for (const c of cassette) {
+    const { cartella, nome } = fileCassetta(c.id);
+    const dentro = await kdbxweb.Kdbx.load(ab(new Uint8Array(fs.readFileSync(unisci(cartella, `${nome}.kdbx`)))), new kdbxweb.Credentials(null, ab(c.chiave)));
+    const g = fuori.createGroup(fuori.getDefaultGroup(), c.nome);
+    const copiaGruppo = (da: kdbxweb.KdbxGroup, a: kdbxweb.KdbxGroup): void => {
+      for (const e of da.entries) fuori.importEntry(e, a, dentro);
+      for (const figlio of da.groups) copiaGruppo(figlio, fuori.createGroup(a, figlio.name ?? "gruppo"));
+    };
+    copiaGruppo(dentro.getDefaultGroup(), g);
+  }
+  return new Uint8Array(await fuori.save());
 }

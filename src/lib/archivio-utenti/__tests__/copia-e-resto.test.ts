@@ -13,6 +13,7 @@ import * as kdbxweb from "kdbxweb";
 const DIR = fs.mkdtempSync(path.join(os.tmpdir(), "daipam-archivio-copia-"));
 process.env.DA_INVENT_DATA_DIR = DIR;
 
+import { COMUNE, chiaveDi } from "../cassette";
 import { apriCopia, cartellaCopie, copiaConFrase, difettoFrase, ripristinaCopia, statoCopie } from "../copia";
 import { leggiRegistroArchivio } from "../deposito";
 import { importaKdbx, leggiKdbx } from "../importa";
@@ -53,7 +54,7 @@ before(async () => {
 test("la copia si fa da sola, è cifrata, e la chiave privata di recupero non sta da nessuna parte sul disco", () => {
   assert.ok(copie().length >= 1, "dopo creazione, accesso, apertura e salvataggio deve esserci almeno una copia");
   assert.deepEqual([statoCopie().chiave, statoCopie().quante > 0, statoCopie().ultima !== null], [true, true, true]);
-  const tutti = [cartellaArchivio(), cartellaCopie(), path.join(DIR, "audit")].flatMap((d) => fs.readdirSync(d).map((f) => path.join(d, f)));
+  const tutti = [cartellaArchivio(), cartellaCopie(), path.join(DIR, "audit")].flatMap((d) => fs.readdirSync(d, { recursive: true }).map((f) => path.join(d, String(f)))).filter((f) => fs.statSync(f).isFile());
   const testo = tutti.map((f) => fs.readFileSync(f).toString("latin1")).join("\n");
   for (const segreto of [RECUPERO, SEGRETO, PW, CODICE]) assert.equal(testo.includes(segreto), false, "un segreto è in chiaro sul disco");
   assert.match(fs.readFileSync(path.join(cartellaCopie(), copie()[0])).toString("latin1"), /^age-encryption\.org\/v1/);
@@ -70,7 +71,8 @@ test("ripristino provato: con la sola chiave di recupero l'archivio rinasce in u
   await assert.rejects(() => ripristinaCopia(new Uint8Array(ultima), RECUPERO), /già un archivio/);
   const altrove = path.join(DIR, "ripristinato");
   const r = await ripristinaCopia(new Uint8Array(ultima), RECUPERO, altrove);
-  assert.deepEqual(r.file.sort(), ["amministratore.json", "serrature.json", "utenti.kdbx"]);
+  // Formato 2: cassette, buste e chiavi pubbliche viaggiano con l'archivio.
+  for (const f of ["amministratore.json", "buste.json", "cassette.json", "chiavi-pubbliche.json", "serrature.json", "utenti.kdbx", "cassette/p-7.kdbx"]) assert.ok(r.file.includes(f), f);
   // Si prova davvero: una seconda «installazione» che parte da quella cartella apre con la password di Anna e legge il segreto.
   const prima = process.env.DA_INVENT_DATA_DIR;
   const nuovaDati = path.join(DIR, "seconda-macchina");
@@ -94,7 +96,7 @@ test("sostituire la chiave di recupero vuole il codice dell'amministratore; le c
   assert.ok(r.ok);
   const nuova = fs.readFileSync(path.join(cartellaCopie(), copie()[copie().length - 1]));
   await assert.rejects(() => apriCopia(new Uint8Array(nuova), RECUPERO), /non apre/);
-  assert.equal((await apriCopia(new Uint8Array(nuova), r.chiaveRecupero)).formato, 1);
+  assert.equal((await apriCopia(new Uint8Array(nuova), r.chiaveRecupero)).formato, 2);
   RECUPERO = r.chiaveRecupero;
 });
 
@@ -104,8 +106,11 @@ test("«Scarica una copia»: un KDBX standard che si apre con la sola frase, sen
   assert.equal(difettoFrase("Una-Frase-Per-Il-File-Scaricato"), null);
   const aperta = chiaveAperta(ANNA.id);
   assert.ok(aperta);
-  await assert.rejects(() => copiaConFrase(aperta.chiave, "corta"));
-  const file = await copiaConFrase(aperta.chiave, "Una-Frase-Per-Il-File-Scaricato");
+  const k = await chiaveDi(ANNA.id, new TextDecoder().decode(aperta.chiave), COMUNE);
+  assert.ok(k);
+  const cassette = [{ id: COMUNE, nome: "Comune", chiave: k.chiave }];
+  await assert.rejects(() => copiaConFrase(cassette, "corta"));
+  const file = await copiaConFrase(cassette, "Una-Frase-Per-Il-File-Scaricato");
   collegaArgon2();
   const ab = (b: Uint8Array) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
   const db = await kdbxweb.Kdbx.load(ab(file), new kdbxweb.Credentials(kdbxweb.ProtectedValue.fromString("Una-Frase-Per-Il-File-Scaricato")));

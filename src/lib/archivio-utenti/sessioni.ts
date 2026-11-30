@@ -8,6 +8,7 @@ export const SENZA_GESTI_MS = 10 * 60_000;
 export const MASSIMO_MS = 60 * 60_000;
 
 interface Sessione {
+  /** La chiave privata age della persona (testo in UTF-8): apre le buste delle sue cassette. */
   chiave: Uint8Array;
   apertaAlle: number;
   ultimoGesto: number;

@@ -15,7 +15,8 @@ export function cartellaArchivio(): string {
 export interface RigaRegistroArchivio {
   azione: "creato" | "aperto" | "chiuso" | "richiuso_da_solo" | "tentativo_fallito" | "bloccato" | "accesso_dato" | "accesso_tolto" | "password_cambiata" | "codice_amministratore_rifiutato" | "codice_amministratore_sostituito"
     | "voce_letta" | "voce_creata" | "voce_cambiata" | "voce_cancellata" | "voce_spostata" | "voce_ripristinata" | "voci_importate"
-    | "copia_fatta" | "copia_scaricata" | "chiave_recupero_sostituita" | "secondo_fattore_tolto" | "secondo_fattore_rimesso";
+    | "copia_fatta" | "copia_scaricata" | "chiave_recupero_sostituita" | "secondo_fattore_tolto" | "secondo_fattore_rimesso"
+    | "cassetta_creata" | "cassetta_rinominata" | "cassetta_eliminata" | "membro_impostato" | "membro_tolto";
   utente: string;
   utenteId: number;
   da: string | null;

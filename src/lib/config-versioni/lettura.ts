@@ -14,20 +14,13 @@ import type { NetworkDevice } from "@/types";
 import { chiaveInstallazione } from "@/lib/crypto";
 import { opzioniSshDiApparato } from "@/lib/devices/router-client";
 import { sshExec } from "@/lib/devices/ssh-transport";
-import { marcaConfigurazione, normalizza, type MarcaConfigurazione } from "./normalizza";
+import { marcaConfigurazione, normalizza } from "./normalizza";
+import { COMANDO } from "./comandi";
 import { salvaLettura, segnaErrore, type VersioneConfig } from "./db";
 
 /** Oltre questa misura la lettura si rifiuta: un export così grande è un errore o un file sbagliato. */
 const MAX_BYTE = 8 * 1024 * 1024;
 
-const COMANDO: Record<MarcaConfigurazione, string> = {
-  mikrotik: "/export",
-  stormshield: [
-    "cd /usr/Firewall/ConfigFiles 2>/dev/null || { echo 'DA-IPAM: ConfigFiles non trovata' >&2; exit 3; }",
-    "find . -type f -size -1024k ! -name '*.pem' ! -name '*.key' ! -name '*.p12' ! -name '*.pfx' ! -name '*.der' ! -name '*.crt' ! -name '*.cer' 2>/dev/null",
-    "| LC_ALL=C sort | while IFS= read -r f; do if grep -Iq . \"$f\" 2>/dev/null; then printf '### %s\\n' \"$f\"; cat \"$f\"; printf '\\n'; fi; done",
-  ].join(" "),
-};
 
 let chiaveMaschera: Buffer | null = null;
 /** Chiave della maschera: ricavata (HMAC) dalla chiave d'installazione, che non si cambia né si espone. */

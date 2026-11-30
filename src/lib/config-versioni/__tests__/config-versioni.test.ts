@@ -4,6 +4,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { eCampoSegreto, mascheraSegreti, normalizzaMikrotik, normalizzaStormshield, marcaConfigurazione } from "../normalizza";
+import { COMANDO, SCRIPT_STORMSHIELD } from "../comandi";
 import { affianca, confronta, riepiloga, MAX_DIFFERENZE } from "../confronto";
 
 const CHIAVE = Buffer.alloc(32, 7);
@@ -120,5 +121,13 @@ describe("confronto", () => {
     const r = riepiloga(confronta(a, b));
     assert.equal(r.aggiunte, n);
     assert.equal(r.tolte, n);
+  });
+});
+
+describe("comandi", () => {
+  it("Stormshield: lo script gira in /bin/sh e regge la shell csh di admin (niente apici singoli né «!» dentro)", () => {
+    assert.equal(COMANDO.stormshield, `/bin/sh -c '${SCRIPT_STORMSHIELD}'`);
+    assert.doesNotMatch(SCRIPT_STORMSHIELD, /['!]/);
+    assert.match(SCRIPT_STORMSHIELD, /printf "### %s\\n" "\$f"/);
   });
 });

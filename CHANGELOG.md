@@ -6,6 +6,8 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 ## Non rilasciato — Dati ESET delle postazioni letti da DA-Link (17/11/2026)
 
+- **Menu: «Credenziali» è una voce a sé, sotto Network e Sicurezza, e «Archivio» è una sua scheda** (Riccardo, 30/11/2026). Prima Credenziali stava dentro Network e l'Archivio dentro Sicurezza e in coda a Protezione: le credenziali si cercavano in tre posti. Gli indirizzi delle pagine non cambiano.
+
 ### Corretto
 - **Aggiunta in massa a Zabbix: il passo vale anche tra una finestra e l'altra** (26/11). «Riprendi la coda» ripartiva da zero col conto delle chiamate e il centro (10 scritture al minuto) ne rifiutava metà; ora gli istanti delle chiamate stanno nella coda salvata. Le righe appena aggiunte restano visibili come «Aggiunto ora» finché il centro non le mostra, e l'abbinamento con gli host di Zabbix prova anche hostname e nome personale (un apparato che il centro diceva «c'è già» restava «Da aggiungere»).
 - **Collector: «nome conteso» scattava quando rispondeva il server dei nomi** (26/11). DA-DC01 fa da WINS e risponde, anche alle registrazioni orarie, per i nomi degli altri: la stampante `hpe90e6b` sembrava contendersi il nome col controller di dominio, 38 volte in tre giorni. Le risposte col bit «RA» (le dà solo il server dei nomi) non si guardano più; IPv4 e IPv6 si ricordano a parte, perché la stessa macchina risponde in NetBIOS dal suo IPv4 e in LLMNR dal suo `fe80::`.

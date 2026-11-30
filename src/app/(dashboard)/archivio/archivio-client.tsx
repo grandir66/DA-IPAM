@@ -45,6 +45,26 @@ const SECONDI_VISTA = 30;
  * mette la password salvata per DA-IPAM: il 30/11 Riccardo ha dato a sé l'accesso e poi la password provvisoria
  * «era sbagliata». `new-password` lo ferma; gli attributi `data-*` fermano 1Password, LastPass e Bitwarden.
  */
+/**
+ * L'indirizzo di una voce come link da aprire (Riccardo, 30/11: «avere il link per aprire i servizi»). Solo http e
+ * https: un «javascript:» scritto in una voce non diventa mai un link. Si apre in una scheda nuova, senza dire al
+ * servizio da quale pagina si arriva.
+ */
+function linkDelServizio(url: string): string | null {
+  const t = url.trim();
+  if (!t) return null;
+  try {
+    const u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(t) ? t : `https://${t}`);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+function LinkServizio({ url, testo }: { url: string; testo?: string }) {
+  const href = linkDelServizio(url);
+  if (!href) return <>{url || "—"}</>;
+  return <a href={href} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" onClick={(e) => e.stopPropagation()} className="font-semibold text-[#0D2537] underline underline-offset-2 hover:text-[#00A7E7]">{testo ?? url} ↗</a>;
+}
 const SENZA_RIEMPIMENTO = { autoComplete: "new-password", "data-1p-ignore": "true", "data-lpignore": "true", "data-bwignore": "true", spellCheck: false, autoCapitalize: "off", autoCorrect: "off" } as const;
 const AVVISO = "rounded-lg border-2 border-[#C9A800] bg-[#FFD400] px-3 py-2 font-semibold text-[#0D2537]";
 
@@ -354,7 +374,7 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
                   <TableRow key={v.percorso} onClick={() => void apriVoce(v.percorso)} className={`cursor-pointer ${dettaglio?.percorso === v.percorso ? "bg-primary/10 font-semibold" : ""}`}>
                     <TableCell>{v.titolo}</TableCell>
                     <TableCell className="font-mono text-[13px]">{v.utente || "—"}</TableCell>
-                    <TableCell className="max-w-64 truncate font-mono text-[13px]">{v.url || "—"}</TableCell>
+                    <TableCell className="max-w-64 truncate font-mono text-[13px]"><LinkServizio url={v.url} /></TableCell>
                     <TableCell className="text-[13px] text-muted-foreground">{v.gruppo}</TableCell>
                     <TableCell><span className="flex flex-wrap gap-1">{v.segni.map((x) => <Segno key={x} tono="avviso" segno="▲">{NOME_SEGNO[x] ?? x}</Segno>)}</span></TableCell>
                   </TableRow>
@@ -395,7 +415,7 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
           <Pannello numero={3} titolo={dettaglio.titolo} sottotitolo={`versione ${dettaglio.versione} · ${dettaglio.versioniPrima} nello storico · gruppo ${dettaglio.gruppo}`}>
             <dl className="space-y-2 text-sm">
               <div className="grid grid-cols-[7rem_1fr] gap-2"><dt className="text-muted-foreground">Utente</dt><dd className="font-mono">{dettaglio.utente || "—"}</dd></div>
-              <div className="grid grid-cols-[7rem_1fr] gap-2"><dt className="text-muted-foreground">URL</dt><dd className="font-mono break-all">{dettaglio.url || "—"}</dd></div>
+              <div className="grid grid-cols-[7rem_1fr] gap-2"><dt className="text-muted-foreground">URL</dt><dd className="font-mono break-all"><LinkServizio url={dettaglio.url} /></dd></div>
               {dettaglio.segreti.map((c) => (
                 <div key={c} className="grid grid-cols-[7rem_1fr] items-center gap-2">
                   <dt className="text-muted-foreground">{c === "password" ? "Password" : c}</dt>

@@ -1,5 +1,18 @@
 # TASKS — DA-IPAM
 
+## 2026-12-01 — Raccolta dei flussi dagli apparati (NetFlow, IPFIX, sFlow)
+
+Riccardo, 01/12: «vorrei aggiungere una funzione di collect del traffico legato al utilizzo di netflow/sflow o tecnogie similari, come abbiamo i collector distribuiti che abbiamo già implementato»; si parte dai MikroTik, poi gli Stormshield.
+Piano e analisi: `docs/superpowers/plans/2026-12-01-raccolta-flussi-netflow-sflow.md` (non si ricopia qui). Livello proposto: leggero. **In attesa del sì di Riccardo e delle risposte alle 7 domande del §5.** Riprende e chiude il Task 7 `[!]` del piano `2026-11-20-collector-traffico.md`: `nfacctd`/`sfacctd`, la colonna `fonte` e le porte 2055/6343 ci sono già, mai provati con un apparato vero.
+- [x] Analisi e piano scritti (01/12). Nessun codice toccato, nessuna macchina toccata.
+- [ ] Risposte di Riccardo alle domande (banco con CHR, collector «solo flussi», proporre o applicare i comandi, quale Stormshield, NAT, dimensioni, sFlow).
+- [ ] Task 1 — Collector: apparato come dimensione, elenco chiuso degli esportatori, forma «solo flussi».
+- [ ] Task 2 — Banco con un MikroTik e misura.
+- [ ] Task 3 — IPAM legge apparati e interfacce.
+- [ ] Task 4 — MikroTik: stato letto e comandi proposti.
+- [ ] Task 5 — Stormshield (IPFIX; ripiego: log «Connection»).
+- [ ] Task 6 — Interfaccia (prima la proposta oggetto per oggetto) e incrocio con la sicurezza accessi: gli esportatori dichiarati nel gruppo «Ricezione dati».
+
 ## 2026-11-30 — Analisi delle API di ESET
 
 Riccardo, 30/11: «vorrei analizzare la api di eset per acquisire il maggior numero di informazioni possibili […] guardiamo che dati recuperare e poi decidiamo dove inserire i dati come gestire l'acquisizione e come presentarle».

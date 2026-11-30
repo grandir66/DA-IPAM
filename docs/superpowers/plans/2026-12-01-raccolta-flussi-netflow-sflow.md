@@ -1,0 +1,223 @@
+# Raccolta dei flussi dagli apparati (NetFlow, IPFIX, sFlow) — analisi e piano
+
+> Si esegue con la skill `subagent-driven-development` oppure in linea, un task alla volta.
+> Le caselle `- [ ]` tengono il conto. **Nessun codice finché Riccardo non approva.**
+
+**Richiesta (Riccardo, 01/12/2026):** «vorrei aggiungere una funzione di collect del traffico legato al utilizzo di netflow/sflow o tecnogie similari, come abbiamo i collector distribuiti che abbiamo già implementato». Router e firewall mandano le statistiche di flusso verso IPAM «per poter andare a costruire la stessa struttura di flussi di traffico in modo indiretto […] per poter avere una visione multidimensionale delle stesse informazioni». Si parte dai MikroTik (router di core in Domarc, router verso internet e fra le VLAN dai clienti); poi gli Stormshield.
+
+**Obiettivo:** gli apparati che già instradano il traffico lo raccontano al collector di traffico, che lo conta come conta la copia (mirror); IPAM lo legge con lo stesso giro e lo mostra nelle stesse pagine, con in più due dimensioni che la copia non dà: **quale apparato** ha visto il flusso e **da quale interfaccia a quale interfaccia**.
+
+**Architettura in una riga:** `nfacctd`/`sfacctd` (pacchetto `pmacct`, già installato sui collector) ricevono in UDP, il servizio `collector-traffico` piega e scrive nel suo SQLite, IPAM legge col cursore. Niente componenti nuovi, niente libreria Node, niente ricevitore sull'hub.
+
+**Livello di controllo proposto:** leggero (lavoro di più tappe su un progetto in esercizio). Nessuna zona rossa nel codice; la configurazione degli apparati veri è fuori dal codice e si fa solo col sì di Riccardo, apparato per apparato.
+
+**Stima:** 3-4 sessioni di lavoro (tappe 1-4 circa mezza giornata l'una, tappa 5 due ore più l'apparato, tappa 6 una giornata con la proposta dell'interfaccia).
+
+**Stato:** in attesa dell'approvazione · **Ultimo aggiornamento:** 2026-12-01
+
+---
+
+## 1. Cosa esiste già (letto dal codice il 01/12)
+
+**I collector distribuiti.** `collector-traffico/` nella radice del repo: una VM leggera per punto di ascolto (Debian, `pmacct` + Python a sola libreria standard, profilo di serie con Zeek). Conta dalla copia del traffico «chi parla con chi» in finestre di 300 secondi, tiene 7 giorni nel suo SQLite, espone un'API HTTPS in sola lettura col gettone (porta 8477, `GET /v1/stato`, `/v1/coppie`, `/v1/fatti`, `/v1/nomi`, `/v1/identita`, `/v1/esterni`, `/v1/connessioni`, `/v1/accessi`). IPAM **legge** ogni 5 minuti col cursore (`src/lib/traffico/job.ts`, `lettura.ts`, `collector-client.ts`), con impronta del certificato fissata. IPAM non scrive mai sul collector. Ogni collector è registrato nel database del tenant (`traffico_collector`).
+
+**La struttura dei flussi.** Database del tenant, `src/lib/traffico/schema.ts`: `traffico_coppie` (per giorno, 90 giorni), `traffico_ore`, `traffico_abitudini`, `traffico_anomalie`, `traffico_connessioni`, `traffico_esterni`, `traffico_identita` e le altre. Pagina `/traffico` (insieme, andamento, cosa non va, esterno, reti viste, accessi, collector e controlli) e rotte `/api/traffico/*`.
+
+**NetFlow e sFlow ci sono già a metà.** È il Task 7 del piano `2026-11-20-collector-traffico.md`, fermo con `[!]` perché mancava un apparato vero:
+
+- `nfacctd.conf` (UDP 2055, NetFlow v5/v9 e IPFIX) e `sfacctd.conf` (UDP 6343), con i due servizi systemd spenti di serie e `FLUSSI=no|netflow|sflow` in `collector.env`;
+- stessa cartella d'ingresso della copia, il prefisso del file dice la fonte; la colonna `fonte` (`mirror`, `netflow`, `sflow`) è nella chiave di `coppia` sul collector e di `traffico_coppie`/`traffico_ore` in IPAM;
+- la lettura per host prende **il massimo** fra collector e fra fonti, non la somma (stesso flusso visto due volte);
+- i flussi campionati si riportano al totale (`*_renormalize: true`);
+- le porte `udp/2055` e `udp/6343` sono già note alla funzione di sicurezza accessi (`src/lib/protezione/porte.ts`, gruppo «Ricezione dati» in `politica.ts` e in `scripts/accessi/da-ipam-accessi.sh`).
+
+Provato solo con un file di esempio: **mai con un apparato vero**.
+
+**Cosa IPAM sa fare oggi sui MikroTik.** Legge in SSH (porte, bridge, VLAN, STP, indirizzi, vicini: `src/lib/devices/`, `src/lib/topology/lettori/mikrotik.ts`, scheda `mikrotik-scheda`) e salva le copie della configurazione (`src/lib/config-versioni/`, comando `/export`). **Non scrive** configurazione su nessun apparato. Lo stato di Traffic Flow oggi non lo legge.
+
+## 2. Cosa manca (è il lavoro di questo piano)
+
+1. **Chi ha mandato il flusso non si sa.** L'aggregazione di `nfacctd` non porta l'indirizzo dell'apparato: due router sulla stessa strada (core e uscita internet) che esportano allo stesso collector **si sommano**, perché hanno la stessa `fonte`. E manca proprio la dimensione che Riccardo chiede.
+2. **Nessun elenco degli apparati ammessi.** Oggi `nfacctd` accetta UDP da chiunque arrivi alla porta: chiunque in rete può inventare flussi.
+3. **O NetFlow o sFlow**, non tutti e due insieme sullo stesso collector.
+4. **Serve la copia per forza**: il collector nasce con una scheda in mirror. Dai clienti dove il MikroTik è il router internet spesso la copia non c'è: serve il collector «solo flussi».
+5. **Niente in IPAM** dice quali apparati stanno esportando, da quando, con che campionamento, e niente lega il flusso all'apparato e alle sue interfacce in inventario.
+6. **Niente aiuta a configurare l'apparato**: i comandi non sono scritti da nessuna parte.
+7. **La prova vera** con un MikroTik e con uno Stormshield.
+
+## 3. Gli apparati
+
+### MikroTik (RouterOS) — verificato sulla documentazione ufficiale il 01/12
+
+Fonte: manuale RouterOS, pagina «Traffic Flow» (help.mikrotik.com, pagina 21102653, ultima modifica 17/04/2024).
+
+- Menu `/ip traffic-flow`. Formati: NetFlow **v1, v5, v9 e IPFIX**. v9 e IPFIX portano anche IPv6; v5 solo IPv4. **sFlow non c'è.**
+- Generali: `enabled`, `interfaces` (di serie `all`), `cache-entries` (di serie 4k), `active-flow-timeout` (di serie **30m**), `inactive-flow-timeout` (di serie 15s).
+- Campionamento solo da **RouterOS v7**: `packet-sampling`, `sampling-interval`, `sampling-space`.
+- Destinazioni in `/ip traffic-flow target`: `dst-address`, `port` (di serie 2055, UDP), `src-address`, `version`, `v9-template-refresh` (di serie 20 pacchetti), `v9-template-timeout`.
+- Campi IPFIX scelti in `/ip traffic-flow ipfix`: fra gli altri `in-interface`, `out-interface`, `src-mac-address`, `dst-mac-address`, `nat-src-address`, `nat-src-port`, `nat-dst-address`, `nat-dst-port`, `tcp-flags`, `first-forwarded`, `last-forwarded`.
+- **Limite dichiarato:** Traffic Flow vede solo il traffico che passa dalla CPU del router. Il traffico commutato in hardware (bridge con hardware offload) **non si vede**. Conta alla fine delle catene input, forward e output: i pacchetti di una porta in mirror collegata al router non si contano.
+
+Configurazione che il piano propone (indirizzi di esempio, da documentazione):
+
+```
+/ip traffic-flow set enabled=yes interfaces=all cache-entries=16k active-flow-timeout=1m inactive-flow-timeout=15s
+/ip traffic-flow target add dst-address=192.0.2.10 port=2055 version=ipfix src-address=192.0.2.1 v9-template-timeout=1m
+```
+
+Perché così: `active-flow-timeout=1m` perché con i 30 minuti di serie un flusso lungo arriva tutto in una volta e la finestra da 300 secondi mostra un picco finto; `version=ipfix` perché porta IPv6, interfacce e indirizzi tradotti; `src-address` fisso perché il collector riconosce l'apparato dall'indirizzo di partenza e deve essere quello dichiarato in inventario; il modello rimandato ogni minuto perché `nfacctd` butta i dati finché non l'ha ricevuto (dopo un riavvio del collector).
+
+Per togliere: `/ip traffic-flow set enabled=no` e `/ip traffic-flow target remove [find dst-address=192.0.2.10]`.
+
+**Non verificato, da misurare al banco (tappa 2):** se le connessioni in FastTrack si contano; se con `interfaces=all` un flusso instradato esce una volta o due; cosa compare negli indirizzi quando il router fa NAT (indirizzo vero o tradotto, e nel verso di ritorno); il carico sulla CPU del router; il traffico instradato in hardware (L3 offload) sui modelli che lo fanno.
+
+### Stormshield (SNS) — verificato sul manuale ufficiale il 01/12
+
+Fonte: «SNS User configuration manual» v4.8.10 LTSB (documentation.stormshield.eu), modulo **Notifications → Logs - Syslog - IPFIX**, pagine 284-286.
+
+- **Esporta in IPFIX**, sì: «The IPFIX […] protocol, derived from Netflow, is a network monitoring protocol that allows gathering information on IP traffic».
+- Un solo collector (un oggetto host, non un gruppo), su **UDP o TCP**, porta di serie **4739**; in TCP si può dare un collector di riserva.
+- Nello stesso modulo c'è il syslog (formati LEGACY, LEGACY-LONG, RFC5424) con la scelta delle famiglie di log (Alarm, Connection, Web, Filter…).
+
+**Non verificato:** da quale versione c'è (visto nei manuali 4.7.1 e 4.8.10, non cercata la prima); quali campi porta il modello IPFIX (il manuale non li elenca: interfacce, NAT e byte nei due versi si scoprono al banco); se `nfacctd` della versione Debian lo decodifica tutto. NetFlow v5/v9 «classico» il manuale non lo cita: solo IPFIX.
+
+Scelta del piano: lo Stormshield manda IPFIX in **UDP verso la 2055** del collector (la porta si cambia nell'oggetto sul firewall), così c'è una porta sola da aprire. **Ripiego, se il modello è povero:** i log «Connection» in syslog, che IPAM riceve già sulla 514; diventerebbe una tappa a parte, qui non pianificata.
+
+### Switch (sFlow)
+
+Resta com'è nel collector (`sfacctd`, UDP 6343), acceso solo dove c'è uno switch che lo fa. sFlow è campionato per natura: buono per «chi consuma», meno per «chi parla con chi» sui flussi piccoli. Nessun apparato scelto: si prova quando Riccardo ne indica uno.
+
+## 4. Architettura proposta
+
+**Dove gira il ricevitore.** Nel collector di traffico, **dentro la rete del cliente**, mai sull'hub. Due forme dello stesso pacchetto:
+
+- collector con la copia (quello di oggi) che riceve anche i flussi;
+- collector **«solo flussi»**: stesso `installa.sh`, senza scheda in mirror, senza Zeek e senza ascolto. È il caso del cliente col MikroTik come router internet. Può stare su una VM piccola o sull'appliance accanto a IPAM (systemd, niente Docker).
+
+**Porte.** UDP 2055 per NetFlow v5/v9 e IPFIX (un solo demone le riconosce tutte), UDP 6343 per sFlow. Nessun'altra.
+
+**Chi può mandare.** Elenco chiuso nell'env del collector, `ESPORTATORI=` (indirizzi separati da virgola). `installa.sh` lo applica due volte: file degli ammessi di `pmacct` (chiave `nfacctd_allow_file` / `sfacctd_allow_file`, da confermare sul manuale della versione installata) e una tabella `nftables` propria del collector che accetta le due porte UDP solo da quegli indirizzi. **Chiuso di serie:** con `FLUSSI` acceso e `ESPORTATORI` vuoto i due servizi non partono e `installa.sh` lo dice. IPAM non scrive sul collector (resta in sola lettura): nella pagina prepara la riga da incollare.
+
+**Incrocio con la sicurezza accessi.** Quando il collector «solo flussi» sta sull'appliance, la 2055 e la 6343 sono già nel gruppo «Ricezione dati» del filtro «Chi può collegarsi», quindi compaiono già fra le porte presentate. Il gruppo però vale per indirizzi, non per porta: gli apparati dichiarati devono entrare in «Ricezione dati». Questo piano **non tocca** `src/lib/protezione/` né `scripts/accessi/`: la tappa 6 chiede alla sessione «Sicurezza di IPAM: accessi e honeypot» come proporre quegli indirizzi (probabile: una funzione che elenca gli esportatori dichiarati, come già fa per collector e sonde). Sulla VM collector a sé il filtro è quello suo, descritto sopra.
+
+**Come si conta.** `nfacctd`/`sfacctd` aggregano ogni 300 secondi per `peer_src_ip, in_iface, out_iface, src_host, dst_host, proto, src_port, dst_port` e scrivono un file JSON. Il servizio Python:
+
+1. separa le righe per apparato e le piega con `piega.py` (non cambia);
+2. per ogni coppia tiene **il massimo fra gli apparati** della finestra e scrive una riga sola in `coppia` con `fonte = netflow` o `sflow`: due router sulla stessa strada non si sommano, e la chiave di `traffico_coppie` in IPAM non cambia;
+3. scrive la dimensione nuova in una tabella sua, `apparato_flussi`: per finestra, apparato, interfaccia d'ingresso e d'uscita → byte, pacchetti, flussi. Poche righe (apparati × coppie di interfacce);
+4. tiene per apparato: ultimo pacchetto visto, protocollo, tasso di campionamento dichiarato.
+
+**Conservazione dichiarata.** I flussi grezzi non si salvano mai. Sul collector: finestre da 5 minuti per 7 giorni (come oggi). In IPAM: coppie per giorno 90 giorni (come oggi), `traffico_apparati_porte` per giorno 90 giorni. Mai salvati: contenuto, URL, credenziali. Gli indirizzi tradotti dal NAT si salvano solo se Riccardo risponde sì alla domanda 5.
+
+**Come si lega all'inventario, tenant per tenant.** Il collector è già del tenant (`traffico_collector` sta nel suo database). L'indirizzo dell'apparato che esporta si cerca fra gli indirizzi degli apparati del tenant (`network_devices` e le loro interfacce); il numero d'interfaccia del flusso è l'`ifIndex` SNMP e si lega alle interfacce già lette. Un esportatore che non corrisponde a nessun apparato resta visibile come «non in inventario» (mai scartato in silenzio). Client e server delle coppie si legano agli host come oggi.
+
+**La configurazione dell'apparato.** IPAM legge lo stato (`/ip traffic-flow print` e `target print` nella lettura SSH che già fa) e **propone** i comandi pronti, col pulsante per copiarli; non li applica. Il cambio finisce da solo nelle copie della configurazione al giro dopo. L'applicazione da IPAM sarebbe la prima scrittura su un apparato: zona rossa, fuori da questo piano salvo risposta diversa alla domanda 3.
+
+## 5. Domande aperte per Riccardo
+
+1. Banco: parto da un MikroTik **virtuale (CHR) su PX-NAS** che esporta verso `collector-banco`, e il router di core vero solo dopo, col tuo sì?
+2. Ricevitore: va bene nel collector di traffico, con la forma «solo flussi» per i clienti senza copia (anche sull'appliance accanto a IPAM)?
+3. MikroTik: IPAM **legge e propone** i comandi, non li applica. Va bene, o vuoi anche il pulsante «applica»?
+4. Stormshield: quale firewall posso usare per la prova, e che versione ha?
+5. Dove il router fa NAT: basta «interno ↔ esterno», o vuoi salvati anche gli indirizzi tradotti?
+6. «Visione multidimensionale»: apparato e interfaccia d'ingresso/uscita bastano, o vuoi altro (VLAN, classe di servizio)?
+7. sFlow: c'è uno switch da provare subito, o resta pronto e spento?
+
+## 6. Vincoli
+
+- Repo DA-IPAM, ramo `dev`, **mai `main`**. Rilascio a fine tappa con `npm run version:release -- --staged-only` e `git push origin dev`. Albero condiviso: si lavora da un worktree di `origin/dev`, mai `git add -A`, mai `git reset --hard`.
+- Il repo è pubblico: negli esempi solo indirizzi da documentazione (`192.0.2.0/24`), nessun nome di cliente.
+- Collector: Python a sola libreria standard, date `AAAA-MM-GG HH:MM:SS` in UTC, mai IP o gettoni nei log.
+- IPAM: ogni rotta apre con la guardia d'accesso e passa da `withTenantFromSession`; tabelle nuove con `CREATE TABLE IF NOT EXISTS` in `assicuraTabelleTraffico`, colonne nuove con `ALTER TABLE` idempotente, nessun CHECK, nessuna chiave esterna.
+- Interfaccia: si propone a Riccardo oggetto per oggetto prima di scriverla; stati distinti per forma e luminosità; `docs/STILE-UI.md`.
+- Verifiche entro 2 minuti: `python3 -m unittest discover -s collector-traffico/tests -t collector-traffico`, `node --import tsx --test "src/lib/traffico/**/*.test.ts"`, `npx tsc --noEmit`. Il cancello completo una volta sola, prima del live.
+- Nessun apparato vivo si tocca senza il sì di Riccardo per quell'apparato. Le prove esistenti non si modificano per farle passare.
+
+## 7. Casi da non dimenticare
+
+1. **Due apparati sulla stessa strada**: massimo, non somma (tappa 1).
+2. **Copia e flussi dello stesso tratto**: già risolto, IPAM prende il massimo fra le fonti.
+3. **Il flusso lungo**: senza `active-flow-timeout` corto finisce tutto in una finestra (tappa 2 lo misura).
+4. **Il modello v9/IPFIX non ancora arrivato**: i primi dati dopo un riavvio si perdono; si conta e si mostra, non si nasconde.
+5. **NAT**: dal router internet un lato è l'indirizzo pubblico; `piega.py` lo vede «esterno». Si misura al banco e si decide con la domanda 5.
+6. **Campionamento**: il totale riportato è una stima; in IPAM la riga dell'apparato dice «campionato 1 su N» e gli avvisi sui flussi piccoli non partono da una fonte campionata.
+7. **L'apparato tace**: nessun pacchetto da più di 15 minuti da un esportatore dichiarato è un fatto da mostrare, non un «zero traffico».
+8. **Traffico commutato in hardware**: il MikroTik non lo esporta. La pagina lo dice accanto all'apparato, perché «non vedo traffico fra due host della stessa VLAN» è atteso.
+
+---
+
+## Tappe
+
+### [ ] Task 1 — Collector: l'apparato come dimensione, elenco chiuso, solo flussi
+
+**File** (in `collector-traffico/`): `nfacctd.conf`, `sfacctd.conf`, `installa.sh`, `collector/__main__.py`, `collector/archivio.py`, `collector/api.py`, `README.md`; prove nuove `tests/test_apparati.py`, esempi `tests/dati/`.
+
+- `aggregate` con `peer_src_ip, in_iface, out_iface`; file degli ammessi.
+- `FLUSSI` accetta anche `netflow,sflow`. `ESPORTATORI=` nell'env; tabella `nftables` del collector; chiuso di serie.
+- `MIRROR_IF` vuoto = «solo flussi»: non partono `pmacctd`, Zeek, ascolto.
+- `__main__.py`: separa per apparato, piega, massimo fra apparati, scrive `coppia`; scrive `apparato_flussi` e lo stato per apparato.
+- `archivio.py`: `apparato_flussi (seq, inizio, durata_s, apparato, if_in, if_out, fonte, byte, pacchetti, flussi)` e `apparato (indirizzo, fonte, ultimo_visto, campionamento, versione)`; sfoltimento a 7 giorni.
+- `api.py`: `GET /v1/apparati?dopo=` (stesso cursore delle altre rotte) con lo stato degli apparati in testa.
+
+**Verifica:** prove `unittest` verdi, comprese: due apparati con lo stesso flusso → una riga col massimo; apparato non ammesso → nessuna riga; `ESPORTATORI` vuoto → `installa.sh` rifiuta di accendere. Le 21 e più prove esistenti restano verdi senza toccarle.
+
+### [ ] Task 2 — Banco con un MikroTik vero (o CHR) e misura
+
+**Dipende da:** Task 1 e dalla risposta 1.
+
+- MikroTik del banco che instrada fra due reti di prova ed esporta verso `collector-banco`.
+- Si misurano e si scrivono in `collector-traffico/README.md`: v5, v9 e IPFIX letti tutti; flusso lungo con timeout 30m e 1m; FastTrack acceso e spento; NAT nei due versi; `interfaces=all` conta una volta; campionamento 1 su N riportato al totale; CPU del router; byte contati contro byte mandati con `iperf3`.
+- I comandi veri per accendere e spegnere, nel README (chiude il «manca» del vecchio Task 7).
+
+**Verifica:** le coppie del banco compaiono su `GET /v1/coppie` con `fonte = netflow` e su `GET /v1/apparati` con le interfacce; scarto fra byte contati e mandati scritto nel README. Se lo scarto supera il 10% ci si ferma e lo si dice a Riccardo.
+
+### [ ] Task 3 — IPAM legge apparati e interfacce
+
+**File:** `src/lib/traffico/schema.ts`, `lettura.ts`, `collector-client.ts`, `job.ts`, nuovo `src/lib/traffico/apparati.ts` e `__tests__/apparati.test.ts`; rotta nuova `src/app/api/traffico/apparati/route.ts`.
+
+- `traffico_apparati (collector_id, indirizzo, fonte, device_id, ultimo_visto, campionamento, versione, prima_vista)` e `traffico_apparati_porte (giorno, collector_id, indirizzo, if_in, if_out, byte, pacchetti, flussi)`; `cursore_apparati` in `traffico_collector` con `ALTER TABLE` idempotente.
+- Legame con l'inventario: indirizzo → apparato del tenant; `ifIndex` → interfaccia; chi non si lega resta «non in inventario».
+- Un collector vecchio senza `/v1/apparati` risponde 404: IPAM lo scrive come «collector da aggiornare», non come errore.
+- `GET /api/traffico/apparati`: guardia d'accesso, `withTenantFromSession`, elenco paginato.
+
+**Verifica:** prove mirate verdi; `npx tsc --noEmit`; giro vero dal Mac contro `collector-banco` con cartella dati isolata: gli apparati del banco arrivano con le interfacce.
+
+### [ ] Task 4 — MikroTik: stato letto e comandi proposti
+
+**File:** lettura SSH dei MikroTik in `src/lib/devices/` (lettore nuovo `traffic-flow-mikrotik.ts` con prove sul testo vero dell'uscita), `src/lib/traffico/proposta-apparato.ts`.
+
+- Legge `/ip traffic-flow print` e `/ip traffic-flow target print`; dice: spento · acceso verso un altro · acceso verso questo collector · acceso ma timeout lungo.
+- Prepara i comandi per accendere e per togliere, con l'indirizzo del collector scelto e l'indirizzo dell'apparato in inventario; e la riga `ESPORTATORI=` per il collector. Solo testo: nessun comando di scrittura parte da IPAM.
+
+**Verifica:** prove sul testo catturato al banco (Task 2); un MikroTik spento e uno acceso letti giusti.
+
+### [ ] Task 5 — Stormshield
+
+**Dipende da:** risposta 4.
+
+- IPFIX in UDP verso la 2055 del collector di banco; si legge cosa porta il modello e cosa decodifica `nfacctd`; passi dell'interfaccia del firewall nel README.
+- Se mancano interfacce o byte nei due versi: lo si scrive e si propone la tappa «log Connection via syslog», senza farla.
+
+**Verifica:** coppie dello Stormshield su `GET /v1/coppie`, oppure il rapporto scritto di cosa manca.
+
+### [ ] Task 6 — Interfaccia e incrocio con la sicurezza accessi
+
+- **Prima la proposta a Riccardo, oggetto per oggetto** (tavola grafica): in `/traffico`, scheda dei collector, l'elenco «Apparati che mandano i flussi» (apparato, collector, protocollo, ultimo pacchetto, campionamento, stato, «Da fare» coi comandi); nella scheda dell'apparato il traffico per interfaccia; nelle coppie la fonte già presente (`fonti`).
+- Alla sessione «Sicurezza di IPAM: accessi e honeypot»: come far entrare gli esportatori dichiarati in «Ricezione dati» quando il collector sta sull'appliance. Nessuna modifica ai loro file da questo piano.
+- Documenti: `CHANGELOG.md`, `CONTEXT.md` (il Task 7 del piano del 20/11 si chiude rimandando qui), manuale della pagina.
+
+**Verifica:** una schermata a 1920 della pagina coi dati del banco; rotta `/api/traffico/apparati` provata con una sessione vera sul dev.
+
+### Fuori da questo piano
+
+- Installazione del collector «solo flussi» dentro Deploy-Appliance e prima sede di un cliente.
+- Applicare la configurazione agli apparati da IPAM.
+- Log «Connection» dello Stormshield via syslog come fonte di flussi.
+- Avvisi nuovi costruiti sulle interfacce (saturazione, cambio di strada).
+
+## Non verificato in questa analisi
+
+- Niente è stato provato su macchine vive: tutto ciò che riguarda il comportamento vero di RouterOS e di SNS è da banco (elenco al §3).
+- La chiave `nfacctd_allow_file` e le primitive `peer_src_ip`, `in_iface`, `out_iface` vengono dalla documentazione di `pmacct` (le primitive confermate dal registro delle modifiche, la chiave no): da confermare con `man nfacctd` sulla versione Debian dei collector.
+- La prima versione di SNS con IPFIX e i campi del suo modello.
+- Come la sessione della sicurezza accessi vuole ricevere gli indirizzi degli esportatori: il suo ramo `feat/sicurezza-accessi-honeypot` non è stato letto, solo ciò che è già su `dev`.

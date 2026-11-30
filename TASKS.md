@@ -9,7 +9,8 @@ Riccardo, 30/11: «vorrei analizzare la api di eset per acquisire il maggior num
 - [x] Riccardo, 30/11, risposte: «tutto cloud» · ESET Inspect «non lo so» · Vulnerability & Patch Management su tutti i clienti «no» · «solo lettura (forse in ipam potrebbe anche servire l'applicazione della patch)» · licenze e consumi «assolutamente sì» · priorità «fai tu» · acquisizione «sì tramite da-link poi trasferiremo cosa serve» · rilevamenti e incidenti anche in IPAM «sì» · syslog «va bene link». Scritte nel §9 del documento.
 - [ ] Prossimo passo, da approvare: piano della tappa 1 **in DA-Link** (Link legge e tiene tutto ciò che le sei aree espongono, più le licenze MSP); poi contratto Link → IPAM, poi Wazuh. Una riga gemella va nel `TASKS.md` di DA-Link quando parte.
 - [ ] Da misurare in sola lettura: quali clienti hanno ESET Inspect e quali Vulnerability & Patch Management (dai dati che Link ha già).
-- [ ] Domande rimaste (§9): dove vedere licenze e consumi; eventi in IPAM da Wazuh o da Link per chi ha Wazuh; Link che scrive in Wazuh al posto dell'app di ESET; conferma del criterio di divisione.
+- [x] Riccardo, 30/11, seconda serie: licenze e consumi «nel crm è indispensabile in radar utile» · eventi in IPAM «link è il collector chi ha wazuh sarà un di più» · app di ESET o Link verso Wazuh «vedremo quale è più efficace» · criterio di divisione «sì». Scritte nel §9.
+- [ ] Aperto: chi scrive verso Wazuh (app ufficiale di ESET o Link); si decide alla terza tappa. Licenze e consumi toccano anche DA-CRM e Radar: una riga nei loro `TASKS.md` quando parte quella tappa.
 - [ ] Idea rimandata (Riccardo, 30/11): applicare una patch ESET da IPAM. Non in questo lavoro; è una scrittura sulle macchine dei clienti (zona rossa).
 
 ## 2026-11-30 — Idee da rackward (Riccardo: «mi piacciono tutte le proposte»)

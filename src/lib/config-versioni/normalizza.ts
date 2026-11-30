@@ -23,10 +23,18 @@ export function marcaConfigurazione(vendor: string | null | undefined): MarcaCon
  */
 const SEGRETO = /(password|passwd|pwd|secret|psk|pre-?shared|passphrase|community|private-?key|auth(entication)?-?key|token|apikey|api-key|keytab)/i;
 // `password-authentication` (RouterOS `/ip ssh`) è un'impostazione sì/no, non un segreto: si deve leggere (visto il 30/11 sul router vero).
-const NON_SEGRETO = /public|exchange|rekey|key-?size|keepalive|lifetime|^key$|-authentication$/i;
+// Visto il 30/11 su SNS EVA2: `PwdExpire`, `TokenTimeout`, `MsrpcGetusertoken` (protocollo), `kpasswd_udp` (porta) sono
+// impostazioni, non segreti.
+const NON_SEGRETO = /public|exchange|rekey|key-?size|keepalive|lifetime|^key$|-authentication$|timeout|retransmit|expire|counter|^msrpc|^kpasswd/i;
+/** Campi «…Key» che sono segreti solo quando il valore è lungo: `ServerKey` di ./ldap (43 caratteri) sì, `MsbkrpBackupKey=Pass` no. */
+const CHIAVE_SE_LUNGA = /key$/i;
+const LUNGA = 16;
 
-export function eCampoSegreto(nome: string): boolean {
-  return SEGRETO.test(nome) && !NON_SEGRETO.test(nome);
+export function eCampoSegreto(nome: string, valore?: string): boolean {
+  if (NON_SEGRETO.test(nome)) return false;
+  if (SEGRETO.test(nome)) return true;
+  const v = (valore ?? "").replace(/^"|"$/g, "");
+  return CHIAVE_SE_LUNGA.test(nome) && v.length >= LUNGA && !/\s/.test(v);
 }
 
 /** `[mascherato 3fa1]`: 4 cifre di HMAC-SHA256 di campo e valore. */
@@ -62,7 +70,7 @@ export function mascheraSegreti(testo: string, chiave: Buffer): { testo: string;
       continue;
     }
     out.push(riga.replace(CAMPO_VALORE, (tutto, prima: string, nome: string, uguale: string, valore: string) => {
-      if (!eCampoSegreto(nome) || valore === "" || valore === '""' || GIA_MASCHERATO.test(valore)) return tutto;
+      if (!eCampoSegreto(nome, valore) || valore === "" || valore === '""' || GIA_MASCHERATO.test(valore)) return tutto;
       mascherati++;
       return `${prima}${nome}${uguale}${maschera(chiave, nome, valore)}`;
     }));

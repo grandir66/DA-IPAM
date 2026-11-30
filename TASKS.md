@@ -12,7 +12,7 @@ Piano e analisi: `docs/superpowers/plans/2026-12-01-raccolta-flussi-netflow-sflo
 - [x] Router di core rimesso a posto il 01/12 (Riccardo: «Sì, fallo»): Traffic Flow spento e riacceso. Verifica: verso IPAM 276 pacchetti in 8 s prima, 0 in 20 s dopo; valori generali invariati, resta la sola destinazione di prima. Trappola scritta nel piano: su RouterOS 7.24 `disable`/`remove` di una destinazione non fermano l'invio.
 - [ ] A lavoro chiuso: togliere dal router il file `prima-traffic-flow-20261201` e da IPAM la cattura in `/root/flussi-prova/` (14 MB).
 - [ ] Riccardo sa cos'è l'altro collector che già riceve i flussi del router di core? Se è suo e serve, non si tocca; se è un residuo, si toglie.
-- [ ] Task 1 — Collector: apparato come dimensione, elenco chiuso degli esportatori, forma «solo flussi».
+- [x] Task 1 — Collector: apparato come dimensione, elenco chiuso degli esportatori, forma «solo flussi» (01/12, Riccardo: «Sì, parti»). Verifica: 131 prove verdi, `bash -n installa.sh`, regole accettate da `nft -c`. Non provato su una VM: lo fa il Task 2.
 - [ ] Task 2 — Banco con un MikroTik e misura.
 - [ ] Task 3 — IPAM legge apparati e interfacce.
 - [ ] Task 4 — MikroTik: stato letto e comandi proposti.

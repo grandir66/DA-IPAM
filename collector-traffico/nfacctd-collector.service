@@ -1,6 +1,7 @@
 [Unit]
 Description=Collector di traffico: NetFlow/IPFIX dagli apparati (nfacctd, UDP 2055)
-After=network-online.target
+After=network-online.target collector-flussi-filtro.service
+Wants=collector-flussi-filtro.service
 PartOf=collector-traffico.service
 
 [Service]

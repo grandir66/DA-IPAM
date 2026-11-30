@@ -122,11 +122,15 @@ export function PannelloFrontale({ porte, scelta, onScegli, modello = null }: {
                       <span key={f.da} className="contents">
                         {prima > precedente && <span aria-hidden style={{ width: colonne(prima - precedente) }} />}
                         <span
-                          className="overflow-hidden whitespace-nowrap border-[#0D2537] pt-0.5 dark:border-slate-300"
-                          style={{ width: colonne(ultima - prima + 1), borderTopStyle: "solid", borderTopWidth: (f.watt ?? 0) >= 60 ? 4 : (f.watt ?? 0) >= 30 ? 2 : 1 }}
+                          className="flex flex-col overflow-hidden whitespace-nowrap"
+                          style={{ width: colonne(ultima - prima + 1) }}
                           title={`${f.nome}${f.watt ? `, fino a ${f.watt} W per porta` : ""}: porte ${rame[f.da].numero}–${rame[f.a].numero}`}
                         >
-                          {f.nome}{f.watt ? ` ${f.watt} W` : ""}
+                          {/* La riga è più spessa per le classi più potenti; l'altezza del suo spazio è fissa, così le scritte stanno allineate. */}
+                          <span aria-hidden className="flex h-1 items-start">
+                            <span className="w-full bg-[#0D2537] dark:bg-slate-300" style={{ height: (f.watt ?? 0) >= 60 ? 4 : (f.watt ?? 0) >= 30 ? 2 : 1 }} />
+                          </span>
+                          <span className="pt-0.5">{f.nome}{f.watt ? ` ${f.watt} W` : ""}</span>
                         </span>
                       </span>
                     );

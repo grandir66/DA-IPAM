@@ -116,11 +116,18 @@ export function casellePanoramicaSwitch(i: {
   acceso: string | null;
   /** Le VLAN già calcolate (lettura Q-BRIDGE, stessa unione della tab); assente = quelle dei PVID di `porte`. */
   vlan?: Array<{ vlan: number }>;
+  /**
+   * Le prese del pannello frontale (30/11/2026): `lette` sono le porte dell'apparato che stanno sul pannello,
+   * `totale` quante prese ha il pannello, comprese quelle previste dal catalogo e non riportate. Con questo
+   * «Porte su» conta le prese e non gli aggregati e le VLAN; assente = tutte le interfacce lette, come prima.
+   */
+  pannello?: { lette: PortaSwitch[]; totale: number };
 }): Casella[] {
   const c: Casella[] = [];
-  const su = i.porte.filter((p) => p.status === "up").length;
-  const uplink = i.porte.filter((p) => p.is_trunk).length;
-  c.push({ etichetta: "Porte su", valore: `${su} / ${i.porte.length}`, ...(uplink > 0 ? { sotto: `${uplink} trunk / uplink` } : {}), tab: "porte" });
+  const prese = i.pannello?.lette ?? i.porte;
+  const su = prese.filter((p) => p.status === "up").length;
+  const uplink = prese.filter((p) => p.is_trunk).length;
+  c.push({ etichetta: "Porte su", valore: `${su} / ${i.pannello?.totale ?? i.porte.length}`, ...(uplink > 0 ? { sotto: `${uplink} trunk / uplink` } : {}), tab: "porte" });
   const poe = sommaPoe(i.porte);
   if (poe.haPoe) c.push({ etichetta: "PoE erogato", valore: `${virgola(poe.watt)} W`, sotto: `su ${poe.porte} porte`, tab: "porte" });
   const guarda = porteDaGuardare(i.porte);

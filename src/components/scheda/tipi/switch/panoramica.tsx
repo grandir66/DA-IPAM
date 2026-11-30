@@ -18,6 +18,7 @@ import { StrisciaNumeri } from "../../striscia-numeri";
 import type { ContestoScheda } from "../../contesto";
 import { vlanDaMatrice } from "@/lib/scheda/vlan-switch";
 import { PannelloFrontale } from "./pannello-frontale";
+import { disponiPannello } from "@/lib/catalogo-porte/disponi";
 import { fetchJson } from "@/lib/fetch-json";
 import type { RispostaModelloPorte } from "@/app/api/devices/[id]/modello-porte/route";
 import { AttaccatoCella, PoePorta, StatoPorta, Velocita, colonneConDato } from "./celle";
@@ -85,8 +86,15 @@ export function PanoramicaSwitch({ ctx }: { ctx: ContestoScheda }) {
   const guarda = useMemo(() => porteDaGuardare(porte), [porte]);
   const motiviPer = useMemo(() => new Map(guarda.map((g) => [g.porta.id, g.motivi])), [guarda]);
 
+  // Le prese del pannello (stessa disposizione che disegna PannelloFrontale): «Porte su» conta quelle, non aggregati e VLAN.
+  const prese = useMemo(() => {
+    const c = disponiPannello(porte, modelloPorte?.modello ?? null).gruppi.flatMap((g) => g.caselle);
+    return { lette: c.flatMap((x) => (x.porta ? [x.porta] : [])), totale: c.length };
+  }, [porte, modelloPorte]);
+
   const caselle = casellePanoramicaSwitch({
     porte,
+    ...(prese.totale > 0 ? { pannello: prese } : {}),
     vicini: vicini.length,
     protocolliVicini: [...new Set(vicini.map((v) => v.protocollo).filter(Boolean))],
     acceso: accesoDaSwitch(ctx),

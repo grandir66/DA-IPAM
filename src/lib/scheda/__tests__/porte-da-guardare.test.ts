@@ -99,6 +99,10 @@ describe("casellePanoramicaSwitch", () => {
     assert.deepEqual(c.map((x) => x.etichetta), ["Porte su", "Da guardare", "VLAN", "Vicini", "Acceso da"]);
     assert.equal(c[0]!.valore, "1 / 2");
   });
+  it("col pannello: «Porte su» conta le prese del pannello, non le interfacce logiche", () => {
+    const c = casellePanoramicaSwitch({ ...base, porte: [porta({}), porta({}), porta({ status: "down" })], pannello: { lette: [porta({}), porta({ status: "down" })], totale: 4 } });
+    assert.equal(c[0]!.valore, "1 / 4");
+  });
   it("PoE presente -> casella con i watt; da guardare > 0 -> attenzione", () => {
     const c = casellePanoramicaSwitch({ ...base, porte: [porta({ poe_status: "delivering", poe_power_mw: 6200, duplex: "half" })] });
     assert.equal(c.find((x) => x.etichetta === "PoE erogato")!.valore, "6,2 W");

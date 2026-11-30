@@ -38,6 +38,8 @@ export interface FattiStato {
   root: boolean | null;
   containerPrivilegiati: string[] | null;
   /** L'archivio degli utenti, se c'è: ha una chiave di recupero, e quando è stata fatta l'ultima copia cifrata. Assente = l'archivio non esiste. */
+  /** L'archivio degli utenti si apre senza il codice a sei cifre (installazione di prova). */
+  archivioSenzaSecondoFattore?: boolean;
   copiaArchivio?: { chiave: boolean; ultima: string | null; adesso: string } | null;
 }
 
@@ -115,6 +117,7 @@ export function righeStato(f: FattiStato): RigaStato[] {
 
   if (f.conIpv6 !== null && f.conIpv6 > 0) r.push({ chiave: "ipv6", strato: "IPv6", esito: "da_sistemare", stato: `${N(f.conIpv6, "porta", "porte")}`, parole: `${N(f.conIpv6, "porta risponde", "porte rispondono")} anche in IPv6: un filtro solo IPv4 le lascerebbe aperte.`, gravita: "bassa", rimedio: { testo: "Il filtro copre anche IPv6" } });
 
+  if (f.archivioSenzaSecondoFattore) r.push({ chiave: "archivio_fattore", strato: "Archivio senza secondo fattore", esito: "da_sistemare", stato: "tolto dal file d'ambiente", parole: "L'archivio delle credenziali degli utenti si apre con la sola password principale. Va bene per provare l'interfaccia, non dove ci sono credenziali vere.", gravita: "alta", rimedio: { testo: "Togli la riga DA_ARCHIVIO_SENZA_SECONDO_FATTORE dal file d'ambiente e riavvia DA-IPAM", href: "/archivio" } });
   if (f.copiaArchivio) {
     const c = f.copiaArchivio;
     const giorni = c.ultima ? Math.floor((new Date(c.adesso).getTime() - new Date(c.ultima).getTime()) / 86_400_000) : null;

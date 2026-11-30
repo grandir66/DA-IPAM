@@ -7,7 +7,8 @@ import { copiaConFrase, difettoFrase, statoCopie } from "@/lib/archivio-utenti/c
 import { leggiRegistroArchivio, scriviRegistroArchivio } from "@/lib/archivio-utenti/deposito";
 import { IMPORTA_MAX_BYTE, importaKdbx } from "@/lib/archivio-utenti/importa";
 import { apriArchivio, chiHaAccesso, chiudiArchivio, creaArchivio, daiAccesso, sostituisciChiaveRecupero, sostituisciCodiceAmministratore, statoArchivio, togliAccesso, type Dipendenze, type Esito, type Persona } from "@/lib/archivio-utenti/motore";
-import { haSecondoFattore, verificaCodiceUtente } from "@/lib/archivio-utenti/secondo-fattore";
+import { haSecondoFattore, verificaCodicePerArchivio } from "@/lib/archivio-utenti/secondo-fattore";
+import { senzaSecondoFattore } from "@/lib/archivio-utenti/senza-fattore";
 import { MASSIMO_MS, SENZA_GESTI_MS, chiaveAperta } from "@/lib/archivio-utenti/sessioni";
 import { cancellaVoce, dettaglioVoce, elencoVoci, leggiCampo, ripristinaVersione, scriviVoce, spostaVoce, storicoVoce } from "@/lib/archivio-utenti/voci";
 
@@ -58,7 +59,7 @@ export async function GET() {
   if (!chi) return NextResponse.json({ error: "L'utenza di servizio non usa l'archivio: entra col tuo utente" }, { status: 403 });
   try {
     const stato = statoArchivio(chi.id);
-    const base = { stato, secondoFattore: haSecondoFattore(chi.id), puoCreare: chi.ruolo === "admin" || chi.ruolo === "superadmin", senzaGestiMs: SENZA_GESTI_MS, massimoMs: MASSIMO_MS, io: chi.id };
+    const base = { stato, secondoFattore: haSecondoFattore(chi.id), senzaSecondoFattore: senzaSecondoFattore(), puoCreare: chi.ruolo === "admin" || chi.ruolo === "superadmin", senzaGestiMs: SENZA_GESTI_MS, massimoMs: MASSIMO_MS, io: chi.id };
     if (!stato.aperto) return NextResponse.json(base);
     const voci = await elencoVoci(chi);
     return NextResponse.json({ ...base, voci: voci.ok ? voci.voci : [], accessi: chiHaAccesso(), copie: statoCopie() });
@@ -83,7 +84,7 @@ export async function POST(request: Request) {
   if (!letto.success) return NextResponse.json({ error: "Richiesta non valida" }, { status: 400 });
   const d = letto.data;
   const indirizzo = indirizzoDaIntestazioni(request.headers);
-  const dip: Dipendenze = { verificaCodice: verificaCodiceUtente, indirizzo };
+  const dip: Dipendenze = { verificaCodice: verificaCodicePerArchivio, indirizzo, senzaSecondoFattore: senzaSecondoFattore() };
   try {
     switch (d.azione) {
       case "crea": return rispondi(await creaArchivio({ chi, codice: d.codice }, dip));
@@ -116,9 +117,9 @@ export async function POST(request: Request) {
         const difetto = difettoFrase(d.frase);
         if (difetto) return NextResponse.json({ error: difetto }, { status: 400 });
         // Portare fuori tutto l'archivio vuole di nuovo il codice a sei cifre, anche a sessione aperta.
-        if (!verificaCodiceUtente(chi.id, d.codice, Date.now())) return NextResponse.json({ error: "Codice a 6 cifre non valido" }, { status: 403 });
+        if (!verificaCodicePerArchivio(chi.id, d.codice, Date.now())) return NextResponse.json({ error: "Codice a 6 cifre non valido" }, { status: 403 });
         const file = await copiaConFrase(aperta.chiave, d.frase);
-        scriviRegistroArchivio({ azione: "copia_scaricata", utente: chi.nome, utenteId: chi.id, da: indirizzo });
+        scriviRegistroArchivio({ azione: "copia_scaricata", utente: chi.nome, utenteId: chi.id, da: indirizzo, ...(senzaSecondoFattore() ? { dettaglio: "senza secondo fattore" } : {}) });
         return NextResponse.json({ ok: true, nome: `archivio-${new Date().toISOString().slice(0, 10)}.kdbx`, file: Buffer.from(file).toString("base64") });
       }
       case "importa": {

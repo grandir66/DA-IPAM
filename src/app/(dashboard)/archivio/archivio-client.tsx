@@ -35,7 +35,7 @@ function generaPassword(): string {
   return Array.from(byte, (b) => alfabeto[b % alfabeto.length]).join("");
 }
 interface Quadro {
-  stato: Stato; secondoFattore: boolean; puoCreare: boolean; io: number;
+  stato: Stato; secondoFattore: boolean; senzaSecondoFattore?: boolean; puoCreare: boolean; io: number;
   voci?: Voce[]; accessi?: Array<{ utenteId: number; utente: string; dal: string; provvisoria: boolean }>;
   copie?: { chiave: boolean; quante: number; ultima: string | null };
 }
@@ -121,6 +121,9 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
   if (errore && !quadro) return <Vuoto titolo="Stato dell'archivio non letto" testo={errore} />;
   if (!quadro) return <Vuoto titolo="Lettura in corso…" />;
   const { stato } = quadro;
+  // Installazione di prova: il secondo fattore è tolto dal file d'ambiente. L'avviso resta fisso finché è così.
+  const senza = quadro?.senzaSecondoFattore === true;
+  const avvisoSenza = senza ? <p className={AVVISO}>▲ Installazione di prova: il secondo fattore dell&apos;archivio è tolto. Si apre con la sola password principale. Si rimette togliendo la riga DA_ARCHIVIO_SENZA_SECONDO_FATTORE dal file d&apos;ambiente e riavviando DA-IPAM.</p> : null;
   const campo = (nome: keyof typeof f, etichetta: string, tipo = "password", segnaposto = "") => (
     <label className="grid grid-cols-[13rem_1fr] items-center gap-2 text-sm">
       <span className="text-muted-foreground">{etichetta}</span>
@@ -155,9 +158,10 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
         {quadro.puoCreare ? (
           <form className="space-y-3" onSubmit={async (e) => { e.preventDefault(); const d = await fai({ azione: "crea", codice: f.codice }); if (d?.codiceAmministratore) { setF({ ...f, codice: "" }); setUnaVolta([{ nome: "Codice dell'amministratore dell'archivio", valore: String(d.codiceAmministratore), avviso: AVVISO_CODICE }, { nome: "Chiave di recupero delle copie", valore: String(d.chiaveRecupero), avviso: AVVISO_RECUPERO }]); } }}>
             <p className="text-sm">Creandolo nascono il <b>codice dell&apos;amministratore dell&apos;archivio</b> e la <b>chiave di recupero delle copie</b>, mostrati una volta sola. Chi ha il codice comanda sull&apos;archivio; chi lo crea non ha nessun accesso alle voci finché non se lo dà con quel codice.</p>
-            {!quadro.secondoFattore && <p className={AVVISO}>▲ Per crearlo serve la verifica in due passaggi attiva sul tuo utente (Impostazioni › Utenti).</p>}
-            {campo("codice", "Il tuo codice a 6 cifre", "text", "123456")}
-            <Button type="submit" disabled={inCorso || !quadro.secondoFattore || f.codice.trim().length !== 6}>Crea l&apos;archivio</Button>
+            {avvisoSenza}
+            {!senza && !quadro.secondoFattore && <p className={AVVISO}>▲ Per crearlo serve la verifica in due passaggi attiva sul tuo utente (Impostazioni › Utenti).</p>}
+            {!senza && campo("codice", "Il tuo codice a 6 cifre", "text", "123456")}
+            <Button type="submit" disabled={inCorso || (!senza && (!quadro.secondoFattore || f.codice.trim().length !== 6))}>Crea l&apos;archivio</Button>
           </form>
         ) : (
           <Vuoto titolo="L'archivio non è ancora stato creato" testo="Lo crea un amministratore dell'installazione." />
@@ -210,13 +214,14 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
               <Vuoto titolo="Non hai l'autorizzazione a usare l'archivio" testo="Te la dà chi possiede il codice dell'amministratore dell'archivio, dal riquadro «Accessi»." />
             ) : (
               <form className="space-y-3" onSubmit={async (e) => { e.preventDefault(); const d = await fai({ azione: "apri", password: f.password, codice: f.codice, ...(stato.provvisoria ? { nuovaPassword: f.nuova } : {}) }, "Archivio aperto."); setF({ ...f, password: "", codice: "", nuova: "" }); if (d) setGruppo(null); await carica(); }}>
-                {!quadro.secondoFattore && <p className={AVVISO}>▲ Per aprire serve la verifica in due passaggi attiva sul tuo utente (Impostazioni › Utenti).</p>}
+                {avvisoSenza}
+                {!senza && !quadro.secondoFattore && <p className={AVVISO}>▲ Per aprire serve la verifica in due passaggi attiva sul tuo utente (Impostazioni › Utenti).</p>}
                 {campo("password", stato.provvisoria ? "Password provvisoria" : "Password principale")}
                 {stato.provvisoria && campo("nuova", "Nuova password (14+)")}
-                {campo("codice", "Codice a 6 cifre", "text", "123456")}
+                {!senza && campo("codice", "Codice a 6 cifre", "text", "123456")}
                 {stato.provvisoria && <p className="text-[13px] text-muted-foreground">La tua password è provvisoria: sceglierne una nuova è obbligatorio per aprire.</p>}
                 {stato.sbagliati > 0 && <p className={AVVISO}>▲ {stato.sbagliati} tentativi sbagliati negli ultimi 15 minuti · al quinto si blocca per 15 minuti e parte un avviso</p>}
-                <Button type="submit" disabled={inCorso || !f.password || f.codice.trim().length !== 6 || (stato.provvisoria && f.nuova.length < 14)}>Apri per 10 minuti</Button>
+                <Button type="submit" disabled={inCorso || !f.password || (!senza && f.codice.trim().length !== 6) || (stato.provvisoria && f.nuova.length < 14)}>Apri per 10 minuti</Button>
               </form>
             )}
           </Pannello>
@@ -440,8 +445,8 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
             <div className="space-y-2 rounded-lg border-2 p-3">
               <p className="font-semibold">Scarica una copia</p>
               <label className="grid grid-cols-[13rem_1fr] items-center gap-2"><span className="text-muted-foreground">Frase per questo file (14+)</span><Input type="text" autoComplete="off" value={copia.frase} onChange={(e) => setCopia({ ...copia, frase: e.target.value })} className="max-w-md font-mono" /></label>
-              <label className="grid grid-cols-[13rem_1fr] items-center gap-2"><span className="text-muted-foreground">Il tuo codice a 6 cifre</span><Input type="text" autoComplete="off" value={copia.codice} onChange={(e) => setCopia({ ...copia, codice: e.target.value })} placeholder="123456" className="max-w-md font-mono" /></label>
-              <Button size="sm" disabled={inCorso || copia.frase.length < 14 || copia.codice.trim().length !== 6} onClick={() => void scarica()}>Scarica il file .kdbx</Button>
+              {!senza && <label className="grid grid-cols-[13rem_1fr] items-center gap-2"><span className="text-muted-foreground">Il tuo codice a 6 cifre</span><Input type="text" autoComplete="off" value={copia.codice} onChange={(e) => setCopia({ ...copia, codice: e.target.value })} placeholder="123456" className="max-w-md font-mono" /></label>}
+              <Button size="sm" disabled={inCorso || copia.frase.length < 14 || (!senza && copia.codice.trim().length !== 6)} onClick={() => void scarica()}>Scarica il file .kdbx</Button>
               <p className="text-[13px] text-muted-foreground">Il file contiene TUTTO l&apos;archivio e si apre con la sola frase: sceglila lunga, e non lasciare il file in giro. Lo scaricamento va nel registro.</p>
             </div>
             <div className="space-y-2 rounded-lg border-2 p-3">

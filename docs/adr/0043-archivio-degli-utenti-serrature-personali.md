@@ -3,6 +3,14 @@
 - Stato: accettato (Riccardo, 26/11/2026: «Sì, confermo»)
 - Piano: [`docs/superpowers/plans/2026-11-25-sicurezza-accessi-honeypot.md`](../superpowers/plans/2026-11-25-sicurezza-accessi-honeypot.md) §12
 
+## Aggiunta del 30/11/2026: installazione di prova senza secondo fattore
+
+Riccardo: «per poter testare la UI dovresti abilitare una opzione per utilizzare l'archivio della password senza 2fa».
+Variabile d'ambiente `DA_ARCHIVIO_SENZA_SECONDO_FATTORE=1`, spenta di serie, letta solo all'avvio dal file d'ambiente
+della macchina: non un'impostazione nel database, perché quella la cambierebbe chiunque arrivi a un ruolo di
+amministratore dal browser. Diventa difficile in futuro: chi ha la shell sulla macchina toglie il secondo fattore
+dell'archivio; lo si vede nello Stato della protezione e nel registro, non lo si impedisce.
+
 ## Contesto
 
 Riccardo, 26/11: «un kdbx a disposizione degli utenti finali, slegato da quello di uso di ipam»; «una password

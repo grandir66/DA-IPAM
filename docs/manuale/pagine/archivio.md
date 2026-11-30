@@ -109,6 +109,21 @@ Le voci non si perdono.
 salvataggio) e la chiave di recupero. Il ripristino lo fa un tecnico: rimette archivio e serrature com'erano, e ognuno
 riapre con la password che aveva.
 
+## Installazione di prova: senza il codice a 6 cifre
+
+Per provare l'interfaccia si può togliere il secondo fattore dell'archivio. È **spento di serie** e dalla pagina non
+si accende, nemmeno da amministratore: lo fa chi amministra la macchina, aggiungendo la riga
+`DA_ARCHIVIO_SENZA_SECONDO_FATTORE=1` al file d'ambiente di DA-IPAM (`.env.local` nella cartella del programma) e
+riavviando il servizio. Vale solo il valore `1`.
+
+Toglie solo il codice a 6 cifre (creazione, apertura, «Scarica una copia»): restano l'accesso a DA-IPAM, la password
+principale e il codice dell'amministratore dell'archivio. Finché è acceso si vede: avviso giallo fisso nella pagina,
+riga «Archivio senza secondo fattore» da sistemare in [Stato della protezione](pagine/protezione.md), e nel registro
+una riga quando viene tolto e una quando viene rimesso, più «senza secondo fattore» accanto a ogni apertura.
+
+**Si spegne** togliendo quella riga dal file d'ambiente e riavviando DA-IPAM. Non va usato dove ci sono credenziali
+vere.
+
 ## Cosa non c'è
 
 Gli allegati alle voci non ci sono. Se si perdono insieme il codice dell'amministratore e tutte le password

@@ -41,6 +41,8 @@ export interface Persona {
 export interface Dipendenze {
   /** Verifica il codice a sei cifre dell'utente e lo consuma. `false` anche se l'utente non ha la seconda verifica. */
   verificaCodice: (utenteId: number, codice: string, ora: number) => boolean;
+  /** L'installazione ha tolto il secondo fattore (`senza-fattore.ts`): si scrive nel registro a ogni apertura. */
+  senzaSecondoFattore?: boolean;
   ora?: () => number;
   /** Da quale indirizzo arriva la richiesta, per il registro. */
   indirizzo?: string | null;
@@ -184,7 +186,7 @@ export async function creaArchivio(op: { chi: Persona; codice: string }, dip: Di
     // La chiave di recupero delle copie: la pubblica resta qui, la privata esce UNA volta e la tiene il cliente.
     const recupero = await nuovaChiaveRecupero();
     scriviChiavePubblicaRecupero(recupero.pubblica);
-    scriviRegistroArchivio({ azione: "creato", utente: op.chi.nome, utenteId: op.chi.id, da: dip.indirizzo ?? null }, new Date(ora));
+    scriviRegistroArchivio({ azione: "creato", utente: op.chi.nome, utenteId: op.chi.id, da: dip.indirizzo ?? null, ...(dip.senzaSecondoFattore ? { dettaglio: "senza secondo fattore" } : {}) }, new Date(ora));
     await faiCopia(chiave, { adesso: new Date(ora), chi: op.chi, indirizzo: dip.indirizzo });
     return { ok: true, codiceAmministratore, chiaveRecupero: recupero.privata };
   } finally {
@@ -235,7 +237,7 @@ export async function apriArchivio(op: { chi: Persona; password: string; codice:
     tentativi().delete(op.chi.id);
     await faiCopia(chiave, { adesso: new Date(ora), chi: op.chi, indirizzo: da });
     const scade = apriSessione(op.chi.id, chiave, ora);
-    scriviRegistroArchivio({ azione: "aperto", utente: op.chi.nome, utenteId: op.chi.id, da }, new Date(ora));
+    scriviRegistroArchivio({ azione: "aperto", utente: op.chi.nome, utenteId: op.chi.id, da, ...(dip.senzaSecondoFattore ? { dettaglio: "senza secondo fattore" } : {}) }, new Date(ora));
     return { ok: true, scade };
   } finally {
     chiave.fill(0);

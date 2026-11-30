@@ -323,6 +323,14 @@ app.prepare().then(() => {
       console.error("WARNING: segnale DA-Link non avviato:", error);
     });
 
+    // Archivio degli utenti (30/11/2026): se il secondo fattore è stato tolto o rimesso dal file d'ambiente, lo scrive nel registro.
+    import("./src/lib/archivio-utenti/senza-fattore").then(({ allineaSegnoSenzaFattore }) => {
+      const esito = allineaSegnoSenzaFattore();
+      if (esito === "acceso") console.warn("ATTENZIONE: archivio degli utenti SENZA secondo fattore (DA_ARCHIVIO_SENZA_SECONDO_FATTORE=1)");
+    }).catch((error) => {
+      console.error("WARNING: stato del secondo fattore dell'archivio non registrato:", error);
+    });
+
     // Protezione (25/11/2026): raccoglie i tentativi di accesso falliti (sshd, filtro di rete) e manda gli avvisi.
     // Sola lettura sul sistema; senza notifiche configurate registra e basta.
     import("./src/lib/protezione/tentativi-job").then(({ avviaGiroTentativi }) => {

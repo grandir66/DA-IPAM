@@ -13,7 +13,7 @@
 
 **Stima:** 3-4 sessioni di lavoro, più un'ora per la prova sul router di core (Task 0) (tappe 1-4 circa mezza giornata l'una, tappa 5 due ore più l'apparato, tappa 6 una giornata con la proposta dell'interfaccia).
 
-**Stato:** in attesa dell'approvazione · **Ultimo aggiornamento:** 2026-12-01
+**Stato:** Task 0 fatto in parte il 01/12 (cattura e decifrazione, vedi l'esito); il resto in attesa dell'approvazione · **Ultimo aggiornamento:** 2026-12-01
 
 ---
 
@@ -137,6 +137,7 @@ Resta com'è nel collector (`sfacctd`, UDP 6343), acceso solo dove c'è uno swit
 ## 7. Casi da non dimenticare
 
 1. **Due apparati sulla stessa strada**: massimo, non somma (tappa 1).
+0. **Lo stesso apparato manda record doppi** (visto il 01/12 sul router di core: 30% dei record): vanno tolti prima della somma, o evitati alla fonte.
 2. **Copia e flussi dello stesso tratto**: già risolto, IPAM prende il massimo fra le fonti.
 3. **Il flusso lungo**: senza `active-flow-timeout` corto finisce tutto in una finestra (tappa 2 lo misura).
 4. **Il modello v9/IPFIX non ancora arrivato**: i primi dati dopo un riavvio si perdono; si conta e si mostra, non si nasconde.
@@ -149,7 +150,7 @@ Resta com'è nel collector (`sfacctd`, UDP 6343), acceso solo dove c'è uno swit
 
 ## Tappe
 
-### [ ] Task 0 — Prova sul dato vero: il router di core di Domarc esporta verso IPAM
+### [~] Task 0 — Prova sul dato vero: il router di core di Domarc esporta verso IPAM
 
 Riccardo, 01/12: «per fari testo potremmo anceh configurare il router di core di doamrc per inviare i flussi così puoi decifrarli». Viene **prima** del codice: serve a vedere i pacchetti veri (versione, modello IPFIX, interfacce, NAT) e a correggere le tappe dopo su quello che arriva davvero. **Niente parte finché Riccardo non approva e non risponde alla domanda 1.**
 
@@ -198,6 +199,18 @@ Per tornare indietro (due righe, effetto immediato, non serve riavvio):
 **Cosa si ricava (scritto in `collector-traffico/README.md`, senza indirizzi):** versione e campi che il router manda davvero; se le interfacce arrivano come `ifIndex`; cosa si vede dove c'è NAT; flussi al minuto e quindi righe per finestra; byte contati contro i contatori delle interfacce del router sullo stesso intervallo; carico prima e dopo.
 
 **Verifica:** file JSON di `nfacctd` con righe il cui apparato è `<IP-ROUTER>`; un pacchetto mandato alla 2055 da un altro indirizzo non produce righe; carico del router prima e dopo scritto nel resoconto.
+
+**Esito della prima prova (01/12/2026, notte; Riccardo: «Applicali tu»).** Fatto in sola cattura, senza installare niente su IPAM e senza snapshot (sulla VM non è cambiato nulla).
+
+- Sul router Traffic Flow **era già acceso** (IPFIX verso un altro collector, `interfaces=all`, `cache-entries=64k`, `active-flow-timeout=1m`, tutti i campi IPFIX tranne `nat-events`). Valori generali non toccati: aggiunta solo una seconda destinazione verso IPAM. Copia della configurazione prima (`prima-traffic-flow-20261201` sul router).
+- Carico del router: 8 letture ogni 5 secondi **con** la destinazione (media 4%) e 8 **senza** (media 4%): nessuna differenza misurabile. RouterOS 7.24, 4 core.
+- Su IPAM 5 minuti di `tcpdump` sulla 2055 (filtro accessi in «osserva»: non ha fermato nulla), decifrati con uno script fuori dal repo. Cattura in `/root/flussi-prova/` sulla VM, non versionata.
+- **Arriva:** IPFIX con un modello IPv4 da 37 campi e uno IPv6 da 34. Dentro: indirizzi e porte, protocollo, byte e pacchetti, interfaccia d'ingresso e d'uscita (`ifIndex`), MAC sorgente e destinazione, bit TCP (il SYN c'è), inizio e fine del flusso, prossimo salto, indirizzi e porte dopo il NAT. Modello rimandato a ogni minuto: nessun dato perso per modello mancante.
+- **Numeri in 5 minuti:** 101.000 record (mediana 21.500 al minuto), 12 interfacce d'ingresso e 13 d'uscita, 62 coppie di interfacce; 63.000 righe distinte per `nfacctd` (5 valori), circa 6.300 coppie dopo la piega. Solo IPv4 nei dati. I due versi di una connessione sono due record separati (come si aspetta `piega.py`).
+- **NAT:** i campi ci sono ma su questo router sono sempre uguali agli originali (non fa NAT): il caso resta da provare su un router d'uscita.
+- **Difetto trovato: record doppi.** Il 30% dei record è la copia esatta di un altro (stesso flusso, stesso verso, stesso inizio e fine, stesse interfacce, stessi byte): contati così, il 32% dei byte è contato due volte. `nfacctd` somma, quindi **il totale verrebbe gonfiato**. Il «massimo fra apparati» non lo cura (è lo stesso apparato). Causa non accertata (ipotesi: pacchetto visto due volte nel percorso bridge + instradamento con `interfaces=all`). **Blocca il Task 1 finché non è capito**: si cerca la causa al Task 2 e si decide fra restringere `interfaces=` sul router o togliere i doppi nel collector prima della somma.
+- **Stato lasciato:** la destinazione verso IPAM è **disattivata** (non tolta) sul router, perché su IPAM nessuno ascolta ancora; si riaccende con `/ip traffic-flow target enable [find dst-address=<IP-IPAM>]`. L'altra destinazione non è stata toccata.
+- **Non fatto:** `nfacctd` vero sui pacchetti (non installato su IPAM); confronto dei byte coi contatori delle interfacce; prova che un altro indirizzo venga rifiutato.
 
 ### [ ] Task 1 — Collector: l'apparato come dimensione, elenco chiuso, solo flussi
 

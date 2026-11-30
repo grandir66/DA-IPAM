@@ -7,7 +7,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 ## Non rilasciato — Esposizione verso internet vista dal router (01/12/2026)
 
 ### Aggiunto
-- Tab Sicurezza dei router e firewall MikroTik e Stormshield (solo amministratore): riquadro «Esposizione verso internet» con port forward e pubblicazioni NAT, UPnP, servizi di gestione, DNS e proxy aperti, server VPN, ognuno con un voto (pericolo, attenzione, ok) e il motivo. Si legge dall'ultima copia della configurazione, quindi nessun accesso nuovo all'apparato e nessuna tabella: il calcolo prende pochi millisecondi. Vulcan vede l'esposizione da fuori; questo dice cosa l'apparato apre da dentro. Le prove usano configurazioni inventate (il repo è pubblico).
+- Sicurezza › Esposizione (solo amministratore): cosa i router e i firewall MikroTik e Stormshield aprono verso internet (port forward e pubblicazioni NAT, UPnP, servizi di gestione, DNS e proxy aperti, server VPN), ognuno con un voto (pericolo, attenzione, ok) e il motivo. È una voce a sé per tutta l'installazione, non un riquadro nella scheda dell'apparato (Riccardo, 01/12): le voci uguali su più apparati diventano una riga sola con l'elenco degli apparati. Si legge dalle ultime copie della configurazione, quindi nessun accesso nuovo agli apparati e nessuna tabella. Vulcan vede l'esposizione da fuori; questa dice cosa gli apparati aprono da dentro. Le prove usano configurazioni inventate (il repo è pubblico).
 
 ## Non rilasciato — Avviso al cambio di configurazione e copia dei database prima dell'aggiornamento (30/11/2026)
 

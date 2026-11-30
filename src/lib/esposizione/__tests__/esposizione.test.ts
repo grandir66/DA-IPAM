@@ -118,3 +118,23 @@ describe("voto delle porte", () => {
     assert.equal(votoInoltro(["8080/tcp"]).voto, "attenzione");
   });
 });
+
+describe("raccolta di più apparati", () => {
+  it("la stessa voce su due apparati è una riga sola, ordinata per voto", async () => {
+    const { raccogli } = await import("../raccogli");
+    const cfg = "/ip address\nadd address=203.0.113.1/30 interface=ether1\n/ip service\nset telnet disabled=yes\nset ftp disabled=yes\nset www disabled=yes\nset api disabled=yes\nset api-ssl disabled=yes\nset ssh disabled=yes";
+    const e1 = calcolaEsposizione("mikrotik", cfg);
+    const e2 = calcolaEsposizione("mikrotik", cfg.replace("set ssh disabled=yes", ""));
+    const q = raccogli([
+      { id: 1, nome: "RT-A", hostId: 10, marca: "mikrotik", copiaDel: "2026-12-01 10:00:00", esposizione: e1 },
+      { id: 2, nome: "RT-B", hostId: null, marca: "mikrotik", copiaDel: "2026-12-01 10:00:00", esposizione: e2 },
+      { id: 3, nome: "RT-C", hostId: null, marca: "mikrotik", copiaDel: null, esposizione: null },
+    ]);
+    const winbox = q.righe.find((r) => r.voce.cosa === "Winbox")!;
+    assert.deepEqual(winbox.apparati.map((a) => a.nome), ["RT-A", "RT-B"]);
+    assert.equal(q.righe.find((r) => r.voce.cosa === "SSH")!.apparati.length, 1);
+    assert.equal(q.righe.length, 2);
+    assert.equal(q.totali.pericolo, 2);
+    assert.equal(q.apparati[2].conteggi, null);
+  });
+});

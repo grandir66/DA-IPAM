@@ -220,8 +220,8 @@ ascolto: restano archivio, API e i ricevitori.
 
 ### Stormshield (SNS)
 
-Dal manuale SNS 4.8.10 (modulo **Notifiche → Log - Syslog - IPFIX**, scheda IPFIX). **Non ancora provato su un
-firewall vero**: i passi vengono dal manuale e dalla copia della configurazione, i campi del modello sono da leggere.
+Dal manuale SNS 4.8.10 (modulo **Notifiche → Log - Syslog - IPFIX**, scheda IPFIX). Provato il 01/12 con un
+firewall vero: `nfacctd` 1.7.7 lo decodifica.
 
 1. Oggetti: un oggetto host per il collector; un oggetto servizio UDP 2055 (di serie c'è solo `ipfix` = 4739).
 2. Notifiche → Log - Syslog - IPFIX → IPFIX: acceso, collector = l'oggetto host, protocollo **UDP**, porta =
@@ -231,8 +231,12 @@ firewall vero**: i passi vengono dal manuale e dalla copia della configurazione,
 
 Nella copia della configurazione è la sezione `[Ipfix]` di `Communication/config` (`State`, `Collector`, `Port`,
 `Refresh` = ogni quanti secondi rimanda il modello, 300 di serie: dopo un riavvio del collector i primi minuti si
-perdono). Da leggere alla prima prova: se il modello porta le interfacce, i byte nei due versi e gli indirizzi
-dopo il NAT, e se `nfacctd` lo decodifica tutto. Ripiego se è povero: i log «Connection» via syslog (non fatto).
+perdono).
+
+Cosa porta il modello (letto il 01/12): byte, pacchetti, protocollo, porte, indirizzi, interfaccia d'ingresso e
+d'uscita, verso del flusso, evento del firewall, inizio e fine, nome dell'applicazione, nome dell'utente e, per i
+flussi tradotti, indirizzi e porte dopo il NAT. Il collector tiene solo ciò che chiede l'aggregazione di
+`nfacctd` (apparato, interfacce, indirizzi, protocollo, porte): **utente, applicazione e NAT non si salvano**.
 
 ### MikroTik (RouterOS)
 

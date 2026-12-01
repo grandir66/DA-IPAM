@@ -273,16 +273,21 @@ Verifica (01/12): `node --import tsx --test "src/lib/traffico/**/*.test.ts"` →
 
 **Verifica:** prove sul testo catturato al banco (Task 2); un MikroTik spento e uno acceso letti giusti.
 
-### [!] Task 5 — Stormshield
+### [x] Task 5 — Stormshield
 
-**Bloccato (01/12 sera): serve il sì di Riccardo per toccare lo Stormshield di Domarc** (chi imposta l'IPFIX, lui dalla pagina del firewall o la sessione, e verso quale collector). Senza quel sì non si è toccato niente.
+**Fatto il 01/12** (Riccardo: «lo faccio [io], ma devi darmi l'ip a cui mandare i dati», «la tecnologia è ipfix», poi «L'ho acceso»). L'IPFIX sullo Stormshield di Domarc l'ha impostato lui dalla pagina del firewall, in UDP verso la 2055 del collector del DA-PX-04; sul collector (portato alla 0.3.0) il firewall è stato aggiunto a `ESPORTATORI`.
 
-Fatto senza toccare il firewall (01/12 sera):
-- Letta in sola lettura l'ultima copia della configurazione che IPAM ha già (del 30/11, 49.107 righe): l'IPFIX è **spento** (`[Ipfix]` in `Communication/config`: `State=0`, `Collector=` vuoto, `Port=ipfix`, `Refresh=300`); fra gli oggetti servizio non ce n'è uno a 2055 (c'è `ipfix` = 4739): va creato. La versione del firmware non sta nella copia né in inventario (`firmware` vuoto): la dice Riccardo o si legge alla prima prova.
-- Passi dell'interfaccia del firewall scritti in `collector-traffico/README.md` («Stormshield (SNS)»), dal manuale: da confermare alla prova.
-- Lo stesso firewall in Sicurezza › Esposizione risulta con l'amministrazione aperta a «Any» (fatto noto da altre sessioni): non c'entra con l'IPFIX, ma chi entra a impostarlo lo vede.
+Verifica (01/12, sul vivo):
+- Sul collector, 20 secondi di ascolto: 722 pacchetti dal firewall alla 2055, contatore degli scarti del filtro a 0; `/v1/stato` lo elenca con versione 10 (IPFIX), campionamento 0, 0 righe rifiutate.
+- Cinque minuti e mezzo di cattura letti con un lettore dei modelli scritto apposta: 40.211 messaggi IPFIX, un dominio di osservazione, cinque modelli. Quelli dei flussi (IPv4, IPv4 con NAT, IPv6) portano: byte e pacchetti, protocollo, classe di servizio, **verso del flusso**, evento del firewall, bit TCP, porte, indirizzi, **interfaccia d'ingresso e d'uscita**, inizio e fine, **nome dell'applicazione**, identificativo del flusso, **nome dell'utente**, e nel modello col NAT **indirizzi e porte dopo la traduzione**. Due modelli in più con campi privati del produttore (numero 11256), legati al flusso dall'identificativo.
+- `nfacctd` 1.7.7 lo decodifica: prima finestra contata con 7.739 flussi, 84 MB, 11 coppie di interfacce, 45 righe per servizio. `nfacctd` a 97 MB con due apparati.
+- IPAM (v0.9.1426) ha letto da solo l'apparato, le 11 coppie di interfacce e i **tipi di traffico per interfaccia** (web 75 MB, gestione 4 MB, posta 3 MB, altro 1 MB…): è anche la prima prova sul vivo del collector 0.3.0. La fonte era già in apprendimento: nessun avviso atteso.
 
-Proposta per la prova, da approvare: destinazione il collector del DA-PX-04 (stessa sede, già riceve dal router di core); sul collector si aggiunge l'indirizzo del firewall a `ESPORTATORI` e si rilancia `installa.sh`; 15 minuti di lettura; in IPAM la fonte `netflow` di quel collector è già in apprendimento, quindi niente avvisi. Per tornare indietro: IPFIX spento dalla stessa pagina.
+Il modello non è povero: **il ripiego dei log «Connection» via syslog non serve.**
+
+**Non verificato**: una sola finestra letta, non tre; i byte non confrontati coi contatori del firewall; se i due versi di una connessione arrivano come due record o come uno solo col campo del verso (il collector li somma comunque per coppia); il numero d'interfaccia dei flussi contro quello delle 12 porte già lette dell'apparato; niente guardato a schermo. **Non usato, per scelta**: nome dell'utente, nome dell'applicazione e indirizzi dopo il NAT arrivano ma il collector non li tiene (l'aggregazione di `nfacctd` non li chiede): tenerli è una decisione di Riccardo (i nomi utente sono zona rossa, come gli accessi).
+
+Stato lasciato: IPFIX acceso sul firewall verso il collector del DA-PX-04; sul collector `collector.env.bak-20261201-sns` e in `/root` gli archivi `collector-0.3.0.tgz` e `nuovo-030` (la cattura è stata cancellata).
 
 **Dipende da:** risposta 4.
 

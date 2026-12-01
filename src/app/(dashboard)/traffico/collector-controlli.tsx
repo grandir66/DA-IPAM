@@ -20,6 +20,8 @@ import type { CollectorTraffico } from "@/lib/traffico/lettura";
 import { InterruttoreAccessi } from "./accessi";
 import type { ApparatoFlussi } from "@/lib/traffico/apparati";
 import { ApparatiFlussi, protocollo, type MikrotikInventario } from "./apparati-flussi";
+import { ElencoApprendimento } from "./testata";
+import type { FonteInApprendimento, ReteInApprendimento } from "@/lib/traffico/quadro";
 
 interface Controlli {
   tipi: TipoControllo[];
@@ -47,7 +49,7 @@ function FlussiDelCollector({ collector, apparati }: { collector: CollectorTraff
   );
 }
 
-export function CollectorEControlli({ onCambio }: { onCambio: () => void }) {
+export function CollectorEControlli({ onCambio, reti, fonti }: { onCambio: () => void; reti: ReteInApprendimento[]; fonti: FonteInApprendimento[] }) {
   const [collector, setCollector] = useState<CollectorTraffico[] | null>(null);
   const [controlli, setControlli] = useState<Controlli | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
@@ -184,8 +186,10 @@ export function CollectorEControlli({ onCambio }: { onCambio: () => void }) {
 
       <ApparatiFlussi apparati={flussi.apparati} mikrotik={flussi.mikrotik} collector={collector} />
 
+      <ElencoApprendimento reti={reti} fonti={fonti} />
+
       <Pannello
-        numero={3}
+        numero={4}
         titolo="Controlli sul contenuto"
         conteggio={controlli.tipi.length}
         sottotitolo="Accesi di serie. Si spengono per una rete dove quel traffico è voluto. Del contenuto si salva il fatto, mai il valore."

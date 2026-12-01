@@ -4,6 +4,11 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Traffico: la testata in tre riquadri a parole (01/12/2026)
+
+### Modificato
+- In cima alla pagina Traffico, al posto della riga dei collector («tutti con Zeek», «ultimo contatto … (il più vecchio)», «copertura 99.9% (…)»), della riga degli avvisi e della fascia con un'etichetta per ogni rete in apprendimento, ci sono tre riquadri in una riga: «Collector in ascolto» (quanti rispondono e chi no, da quando), «Dati persi negli ultimi 7 giorni», «Avvisi sospesi: IPAM sta ancora imparando». Perché: Riccardo non capiva più la testata («non le capisco io che sto sviluppando il sistema»). Il secondo e il terzo compaiono solo se hanno qualcosa da dire. Motore, ultimo contatto e copertura restano, collector per collector, nella scheda «Collector e controlli», dove l'elenco di chi è in apprendimento è ora una tabella.
+
 ## Non rilasciato — Esposizione: lo Stormshield legge anche il filtro (01/12/2026)
 
 ### Modificato

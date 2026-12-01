@@ -67,6 +67,12 @@ def da_pmacct(testo: str) -> list[dict]:
                 r["if_out"] = int(o.get("iface_out", 0) or 0)
                 r["versione"] = int(o.get("export_proto_version", 0) or 0)
                 r["campionamento"] = int(o.get("sampling_rate", 0) or 0)
+                # Indirizzi e porte dopo il NAT, se l'apparato li manda (firewall): vuoti o assenti = non tradotto.
+                if "post_nat_ip_src" in o or "post_nat_ip_dst" in o:
+                    r["nat_src"] = str(o.get("post_nat_ip_src") or "")
+                    r["nat_dst"] = str(o.get("post_nat_ip_dst") or "")
+                    r["nat_sport"] = int(o.get("post_nat_port_src", 0) or 0)
+                    r["nat_dport"] = int(o.get("post_nat_port_dst", 0) or 0)
             righe.append(r)
         except (TypeError, ValueError):
             continue

@@ -20,6 +20,7 @@ LETTURE = {"/v1/coppie": archivio.leggi_coppie, "/v1/fatti": archivio.leggi_fatt
            "/v1/esterni": archivio.leggi_esterni, "/v1/nomi-ip": archivio.leggi_nomi_ip,
            "/v1/connessioni": archivio.leggi_connessioni,
            "/v1/apparati": archivio.leggi_apparati,  # flussi esportati dagli apparati, per coppia di interfacce
+           "/v1/nat": archivio.leggi_nat,  # traduzioni NAT raccontate dagli apparati (uscita e pubblicazioni)
            "/v1/accessi": archivio.leggi_accessi}  # vuota finché sul collector ACCESSI non è 1
 
 

@@ -28,7 +28,14 @@ export const RETE_ESTERNO = "esterno";
 export const RETE_DIFFUSIONE = "diffusione";
 export const RETE_NON_CENSITA = "nessuna";
 
-export interface RigaCoppia { client: string; server: string; proto: number; porta: number; byte: number; pacchetti: number; flussi: number; esterni: number; ultima_vista: string; /** Le fonti che l'hanno vista, separate da virgola: `mirror`, `netflow`, `sflow`. */ fonti?: string }
+/** Un elenco di indirizzi separati da virgola, senza doppi e ordinato; null se vuoto. */
+export function senzaDoppi(testo: string | null | undefined): string | null {
+  if (!testo) return null;
+  const unici = [...new Set(testo.split(",").filter(Boolean))].sort();
+  return unici.length > 0 ? unici.join(",") : null;
+}
+
+export interface RigaCoppia { client: string; server: string; proto: number; porta: number; byte: number; pacchetti: number; flussi: number; esterni: number; ultima_vista: string; /** Le fonti che l'hanno vista, separate da virgola: `mirror`, `netflow`, `sflow`. */ fonti?: string; /** Gli apparati che l'hanno raccontata (indirizzi separati da virgola, senza doppi); assente = nessuno o collector prima della 0.4.0. */ apparati?: string | null }
 export interface Servizio { proto: number; porta: number; byte: number }
 export interface RigaReti { da: string; a: string; host: number; coppie: number; byte: number; pacchetti: number; flussi: number; servizi: Servizio[]; /** I byte divisi per tipo di traffico, dal più grosso. */ tipi: QuotaTipo[] }
 export interface RigaHost {
@@ -232,21 +239,22 @@ export function insiemeTraffico(filtro: FiltroInsieme & { giorni?: number }): In
   const dalle = giorni === 0 ? inizioOra(new Date(), -1) : null;
   const righe = (dalle
     ? d.prepare(`
-      SELECT client, server, proto, porta, MAX(byte) AS byte, MAX(pacchetti) AS pacchetti, MAX(flussi) AS flussi, MAX(esterni) AS esterni, MAX(ultima_vista) AS ultima_vista, GROUP_CONCAT(DISTINCT fonte) AS fonti
+      SELECT client, server, proto, porta, MAX(byte) AS byte, MAX(pacchetti) AS pacchetti, MAX(flussi) AS flussi, MAX(esterni) AS esterni, MAX(ultima_vista) AS ultima_vista, GROUP_CONCAT(DISTINCT fonte) AS fonti, GROUP_CONCAT(DISTINCT apparati) AS apparati
       FROM (
         SELECT collector_id, fonte, client, server, proto, porta, SUM(byte) AS byte, SUM(pacchetti) AS pacchetti, SUM(flussi) AS flussi,
-               MAX(esterni) AS esterni, MAX(ora) AS ultima_vista
+               MAX(esterni) AS esterni, MAX(ora) AS ultima_vista, GROUP_CONCAT(DISTINCT apparati) AS apparati
         FROM traffico_ore WHERE ora >= ?
         GROUP BY collector_id, fonte, client, server, proto, porta)
       GROUP BY client, server, proto, porta ORDER BY byte DESC LIMIT ${MASSIMO_COPPIE + 1}`).all(dalle)
     : d.prepare(`
-      SELECT client, server, proto, porta, MAX(byte) AS byte, MAX(pacchetti) AS pacchetti, MAX(flussi) AS flussi, MAX(esterni) AS esterni, MAX(ultima_vista) AS ultima_vista, GROUP_CONCAT(DISTINCT fonte) AS fonti
+      SELECT client, server, proto, porta, MAX(byte) AS byte, MAX(pacchetti) AS pacchetti, MAX(flussi) AS flussi, MAX(esterni) AS esterni, MAX(ultima_vista) AS ultima_vista, GROUP_CONCAT(DISTINCT fonte) AS fonti, GROUP_CONCAT(DISTINCT apparati) AS apparati
       FROM (
         SELECT collector_id, fonte, client, server, proto, porta, SUM(byte) AS byte, SUM(pacchetti) AS pacchetti, SUM(flussi) AS flussi,
-               MAX(esterni) AS esterni, MAX(ultima_vista) AS ultima_vista
+               MAX(esterni) AS esterni, MAX(ultima_vista) AS ultima_vista, GROUP_CONCAT(DISTINCT apparati) AS apparati
         FROM traffico_coppie WHERE giorno >= date('now', ?)
         GROUP BY collector_id, fonte, client, server, proto, porta)
       GROUP BY client, server, proto, porta ORDER BY byte DESC LIMIT ${MASSIMO_COPPIE + 1}`).all(da)) as RigaCoppia[];
+  for (const r of righe) r.apparati = senzaDoppi(r.apparati);
   const troncato = righe.length > MASSIMO_COPPIE;
   if (troncato) righe.length = MASSIMO_COPPIE;
 

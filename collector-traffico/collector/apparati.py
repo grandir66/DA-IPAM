@@ -48,19 +48,59 @@ def solo_ammessi(righe: list[dict], elenco: frozenset[str]) -> tuple[list[dict],
     return buone, len(righe) - len(buone)
 
 
+MAX_APPARATI_PER_COPPIA = 8
+MAX_NAT = 3000
+_NON_TRADOTTO = ("", "0.0.0.0", "::")
+
+
 def coppie_massimo(righe: list[dict], reti: list[str]) -> list[dict]:
     """Le coppie della finestra: piegate apparato per apparato, poi per ogni coppia vince l'apparato che
-    ne ha visti più byte (la riga intera è la sua: byte, pacchetti e flussi restano coerenti fra loro)."""
+    ne ha visti più byte (la riga intera è la sua: byte, pacchetti e flussi restano coerenti fra loro).
+    In `apparati` restano TUTTI quelli che l'hanno vista (indirizzi separati da virgola): serve a IPAM per
+    dire da dove è passata, non solo quanto."""
     per_apparato: dict[str, list[dict]] = {}
     for r in righe:
         per_apparato.setdefault(r.get("apparato", ""), []).append(r)
     migliori: dict[tuple, dict] = {}
-    for gruppo in per_apparato.values():
+    chi: dict[tuple, set[str]] = {}
+    for apparato, gruppo in per_apparato.items():
         for c in piega.piega(gruppo, reti):
             k = (c["client"], c["server"], c["proto"], c["porta"])
+            if apparato:
+                chi.setdefault(k, set()).add(apparato)
             if k not in migliori or c["byte"] > migliori[k]["byte"]:
                 migliori[k] = c
-    return list(migliori.values())
+    return [{**c, "apparati": ",".join(sorted(chi.get(k, ()))[:MAX_APPARATI_PER_COPPIA])} for k, c in migliori.items()]
+
+
+def nat(righe: list[dict], tetto: int = MAX_NAT) -> list[dict]:
+    """Le traduzioni viste da un apparato che fa NAT (i campi «dopo il NAT» del suo modello IPFIX).
+    - `uscita`: una macchina interna che esce con un indirizzo pubblico. Una riga per (interna, pubblico): le porte
+      non si tengono, sono effimere.
+    - `entrata`: una pubblicazione usata davvero, (indirizzo e porta pubblici) → (server e porta interni).
+    Si guarda solo il verso di chi apre (il servizio sta sul destinatario, come in `piega`): le risposte portano la
+    stessa traduzione al contrario e conterebbero ogni cosa due volte. Restano le `tetto` righe più grosse."""
+    conti: dict[tuple, list[int]] = {}
+    for r in righe:
+        if "nat_src" not in r:
+            continue
+        client, server, _cp, proto, porta = piega._estremi(r)
+        if client != r["src"]:
+            continue  # risposta: il servizio sta sul mittente
+        apparato = r.get("apparato", "")
+        if r["nat_dst"] not in _NON_TRADOTTO and porta != 0 and (r["nat_dst"] != server or (r["nat_dport"] and r["nat_dport"] != porta)):
+            chiave = (apparato, "entrata", r["nat_dst"], server, proto, porta, r["nat_dport"] or porta)
+        elif r["nat_src"] not in _NON_TRADOTTO and r["nat_src"] != client:
+            chiave = (apparato, "uscita", client, r["nat_src"], 0, 0, 0)
+        else:
+            continue
+        c = conti.setdefault(chiave, [0, 0, 0])
+        c[0] += r["byte"]
+        c[1] += r["pacchetti"]
+        c[2] += 1
+    ordinati = sorted(conti.items(), key=lambda v: (-v[1][0], v[0]))[:max(0, tetto)]
+    return [{"apparato": k[0], "verso": k[1], "interno": k[2], "pubblico": k[3], "proto": k[4], "porta": k[5],
+             "porta_interna": k[6], "byte": v[0], "pacchetti": v[1], "flussi": v[2]} for k, v in sorted(ordinati)]
 
 
 def porte(righe: list[dict], tetto: int = SERVIZI_PER_INTERFACCE) -> list[dict]:

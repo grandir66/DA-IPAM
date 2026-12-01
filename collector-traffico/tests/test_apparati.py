@@ -184,5 +184,59 @@ class TipiPerInterfaccia(unittest.TestCase):
             db.close()
 
 
+def riga_nat(apparato, src, dst, sport, dport, byte, nat_src="", nat_dst="", nat_sport=0, nat_dport=0):
+    return json.dumps({"event_type": "purge", "peer_ip_src": apparato, "iface_in": 1, "iface_out": 2, "ip_src": src, "ip_dst": dst,
+                       "ip_proto": "tcp", "port_src": sport, "port_dst": dport, "bytes": byte, "packets": 1, "export_proto_version": 10,
+                       "post_nat_ip_src": nat_src, "post_nat_ip_dst": nat_dst, "post_nat_port_src": nat_sport, "post_nat_port_dst": nat_dport})
+
+
+class ChiHaVistoENat(unittest.TestCase):
+    """01/12/2026 (Riccardo: «Anche l'apparato», «Solo applicazione e NAT»): ogni coppia dice da quali apparati
+    è passata, e un firewall racconta le traduzioni. Indirizzi da documentazione."""
+
+    def test_la_coppia_porta_tutti_gli_apparati_che_l_hanno_vista(self):
+        righe = piega.da_pmacct("\n".join([
+            riga(R1, "10.0.0.5", "10.0.1.9", 40000, 443, 5000), riga(R2, "10.0.0.5", "10.0.1.9", 40000, 443, 4000),
+            riga(R2, "10.0.0.6", "10.0.1.9", 40001, 22, 700)]))
+        coppie = {c["porta"]: (c["byte"], c["apparati"]) for c in apparati.coppie_massimo(righe, RETI)}
+        self.assertEqual(coppie, {443: (5000, f"{R1},{R2}"), 22: (700, R2)})
+
+    def test_nat_in_uscita_una_riga_per_interno_e_pubblico_senza_le_risposte(self):
+        righe = piega.da_pmacct("\n".join([
+            riga_nat(R1, "10.0.0.5", "203.0.113.80", 40000, 443, 1000, nat_src="198.51.100.200", nat_sport=50001),
+            riga_nat(R1, "10.0.0.5", "203.0.113.81", 40002, 443, 500, nat_src="198.51.100.200", nat_sport=50002),
+            # la risposta: stessa traduzione al contrario, non si conta
+            riga_nat(R1, "203.0.113.80", "198.51.100.200", 443, 50001, 9000, nat_dst="10.0.0.5", nat_dport=40000),
+            # non tradotto: i campi ci sono ma vuoti
+            riga_nat(R1, "10.0.0.7", "10.0.1.9", 40003, 445, 77)]))
+        self.assertEqual([(n["verso"], n["interno"], n["pubblico"], n["porta"], n["byte"], n["flussi"]) for n in apparati.nat(righe)],
+                         [("uscita", "10.0.0.5", "198.51.100.200", 0, 1500, 2)])
+
+    def test_nat_in_entrata_e_una_pubblicazione_con_le_due_porte(self):
+        righe = piega.da_pmacct("\n".join([
+            riga_nat(R1, "203.0.113.50", "198.51.100.200", 51000, 8443, 3000, nat_dst="10.0.1.9", nat_dport=443),
+            riga_nat(R1, "203.0.113.51", "198.51.100.200", 51001, 8443, 2000, nat_dst="10.0.1.9", nat_dport=443)]))
+        self.assertEqual([(n["verso"], n["pubblico"], n["porta"], n["interno"], n["porta_interna"], n["byte"], n["flussi"]) for n in apparati.nat(righe)],
+                         [("entrata", "198.51.100.200", 8443, "10.0.1.9", 443, 5000, 2)])
+
+    def test_un_apparato_che_non_manda_i_campi_del_nat_non_produce_righe(self):
+        righe = piega.da_pmacct(riga(R1, "10.0.0.5", "10.0.1.9", 40000, 443, 5000))
+        self.assertEqual(apparati.nat(righe), [])
+
+    def test_il_giro_scrive_apparati_e_nat_e_l_archivio_li_rilegge(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = archivio.apri(os.path.join(d, "a.db"))
+            cartella = os.path.join(d, "in")
+            os.mkdir(cartella)
+            with open(os.path.join(cartella, "netflow-20990101-000000.json"), "w", encoding="utf-8") as f:
+                f.write(riga_nat(R1, "10.0.0.5", "203.0.113.80", 40000, 443, 1000, nat_src="198.51.100.200", nat_sport=50001) + "\n")
+            giro(db, cartella, RETI, False, adesso=4102444800 + 3600, esportatori=apparati.ammessi(R1))
+            coppie = archivio.leggi_coppie(db, 0, 100)[0]
+            self.assertEqual([c["apparati"] for c in coppie], [R1])
+            tradotti = archivio.leggi_nat(db, 0, 100)[0]
+            self.assertEqual([(n["verso"], n["interno"], n["pubblico"], n["fonte"]) for n in tradotti], [("uscita", "10.0.0.5", "198.51.100.200", "netflow")])
+            db.close()
+
+
 if __name__ == "__main__":
     unittest.main()

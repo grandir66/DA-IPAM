@@ -208,6 +208,12 @@ interfacce d'ingresso e d'uscita (ifIndex SNMP):
   dire che tipo di traffico passa da un'interfaccia. Per ogni coppia di interfacce restano i 12 servizi più grossi
   della finestra, il resto si somma in una riga con `proto` e `porta` a 0: il totale della coppia non cambia. Un
   archivio di prima prende le due colonne da solo (le righe vecchie restano a 0);
+- dalla 0.4.0 ogni coppia dei flussi porta `apparati`: gli indirizzi di **tutti** gli apparati che l'hanno vista
+  nella finestra (al più 8, separati da virgola), non solo di quello che ha vinto col massimo;
+- dalla 0.4.0 `GET /v1/nat?dopo=` dà le traduzioni raccontate da chi fa NAT (campi «dopo il NAT» del suo modello):
+  `uscita` = macchina interna → indirizzo pubblico con cui esce (una riga per coppia, senza porte);
+  `entrata` = pubblicazione usata davvero, indirizzo e porta pubblici → server e porta interni. Si conta solo il
+  verso di chi apre la connessione; al più 3.000 righe per finestra, le più grosse;
 - `/v1/stato` elenca gli apparati visti (`apparati`: indirizzo, fonte, prima e ultima finestra, versione del
   protocollo, campionamento dichiarato). Un apparato dichiarato che tace si riconosce da `ultimo_visto`.
 
@@ -236,7 +242,8 @@ perdono).
 Cosa porta il modello (letto il 01/12): byte, pacchetti, protocollo, porte, indirizzi, interfaccia d'ingresso e
 d'uscita, verso del flusso, evento del firewall, inizio e fine, nome dell'applicazione, nome dell'utente e, per i
 flussi tradotti, indirizzi e porte dopo il NAT. Il collector tiene solo ciò che chiede l'aggregazione di
-`nfacctd` (apparato, interfacce, indirizzi, protocollo, porte): **utente, applicazione e NAT non si salvano**.
+`nfacctd` (apparato, interfacce, indirizzi, protocollo, porte e, dalla 0.4.0, indirizzi e porte dopo il NAT):
+**utente e applicazione non si salvano** (l'applicazione vale solo «tcp» o «udp», e `nfacctd` 1.7.7 non la estrae).
 
 ### MikroTik (RouterOS)
 

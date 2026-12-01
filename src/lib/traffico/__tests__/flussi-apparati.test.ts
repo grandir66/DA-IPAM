@@ -149,3 +149,37 @@ test("un apparato si riconosce anche dall'indirizzo di una sua interfaccia, non 
     assert.equal(a?.device_nome, "R-PROVA");
   });
 });
+
+test("chi ha visto la coppia e le traduzioni NAT: letti dal collector 0.4.0, uniti senza doppi", async () => {
+  await withTenant(T, async () => {
+    const { senzaDoppi } = await import("@/lib/traffico/insieme");
+    const { elencoNat } = await import("@/lib/traffico/nat");
+    const { apparatiValidi } = await import("@/lib/traffico/lettura");
+    assert.equal(apparatiValidi("198.51.100.2, non-un-indirizzo,198.51.100.1,198.51.100.1"), "198.51.100.1,198.51.100.2");
+    assert.equal(apparatiValidi(""), null);
+    const c = (seq: number, apparati: string | undefined, fonte = "netflow") => ({ ...riga(seq, fonte), client: "10.9.0.5", server: "10.9.1.9", apparati });
+    const nat = [
+      { seq: 1, inizio: adesso, apparato: R1, fonte: "netflow", verso: "uscita", interno: "10.9.0.5", pubblico: "203.0.113.200", proto: 0, porta: 0, porta_interna: 0, byte: 1000, pacchetti: 3, flussi: 2 },
+      { seq: 2, inizio: adesso, apparato: R1, fonte: "netflow", verso: "uscita", interno: "10.9.0.5", pubblico: "203.0.113.200", proto: 0, porta: 0, porta_interna: 0, byte: 500, pacchetti: 1, flussi: 1 },
+      { seq: 3, inizio: adesso, apparato: R1, fonte: "netflow", verso: "entrata", interno: "10.9.1.9", pubblico: "203.0.113.200", proto: 6, porta: 8443, porta_interna: 443, byte: 70, pacchetti: 1, flussi: 1 },
+      { seq: 4, inizio: adesso, apparato: R1, fonte: "netflow", verso: "di lato", interno: "10.9.1.9", pubblico: "203.0.113.200", proto: 6, porta: 1, porta_interna: 1, byte: 9, pacchetti: 1, flussi: 1 },
+    ];
+    const base = finto([c(201, R1), c(202, `${R1},198.51.100.7`), c(203, "198.51.100.7"), c(204, undefined, "mirror") as RigaCollector], []);
+    const lettore = (async (a: unknown, percorso: string) => {
+      const u = new URL(percorso, "https://x");
+      if (u.pathname === "/v1/nat") {
+        const p = nat.filter((r) => r.seq > Number(u.searchParams.get("dopo")));
+        return { righe: p, ultimo_seq: p.at(-1)?.seq ?? 0, altri: false, buco: false };
+      }
+      return (base as unknown as (a: unknown, p: string) => Promise<unknown>)(a, percorso);
+    }) as Lettore;
+    await sincronizzaTraffico(lettore, () => {});
+    const salvati = dbTraffico().prepare("SELECT fonte, apparati FROM traffico_coppie WHERE client = '10.9.0.5' ORDER BY fonte").all() as { fonte: string; apparati: string | null }[];
+    assert.deepEqual(salvati.map((r) => [r.fonte, senzaDoppi(r.apparati)]), [["mirror", null], ["netflow", `${R1},198.51.100.7`]]);
+    const ore = dbTraffico().prepare("SELECT apparati FROM traffico_ore WHERE client = '10.9.0.5' AND fonte = 'netflow'").get() as { apparati: string | null };
+    assert.equal(senzaDoppi(ore.apparati), `${R1},198.51.100.7`);
+    assert.deepEqual(elencoNat(7).map((n) => [n.verso, n.interno, n.pubblico, n.porta, n.porta_interna, n.byte, n.flussi]),
+      [["uscita", "10.9.0.5", "203.0.113.200", 0, 0, 1500, 3], ["entrata", "10.9.1.9", "203.0.113.200", 8443, 443, 70, 1]]);
+    assert.equal(elencoNat(7, "entrata").length, 1);
+  });
+});

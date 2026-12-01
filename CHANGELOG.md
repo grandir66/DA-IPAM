@@ -4,6 +4,12 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Flussi dagli apparati: chi ha visto ogni coppia e traduzioni NAT, nei dati (01/12/2026)
+
+### Aggiunto
+- Collector di traffico **0.4.0**: ogni coppia dei flussi dice da quali apparati è passata (`apparati`), e `/v1/nat` dà le traduzioni raccontate da un firewall: con quale indirizzo pubblico esce ogni macchina interna, e le pubblicazioni usate davvero (pubblico e porta → server e porta interni). Perché: Riccardo, 01/12, «nel traffico si distingua anche chi fa il collect del traffico?» → «Anche l'apparato»; e dei campi in più dello Stormshield «Solo applicazione e NAT» (l'applicazione si è rivelata inutile: vale solo «tcp» o «udp»).
+- IPAM li legge e li tiene: colonna `apparati` su `traffico_coppie` e `traffico_ore`, tabella `traffico_nat` (per giorno, 90 giorni), `GET /api/traffico/nat`. **A schermo non cambia ancora niente**: prima la tavola.
+
 ## Non rilasciato — Traffico: l'apparato che manda i flussi si riconosce da ogni suo indirizzo (01/12/2026)
 
 ### Corretto

@@ -133,6 +133,13 @@ export function assicuraTabelleTraffico(db: Database.Database): void {
       giorno TEXT NOT NULL, collector_id INTEGER NOT NULL, indirizzo TEXT NOT NULL, fonte TEXT NOT NULL,
       if_in INTEGER NOT NULL, if_out INTEGER NOT NULL, tipo TEXT NOT NULL, byte INTEGER NOT NULL,
       PRIMARY KEY (giorno, collector_id, indirizzo, fonte, if_in, if_out, tipo)) WITHOUT ROWID;
+    -- Traduzioni NAT raccontate da un apparato (01/12, collector 0.4.0), per giorno. Verso uscita: interno → pubblico (porte a 0).
+    -- Verso entrata: una pubblicazione usata davvero, pubblico:porta → interno:porta_interna.
+    CREATE TABLE IF NOT EXISTS traffico_nat (
+      giorno TEXT NOT NULL, collector_id INTEGER NOT NULL, apparato TEXT NOT NULL, verso TEXT NOT NULL,
+      interno TEXT NOT NULL, pubblico TEXT NOT NULL, proto INTEGER NOT NULL, porta INTEGER NOT NULL, porta_interna INTEGER NOT NULL,
+      byte INTEGER NOT NULL, pacchetti INTEGER NOT NULL, flussi INTEGER NOT NULL, prima_vista TEXT NOT NULL, ultima_vista TEXT NOT NULL,
+      PRIMARY KEY (giorno, collector_id, apparato, verso, interno, pubblico, proto, porta, porta_interna)) WITHOUT ROWID;
     CREATE INDEX IF NOT EXISTS idx_traffico_coppie_client ON traffico_coppie (client, giorno);
     CREATE INDEX IF NOT EXISTS idx_traffico_coppie_server ON traffico_coppie (server, giorno);
   `);
@@ -146,6 +153,7 @@ export function assicuraTabelleTraffico(db: Database.Database): void {
   if (!colonne.includes("cursore_accessi")) db.exec("ALTER TABLE traffico_collector ADD COLUMN cursore_accessi INTEGER NOT NULL DEFAULT 0");
   // Flussi dagli apparati (01/12): cursore di /v1/apparati e righe che il collector ha rifiutato (apparati non dichiarati).
   if (!colonne.includes("cursore_apparati")) db.exec("ALTER TABLE traffico_collector ADD COLUMN cursore_apparati INTEGER NOT NULL DEFAULT 0");
+  if (!colonne.includes("cursore_nat")) db.exec("ALTER TABLE traffico_collector ADD COLUMN cursore_nat INTEGER NOT NULL DEFAULT 0");
   if (!colonne.includes("flussi_rifiutati")) db.exec("ALTER TABLE traffico_collector ADD COLUMN flussi_rifiutati INTEGER");
   // Sonda avanzata (Zeek, 23/11): chi conta su quel collector, da /v1/stato. NULL = collector di prima, che non lo dice.
   if (!colonne.includes("profilo")) db.exec("ALTER TABLE traffico_collector ADD COLUMN profilo TEXT");
@@ -156,6 +164,8 @@ export function assicuraTabelleTraffico(db: Database.Database): void {
   for (const tabella of ["traffico_coppie", "traffico_ore"]) {
     const c = (db.prepare(`PRAGMA table_info(${tabella})`).all() as { name: string }[]).map((x) => x.name);
     if (!c.includes("byte_ritorno")) db.exec(`ALTER TABLE ${tabella} ADD COLUMN byte_ritorno INTEGER`);
+    // Chi ha visto la coppia fra gli apparati che mandano flussi (01/12): indirizzi separati da virgola, NULL = nessuno o collector di prima.
+    if (!c.includes("apparati")) db.exec(`ALTER TABLE ${tabella} ADD COLUMN apparati TEXT`);
     if (!c.includes("risposta")) db.exec(`ALTER TABLE ${tabella} ADD COLUMN risposta INTEGER`);
   }
   pronte.add(db);

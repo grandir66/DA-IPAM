@@ -92,6 +92,9 @@ def giro(db, cartella_in: str, reti: list[str], doppio: bool, adesso: float | No
             coppie = piega.dimezza(coppie)
         if dagli_apparati:
             archivio.scrivi_apparati(db, inizio_da_nome(nome, mtime), fonte, apparati.porte(dagli_apparati), apparati.visti(dagli_apparati))
+            tradotti = apparati.nat(dagli_apparati)
+            if tradotti:
+                archivio.scrivi_nat(db, inizio_da_nome(nome, mtime), fonte, tradotti)
         scritte += archivio.scrivi_finestra(db, inizio_da_nome(nome, mtime), coppie, fonte=fonte)
         # Le destinazioni esterne solo dal mirror: i flussi campionati dello stesso tratto le conterebbero due volte.
         if tetto_esterni > 0 and fonte == "mirror":

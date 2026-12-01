@@ -62,11 +62,18 @@ CREATE TABLE IF NOT EXISTS apparato_flussi (
   byte INTEGER NOT NULL, pacchetti INTEGER NOT NULL, flussi INTEGER NOT NULL,
   proto INTEGER NOT NULL DEFAULT 0, porta INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS idx_apparato_flussi_inizio ON apparato_flussi (inizio);
+CREATE TABLE IF NOT EXISTS nat (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, inizio TEXT NOT NULL, durata_s INTEGER NOT NULL, apparato TEXT NOT NULL,
+  fonte TEXT NOT NULL, verso TEXT NOT NULL, interno TEXT NOT NULL, pubblico TEXT NOT NULL,
+  proto INTEGER NOT NULL, porta INTEGER NOT NULL, porta_interna INTEGER NOT NULL,
+  byte INTEGER NOT NULL, pacchetti INTEGER NOT NULL, flussi INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_nat_inizio ON nat (inizio);
 CREATE TABLE IF NOT EXISTS apparato (
   indirizzo TEXT NOT NULL, fonte TEXT NOT NULL, primo_visto TEXT NOT NULL, ultimo_visto TEXT NOT NULL,
   versione INTEGER NOT NULL DEFAULT 0, campionamento INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (indirizzo, fonte));
 """
+COLONNE_NAT = ("seq", "inizio", "durata_s", "apparato", "fonte", "verso", "interno", "pubblico", "proto", "porta", "porta_interna", "byte", "pacchetti", "flussi")
 COLONNE_APPARATO = ("seq", "inizio", "durata_s", "apparato", "fonte", "if_in", "if_out", "proto", "porta", "byte", "pacchetti", "flussi")
 COLONNE_ACCESSO = ("seq", "inizio", "client", "server", "protocollo", "utente", "dominio", "esito", "volte")
 # ZONA ROSSA (nomi utente): sul collector restano 2 giorni, quanto basta perché IPAM li legga anche dopo un fermo.
@@ -80,7 +87,7 @@ COLONNE_NOME = ("seq", "visto", "client", "tipo", "nome", "conteggio")
 
 # byte_ritorno e risposta: solo dal profilo avanzato (Zeek sa chi ha aperto); NULL = «non so», mai 0.
 COLONNE = ("seq", "inizio", "durata_s", "client", "server", "proto", "porta", "byte", "pacchetti", "flussi", "esterni", "fonte",
-           "byte_ritorno", "risposta")
+           "byte_ritorno", "risposta", "apparati")
 FONTI = ("mirror", "netflow", "sflow")
 FINESTRA_S = 300
 
@@ -106,6 +113,9 @@ def apri(percorso: str) -> sqlite3.Connection:
     for colonna in ("byte_ritorno", "risposta"):
         if colonna not in gia:
             db.execute(f"ALTER TABLE coppia ADD COLUMN {colonna} INTEGER")
+    # Chi ha visto la coppia fra gli apparati che mandano flussi (01/12): indirizzi separati da virgola, NULL = copia.
+    if "apparati" not in gia:
+        db.execute("ALTER TABLE coppia ADD COLUMN apparati TEXT")
     # Archivio nato prima dei tipi di traffico per interfaccia (01/12): protocollo e porta del servizio, 0 = non distinti.
     gia = [c[1] for c in db.execute("PRAGMA table_info(apparato_flussi)")]
     for colonna in ("proto", "porta"):
@@ -131,11 +141,11 @@ def scrivi_finestra(db: sqlite3.Connection, inizio: str, coppie: list[dict], dur
     """Scrive le coppie di una finestra in una sola transazione. Ritorna quante righe."""
     with transazione(db):
         db.executemany(
-            "INSERT INTO coppia (inizio, durata_s, client, server, proto, porta, byte, pacchetti, flussi, esterni, fonte, byte_ritorno, risposta)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO coppia (inizio, durata_s, client, server, proto, porta, byte, pacchetti, flussi, esterni, fonte, byte_ritorno, risposta, apparati)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
                 (inizio, durata_s, c["client"], c["server"], c["proto"], c["porta"],
-                 c["byte"], c["pacchetti"], c["flussi"], c.get("esterni", 0), fonte, c.get("byte_ritorno"), c.get("risposta"))
+                 c["byte"], c["pacchetti"], c["flussi"], c.get("esterni", 0), fonte, c.get("byte_ritorno"), c.get("risposta"), c.get("apparati") or None)
                 for c in coppie
             ],
         )
@@ -298,6 +308,21 @@ def scrivi_apparati(db: sqlite3.Connection, inizio: str, fonte: str, porte: list
     return len(porte)
 
 
+def scrivi_nat(db: sqlite3.Connection, inizio: str, fonte: str, righe: list[dict], durata_s: int = FINESTRA_S) -> int:
+    """Le traduzioni NAT della finestra, come le racconta un apparato."""
+    nomi = COLONNE_NAT[5:]
+    with transazione(db):
+        db.executemany(
+            f"INSERT INTO nat (inizio, durata_s, apparato, fonte, {', '.join(nomi)}) VALUES (?, ?, ?, ?{', ?' * len(nomi)})",
+            [(inizio, durata_s, r["apparato"], fonte, *(r[n] for n in nomi)) for r in righe],
+        )
+    return len(righe)
+
+
+def leggi_nat(db: sqlite3.Connection, dopo: int, limite: int):
+    return _leggi(db, "nat", COLONNE_NAT, dopo, limite)
+
+
 def leggi_apparati(db: sqlite3.Connection, dopo: int, limite: int):
     return _leggi(db, "apparato_flussi", COLONNE_APPARATO, dopo, limite)
 
@@ -326,6 +351,7 @@ def sfoltisci(db: sqlite3.Connection, giorni: int = 7) -> int:
         db.execute("DELETE FROM nome_ip WHERE visto < datetime('now', ?)", (f"-{int(giorni)} days",))
         db.execute("DELETE FROM connessione WHERE inizio < datetime('now', ?)", (f"-{int(giorni)} days",))
         db.execute("DELETE FROM apparato_flussi WHERE inizio < datetime('now', ?)", (f"-{int(giorni)} days",))
+        db.execute("DELETE FROM nat WHERE inizio < datetime('now', ?)", (f"-{int(giorni)} days",))
         db.execute("DELETE FROM apparato WHERE ultimo_visto < datetime('now', ?)", (f"-{int(giorni)} days",))
         db.execute("DELETE FROM accesso WHERE inizio < datetime('now', ?)", (f"-{min(int(giorni), GIORNI_ACCESSI)} days",))
     return tolte

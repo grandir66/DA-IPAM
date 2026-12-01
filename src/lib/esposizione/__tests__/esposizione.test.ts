@@ -77,7 +77,10 @@ describe("Stormshield", () => {
     'off nat from internet on out1 to pub_1 port ssh -> from original to SRV-2 port ssh rulename "r3"',
     'nat from internet on out1 to pub_1 port vpn_wireguard_x -> from original to RT-VPN port vpn_wireguard_x rulename "r4"',
     'nat from LAN to internet on out1 -> from pub_1 arp to original rulename "r5"',
-    "[Filter]", 'block from any to any rulename "x"',
+    "[Filter]",
+    'reset log from internet geo as|af to pub_1 rulename "g"',
+    'pass from internet to pub_1 port web_https|vpn_wireguard_x|rdp rulename "p"',
+    'block from any to any rulename "x"',
     "### ./object", "[Service]", "web_https=443/tcp", "vpn_wireguard_x=40000/udp",
     "### ./webadmin", "[Config]", "State=1", "TcpPort=web_https", "[ACL]", "rete_admin",
     "### ./system", "[SSH]", "State=1", "Password=[mascherato 0000]", "Port=ssh",
@@ -107,6 +110,61 @@ describe("Stormshield", () => {
     e = calcolaEsposizione("stormshield", sns.replace("rete_admin", "rete_admin\nAny"));
     assert.equal(voce(e, "Amministrazione web")!.voto, "pericolo");
     assert.equal(voce(e, "SSH")!.voto, "pericolo");
+  });
+});
+
+describe("Stormshield: il filtro decide chi arriva alle pubblicazioni", () => {
+  const base = (filtro: string[], extra: string[] = []) => [
+    "### ./Filter/slotinfo", "[Global]", "Active=1", "### ./Filter/01", "[NAT]",
+    'nat from internet on out1 to pub_1 port rdp -> from original to PC-1 arp port rdp rulename "n1"',
+    'nat from internet on out1 to pub_2 port https -> from original to WEB arp port https rulename "n2"',
+    'nat from internet on out1 to pub_3 port sftp -> from original to FTP arp port ssh rulename "n3"',
+    "[Filter]", ...filtro,
+    "### ./object", "[Service]", "sftp=11122/tcp", "[Host]", "SRV-INT=192.168.4.9", "CLIENTI=203.0.113.7",
+    "### ./objectgroup", "[GR_PUB]", "pub_1", "pub_2", "pub_3",
+    ...extra,
+  ].join("\n");
+  const pub = (e: ReturnType<typeof calcolaEsposizione>, verso: string) => e.voci.find((v) => v.verso === verso)!;
+
+  it("limite per paese, blocchi prima, sorgenti precise, blocco finale; contano l'ordine e i gruppi", () => {
+    const e = calcolaEsposizione("stormshield", base([
+      'pass from internet to pub_2 port https rulename "a"\t# messa sopra ai blocchi',
+      'reset log from internet geo as|af to GR_PUB rulename "b"',
+      'block from any iprep botnet|tor to GR_PUB rulename "c"',
+      'pass from SRV-INT to pub_1 port rdp rulename "d"',
+      'pass from internet geo eu:it|eu:fr to pub_1 port rdp rulename "e"',
+      'pass from CLIENTI to pub_3 port sftp rulename "f"',
+      'block from internet to pub_3 rulename "g"',
+      'pass from internet geo eu to pub_3 port sftp rulename "h"',
+      'block from any to any rulename "z"',
+    ]));
+    const rdp = pub(e, "PC-1");
+    assert.equal(rdp.voto, "attenzione"); // pericolo, ma solo da Italia e Francia
+    assert.match(rdp.motivo, /solo da Italia, Francia; prima: rifiuta Asia, Africa; blocca la reputazione cattiva/);
+    assert.doesNotMatch(rdp.motivo, /SRV-INT/); // una sorgente interna non apre niente verso internet
+    const web = pub(e, "WEB");
+    assert.match(web.motivo, /aperta a tutto il mondo$/); // la regola sta sopra ai blocchi: non la filtrano
+    const ftp = pub(e, "FTP");
+    assert.equal(ftp.voto, "ok"); // solo CLIENTI, poi il blocco: la regola per l'Europa dopo non conta
+    assert.match(ftp.motivo, /solo da CLIENTI/);
+    assert.doesNotMatch(ftp.motivo, /Europa/);
+  });
+
+  it("pubblicata nel NAT ma senza regola che la lasci passare", () => {
+    const e = calcolaEsposizione("stormshield", base(['block from any to any rulename "z"']));
+    assert.equal(pub(e, "PC-1").voto, "ok");
+    assert.match(pub(e, "PC-1").motivo, /non la lascia passare/);
+  });
+
+  it("amministrazione: la regola implicita con Any passa prima del limite per paese; spenta, decide il filtro", () => {
+    const admin = ["### ./webadmin", "[Config]", "State=1", "TcpPort=https", "[ACL]", "rete_admin", "Any"];
+    const filtro = ['pass from internet geo eu:it to Firewall_all port https rulename "a"', 'block from any to any rulename "z"'];
+    let e = calcolaEsposizione("stormshield", base(filtro, [...admin, "### ./Filter/filter", "[Config]", "WebAdmin=1"]));
+    assert.equal(voce(e, "Amministrazione web")!.voto, "pericolo");
+    assert.match(voce(e, "Amministrazione web")!.motivo, /limiterebbe \(ammessa solo da Italia\).*WebAdmin passa prima/);
+    e = calcolaEsposizione("stormshield", base(filtro, [...admin, "### ./Filter/filter", "[Config]", "WebAdmin=0"]));
+    assert.equal(voce(e, "Amministrazione web")!.voto, "attenzione"); // console aperta a un paese intero
+    assert.match(voce(e, "Amministrazione web")!.motivo, /solo da Italia/);
   });
 });
 

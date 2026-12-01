@@ -4,6 +4,11 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Esposizione: lo Stormshield legge anche il filtro (01/12/2026)
+
+### Modificato
+- Le pubblicazioni NAT dello Stormshield ora passano dalla politica di filtro dello slot attivo, letta in ordine come la legge il firewall: blocchi per paese e per reputazione, aperture solo ad alcune sorgenti, blocco finale. Il voto scende se la pubblicazione è aperta solo a pochi paesi o a sorgenti precise, e il motivo dice chi arriva e cosa incontra prima. Perché: il NAT da solo segnava come aperte a tutti pubblicazioni che il filtro limita (Riccardo: «ci sono molti blocchi geoip e siti precedenti alla pubblicazione»). Amministrazione e SSH tengono conto delle regole implicite, che passano prima del filtro.
+
 ## Non rilasciato — Sezione Rete: le voci raggruppate per fonte (01/12/2026)
 
 ### Modificato

@@ -5,6 +5,23 @@
  */
 import type { Esposizione, VoceEsposizione, Voto } from "./tipi";
 import { votoInoltro } from "./voto";
+import { descrivi, leggiRegola, raggiungibilita, type Contesto, type Raggiungibilita, type RegolaFiltro } from "./filtro-stormshield";
+
+const PRIVATO = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/;
+
+/** Il voto della porta, corretto da chi arriva davvero secondo il filtro. */
+function votoFiltrato(v: { voto: Voto; motivo: string }, r: Raggiungibilita | null): { voto: Voto; motivo: string } {
+  if (!r) return v;
+  const frase = descrivi(r);
+  if (r.mondo) return { voto: v.voto, motivo: `${v.motivo}; ${frase}` };
+  if (!r.ammessi.length) return { voto: "ok", motivo: `pubblicata nel NAT ma ${frase}` };
+  // Aperture solo a oggetti precisi: ok. Solo a paesi: un gradino in meno. A continenti interi: il pericolo scende ad attenzione.
+  if (r.ammessi.every((a) => a.soloOggetti)) return { voto: "ok", motivo: `${v.motivo}; ${frase}` };
+  const giu: Voto = r.ammessi.every((a) => a.soloOggetti || a.soloPaesi)
+    ? (v.voto === "pericolo" ? "attenzione" : "ok")
+    : (v.voto === "pericolo" ? "attenzione" : v.voto);
+  return { voto: giu, motivo: `${v.motivo}; ${frase}` };
+}
 
 /** File → righe. */
 export function file(testo: string): Map<string, string[]> {
@@ -49,6 +66,26 @@ export function esposizioneStormshield(testo: string): Esposizione {
     }
   }
   const porta = (nome: string) => servizi.get(nome) ?? NOTI[nome] ?? nome;
+  // Gruppi di oggetti e di servizi, e gli oggetti con indirizzo privato (le sorgenti interne non contano verso internet).
+  const gruppi = new Map<string, string[]>();
+  for (const nome of ["./objectgroup", "./servicegroup"]) {
+    for (const [g, righe] of ini(f.get(nome))) gruppi.set(g.split(/\s/)[0], righe.map((r) => r.split("#")[0].trim()).filter(Boolean));
+  }
+  const indirizzi = new Map<string, string>();
+  for (const nome of ["./Global/object", "./object"]) {
+    const sez = ini(f.get(nome));
+    for (const s of ["Host", "Network"]) for (const r of sez.get(s) ?? []) {
+      const m = /^([^=\s]+)=([0-9.]+)/.exec(r);
+      if (m) indirizzi.set(m[1], m[2]);
+    }
+  }
+  const interno = (nome: string): boolean => {
+    const g = gruppi.get(nome);
+    if (g) return g.length > 0 && g.every(interno);
+    const ip = indirizzi.get(nome);
+    return !!ip && PRIVATO.test(ip);
+  };
+  const ctx: Contesto = { gruppi, porta };
   const voci: VoceEsposizione[] = [];
   const avvertenze: string[] = [];
   let spente = 0;
@@ -57,10 +94,19 @@ export function esposizioneStormshield(testo: string): Esposizione {
   const attivo = valore(ini(f.get("./Filter/slotinfo")).get("Global"), "Active");
   const slot = attivo ? f.get(`./Filter/${attivo.padStart(2, "0")}`) : undefined;
   if (!slot) avvertenze.push("Slot dei filtri attivo non trovato: le pubblicazioni NAT non sono state lette.");
+  const regole: RegolaFiltro[] = (ini(slot).get("Filter") ?? [])
+    .filter((r) => !/^off\s/.test(r))
+    .map(leggiRegola)
+    .filter((r): r is RegolaFiltro => !!r)
+    .map((r) => ({ ...r, sorgenti: r.sorgenti.filter((x) => !interno(x)) }))
+    .filter((r) => r.sorgenti.length > 0);
+  if (slot && !regole.length) avvertenze.push("Nessuna regola di filtro letta nello slot attivo: le pubblicazioni sono giudicate solo dal NAT.");
+  const filtro = (dest: string, porte: string[]) => (regole.length ? raggiungibilita(regole, dest, porte, ctx) : null);
   for (const r of ini(slot).get("NAT") ?? []) {
     const m = /^(off\s+)?nat\b(.*?)\s->\s(.*)$/.exec(r);
     if (!m) continue;
     const prima = m[2], dopo = m[3];
+    const pubblico = /\bto\s+(\S+)/.exec(prima)?.[1] ?? "";
     const da = /\bfrom\s+(\S+)/.exec(prima)?.[1] ?? "";
     const su = /\bon\s+(\S+)/.exec(prima)?.[1] ?? null;
     const portePub = /\bport\s+(\S+)/.exec(prima)?.[1] ?? null;
@@ -71,7 +117,7 @@ export function esposizioneStormshield(testo: string): Esposizione {
     if (m[1]) { spente++; continue; }
     const nomi = (portePub ?? "").split("|").filter(Boolean);
     const porte = nomi.map(porta);
-    const v = porte.length ? votoInoltro(porte, nomi) : { voto: "pericolo" as Voto, motivo: "pubblica tutte le porte" };
+    const v = votoFiltrato(porte.length ? votoInoltro(porte, nomi) : { voto: "pericolo" as Voto, motivo: "pubblica tutte le porte" }, filtro(pubblico, nomi));
     const commento = r.split("\t#")[1]?.trim() ?? /rulename\s+"([^"]+)"/.exec(dopo)?.[1] ?? null;
     voci.push({ tipo: "inoltro", cosa: "Pubblicazione NAT", porta: porte.join(", ") || "tutte", verso, ingresso: su ?? da, ...v, nota: commento });
   }
@@ -81,16 +127,32 @@ export function esposizioneStormshield(testo: string): Esposizione {
   const acl = (wa.get("ACL") ?? []).map((r) => r.split("\t#")[0].trim()).filter(Boolean);
   const tutti = acl.some((a) => /^any$/i.test(a));
   const ammessi = acl.length ? acl.join(", ") : "nessuna lista";
-  if (valore(wa.get("Config"), "State") === "1") {
-    voci.push({ tipo: "gestione", cosa: "Amministrazione web", porta: porta(valore(wa.get("Config"), "TcpPort") ?? "https"), verso: null, ingresso: ammessi,
-      voto: tutti ? "pericolo" : "ok", motivo: tutti ? "la lista degli indirizzi ammessi contiene Any: la console risponde a chiunque, internet compreso" : `ammessa solo da ${ammessi}`, nota: null });
-  }
+  // Le regole implicite (accese di fabbrica) ammettono la lista PRIMA del filtro: con Any dentro, la regola di filtro
+  // che limita per paese non conta. Spente, decide il filtro verso Firewall_all.
+  const impl = ini(f.get("./Filter/filter")).get("Config");
+  const implicita = (k: string) => valore(impl, k) !== "0";
+  const gestione = (cosa: string, nomePorta: string, chiave: string, base: Voto, extra: string) => {
+    const p = porta(nomePorta);
+    if (implicita(chiave) && tutti) {
+      const r = filtro("Firewall_all", [nomePorta]);
+      const anche = r && !r.mondo ? `; il filtro la limiterebbe (${descrivi(r)}), ma la regola implicita ${chiave} passa prima` : "";
+      voci.push({ tipo: "gestione", cosa, porta: p, verso: null, ingresso: ammessi, voto: "pericolo",
+        motivo: `la lista degli indirizzi ammessi contiene Any e la regola implicita ${chiave} è accesa: risponde a chiunque, internet compreso${anche}${extra}`, nota: null });
+      return;
+    }
+    if (implicita(chiave)) {
+      voci.push({ tipo: "gestione", cosa, porta: p, verso: null, ingresso: ammessi, voto: base, motivo: `ammessa solo da ${ammessi}${extra}`, nota: null });
+      return;
+    }
+    const r = filtro("Firewall_all", [nomePorta]);
+    const v = votoFiltrato({ voto: "pericolo", motivo: `regola implicita ${chiave} spenta, decide il filtro` }, r);
+    voci.push({ tipo: "gestione", cosa, porta: p, verso: null, ingresso: null, voto: r ? (v.voto === "ok" ? base : v.voto) : base, motivo: `${v.motivo}${extra}`, nota: null });
+  };
+  if (valore(wa.get("Config"), "State") === "1") gestione("Amministrazione web", valore(wa.get("Config"), "TcpPort") ?? "https", "WebAdmin", "ok", "");
   const ssh = ini(f.get("./system")).get("SSH");
   if (valore(ssh, "State") === "1") {
     const conPassword = /\S/.test(valore(ssh, "Password") ?? "");
-    voci.push({ tipo: "gestione", cosa: "SSH", porta: porta(valore(ssh, "Port") ?? "ssh"), verso: null, ingresso: ammessi,
-      voto: tutti ? "pericolo" : "attenzione",
-      motivo: tutti ? "SSH acceso e la lista degli indirizzi ammessi contiene Any" : `SSH acceso, ammesso da ${ammessi}${conPassword ? ", con password" : ""}`, nota: null });
+    gestione("SSH", valore(ssh, "Port") ?? "ssh", "Sshd", "attenzione", conPassword ? ", con password" : "");
   }
 
   // VPN SSL.

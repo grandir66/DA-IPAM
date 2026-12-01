@@ -29,6 +29,13 @@ Riccardo, 01/12, dopo aver visto la pagina con la testata nuova: «la pagina por
 - [ ] **I dati «sbagliati»**: la pagina nuova cambia come si leggono, non il calcolo (`mappa-porte/regola.ts`). Servono da Riccardo due o tre casi (apparato, cosa dice la pagina, dove sta davvero) per capire se sbaglia la regola o manca la lettura.
 - [ ] «Apparati senza nessun dato»: oggi vuol dire nessun MAC e nessun oggetto sulle porte; non distingue «non letto» da «vuoto». Per distinguerli serve sapere se la tabella MAC di quell'apparato è mai arrivata.
 
+## 2026-12-02 — Findings: analisi della pagina (quinta sezione della revisione)
+
+Riccardo, 02/12, alla domanda «DHCP o Honeypot?»: «ma direi che vorrei analizzare meglio la pagina findings». Quindi Findings passa davanti a DHCP, Honeypot e Protezione.
+- [x] Guardata sull'IPAM di Domarc (v0.9.1441, sola lettura): 20.025 rilievi tutti «Da rivedere», 0 rivisti; 16.554 da Wazuh, 6.878 da ESET, 555 da IPAM/Nety, 279 dall'Edge; 107 sfruttate attivamente su 31 host; raggruppata per «Cosa aggiornare» sono 273 gruppi, per «Host» 416.
+- Cosa non torna, detto a Riccardo il 02/12: la vista che si apre è «Rilievo» (una riga per CVE, 401 pagine) e non «Cosa aggiornare»; «Dove guardare», la parte che orienta, è chiusa; in cima tre righe di servizio prima del titolo («Risultati e contatori parziali · Trunk», ESET, exploit); la colonna «Software» ripete la versione due volte; la somma delle fonti (24.266) supera il totale (20.025) senza dirlo; il sottotitolo dice «degli ultimi 30 giorni» ma non si capisce cosa filtra; «CVE potenziali» è un secondo riquadro vuoto in fondo.
+- [ ] Sentire da Riccardo cosa vuole dalla pagina, poi tavola a 1920. Niente codice prima del suo sì.
+
 ## 2026-12-01 — Aggiornamenti (prima «Patch Management»): menu e testata (quarta sezione della revisione)
 
 Tavola `docs/superpowers/plans/2026-12-01-aggiornamenti-tavola.html` (+ `.png`). Riccardo, 01/12, sulla tavola: «Sì, procedi».

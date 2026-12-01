@@ -1,0 +1,145 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Findings: viste, testata e colonne — proposta 02/12/2026</title>
+<style>
+*{box-sizing:border-box}body{margin:0;width:1920px;font:14px/1.35 Signika,"Segoe UI",system-ui,sans-serif;color:#0D2537;background:#EDEDED}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.n{width:26px;height:26px;border-radius:50%;background:#FFD400;border:2px solid #0D2537;color:#0D2537;font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.pagina{display:grid;grid-template-columns:250px 1260px 410px}
+.menu{background:#0D2537;color:#dfe8ee;padding:16px 12px;min-height:1360px}
+.menu .marca{font-weight:700;font-size:17px;color:#fff;margin-bottom:18px}
+.menu .gruppo{font-size:13px;letter-spacing:.08em;color:#9fb6c4;margin:14px 8px 4px;font-weight:600}
+.menu .voce{padding:7px 10px;border-radius:7px;font-size:14.5px;display:flex;align-items:center;gap:8px}
+.menu .voce.qui{background:#00A7E7;color:#0D2537;font-weight:700}
+.menu .voce.nuova{border:2px dashed #FFD400;color:#fff;font-weight:600}
+.menu .sez{font-size:15px;font-weight:600;padding:7px 8px;color:#fff}
+.centro{padding:16px 20px}
+.titolo{font-size:13px;letter-spacing:.1em;font-weight:700;color:#3c4d58;margin:22px 0 8px;display:flex;align-items:center;gap:10px}
+.titolo:first-child{margin-top:0}
+.titolo:after{content:"";flex:1;border-top:2px solid #0D2537;opacity:.25}
+.schede{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.btn{border:1px solid #9fb0bb;background:#fff;border-radius:7px;padding:7px 14px;font-size:14.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn.qui{background:#00A7E7;border-color:#0087bd;font-weight:700}
+.btn.scuro{background:#0D2537;color:#fff;border-color:#0D2537;font-weight:600}
+.stacco{border-left:2px solid #9fb0bb;height:26px;margin:0 6px}
+.tre{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.tess{background:#fff;border:1px solid #cfd8de;border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:flex-start}
+.tess h4{margin:0 0 3px;font-size:13px;letter-spacing:.06em;color:#3c4d58}
+.grande{font-size:20px;font-weight:700;line-height:1.15}
+.tenue{color:#4A6070}.link{color:#006C96;text-decoration:underline}
+.b{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:1px 8px;font-size:13px;border:1px solid #0D2537;font-weight:600;white-space:nowrap}
+.b.ok{background:#1F7A4D;color:#fff;border-color:#1F7A4D}.b.at{background:#FFD400}.b.ne{background:#5B6B77;color:#fff;border-color:#5B6B77}
+.pannello{background:#fff;border:1px solid #cfd8de;border-radius:10px}
+.barra{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #cfd8de}
+.tela{height:250px;position:relative;background:repeating-linear-gradient(0deg,#f6f8f9 0 24px,#fff 24px 25px)}
+.nodo{position:absolute;border:2px solid #0D2537;border-radius:8px;background:#fff;padding:4px 10px;font-size:13px;font-weight:600}
+.filo{position:absolute;border-top:3px solid #0D2537}
+.due{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+table{border-collapse:collapse;width:100%}th{font-size:13px;text-align:left;color:#3c4d58;font-weight:600;padding:6px 12px;border-bottom:2px solid #cfd8de}
+td{padding:6px 12px;border-bottom:1px solid #e3e8ec;font-size:13.5px}
+.note{background:#fff;border-left:2px solid #0D2537;padding:16px 18px;min-height:1360px}
+.note h3{margin:0 0 10px;font-size:16px}
+.note .r{display:flex;gap:10px;margin-bottom:13px;font-size:14px}
+.note .r b{display:block}
+.era{background:#f3f5f6;border:1px dashed #5B6B77;border-radius:8px;padding:6px 10px;font-size:13px;color:#3c4d58;margin-top:8px}
+.num{text-align:right;font-variant-numeric:tabular-nums}.z{color:#8a98a3}
+.sev{display:inline-flex;align-items:center;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:700;border:1px solid #0D2537}
+.sev.c{background:#0D2537;color:#fff}.sev.h{background:#FFD400}
+.nn{width:22px;height:22px;font-size:12px}
+
+.fila td{vertical-align:middle}.sotto td{background:#f6f8f9;font-size:13px}
+.barre{display:grid;grid-template-columns:170px 1fr 60px;gap:4px 10px;align-items:center;font-size:13px;padding:10px 14px}
+.bar{display:flex;height:18px;border:1px solid #0D2537;border-radius:4px;overflow:hidden}
+.bar i{display:block}.bc{background:#0D2537}.bh{background:#FFD400}.bm{background:repeating-linear-gradient(45deg,#fff 0 4px,#cfd8de 4px 6px)}
+</style></head><body>
+<div class="pagina">
+<div class="menu" style="min-height:1400px">
+  <div class="marca">DA-IPAM</div>
+  <div class="voce">Dashboard</div>
+  <div class="sez">▸ Network</div>
+  <div class="sez">▾ Sicurezza</div>
+  <div class="voce qui"><span class="n">1</span>Findings</div>
+  <div class="voce">Scansioni</div><div class="voce">Esposizione</div><div class="voce">Honeypot</div><div class="voce">Alert sicurezza</div><div class="voce">Sicurezza del dominio</div>
+  <div class="sez">Password manager</div><div class="sez">▸ DatIA Mon</div><div class="sez">▸ Inventario</div><div class="sez">▸ Applicativi</div>
+</div>
+
+<div class="centro">
+  <div class="titolo">PAGINA «FINDINGS» · COME DIVENTA</div>
+  <div class="schede">
+    <span class="n">2</span>
+    <span class="btn qui">Cosa aggiornare</span><span class="btn">Per host</span><span class="btn">Per rete</span><span class="btn">Per CVE</span>
+    <span class="stacco"></span><span class="n">9</span><span class="btn">Potenziali, da verificare</span>
+    <span style="flex:1"></span><span class="btn">? Come si usa</span>
+  </div>
+  <div class="tre">
+    <div class="tess"><span class="n">3</span><div>
+      <h4>DA SISTEMARE</h4>
+      <div class="grande">273 cose da aggiornare</div>
+      <div><span class="b ne">● nessuna presa in carico</span> <span class="tenue">20.025 rilievi su 416 host</span></div>
+    </div></div>
+    <div class="tess"><span class="n">4</span><div>
+      <h4>DA FARE PER PRIME</h4>
+      <div class="grande">107 CVE sfruttate attivamente</div>
+      <div><span class="b at">▲ su 31 host</span> <span class="tenue">2 aggiornamenti chiudono metà dei 901 critici.</span> <span class="link">Quali ▸</span></div>
+    </div></div>
+    <div class="tess"><span class="n">5</span><div>
+      <h4>DA DOVE ARRIVANO I DATI</h4>
+      <div class="grande">4 fonti, 1 non ha risposto</div>
+      <div><span class="b at">▲ numeri parziali</span> <span class="tenue">ESET: 3 macchine da abbinare. Exploit aggiornati il 01/12.</span> <span class="link">Dettaglio ▸</span></div>
+    </div></div>
+  </div>
+
+  <div class="pannello" style="margin-top:12px">
+    <div class="barra"><span class="n">6</span><b>273 cose da aggiornare</b>
+      <span class="btn" style="margin-left:10px;color:#4A6070">Cerca programma, host, CVE…</span>
+      <span class="btn scuro">● Tutte</span><span class="btn">Sfruttate attivamente</span><span class="btn">Con critiche</span>
+      <span class="btn">Fonte: tutte ▾</span><span class="btn">A che punto: da rivedere ▾</span>
+      <span style="flex:1"></span><span class="btn">Lancia una scansione</span></div>
+    <table>
+      <tr class="fila"><th></th><th>Cosa fare</th><th class="num">Host</th><th class="num"><span class="n nn">13</span> Versioni installate</th><th class="num"><span class="n nn">7</span> Sfruttate</th><th class="num">Con exploit</th><th class="num">Altre CVE, chiuse aggiornando</th><th class="num">di cui critiche</th><th><span class="n nn">8</span> A che punto</th><th></th></tr>
+      <tr class="fila"><td>▾</td><td><b>Aggiorna Google Chrome</b></td><td class="num">12</td><td class="num">3</td><td class="num"><span class="sev h">▲ 20</span></td><td class="num">1</td><td class="num">3.525</td><td class="num">351</td><td><span class="b ne">● da rivedere</span></td><td><span class="btn">Prendi in carico</span></td></tr>
+      <tr class="sotto"><td></td><td colspan="9"><b>Da guardare una per una: 21</b> (20 sfruttate attivamente, 1 con exploit pubblico) · CVE-2026-00011 · CVE-2026-00012 · CVE-2026-00013 · e altre 18 <span class="link">Vedi ▸</span><br><b>Le altre 3.525 si chiudono con l'aggiornamento</b> e non si elencano: sono le CVE delle 3 versioni vecchie ancora installate (122, 150, 154). <span class="link">Mostrale lo stesso ▸</span> &nbsp; <b>Su quali host</b> · PC-ESEMPIO-01 · SRV-ESEMPIO-02 · e altri 10 &nbsp; <span class="link">Apri in Aggiornamenti ▸</span></td></tr>
+      <tr class="fila"><td>▸</td><td><b>Aggiorna Microsoft Windows Server 2022 Standard</b></td><td class="num">9</td><td class="num">2</td><td class="num"><span class="sev h">▲ 40</span></td><td class="num">16</td><td class="num">1.153</td><td class="num">22</td><td><span class="b ne">● da rivedere</span></td><td><span class="btn">Prendi in carico</span></td></tr>
+      <tr class="fila"><td>▸</td><td><b>Aggiorna Java</b></td><td class="num">4</td><td class="num">N</td><td class="num"><span class="sev h">▲ 12</span></td><td class="num">15</td><td class="num">506</td><td class="num"><span class="z">—</span></td><td><span class="b ne">● da rivedere</span></td><td><span class="btn">Prendi in carico</span></td></tr>
+      <tr class="fila"><td>▸</td><td><b>Aggiorna Microsoft Windows Server 2019 Standard</b></td><td class="num">12</td><td class="num">2</td><td class="num"><span class="sev h">▲ 11</span></td><td class="num">4</td><td class="num">2.933</td><td class="num">104</td><td><span class="b at">▲ in corso</span> <span class="tenue">esempio</span></td><td class="tenue">presa in carico</td></tr>
+      <tr class="fila"><td>▸</td><td><b>Aggiorna il kernel Linux <span class="tenue">in uso</span></b></td><td class="num">20</td><td class="num">N</td><td class="num"><span class="sev h">▲ 4</span></td><td class="num">5</td><td class="num">N</td><td class="num">N</td><td><span class="b ne">● da rivedere</span></td><td><span class="btn">Prendi in carico</span></td></tr>
+      <tr class="fila" style="background:#f3f5f6"><td>▸</td><td><span class="n nn">14</span> <b>Togli i kernel Linux vecchi</b> <span class="tenue">installati ma non avviati</span></td><td class="num">N</td><td class="num">N</td><td class="num z">—</td><td class="num z">—</td><td class="num">N</td><td class="num z">non contate</td><td><span class="b ne">● non in uso</span></td><td><span class="btn">Prendi in carico</span></td></tr>
+    </table>
+    <div style="padding:8px 14px;font-size:13px" class="tenue"><span class="n nn">10</span> &nbsp;In elenco: critiche, alte e medie viste da una scansione negli ultimi 30 giorni. <b>Fuori: N basse e informative, N di host non scansionati da più di 30 giorni.</b> <span class="link">Mostra anche quelle ▸</span></div>
+  </div>
+  <div class="era">Oggi la pagina si apre su «Rilievo»: una riga per CVE, 401 pagine da 50, e la prima schermata sono decine di righe uguali di Windows Server 2019. «Cosa aggiornare» c'è già, ma è il secondo di quattro pulsanti «Raggruppa per». Sopra il titolo tre righe di servizio: «Risultati e contatori parziali · Trunk», lo stato di ESET, lo stato dei dati sugli exploit. «Dove guardare», con i numeri che orientano, è chiuso dietro una freccia. In ogni gruppo le sfruttate e gli exploit sono due scritte nella stessa cella del nome.</div>
+
+  <div class="titolo">VISTA «PER RETE» · LE BARRE DI «DOVE GUARDARE» DIVENTANO LA VISTA</div>
+  <div class="pannello"><div class="barre">
+    <b>Rete server</b><div class="bar"><i class="bc" style="width:11%"></i><i class="bh" style="width:36%"></i><i class="bm" style="width:53%"></i></div><span class="num">674</span>
+    <b>Rete di gestione</b><div class="bar"><i class="bc" style="width:9%"></i><i class="bh" style="width:37%"></i><i class="bm" style="width:54%"></i></div><span class="num">529</span>
+    <b>Rete dei PC</b><div class="bar" style="width:67%"><i class="bc" style="width:4%"></i><i class="bh" style="width:42%"></i><i class="bm" style="width:54%"></i></div><span class="num">453</span>
+    <span class="tenue">Legenda</span><span class="tenue"><span class="sev c">critiche</span> <span class="sev h">alte</span> <span class="sev" style="background:repeating-linear-gradient(45deg,#fff 0 4px,#cfd8de 4px 6px)">medie</span> &nbsp; Cose da sistemare per rete (un pacchetto o un rilievo per host, non le singole CVE). Un clic apre «Cosa aggiornare» su quella rete.</span><span></span>
+  </div></div>
+
+  <div class="titolo">VISTA «PER CVE» (OGGI «RILIEVO») · DUE RITOCCHI</div>
+  <div class="pannello"><table>
+    <tr><th>A che punto</th><th>CVE</th><th><span class="n nn">11</span> Programma</th><th>Versione</th><th><span class="n nn">12</span> Vista da</th><th>Gravità</th><th class="num">Probabilità d'uso (EPSS)</th><th>Dove</th><th>Vista</th></tr>
+    <tr><td><span class="b ne">● da rivedere</span></td><td class="mono">CVE-2026-00001</td><td>Microsoft Windows Server 2019 Standard</td><td class="mono">10.0.17763.8880</td><td>Wazuh, ESET</td><td><span class="sev c">Critica</span></td><td class="num">1,0%</td><td>SRV-ESEMPIO-02 e altri 10</td><td>13 min fa</td></tr>
+    <tr><td><span class="b ne">● da rivedere</span></td><td class="mono">CVE-2026-00002</td><td>rsync</td><td class="mono">3.4.1</td><td>Wazuh</td><td><span class="sev c">Critica</span></td><td class="num">0,5%</td><td>SRV-ESEMPIO-07 e altri 3</td><td>11 min fa</td></tr>
+  </table></div>
+</div>
+
+<div class="note" style="min-height:1400px">
+  <h3>Cosa cambia, oggetto per oggetto</h3>
+  <div class="r"><span class="n">1</span><div><b>La voce resta «Findings».</b>È il nome che usi. Se preferisci «Rilievi» o «Vulnerabilità», è una riga.</div></div>
+  <div class="r"><span class="n">2</span><div><b>«Raggruppa per» diventa la fila delle viste,</b>e la prima è «Cosa aggiornare»: 273 righe invece di 20.025. Sono quattro modi di guardare lo stesso dato, quindi schede e non voci di menu.</div></div>
+  <div class="r"><span class="n">3</span><div><b>Quanto c'è da fare e quanto è già deciso,</b>contato in cose da aggiornare e non in CVE. Oggi è «0 di 20025 rivisti».</div></div>
+  <div class="r"><span class="n">4</span><div><b>Da dove cominciare.</b>Le sfruttate attivamente e gli aggiornamenti che pesano di più: oggi stanno dentro «Dove guardare», chiuso. «Quali ▸» filtra l'elenco.</div></div>
+  <div class="r"><span class="n">5</span><div><b>Le tre righe di servizio in un riquadro.</b>Dice se i numeri sono completi. «Dettaglio ▸» apre quale fonte non ha risposto, le macchine ESET da abbinare, l'aggiornamento dei dati sugli exploit e il suo pulsante.</div></div>
+  <div class="r"><span class="n">6</span><div><b>Una riga di comandi.</b>Ricerca, tre filtri rapidi, fonte e «a che punto» a tendina. «Lancia un giro» diventa «Lancia una scansione».</div></div>
+  <div class="r"><span class="n">7</span><div><b>Una colonna per numero.</b>Sfruttate, con exploit pubblico, altre CVE, di cui critiche: ordinabili. Oggi sfruttate ed exploit sono due scritte sotto il nome.</div></div>
+  <div class="r"><span class="n">8</span><div><b>«A che punto» per gruppo:</b>da rivedere, in corso, rivisto. Il lavoro si prende in carico per aggiornamento, non una CVE alla volta.</div></div>
+  <div class="r"><span class="n">9</span><div><b>Le potenziali in un posto solo.</b>Oggi sono una spunta in alto e un riquadro in fondo alla pagina. Diventano una vista staccata: sono dedotte, non viste, e non entrano nei rapporti.</div></div>
+  <div class="r"><span class="n">10</span><div><b>Cosa resta fuori, scritto.</b>Oggi lo dice solo il sottotitolo «degli ultimi 30 giorni», senza numeri.</div></div>
+  <div class="r"><span class="n">11</span><div><b>Programma e versione in due colonne.</b>Oggi la versione è scritta due volte nella stessa cella.</div></div>
+  <div class="r"><span class="n">12</span><div><b>«Vista da» elenca le fonti.</b>Spiega perché le fonti sommate (24.266) superano il totale (20.025): la stessa CVE vista da due fonti.</div></div>
+  <div class="r"><span class="n">13</span><div><b>Un prodotto, una riga, qualunque versione.</b>Tua richiesta del 02/12. Le CVE di un prodotto non si elencano: si mostrano una per una solo le sfruttate attivamente e quelle con exploit pubblico; tutte le altre sono un numero, «chiuse aggiornando». Chrome passa da 3.546 righe a 21.</div></div>
+  <div class="r"><span class="n">14</span><div><b>I kernel non in uso stanno a parte.</b>Un kernel vecchio rimasto installato non è un server vulnerabile: è una riga sua, «da togliere», e le sue CVE non entrano nei numeri in cima. <i>Da verificare nei dati:</i> serve sapere quale kernel è avviato su ogni host.</div></div>
+  <div class="era"><b>In questa tappa:</b> la pagina Findings e le sue quattro viste. <b>Non cambia:</b> cosa fa «Prendi in carico», gli indirizzi. <b>Cambia il conto:</b> con 13 e 14 i numeri in cima scendono, perché le CVE condensate e i kernel non in uso non pesano più come rilievi singoli.<br><b>Da decidere insieme:</b> «Apri in Aggiornamenti ▸» collega le due pagine che oggi mostrano le stesse CVE di Windows con numeri diversi; unirle è un lavoro a parte.<br><b>Numeri:</b> dell'IPAM di Domarc il 02/12; «N» dove oggi il dato non è sommato; la riga «in corso» è un esempio. Nomi di host e CVE di esempio finti.</div>
+</div>
+</div>
+</body></html>

@@ -118,7 +118,7 @@ export default function PatchManagementPage() {
       {/* Una riga di comandi */}
       {!moduleMissing && (
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm font-semibold">{filteredItems.length.toLocaleString("it-IT")} CVE</span>
+          <span className="text-sm font-semibold">{filteredItems.length} in questa pagina</span>
           <div className="relative w-72">
             <Search className="absolute top-2.5 left-2.5 h-4 w-4 text-muted-foreground" />
             <Input placeholder="Cerca la CVE o il titolo…" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-8" />

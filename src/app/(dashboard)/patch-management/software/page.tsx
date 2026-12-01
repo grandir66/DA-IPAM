@@ -16,7 +16,6 @@ import { fetchJson } from "@/lib/fetch-json";
 import { CambioPagina, ModuloNonInstallato, RIGHE_PER_PAGINA } from "@/components/patch/parti-elenco";
 import { LoadError } from "@/components/shared/load-error";
 import { Vuoto } from "@/components/shared/console";
-import { conta } from "@/components/shared/riquadro-testata";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -77,7 +76,7 @@ export default function AggiornamentiPerProgrammaPage() {
     <div className="space-y-3 p-6">
       {!senzaModulo && (
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm font-semibold">{conta(righe.length, "programma", "programmi")}</span>
+          <span className="text-sm font-semibold">{righe.length} in questa pagina</span>
           <div className="relative w-72">
             <Search className="absolute top-2.5 left-2.5 h-4 w-4 text-muted-foreground" />
             <Input placeholder="Cerca il nome del programma…" value={scritto} onChange={(e) => setScritto(e.target.value)} className="pl-8" />

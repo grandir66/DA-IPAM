@@ -79,7 +79,7 @@ function Chocolatey({ c }: { c: Computer }) {
   if (s === "failed" || s === "error") {
     return (
       <span className={SEGNO_ATTENZIONE} title="L'ultima verifica di Chocolatey su questo computer è fallita">
-        ▲ verifica fallita <TempoRelativo data={c.lastProbeAt} />
+        ▲ fallita <TempoRelativo data={c.lastProbeAt} />
       </span>
     );
   }
@@ -258,7 +258,7 @@ export default function AggiornamentiPerComputerPage() {
       {/* Una riga di comandi */}
       {!senzaModulo && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold">{conta(righe.length, "computer", "computer")}</span>
+          <span className="text-sm font-semibold">{riepilogo && !filtri ? conta(riepilogo.computer, "computer", "computer") : `${righe.length} in questa pagina`}</span>
           <div className="relative w-72">
             <Search className="absolute top-2.5 left-2.5 h-4 w-4 text-muted-foreground" />
             <Input placeholder="Cerca nome, IP, sistema…" value={scritto} onChange={(e) => setScritto(e.target.value)} className="pl-8" />
@@ -317,15 +317,15 @@ export default function AggiornamentiPerComputerPage() {
                 )}
                 <TableHead>Computer</TableHead>
                 <TableHead className="w-36">IP</TableHead>
-                <TableHead className="w-56">Sistema</TableHead>
+                <TableHead className="w-60">Sistema</TableHead>
                 <TableHead className="w-24 text-right">Programmi</TableHead>
                 {intestazione("critiche", "Critiche")}
                 {intestazione("alte", "Alte")}
                 {intestazione("medie", "Medie")}
                 {intestazione("basse", "Basse")}
-                <TableHead className="w-32">Accesso</TableHead>
-                <TableHead className="w-52">Elenco programmi letto</TableHead>
-                <TableHead className="w-60">Chocolatey</TableHead>
+                <TableHead className="w-28">Accesso</TableHead>
+                <TableHead className="w-44">Programmi letti</TableHead>
+                <TableHead className="w-48">Chocolatey</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -345,11 +345,11 @@ export default function AggiornamentiPerComputerPage() {
                       </TableCell>
                     )}
                     <TableCell>
-                      <Link href={`/patch-management/device/${c.hostId}`} className="font-medium hover:underline">{nomeDi(c)}</Link>
+                      <Link href={`/patch-management/device/${c.hostId}`} className="font-medium hover:underline" title={nomeDi(c)}>{nomeDi(c)}</Link>
                       {c.customName && c.hostname && <div className="text-[13px] text-muted-foreground">{c.hostname}</div>}
                     </TableCell>
                     <TableCell className="font-mono text-[13px]">{c.ip ?? "—"}</TableCell>
-                    <TableCell className="truncate text-[13px]" title={c.osInfo ?? undefined}>{c.osInfo ?? "—"}</TableCell>
+                    <TableCell className="max-w-[15rem] truncate text-[13px]" title={c.osInfo ?? undefined}>{c.osInfo ?? "—"}</TableCell>
                     <TableCell className="text-right tabular-nums">{c.softwareCount.toLocaleString("it-IT")}</TableCell>
                     <TableCell className="text-right"><NumeroGravita n={c.cveCritical} gravita="critical" /></TableCell>
                     <TableCell className="text-right"><NumeroGravita n={c.cveHigh} gravita="high" /></TableCell>

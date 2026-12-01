@@ -50,7 +50,7 @@ Dicono a parole cosa funziona e cosa no.
 | **Programmi** | Quanti programmi ha l'elenco. |
 | **Critiche**, **Alte**, **Medie**, **Basse** | Le CVE, una colonna per gravità. Un clic sull'intestazione ordina per quella colonna (la freccia ▼ dice qual è). |
 | **Accesso** | **✓ entra** se DA-IPAM ha una credenziale Windows provata per quel computer, **▲ non entra** se no. |
-| **Elenco programmi letto** | Da quanto tempo è stato letto l'elenco dei programmi, dalla scansione o dall'agente Wazuh. **▲ N giorni fa** oltre i 30 giorni. |
+| **Programmi letti** | Da quanto tempo è stato letto l'elenco dei programmi, dalla scansione o dall'agente Wazuh. **▲ N giorni fa** oltre i 30 giorni. |
 | **Chocolatey** | L'ultima verifica di Chocolatey su quel computer: **✓ pronto**, **▲ verifica fallita**, **● mai verificato**. |
 
 La casella a sinistra (solo amministratore) sceglie il computer per le azioni di gruppo; è spenta dove DA-IPAM non
@@ -96,7 +96,7 @@ chiude la finestra (l'operazione continua e resta in [Operazioni fatte](pagine/p
 ## Da dove arrivano i dati
 
 L'elenco dei programmi dei computer Windows viene dalla scansione dei programmi di DA-IPAM e dall'agente Wazuh; le CVE
-da Wazuh e dallo Scanner-Edge. La data in **Elenco programmi letto** è quella dell'ultima di queste letture. Le
+da Wazuh e dallo Scanner-Edge. La data in **Programmi letti** è quella dell'ultima di queste letture. Le
 operazioni partono da DA-IPAM verso il computer con l'accesso Windows.
 
 ## Se la pagina è vuota

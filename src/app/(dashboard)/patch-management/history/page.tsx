@@ -18,7 +18,6 @@ import { ClipboardList, Loader2, RefreshCw, Search, X } from "lucide-react";
 import { CambioPagina, ModuloNonInstallato, RIGHE_PER_PAGINA } from "@/components/patch/parti-elenco";
 import { LoadError } from "@/components/shared/load-error";
 import { Vuoto } from "@/components/shared/console";
-import { conta } from "@/components/shared/riquadro-testata";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -498,7 +497,7 @@ export default function PatchHistoryPage() {
             </Button>
           )}
           <div className="ml-auto flex items-center gap-3 pb-1">
-            <span className="text-sm font-semibold">{conta(filteredItems.length, "operazione", "operazioni")}</span>
+            <span className="text-sm font-semibold">{filteredItems.length} in questa pagina</span>
             <Button variant="outline" size="sm" onClick={() => void fetchOps()} disabled={loading}>
               {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
               Aggiorna

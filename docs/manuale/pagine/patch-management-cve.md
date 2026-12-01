@@ -49,7 +49,7 @@ della CVE.
 ## Da dove arrivano i dati
 
 Dalle vulnerabilità rilevate da Wazuh e dallo Scanner-Edge sui computer Windows, incrociate con i programmi installati.
-Valgono per il giorno in cui l'elenco dei programmi è stato letto: lo dice la colonna **Elenco programmi letto** di
+Valgono per il giorno in cui l'elenco dei programmi è stato letto: lo dice la colonna **Programmi letti** di
 [Per computer](pagine/patch-management.md).
 
 ## Se la pagina è vuota

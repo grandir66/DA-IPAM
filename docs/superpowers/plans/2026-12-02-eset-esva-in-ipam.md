@@ -1,0 +1,161 @@
+# ESET ed ESVA in IPAM: due moduli con pannello e storico per cliente — piano di esecuzione
+
+> Si esegue in linea oppure con la skill `subagent-driven-development`. Le caselle `- [ ]` tengono il conto.
+
+**Obiettivo:** in IPAM due moduli opzionali, «ESET» ed «ESVA», che si presentano solo se il cliente
+li ha acquistati: ognuno con la sua voce di menu, le sue pagine e lo storico giorno per giorno del
+cliente.
+**Architettura:** Link è il raccoglitore (Riccardo, 30/11: «link è il collector»). Per ESET Link ha già
+tutto (piano DA-Link `2026-11-30-eset-raccolta-completa`, sul live dal 01/12): si allarga il contratto
+`/api/v1/eset/appliance` e IPAM ne tiene una copia. ESVA oggi lo raccoglie Radar da solo
+(`DA-Policy/app/moduli/esva`, API Libraesva, schema Postgres `esva.*`, associazione dominio → cliente in
+`esva.mapping`): «allo stesso modo» vuol dire portare quella raccolta in Link e dare a ogni IPAM i domini
+del suo cliente con la stessa forma. IPAM tiene lo storico da sé: una fotografia al giorno e, per ESET,
+la storia di ogni vulnerabilità.
+**Spec:** tavola `docs/superpowers/tavole/2026-12-01-eset-pannello.html` (approvata da Riccardo il 02/12:
+«Sì, va bene»); analisi `docs/proposte/2026-11-30-api-eset.md` (§9, §9-bis). Riccardo, 01/12: «aggiungere
+un pannello specifico dentro IPAM per tutti i rilievi di ESET […] e anche registrare nel tempo per il
+singolo cliente»; 02/12: «oltre ad eset vorrei portare i rilievi di esva allo stesso modo»; «sono tutti
+moduli che si presentano se acquistati».
+**Livello di controllo:** leggero (proposto). Tocca l'interfaccia hub ↔ appliance (zona gialla) e la
+divisione dei dati per cliente (Link: zona rossa per l'API delle appliance, ADR-0007): lì la prova che i
+dati di un cliente non arrivano a un altro c'è già e si allarga.
+**Stato:** bozza, in attesa del via · **Ultimo aggiornamento:** 2026-12-02
+
+## Decisioni prese (02/12)
+
+- «VC» = le vulnerabilità che ESET vede sulle postazioni (lettura di Claude, non corretta da Riccardo).
+- Menu come nella tavola: voce «ESET» di primo livello come VA, con Panoramica, Incidenti e rilevamenti,
+  Vulnerabilità, Patch, Macchine. ESVA uguale, con le sue voci (Task V3).
+- Moduli **opzionali** nel catalogo di IPAM (`src/lib/modules/registry.ts`, `offerta.ts`): `eset` ed
+  `esva`, offerta `opzione`. Non acquistato = la voce non c'è; acquistato da configurare / spento / guasto =
+  la voce c'è e la pagina lo dice. Come per gli altri moduli opzionali, oggi l'offerta «non blocca niente»:
+  l'acquisto si accende a mano (come gli altri) finché non c'è un collegamento al CRM.
+- Siti pericolosi bloccati nell'elenco «Incidenti e rilevamenti», dettaglio al clic (Riccardo, 01/12).
+- Storico tenuto **per sempre** (numeri piccoli: una riga al giorno per cliente) salvo diversa indicazione.
+- Il rapporto scaricabile per il cliente viene **dopo** questo piano.
+
+## Vincoli globali
+
+- Repo DA-IPAM pubblico: niente nomi di clienti, indirizzi o identificativi nei documenti e nelle prove.
+- DA-IPAM: si lavora su `dev`, mai `main` (il rilascio alle appliance lo fa Riccardo dalla UI).
+- Ogni rotta nuova di IPAM passa da `withTenantFromSession` e mette l'autenticazione per prima.
+- Il cliente lo decide la chiave dell'oggetto (Link) e IPAM lo ricontrolla nella risposta: una risposta
+  con un `codcli` diverso non si scrive (regola di `eset-dalink.ts`, invariata).
+- Il contratto cambia versione in modo compatibile: Link manda `versione: 2` solo a chi la chiede
+  (`?versione=2`); un IPAM vecchio continua a ricevere la 1. Così Link si rilascia prima delle appliance.
+- La copia in IPAM si sostituisce intera in una transazione; un giro fallito lascia la copia di prima;
+  lo storico non registra mai un giorno senza dati come «zero».
+- Interfaccia: Riccardo è daltonico (righe del grafico diverse per spessore e tratto); una schermata a 1920
+  per pagina nuova, una volta.
+- Un'altra sessione sta rifacendo menu e testate di IPAM (`02-da-ipam-ui-redesign-f`): prima di toccare
+  `src/components/shared/sidebar.tsx` si rilegge `origin/dev`.
+
+## ESET
+
+### [ ] Task E1 — Link: contratto `versione 2` per le appliance
+
+**File:** `DA-Link/dalink/eset_viste.py` (`per_appliance`), `DA-Link/dalink/api/eset_appliance.py`, prova
+`DA-Link/tests/test_api_eset_appliance.py`.
+
+Per ogni macchina del cliente, oltre a ciò che c'è: tipo, produttore, modello, stato di funzionamento e
+numero di problemi, componenti, etichette, «silenziata», isolata (da `eset_gestione.isolate`); le
+vulnerabilità con rischio, prima e ultima vista, `patch_uuid`; le **patch mancanti**; le **patch applicate
+fallite** degli ultimi 30 giorni; l'ultima **scansione**; gli **incidenti** (v2 e v3, con MITRE) e i
+**rilevamenti** degli ultimi 90 giorni (tutte le categorie, siti bloccati compresi, con indirizzo, utente,
+processo: servono al dettaglio). In testa: `giri` delle raccolte nuove e, per il cliente, se ha
+Vulnerability & Patch Management (almeno una scansione).
+
+Verifica: la prova esistente sulla divisione per cliente estesa ai campi nuovi (dati di A mai a B);
+`?versione=2` dà i campi nuovi, senza parametro la risposta resta identica alla 1. Peso della risposta
+misurato sul live per il cliente più grande (oggi 6 MB con la 1; tetto di IPAM 96 MB).
+
+### [ ] Task E2 — IPAM: modulo `eset` nel catalogo e copia allargata
+
+**File:** `src/lib/modules/registry.ts`, `src/lib/modules/offerta.ts`, `src/lib/integrations/eset-dalink.ts`,
+`src/lib/integrations/eset-dalink-job.ts`, prove in `src/lib/integrations/__tests__/eset-dalink.test.ts`.
+
+Modulo `eset` (opzione) che sostituisce l'interruttore di oggi `eset.da_dalink` (che resta letto per chi
+l'ha già acceso). Tabelle nuove della copia: `eset_patch`, `eset_patch_fallita`, `eset_scansione`,
+`eset_incidente` (+ macchine), `eset_rilevamento`; colonne nuove su `eset_macchina` ed `eset_vuln`.
+`leggiRispostaEset` accetta 1 e 2. Verifica: risposta 2 finta con la forma vera → tabelle piene; risposta
+1 → come oggi; risposta di un altro cliente → rifiutata.
+
+### [ ] Task E3 — IPAM: storico per cliente
+
+**File:** `src/lib/integrations/eset-storico.ts` (nuovo), chiamato alla fine di `scriviCopiaEset`; prove.
+
+- `eset_storico_giorno(giorno PRIMARY KEY, macchine, agganciate, con_problemi, mute, vuln, vuln_alte,
+  patch_mancanti, patch_sicurezza, patch_fallite, incidenti_aperti, rilevamenti, siti_bloccati, vpm)`:
+  una riga al giorno, scritta al primo giro riuscito del giorno e aggiornata ai giri dopo dello stesso
+  giorno. Un giorno senza giro riuscito non ha riga (il grafico mostra il buco).
+- `eset_storico_vuln(macchina_uuid, cve, oggetto, comparsa_il, sparita_il)`: a ogni giro, confronto con
+  la copia di prima: le nuove si aprono (con `comparsa_il` = la prima vista di ESET, se c'è), quelle sparite
+  si chiudono. Da qui «+9 da lunedì, −14 chiuse» e «aperta da N giorni».
+
+Verifica: tre giri finti su tre giorni → tre righe, una vulnerabilità aperta e una chiusa; giro fallito →
+nessuna riga e nessuna chiusura.
+
+### [ ] Task E4 — IPAM: voce «ESET» e le cinque pagine
+
+**File:** `src/components/shared/sidebar.tsx` (gruppo «ESET» visibile solo col modulo attivo),
+`src/app/(dashboard)/eset/{page,incidenti,vulnerabilita,patch,macchine}/…`, rotte `src/app/api/eset/…`
+(oggi c'è `src/app/api/eset/route.ts`: si allarga).
+
+Come la tavola, oggetti 1-14. Panoramica: testata, cinque riquadri, grafico (30/90/365/tutto, clic sul
+giorno), le due tabelle «cosa guardare», i casi limite a parole. Le altre quattro: elenchi con filtri e
+dettaglio al clic. Findings e Software tengono la fonte ESET come oggi.
+
+Verifica: prove delle rotte (tenant, autenticazione, cliente senza modulo → voce assente e 404 ordinato);
+una schermata a 1920 per pagina sull'IPAM della sonda 533.
+
+### [ ] Task E5 — Rilascio
+
+Link: cancello, snapshot della VM 109, `deploy.sh --applica`. IPAM: `dev` → sonda 533 (`npm run build`),
+modulo `eset` acceso sull'IPAM di Domarc, un giro a mano, schermate. `main` resta a Riccardo.
+
+## ESVA
+
+### [ ] Task V1 — Censimento: cosa legge Radar e per quale cliente
+
+**File:** solo lettura di `DA-Policy/app/moduli/esva/*`, `DA-Policy/migrations/028_esva.sql`, `038_esva_messaggi.sql`.
+
+Elenco dei dati per dominio (traffico giornaliero per risultato, caselle, traffico per dominio, quarantena
+con i mittenti, messaggi), del ritmo (ogni 30 minuti), dell'associazione dominio → cliente e delle chiamate
+all'API Libraesva. Esito scritto in questo piano prima del Task V2.
+
+### [ ] Task V2 — Link raccoglie ESVA
+
+**File:** `DA-Link/dalink/esva.py` (client in sola lettura), `DA-Link/dalink/esva_giro.py`, timer,
+interruttore `DALINK_ESVA=1`, credenziali dal vault (`esva/utente`, `esva/password` come in Radar);
+`GET /api/v1/esva/appliance` sul modello di quella ESET (chiave dell'oggetto, solo i domini del cliente,
+nasce spenta); prove con la divisione per cliente.
+
+Radar continua a leggere dall'ESVA da sé finché non passa a leggere da Link (lavoro della sessione di
+Radar, una riga nel suo `TASKS.md`).
+
+### [ ] Task V3 — IPAM: modulo `esva`, copia, storico e pagine
+
+Come E2-E4: modulo opzionale `esva`, copia dei domini del cliente, `esva_storico_giorno` (messaggi
+entrati e usciti, bloccati per tipo, in quarantena), voce «ESVA» con Panoramica (riquadri e andamento),
+Domini, Quarantena. **Prima la tavola**, come per ESET, approvata da Riccardo.
+
+### [ ] Task V4 — Rilascio
+
+Come E5.
+
+## Ordine e stima
+
+E1 → E2 → E3 → E4 → E5; V1 subito (lettura), poi V2 → V3 (tavola prima) → V4. ESET e ESVA sono
+indipendenti e possono andare in parallelo su repo e file diversi.
+
+Stima: ESET 2-3 giorni di lavoro; ESVA 2 giorni più la tavola. Da ricalcolare dopo E1 (peso della
+risposta) e V1.
+
+## Registro
+
+## Consuntivo
+### Fatto
+### Mancante
+### Scostamenti dal piano
+### Consigli di sviluppo

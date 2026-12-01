@@ -12,8 +12,9 @@ Linux, community SNMP, account Windows per WinRM e WMI, chiavi API, controller U
 credenziale si scrive una volta qui e poi si assegna a quante reti e apparati si vuole. Le password non si vedono mai:
 nell'elenco compaiono solo i pallini, e non tornano mai al browser.
 
-Si arriva da **Credenziali** nel menu. La pagina non ha più schede: [Controller di rete](pagine/controllers.md) e
-[Password manager](pagine/archivio.md) sono due voci del menu, subito sotto. Menu e tabelle funzionano come in tutte
+Si arriva da **Network › Credenziali**, nel blocco «Con cosa si legge». La pagina non ha più schede:
+[Controller di rete](pagine/controllers.md) è la voce accanto, e [Password manager](pagine/archivio.md) è una voce a sé
+fuori da Network. Menu e tabelle funzionano come in tutte
 le pagine: vedi le [parti comuni dell'interfaccia](../INTERFACCIA.md). Qui non ci sono ricerca né tasto destro.
 
 ## I due riquadri in cima

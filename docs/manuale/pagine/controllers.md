@@ -12,7 +12,8 @@ un server, Omada). Il controller sa già quali apparati ha, le loro porte, chi �
 Collegandolo qui, DA-IPAM lo legge e porta quelle informazioni fra gli [Apparati](pagine/discovery.md), nella
 [Topologia](pagine/topology.md) e in [Porte degli switch](pagine/port-map.md), senza dover entrare in ogni switch.
 
-Si arriva da **Controller di rete** nel menu, sotto [Credenziali](pagine/credentials.md) (fino al 02/12/2026 era
+Si arriva da **Network › Controller di rete**, accanto a [Credenziali](pagine/credentials.md) nel blocco «Con cosa si
+legge» (fino al 02/12/2026 era
 una scheda di Credenziali). Menu e tabelle funzionano come in tutte le pagine: vedi le
 [parti comuni dell'interfaccia](../INTERFACCIA.md).
 

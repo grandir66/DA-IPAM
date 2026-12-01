@@ -325,7 +325,7 @@ export default function CredentialsPage() {
                   <TableHead>Porta</TableHead>
                   <TableHead>Usata da</TableHead>
                   <TableHead>Esito delle prove</TableHead>
-                  {eAdmin && <TableHead className="w-[300px]"><span className="sr-only">Azioni</span></TableHead>}
+                  {eAdmin && <TableHead className="w-[360px]"><span className="sr-only">Azioni</span></TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -354,7 +354,7 @@ export default function CredentialsPage() {
                     </TableCell>
                     <TableCell><EsitoProve esito={esiti?.perVoce[c.id]} /></TableCell>
                     {eAdmin && <TableCell>
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex gap-1.5">
                         {c.credential_type === "windows" && (
                           <Button
                             variant={voceDiritti?.id === c.id ? "secondary" : "outline"}
@@ -435,7 +435,7 @@ export default function CredentialsPage() {
                   <TableRow key={`${o.tipo}:${o.id}`}>
                     <TableCell className="font-medium">{o.nome}</TableCell>
                     <TableCell className="font-mono text-[13px]">{o.ip ?? "—"}</TableCell>
-                    <TableCell className="max-w-80 text-[13px] whitespace-normal text-muted-foreground">{o.errore ?? "—"}</TableCell>
+                    <TableCell className="max-w-96 truncate text-[13px] text-muted-foreground" title={o.errore ?? undefined}>{o.errore?.split("\n")[0] ?? "—"}</TableCell>
                     <TableCell><Link className={COLLEGAMENTO_TESTATA} href={o.tipo === "host" ? `/hosts/${o.id}` : `/devices/${o.id}`}>Apri ▸</Link></TableCell>
                   </TableRow>
                 ))}

@@ -127,6 +127,10 @@ const networkSubItems: readonly SubItem[] = [
   { href: "/servizi-rete", label: "Porte e servizi", icon: Plug },
   { href: "/traffico", label: "Traffico", icon: ArrowLeftRight },
   { href: "/arp-table/trunk", label: "Rete rilevata", icon: Radio },
+  // Riccardo, 02/12/2026: «credenziali e controller di rete possono tornare dentro network perché sono parte di
+  // network». Dal 30/11 Credenziali era una voce di primo livello; i controller erano una sua scheda fino al 02/12.
+  { href: "/credentials", label: "Credenziali", icon: Key, divider: "Con cosa si legge" },
+  { href: "/controllers", label: "Controller di rete", icon: Router },
 ];
 
 // Sicurezza (Riccardo, 19/10 sera): le viste di sicurezza in un gruppo solo. «Reti dal trunk»
@@ -682,15 +686,8 @@ export function Sidebar() {
 
         {/* Sicurezza (Riccardo, 19/10 sera): Vulnerabilità, Alert sicurezza, Health AD */}
         <NavGroup icon={ShieldHalf} label="Sicurezza" items={sicurezzaItems} open={sicurezzaOpen} setOpen={setSicurezzaOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
-        {/* Credenziali (Riccardo, 30/11/2026): fuori da Network, voce a sé sotto Network e Sicurezza. */}
-        {/* VA (Riccardo, 30/11/2026): pacchetto separato, voce a sé allo stesso livello di Network e Sicurezza; grigia senza Edge. */}
-        {motivoBlocco("scansioni_va", presenze)
-          ? <VoceBloccata label="VA" icon={Bug} motivo={motivoBlocco("scansioni_va", presenze) ?? ""} />
-          : <NavItem href="/vulnerabilities/scansioni/rapporto" icon={Bug} label="VA" active={isActive("/vulnerabilities/scansioni/rapporto")} collapsed={collapsed} onNavigate={closeMobile} />}
-        <NavItem href="/credentials" icon={Key} label="Credenziali" active={isActive("/credentials")} collapsed={collapsed} onNavigate={closeMobile} />
-        {/* Erano le due schede di Credenziali fino al 02/12/2026 (Riccardo): i controller hanno un dato loro; l'archivio
-            delle password è un prodotto a sé, «potrebbe stare completamente fuori come VA e altri moduli». */}
-        <NavItem href="/controllers" icon={Router} label="Controller di rete" active={isActive("/controllers")} collapsed={collapsed} onNavigate={closeMobile} />
+        {/* L'archivio delle password è un prodotto a sé (Riccardo, 02/12/2026: «potrebbe stare completamente fuori come VA
+            e altri moduli»): voce di primo livello. Credenziali e Controller di rete sono tornati dentro Network. */}
         <NavItem href="/archivio" icon={LockKeyhole} label="Password manager" active={isActive("/archivio")} collapsed={collapsed} onNavigate={closeMobile} />
         {/* DATIA MON: monitoraggio (Zabbix), pagina del cliente, aggiunta apparati e configurazione. */}
         {datiaMonItems.length > 0 && (

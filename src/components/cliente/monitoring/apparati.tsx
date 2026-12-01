@@ -29,13 +29,13 @@ function RigaStretta({ o, famiglia, quante }: { o: OggettoMostrato; famiglia?: s
   return (
     <div className="flex items-start gap-2.5 border-b py-1.5 text-sm [break-inside:avoid]">
       <span className="w-[6.75rem] shrink-0"><Stato stato={o.stato} /></span>
-      <span className="min-w-0 flex-1">
+      <span className="min-w-[45%] flex-1 [overflow-wrap:anywhere]">
         <span className="font-medium">{o.nome}</span>
         {famiglia && <span className="text-muted-foreground"> · {famiglia}</span>}
         {o.motivo && <span className="block text-[13px] text-muted-foreground">{o.motivo}</span>}
       </span>
       {misure.length > 0 && (
-        <span className={`shrink-0 text-right font-mono text-[13px] ${o.stato === "non_so" ? "text-muted-foreground" : ""}`}>
+        <span className={`min-w-0 text-right font-mono text-[13px] [overflow-wrap:anywhere] ${o.stato === "non_so" ? "text-muted-foreground" : ""}`}>
           {misure.map((m) => <span key={m.codice} className="block">{m.etichetta.toLowerCase()} {misura(o, m)}</span>)}
         </span>
       )}

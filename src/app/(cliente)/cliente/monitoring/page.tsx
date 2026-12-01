@@ -78,8 +78,8 @@ function RiquadroFamiglia({ f, giorni }: { f: FamigliaMostrata; giorni: string[]
       <dl className="space-y-0.5 text-[13px]">
         {f.sintesi.slice(0, 2).map((r) => (
           <div key={r.etichetta} className="flex justify-between gap-2">
-            <dt className="truncate text-muted-foreground">{r.etichetta}</dt>
-            <dd className="shrink-0 font-mono">{r.valore}</dd>
+            <dt className="max-w-[55%] shrink-0 truncate text-muted-foreground" title={r.etichetta}>{r.etichetta}</dt>
+            <dd className="truncate font-mono" title={r.valore}>{r.valore}</dd>
           </div>
         ))}
       </dl>
@@ -165,7 +165,7 @@ function SchedaFamiglia({ f }: { f: FamigliaMostrata }) {
 function Famiglie({ m }: { m: Monitoring }) {
   if (m.famiglie.length === 0) return null;
   return (
-    <div className="grid h-full gap-2 overflow-auto" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(8rem, 1fr))" }}>
+    <div className="grid h-full gap-2 overflow-x-auto" style={{ gridAutoFlow: "column", gridAutoColumns: "minmax(6.5rem, 1fr)" }}>
       {m.famiglie.map((f) => <RiquadroFamiglia key={f.codice} f={f} giorni={m.giorni} />)}
     </div>
   );

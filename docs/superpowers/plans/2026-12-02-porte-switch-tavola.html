@@ -1,0 +1,99 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Porte degli switch rifatta — proposta 02/12/2026</title>
+<style>
+*{box-sizing:border-box}body{margin:0;width:1920px;padding:18px 24px;font:14px/1.35 Signika,"Segoe UI",system-ui,sans-serif;color:#0D2537;background:#EDEDED}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.n{width:26px;height:26px;border-radius:50%;background:#FFD400;border:2px solid #0D2537;font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.titolo{font-size:13px;letter-spacing:.1em;font-weight:700;color:#3c4d58;margin:20px 0 8px;display:flex;align-items:center;gap:10px}
+.titolo:first-child{margin-top:0}.titolo:after{content:"";flex:1;border-top:2px solid #0D2537;opacity:.25}
+.pagina{display:grid;grid-template-columns:1440px 410px;gap:22px}
+.tre{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.tess{background:#fff;border:1px solid #cfd8de;border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:flex-start}
+.tess h4{margin:0 0 3px;font-size:13px;letter-spacing:.06em;color:#3c4d58}
+.grande{font-size:20px;font-weight:700;line-height:1.15}
+.tenue{color:#4A6070}.link{color:#006C96;text-decoration:underline;font-weight:600}
+.b{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:1px 8px;font-size:13px;border:1px solid #0D2537;font-weight:600;white-space:nowrap}
+.b.ok{background:#1F7A4D;color:#fff;border-color:#1F7A4D}.b.at{background:#FFD400}.b.ne{background:#5B6B77;color:#fff;border-color:#5B6B77}.b.vu{background:#fff;border-style:dashed;color:#4A6070}
+.btn{border:1px solid #9fb0bb;background:#fff;border-radius:7px;padding:7px 14px;font-size:14.5px;white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
+.btn.qui{background:#00A7E7;border-color:#0087bd;font-weight:700}
+.pannello{background:#fff;border:1px solid #cfd8de;border-radius:10px;overflow:hidden}
+.testa{display:flex;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid #cfd8de}
+table{border-collapse:collapse;width:100%}th{font-size:13px;text-align:left;color:#3c4d58;font-weight:600;padding:6px 12px;border-bottom:2px solid #cfd8de;white-space:nowrap}
+td{padding:6px 12px;border-bottom:1px solid #e3e8ec;font-size:13.5px;vertical-align:top}
+.due{display:grid;grid-template-columns:330px 1fr;gap:12px}
+.sw{display:flex;justify-content:space-between;gap:8px;padding:7px 12px;border-bottom:1px solid #e3e8ec;align-items:center}
+.sw.qui{background:#dff3fc;border-left:5px solid #0D2537;font-weight:700}
+.campo{border:1px solid #9fb0bb;border-radius:7px;padding:7px 12px;background:#fff;color:#4A6070;min-width:300px}
+.note{background:#fff;border-left:2px solid #0D2537;padding:16px 18px}
+.note h3{margin:0 0 10px;font-size:16px}.note .r{display:flex;gap:10px;margin-bottom:12px;font-size:14px}.note .r b{display:block}
+.era{background:#f3f5f6;border:1px dashed #5B6B77;border-radius:8px;padding:8px 10px;font-size:13px;color:#3c4d58;margin-top:8px}
+</style></head><body>
+<div class="pagina"><div>
+
+<div class="titolo">TESTATA · DICE QUALI SWITCH SONO LETTI, PRIMA DI TUTTO</div>
+<div class="tre">
+  <div class="tess"><span class="n">1</span><div><h4>SWITCH LETTI</h4><div class="grande">21 di 27</div>
+    <div><span class="b at">▲ 6 non danno la tabella dei MAC</span> <span class="link">Quali e perché ▸</span></div></div></div>
+  <div class="tess"><span class="n">2</span><div><h4>IN RETE ADESSO, SO LA PORTA</h4><div class="grande">231 apparati</div>
+    <div class="tenue">Visti negli ultimi 2 giorni su una porta precisa.</div></div></div>
+  <div class="tess"><span class="n">3</span><div><h4>IN RETE ADESSO, NON SO LA PORTA</h4><div class="grande">66 apparati</div>
+    <div class="tenue">28 stanno dietro uno switch non letto. <span class="link">Vedi ▸</span></div></div></div>
+</div>
+
+<div class="titolo">VISTA «PER SWITCH» (SI APRE QUESTA) · UNO SWITCH, LE SUE PORTE, CHI C'È ATTACCATO</div>
+<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><span class="n">4</span><span class="btn qui">Per switch</span><span class="btn">Per apparato</span><span style="flex:1"></span><span class="btn">? Come si usa</span></div>
+<div class="due">
+  <div class="pannello"><div class="testa"><span class="n">5</span><b>Switch e access point</b></div>
+    <div class="sw qui"><span>SW-PIANO-1</span><span class="tenue">29 di 51 porte</span></div>
+    <div class="sw"><span>SW-INGRESSO</span><span class="tenue">41 di 51 porte</span></div>
+    <div class="sw"><span>SW-AGGREGAZIONE</span><span class="tenue">13 di 28 porte</span></div>
+    <div class="sw"><span>SW-UFFICIO</span><span class="tenue">6 di 10 porte</span></div>
+    <div class="sw"><span>AP-SALA</span><span class="tenue">19 in Wi-Fi</span></div>
+    <div class="sw"><span>SW-LABORATORIO</span><span class="b at">▲ non letto</span></div>
+    <div class="sw"><span>SW-ARMADIO-2</span><span class="b at">▲ non letto</span></div>
+    <div class="sw"><span>ROUTER-CORE</span><span class="tenue">6 di 33 porte</span></div>
+    <div class="sw" style="color:#4A6070"><span>… altri 7</span><span></span></div>
+  </div>
+  <div class="pannello"><div class="testa"><b style="font-size:16px">SW-PIANO-1</b><span class="tenue">· 51 porte · letto oggi alle 11:30</span><span style="flex:1"></span><span class="n">6</span><span class="btn">☐ Anche le porte vuote</span><span class="btn">Scheda dello switch ▸</span></div>
+    <table>
+      <tr><th>Porta</th><th>Stato</th><th>Cosa c'è attaccato</th><th>Tipo</th><th>IP</th><th>VLAN</th><th>Visto</th></tr>
+      <tr><td><b>1</b></td><td><span class="b ok">✓ su · 1G</span></td><td><b>PC-AMMINISTRAZIONE</b></td><td>workstation</td><td class="mono">192.0.2.31</td><td>5</td><td>oggi 11:30</td></tr>
+      <tr><td><b>2</b></td><td><span class="b ok">✓ su · 1G</span></td><td><b>Telefono 214</b> <span class="tenue">e dietro</span> <b>PC-COMMERCIALE</b></td><td>telefono + PC</td><td class="mono">192.0.2.40 · .41</td><td>20 · 5</td><td>oggi 11:30</td></tr>
+      <tr><td><b>4</b></td><td><span class="b ok">✓ su · 1G</span></td><td><b>Telecamera ingresso</b></td><td>telecamera</td><td class="mono">192.0.2.192</td><td>70</td><td>oggi 11:30</td></tr>
+      <tr><td><b>5</b></td><td><span class="b ok">✓ su · 1G</span></td><td><span class="n" style="width:22px;height:22px;font-size:12px">7</span> <b>→ SW-UFFICIO</b> <span class="tenue">(un altro switch: 28 apparati passano di qui)</span> <span class="link">Apri ▸</span></td><td>collegamento</td><td>—</td><td>tutte</td><td>oggi 11:30</td></tr>
+      <tr><td><b>9</b></td><td><span class="b ok">✓ su · 1G</span></td><td><span class="n" style="width:22px;height:22px;font-size:12px">8</span> <span class="b at">▲ 4 apparati sulla stessa porta</span> <span class="tenue">forse uno switchino non gestito:</span> PC-SALA, Stampante-2, <span class="link">altri 2 ▸</span></td><td>da capire</td><td>—</td><td>5</td><td>oggi 11:30</td></tr>
+      <tr><td><b>12</b></td><td><span class="b ne">● giù</span></td><td class="tenue">l'ultimo visto: NB-OSPITI, il 28/11</td><td>—</td><td>—</td><td>5</td><td>28/11</td></tr>
+      <tr><td><b>13</b></td><td><span class="b vu">vuota</span></td><td class="tenue">mai visto niente</td><td>—</td><td>—</td><td>1</td><td>—</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="titolo">VISTA «PER APPARATO» · CERCO UN APPARATO, MI DICE SWITCH E PORTA</div>
+<div class="pannello"><div class="testa"><span class="n">9</span><span class="campo">⌕ Nome, IP o MAC</span><span class="btn">Tutti gli switch ▾</span><span class="btn">Tutte le VLAN ▾</span><span style="flex:1"></span><span class="n">10</span><span class="btn">☐ Anche quelli di cui non so la porta (66)</span><span class="btn">☐ Anche quelli non più in rete (509)</span></div>
+  <table>
+    <tr><th>Apparato</th><th>Tipo</th><th>IP</th><th>MAC</th><th>Switch</th><th>Porta</th><th>VLAN</th><th>Visto</th></tr>
+    <tr><td><b>PC-AMMINISTRAZIONE</b></td><td>workstation</td><td class="mono">192.0.2.31</td><td class="mono">aa:bb:cc:00:00:31</td><td>SW-PIANO-1</td><td><b>1</b></td><td>5</td><td>oggi 11:30</td></tr>
+    <tr><td><b>NB-DIREZIONE</b></td><td>notebook</td><td class="mono">192.0.2.117</td><td class="mono">aa:bb:cc:00:01:17</td><td>AP-SALA</td><td><b>Wi-Fi</b></td><td>3</td><td>oggi 11:30</td></tr>
+    <tr><td><b>VM-GESTIONALE</b></td><td>macchina virtuale</td><td class="mono">192.0.2.21</td><td class="mono">aa:bb:cc:00:00:21</td><td>SW-AGGREGAZIONE</td><td><b>7</b> <span class="tenue">· sul nodo PX-03</span></td><td>4</td><td>oggi 11:30</td></tr>
+    <tr><td><b>Stampante-2</b></td><td>stampante</td><td class="mono">192.0.2.60</td><td class="mono">aa:bb:cc:00:00:60</td><td>SW-PIANO-1</td><td><b>9</b> <span class="b at">▲ con altri 3</span></td><td>5</td><td>oggi 11:30</td></tr>
+    <tr style="background:#f6f8f9"><td><b>PC-MAGAZZINO</b></td><td>workstation</td><td class="mono">192.0.2.88</td><td class="mono">aa:bb:cc:00:00:88</td><td colspan="2"><span class="n" style="width:22px;height:22px;font-size:12px">11</span> <span class="b ne">● non so</span> <span class="tenue">è dietro SW-LABORATORIO, che non è letto</span></td><td>5</td><td>oggi 11:30</td></tr>
+  </table>
+</div>
+</div>
+
+<div class="note">
+  <h3>Cosa cambia, oggetto per oggetto</h3>
+  <div class="r"><span class="n">1</span><div><b>Quali switch sono letti.</b>È la cosa che decide se i dati ci sono. Oggi sull'IPAM di Domarc 6 apparati su 27 hanno tutte le porte «vuote» perché la loro tabella non è mai arrivata, e la pagina non lo dice.</div></div>
+  <div class="r"><span class="n">2</span><div><b>Solo ciò che è in rete adesso.</b>Oggi l'elenco ha 851 righe, ma 509 sono cose non più viste e 294 esistono solo nello storico degli indirizzi.</div></div>
+  <div class="r"><span class="n">3</span><div><b>Quelli di cui non so la porta</b>, col motivo più frequente in parole.</div></div>
+  <div class="r"><span class="n">4</span><div><b>Due viste, come le hai chieste.</b>«Per switch» e «Per apparato». Spariscono «Oggetti», «Porte» e le sigle Certa / Spiegata / Da capire / Non so.</div></div>
+  <div class="r"><span class="n">5</span><div><b>Elenco degli switch</b> con quante porte hanno qualcosa attaccato; quelli non letti si vedono subito.</div></div>
+  <div class="r"><span class="n">6</span><div><b>Le porte vuote sono nascoste</b> finché non le chiedi.</div></div>
+  <div class="r"><span class="n">7</span><div><b>Una porta che va a un altro switch</b> lo dice e ci porta, invece di elencare tutto quello che passa.</div></div>
+  <div class="r"><span class="n">8</span><div><b>Più apparati sulla stessa porta</b>: unico caso in cui compare un avviso, con la spiegazione.</div></div>
+  <div class="r"><span class="n">9</span><div><b>«Per apparato» è una ricerca</b>: nome, IP o MAC, e la risposta è switch e porta in due colonne.</div></div>
+  <div class="r"><span class="n">10</span><div><b>Due caselle spente di serie</b> per far comparire chi non ha una porta e chi non è più in rete.</div></div>
+  <div class="r"><span class="n">11</span><div><b>«Non so» col perché</b>, in parole: dietro uno switch non letto, solo un indirizzo dal DHCP, visto solo dal router.</div></div>
+  <div class="era"><b>Le rotte dei router</b> oggi sono la terza scheda di questa pagina: non c'entrano con le porte. Proposta: spostarle nella scheda del router.<br><b>Dettagli tecnici</b> (modo, PVID, VLAN tagged, PoE, STP) restano nella scheda dello switch.<br>Nomi e indirizzi di questa tavola sono finti; i numeri dei riquadri 2 e 3 sono di esempio (oggi la pagina non distingue chi è in rete adesso); gli altri vengono dall'IPAM di Domarc, 02/12.</div>
+</div>
+</div>
+</body></html>

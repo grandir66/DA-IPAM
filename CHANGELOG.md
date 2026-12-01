@@ -24,6 +24,16 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 ### Modificato
 - Collector di traffico **0.3.0**: per ogni coppia di interfacce tiene i 12 servizi più grossi della finestra, il resto in una riga sola; i totali non cambiano. README coi passi per lo Stormshield (dal manuale, non ancora provati).
 
+## Non rilasciato — Porte degli switch: due viste, per switch e per apparato (02/12/2026)
+
+### Modificato
+- La pagina **Porte degli switch** è rifatta in due viste. **Per switch**: l'elenco degli apparati con porte e, per quello scelto, ogni porta con chi c'è attaccato (nome, tipo, IP, VLAN), le porte che vanno a un altro switch e quelle con più apparati. **Per apparato**: si cerca per nome, IP o MAC e si leggono switch e porta. Perché: Riccardo, 02/12: «fornisce dati assolutamente non comprensibili… mi aspetterei un sistema che mi mostra gli apparati e la porta dello switch a cui sono collegati, o gli switch e che device sono collegati». Prima c'erano un elenco di 851 «oggetti», di cui 509 non più in rete, e una scheda «Porte» col solo numero dei MAC.
+- Di serie si vede solo ciò che è in rete adesso e ha una porta; due caselle fanno comparire il resto. «Non so la porta» porta il motivo in parole. Spariscono le sigle Certa / Spiegata / Da capire / Non so dalle tabelle (restano nel dettaglio).
+- La testata dice quanti apparati danno dati sulle porte e quali no: prima un apparato mai letto aveva solo porte «vuote».
+
+### Rimosso
+- La scheda «Rotte» di questa pagina: le rotte stanno già nella scheda del router.
+
 ## Non rilasciato — Topologia: due pagine a menu e testate a parole (02/12/2026)
 
 ### Modificato

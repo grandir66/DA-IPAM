@@ -20,112 +20,97 @@ le [parti comuni dell'interfaccia](../INTERFACCIA.md). La pagina è tutta in let
 
 ![I riquadri in cima](/manuale/port-map/calcolo.png)
 
-Contano gli oggetti visti in rete per quanto si sa della loro posizione.
+1. **Apparati con le porte lette**: quanti apparati (switch, access point, router, hypervisor) danno dati sulle loro
+   porte, sul totale. Il segno giallo ▲ dice quanti non ne danno nessuno: o non c'è davvero niente attaccato, o manca
+   la lettura. **Quali ▸** apre il primo.
+2. **In rete adesso, so la porta**: gli apparati visti di recente su una porta precisa.
+3. **In rete adesso, non so la porta**: quelli visti di recente ma senza una porta, col motivo più frequente in
+   parole. **Vedi ▸** li mostra da soli nella vista «Per apparato».
 
-1. **So su quale porta sta**: la somma delle posizioni **certe** (lo dice il controller, o è l'unico MAC sulla porta)
-   e di quelle **spiegate** (porta condivisa con un motivo: un hypervisor, un telefono con il PC dietro).
-2. **Da capire**: più MAC sulla stessa porta senza motivo (forse uno switch non gestito, o due porte insieme).
-   **Guarda ▸** mostra solo questi nell'elenco sotto.
-3. **Non so dove sono**: visti solo sulle porte di passaggio fra switch. Si sa il ramo, non la porta: di solito manca
-   la lettura dello switch a cui sono attaccati. **Quali ▸** mostra solo questi.
+«In rete adesso» vuol dire visto entro la soglia dei giorni scelta in
+[Dati della mappa](pagine/topology-dati.md). Chi non si vede più da allora non è contato.
 
-Sotto i riquadri una riga piccola dice quando è girato l'ultimo calcolo, quanti apparati hanno dato la tabella dei
-MAC, quanti si conoscono solo dal controller e quanti oggetti non hanno un host in archivio. Nell'elenco le quattro
-certezze restano scritte per esteso nella colonna **Confidenza**: Certa, Spiegata, Da capire, Non so.
+Sotto i riquadri si sceglie la vista: **Per switch** (quella che si apre) o **Per apparato**.
 
-## Le viste e i filtri
+## La vista Per switch
 
-![Le viste e i filtri](/manuale/port-map/filtri.png)
+![La vista Per switch](/manuale/port-map/porte.png)
 
-1. **Le viste**: **Oggetti** (ogni cosa vista in rete e dove sta), **Porte** (ogni porta, aggregato e cosa ha
-   sopra), **Rotte** (le rotte di tutti i router, comprese quelle non più viste). Sotto, una riga dice cosa mostra la
-   vista scelta; accanto al titolo del riquadro, quante righe ci sono.
-2. `icona:search` **Cerca**: negli Oggetti nome, IP, MAC o porta; nelle Porte porta, apparato, vicino; nelle Rotte
-   destinazione, gateway, interfaccia.
-3. **Le tendine**: **Tutti gli apparati** (un apparato solo), **Tutte le VLAN** e **Ogni confidenza** (solo Oggetti),
-   **Ogni tipo di porta** (Di passaggio, Hypervisor, Terminale, Telefono + PC, Condivisa, Wifi, Vuota; non nelle
-   Rotte), **Ogni modo** (Accesso, Trunk, Non letto; solo Porte).
-4. **Le spunte**: negli Oggetti **Senza host** (MAC che non corrispondono a nessun host), **Spostati** (cambiati di
-   porta di recente) e **Solo visti di recente**; nelle Porte **Libere**.
-
-## La vista Oggetti
-
-![La vista Oggetti](/manuale/port-map/oggetti.png)
-
-1. **Dove**: apparato e porta; oppure «Visto da» (lo conosce solo un router, dalla tabella ARP) o «Solo su porte di
-   passaggio (N)».
-2. **Confidenza**: il segno della certezza di quella posizione (vedi [i segni](#segni)).
+A sinistra l'elenco: prima **Switch e access point**, poi **Altri apparati con porte** (router, firewall,
+hypervisor). Accanto a ognuno, quante porte hanno qualcosa attaccato, oppure ▲ **nessun dato**. Un clic sceglie
+l'apparato; a destra compaiono le sue porte, in ordine.
 
 | Colonna | Che cosa dice |
 |---|---|
-| **Oggetto** | Il nome, con il tipo sotto; «non più visto» se da un po' non compare nelle tabelle. «Sconosciuto» se non ha nome. |
-| **MAC** | L'indirizzo della scheda di rete. |
-| **IP** | L'indirizzo; **+3** vuol dire altri tre indirizzi. |
-| **Dove** | Apparato e porta. |
-| **VLAN** | La VLAN in cui è stato visto. |
-| **Confidenza** | Certa, Spiegata, Da capire, Non so. |
-| **Visto** | Quando (solo su schermi larghi). |
+| **Porta** | Il nome della porta; sotto, le porte membre se è un aggregato. |
+| **Stato** | ✓ **su** con la velocità, ● **giù**, **vuota** (mai visto niente), «non letto» se l'apparato non lo dice. |
+| **Cosa c'è attaccato** | Il nome di chi sta su quella porta (un clic apre il [dettaglio](#dettaglio)). |
+| **Tipo**, **IP** | Di chi è attaccato, quando è uno solo. |
+| **VLAN** | La VLAN della porta; «più VLAN» se la porta ne porta diverse. |
+| **Visto** | Quando è stato visto l'ultima volta. |
 
-Ogni intestazione con `icona:arrow-up-down` ordina con un clic. In fondo **Precedenti** e **Successivi** sfogliano a
-cento righe per volta; sotto c'è la legenda dei segni. Se su una porta passano troppi oggetti, una riga sopra la
-tabella dice che si vedono solo i più recenti.
+Nella colonna **Cosa c'è attaccato** ci sono quattro casi particolari:
 
-### Il dettaglio della posizione
+- **→ nome** «(un altro apparato: N oggetti passano di qui)»: la porta va a un altro switch o access point.
+  **Apri ▸** passa alle sue porte. Chi passa di qui non è elencato: sta sulla porta dell'altro apparato.
+- ▲ **N apparati sulla stessa porta**: più apparati senza un motivo noto, forse un piccolo switch non gestito.
+- **Un hypervisor con le sue macchine virtuali**, oppure un telefono «e dietro» il suo PC: più apparati, ma col motivo.
+- **l'ultimo visto: nome, data**: adesso sulla porta non c'è nessuno; è scritto chi c'era.
+
+**Anche le porte vuote** fa comparire le porte su cui non si è mai visto niente. **Scheda dell'apparato ▸** apre la
+scheda, dove stanno i dati tecnici delle porte (modo, VLAN con e senza tag, PoE, spanning tree) e, per un router, le
+rotte.
+
+## La vista Per apparato
+
+![La ricerca](/manuale/port-map/filtri.png)
+
+1. `icona:search` **Cerca**: nome, IP o MAC.
+2. **Tutti gli switch** e **Tutte le VLAN**: restringono a uno switch o a una VLAN.
+3. **Anche quelli di cui non so la porta** e **Anche quelli non più in rete**: spente, l'elenco ha solo chi è in rete
+   adesso e ha una porta. Accanto, quanti sono.
+
+![L'elenco degli apparati](/manuale/port-map/oggetti.png)
+
+Ogni riga è un apparato: **Apparato**, **Tipo**, **IP**, **MAC**, poi **Switch** e **Porta** dove sta, **VLAN** e
+**Visto**. Un «+N» accanto all'IP o al MAC vuol dire che ne ha altri. Le intestazioni ordinano l'elenco.
+
+- **Wi-Fi** nella colonna Porta: è collegato all'access point scritto in Switch.
+- ▲ **con altri**: sulla stessa porta ci sono più apparati senza un motivo noto.
+- **porta del suo hypervisor**: è una macchina virtuale, la porta è quella del nodo su cui gira.
+- ● **non so**, col motivo: per esempio «è dietro uno switch che non leggo», «lo vede solo il router», «ha solo un
+  indirizzo dal DHCP».
+
+### Il dettaglio {#dettaglio}
 
 ![Il dettaglio della posizione](/manuale/port-map/dettaglio.png)
 
-Un clic su una riga apre a destra il dettaglio: **Perché** (la spiegazione in parole), **Confidenza**, **Dove**,
-**MAC**, **IP**, **Fonti** (SNMP, controller, ARP, LibreNMS…). I pulsanti portano alla **Scheda host**, alla **Scheda
-apparato**, allo switch dove sta e alla [Topologia](pagine/topology.md). Sotto:
+Un clic su un apparato, in tutte e due le viste, apre a destra il dettaglio: **Perché** (la spiegazione in parole),
+**Confidenza**, **Dove**, **MAC**, **IP**, **Fonti** (SNMP, controller, ARP…). I pulsanti portano alla **Scheda host**,
+alla **Scheda apparato**, allo switch dove sta e alla [Topologia](pagine/topology.md). Sotto:
 
-- **Prove**: ogni porta dove è stato visto, con **Tipo** di porta, quanti **MAC** passano su quella porta e la
-  **Fonte**; passa il mouse su una riga per sapere quando;
+- **Prove**: ogni porta dove è stato visto, con il tipo di porta, quanti MAC ci passano e la fonte;
 - **Spostamenti**: i cambi di porta degli ultimi 90 giorni.
 
 Si chiude con `icona:x`, con **Esc** o con un clic fuori.
 
-## La vista Porte
-
-![La vista Porte](/manuale/port-map/porte.png)
-
-Ogni riga è una porta di un apparato: **Apparato** (un clic apre la sua scheda), **Porta** (con le porte membre se è
-un aggregato, e ✕ **STP bloccata** se lo spanning tree la tiene chiusa), **Stato**, **Tipo** (passa il mouse per il
-motivo), **Modo** (Accesso, Trunk, Non letto), **PVID** (la VLAN non taggata), **Tagged** (le VLAN taggate),
-**Velocità**, **PoE**, **Vicino** (l'apparato dall'altra parte, letto con LLDP o CDP) e **MAC** (quanti indirizzi ci
-passano). «≈» davanti a un dato vuol dire dedotto: lo switch non dichiara le VLAN in modo completo. «Non letto»:
-l'apparato non dà quel dato.
-
-## La vista Rotte
-
-Le rotte di tutti i router: **Apparato**, **Destinazione**, **Gateway**, **Interfaccia**, **Protocollo**, **Metrica**
-e **Stato**: ● **attiva**, ○ **inattiva**, ◌ **non più vista** (passa il mouse per l'ultima lettura).
-
 ## Come si fa
 
-- **Trovare dove è attaccato un PC**: scrivi nome o MAC in `icona:search` **Cerca** e leggi **Dove**.
-- **Una porta Da capire**: apri la riga e guarda le **Prove**: più oggetti sulla stessa porta di solito vogliono dire
-  un piccolo switch sotto la scrivania o un telefono con il PC dietro.
-- **Trovare una porta libera su uno switch**: vista **Porte**, **Tutti gli apparati** › quello switch, spunta
-  **Libere**.
-- **Vedere cosa si è spostato di recente**: vista **Oggetti**, spunta **Spostati**, poi apri le righe per la storia.
-- **MAC che nessuno conosce**: spunta **Senza host**: sono apparati che passano sugli switch ma non rispondono alle
-  scansioni.
-- **Controllare i trunk e le VLAN di uno switch**: vista **Porte**, l'apparato, **Ogni modo** › Trunk.
-
-## Cosa vogliono dire i segni {#segni}
-
-- **● Certa**: lo dice il controller, oppure è l'unico MAC sulla porta.
-- **◐ Spiegata**: porta condivisa per un motivo noto.
-- **○ Da capire**: più MAC senza motivo.
-- **✕ Non so**: visto solo su porte di passaggio.
-- **non più visto** sotto il nome dell'oggetto: non compare più nelle tabelle da un po'.
+- **Trovare dove è attaccato un PC**: vista **Per apparato**, scrivi nome, IP o MAC e leggi **Switch** e **Porta**.
+- **Sapere cosa c'è su una porta**: vista **Per switch**, scegli lo switch e guarda la riga della porta.
+- **Trovare una porta libera**: vista **Per switch**, lo switch, spunta **Anche le porte vuote**.
+- **Capire perché un apparato non ha la porta**: vista **Per apparato**, spunta **Anche quelli di cui non so la
+  porta** e leggi il motivo accanto a ● **non so**.
+- **Uno switch con ▲ nessun dato**: apri la sua scheda e controlla credenziali e ultima lettura; gli switch UniFi e
+  Omada arrivano dal controller, in [Controller di rete](pagine/controllers.md).
 
 ## Da dove arrivano i dati
 
 Dalle tabelle MAC degli switch gestiti, dal controller UniFi o Omada, dalla tabella ARP dei router per abbinare MAC e
-indirizzi, dagli hypervisor per le macchine virtuali, dai vicini LLDP e CDP per riconoscere le porte di passaggio.
+indirizzi, dagli hypervisor per le macchine virtuali, dai vicini LLDP e CDP per riconoscere le porte che vanno a un
+altro apparato. Il calcolo gira da solo; l'ora dell'ultimo è scritta accanto alle due viste.
 
 ## Se la pagina è vuota
 
-«Nessuna riga»: con dei filtri attivi, toglili. Dopo un'installazione nuova serve un giro sugli switch: gli switch
-vanno resi apparati con credenziali SNMP o API, e il controller collegato in [Controller di rete](pagine/controllers.md).
+Dopo un'installazione nuova serve un giro sugli switch: gli switch vanno resi apparati con credenziali SNMP o API, e
+il controller collegato in [Controller di rete](pagine/controllers.md).

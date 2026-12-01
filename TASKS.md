@@ -8,6 +8,16 @@
 - [~] Tavola della proposta a 1920, cinque oggetti numerati (fuori dal repo: `~/Progetti/Domarc/tavole/cruscotto-monitoraggio-20261201.html` e `.png`): fascia unica con i quattro numeri; famiglie in una riga coi 30 giorni dentro; un solo riquadro «Apparati» che si apre su «Da guardare» al posto delle tabelle per famiglia; problemi a fianco; grafici più bassi. **In attesa del parere di Riccardo: niente codice finché non approva.**
 - [ ] Da decidere con lui: la griglia componibile («Componi questa pagina») resta com'è o la disposizione nuova diventa quella di serie.
 
+## 2026-12-02 — Porte degli switch: rifatta in due viste
+
+Riccardo, 02/12, dopo aver visto la pagina con la testata nuova: «la pagina porte degli switch fornisce dati assolutamente non comprensibili. mi aspetterei un sistema che mi mostra gli apparati e la porta dello switch a cui sono collegati o gli switch e che device sono collegati agli switch. ora per i pochi test fatti i dati non ci sono o sono sbagliati». Tavola `docs/superpowers/plans/2026-12-02-porte-switch-tavola.html` (+ `.png`), approvata («Sì, procedi»).
+- Misura sull'IPAM di Domarc, 02/12 (dalla rotta `/api/port-map`, sola lettura): 851 oggetti, 509 non più visti, 294 solo nello storico MAC–IP, 276 con una porta; la testata di prima contava 149 e 115 (i conteggi del calcolo escludono i vecchi, l'elenco no); 28 oggetti «a valle» della porta di uno switch letto solo in parte; apparati con tutte le porte vuote.
+- [x] Dati: `src/lib/mappa-porte/viste.ts` (`riepilogoPorte`, `porteDelloSwitch`), `motivo.ts` (il «non so» in parole, con prova), viste `riepilogo` e `switch` e filtro `conPorta` in `GET /api/port-map`. Verifica: prova di `motivo` verde, `tsc` ed `eslint` puliti. Le due funzioni sul database non hanno prova: guardate sul dato vero dell'IPAM.
+- [x] Pagina `port-map/mappa-porte-client.tsx`: «Per switch» e «Per apparato». Tolta la scheda «Rotte» (c'è `components/scheda/tipi/router/routing.tsx`); la rotta `vista=rotte` resta.
+- [x] Guida `docs/manuale/pagine/port-map.md` e `port-map.schermate.json`; le immagini sono quelle vecchie finché non si rilancia `scripts/manuale/schermate.cjs port-map`.
+- [ ] **I dati «sbagliati»**: la pagina nuova cambia come si leggono, non il calcolo (`mappa-porte/regola.ts`). Servono da Riccardo due o tre casi (apparato, cosa dice la pagina, dove sta davvero) per capire se sbaglia la regola o manca la lettura.
+- [ ] «Apparati senza nessun dato»: oggi vuol dire nessun MAC e nessun oggetto sulle porte; non distingue «non letto» da «vuoto». Per distinguerli serve sapere se la tabella MAC di quell'apparato è mai arrivata.
+
 ## 2026-12-02 — Topologia: menu e testate (seconda sezione della revisione)
 
 Riccardo, 02/12, sulla tavola `docs/superpowers/plans/2026-12-02-topologia-tavola.html` (+ `.png`): «Sì, procedi». Criteri e storia nella sezione del 01/12 qui sotto.

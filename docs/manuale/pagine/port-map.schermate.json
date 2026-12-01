@@ -1,29 +1,23 @@
 [
-  { "file": "calcolo", "percorso": "/port-map", "attesa": 2500,
-    "ritaglio": ["main :text('So su quale porta sta')", "main :text('Non so dove sono')", "main :text('Ultimo calcolo')"], "margine": 12,
+  { "file": "calcolo", "percorso": "/port-map", "attesa": 2500, "larghezza": 1920,
+    "ritaglio": ["main :text('Apparati con le porte lette')", "main :text('In rete adesso, non so la porta')", "main [aria-label='Viste delle porte']"], "margine": 12,
     "segni": [
-      { "n": 1, "cerca": "main :text('So su quale porta sta')" },
-      { "n": 2, "cerca": "main :text('Da capire') >> nth=0" },
-      { "n": 3, "cerca": "main :text('Non so dove sono')" }
+      { "n": 1, "cerca": "main :text('Apparati con le porte lette')" },
+      { "n": 2, "cerca": "main :text('In rete adesso, so la porta')" },
+      { "n": 3, "cerca": "main :text('In rete adesso, non so la porta')" }
     ] },
-  { "file": "filtri", "percorso": "/port-map", "attesa": 2500,
-    "ritaglio": ["main [aria-label='Viste della mappa']", "main input[aria-label='Cerca']", "main label:has-text('Solo visti di recente')"],
+  { "file": "porte", "percorso": "/port-map", "attesa": 3000, "larghezza": 1920,
+    "ritaglio": ["main :text('Switch e access point')", "main tbody tr:nth-child(6)"], "margine": 12 },
+  { "file": "filtri", "percorso": "/port-map#apparato", "attesa": 2500, "larghezza": 1920,
+    "ritaglio": ["main input[aria-label='Cerca']", "main label:has-text('non più in rete')"],
     "segni": [
-      { "n": 1, "cerca": "main [aria-label='Viste della mappa']" },
-      { "n": 2, "cerca": "main input[aria-label='Cerca']" },
-      { "n": 3, "cerca": "main select[aria-label='Tutti gli apparati']" },
-      { "n": 4, "cerca": "main label:has-text('Senza host')" }
+      { "n": 1, "cerca": "main input[aria-label='Cerca']" },
+      { "n": 2, "cerca": "main select[aria-label='Tutti gli switch']" },
+      { "n": 3, "cerca": "main label:has-text('non so la porta')" }
     ] },
-  { "file": "oggetti", "percorso": "/port-map", "attesa": 2500,
-    "ritaglio": ["main thead", "main tbody tr:nth-child(4)"],
-    "segni": [
-      { "n": 1, "cerca": "main th:has-text('Dove')" },
-      { "n": 2, "cerca": "main th:has-text('Confidenza')" }
-    ] },
-  { "file": "dettaglio", "percorso": "/port-map", "attesa": 2500,
+  { "file": "oggetti", "percorso": "/port-map#apparato", "attesa": 2500, "larghezza": 1920,
+    "ritaglio": ["main thead", "main tbody tr:nth-child(5)"] },
+  { "file": "dettaglio", "percorso": "/port-map#apparato", "attesa": 2500,
     "prima": [{ "clic": "main tbody tr:nth-child(1) td:nth-child(2)", "attesa": 1500 }],
-    "zona": "[role=dialog]" },
-  { "file": "porte", "percorso": "/port-map", "attesa": 2500,
-    "prima": [{ "clic": "main [aria-label='Viste della mappa'] :text('Porte')", "attesa": 2500 }],
-    "ritaglio": ["main thead", "main tbody tr:nth-child(4)"] }
+    "zona": "[role=dialog]" }
 ]

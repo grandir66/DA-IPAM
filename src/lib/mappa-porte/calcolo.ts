@@ -238,7 +238,7 @@ export function ordinePer(colonne: Readonly<Record<string, readonly string[]>>, 
 }
 
 const ORDINE_OGGETTI: Record<string, readonly string[]> = {
-  nome: ["o.nome COLLATE NOCASE"], mac: ["o.mac"], ip: [ipSql("o.ip")], dove: ["o.apparato COLLATE NOCASE", "o.porta COLLATE NOCASE"], vlan: ["o.vlan"],
+  nome: ["o.nome COLLATE NOCASE"], tipo: ["o.tipo COLLATE NOCASE"], switch: ["o.apparato COLLATE NOCASE", "o.porta COLLATE NOCASE"], porta: ["o.porta COLLATE NOCASE"], mac: ["o.mac"], ip: [ipSql("o.ip")], dove: ["o.apparato COLLATE NOCASE", "o.porta COLLATE NOCASE"], vlan: ["o.vlan"],
   confidenza: ["CASE o.confidenza WHEN 'certa' THEN 0 WHEN 'spiegata' THEN 1 WHEN 'da_capire' THEN 2 ELSE 3 END"], visto: ["o.visto"],
 };
 const ORDINE_PORTE: Record<string, readonly string[]> = {
@@ -254,6 +254,8 @@ const ORDINE_ROTTE: Record<string, readonly string[]> = {
 
 export interface FiltriOggetti {
   q?: string; deviceId?: number; vlan?: number; confidenza?: string; tipoPorta?: string; senzaHost?: boolean; spostati?: boolean; recenti?: boolean; pagina: number; ordine?: Ordine;
+  /** Solo gli oggetti con una porta precisa (vista «Per apparato», 02/12/2026). */
+  conPorta?: boolean;
 }
 const simile = (s: string) => `%${s.replace(/[\\%_]/g, "\\$&")}%`;
 
@@ -265,6 +267,7 @@ export function cercaOggetti(f: FiltriOggetti): { righe: OggettoMappa[]; totale:
   const dove: string[] = [];
   const val: Array<string | number> = [];
   if (f.recenti) dove.push("o.vecchio = 0");
+  if (f.conPorta) dove.push("o.device_id IS NOT NULL");
   if (f.q) {
     dove.push("(o.nome LIKE ? ESCAPE '\\' OR o.macs LIKE ? ESCAPE '\\' OR o.ips LIKE ? ESCAPE '\\' OR o.apparato LIKE ? ESCAPE '\\' OR o.porta LIKE ? ESCAPE '\\' OR o.ramo LIKE ? ESCAPE '\\')");
     val.push(...Array<string>(6).fill(simile(f.q)));

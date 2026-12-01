@@ -81,15 +81,19 @@ export const SEZIONI: readonly Sezione[] = [
     { href: "/vulnerabilities/scansioni", etichetta: "Registro impianti", tab: "registro" },
   ] },
   { nome: "Rete", schede: [
-    // Nomi e gruppi di Riccardo, 24/11/2026 («renderle più parlanti»): le prime mandano prove sulla rete, le altre
-    // ascoltano soltanto. Le tre parti della sonda trunk stanno qui e non in una seconda fila (13/11/2026); la prima è
-    // quella che si apre senza àncora.
-    { href: "/servizi-rete", etichetta: "Porte e servizi", gruppo: "Provate dalla sonda" },
-    { href: "/segmentazione", etichetta: "Chi raggiunge cosa" },
-    { href: "/traffico", etichetta: "Traffico", gruppo: "Viste in ascolto", stacco: true },
+    // Un gruppo per fonte, col nome di chi porta il dato (Riccardo, 01/12/2026: «proponi come riorganizzare le voci
+    // per fonte, anche perché alla fine servirà avere i dati visti in modo coerente»). Prima i gruppi dicevano il modo
+    // («Provate dalla sonda», «Viste in ascolto», 24/11) e mescolavano le fonti: la matrice «Chi raggiunge cosa» la fa
+    // la sonda sul trunk, non le scansioni di IPAM, e la sonda sul trunk non alimenta il Traffico (vede solo broadcast,
+    // multicast e ARP). Tavola: `docs/superpowers/plans/2026-12-01-rete-per-fonte-tavola.html`. Gli indirizzi non cambiano.
+    // Le tre parti della sonda trunk stanno qui e non in una seconda fila (13/11/2026); la prima delle tre è quella che
+    // si apre senza àncora.
+    { href: "/servizi-rete", etichetta: "Porte e servizi", gruppo: "IPAM scansiona" },
+    { href: "/segmentazione", etichetta: "Chi raggiunge cosa", gruppo: "Sonda sul trunk", stacco: true },
     { href: "/arp-table/trunk", etichetta: "Allarmi di rete", ancora: "sicurezza" },
     { href: "/arp-table/trunk", etichetta: "VLAN e indirizzi", ancora: "reti" },
     { href: "/arp-table/trunk", etichetta: "Apparati annunciati", ancora: "annunci" },
+    { href: "/traffico", etichetta: "Traffico", gruppo: "Collector e apparati", stacco: true },
   ] },
   // Protezione dell'installazione (Riccardo, 25/11/2026; ADR 0041): cosa è chiuso, cosa resta debole. Solo admin.
   // Le schede che si leggono soltanto più «Chi può collegarsi» (tappa 2); Esche, Tentativi e Registro arrivano dopo.

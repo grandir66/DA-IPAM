@@ -4,6 +4,11 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Sezione Rete: le voci raggruppate per fonte (01/12/2026)
+
+### Modificato
+- Le schede in cima alle pagine di Rete sono ora in tre gruppi che dicono **chi porta il dato**: «IPAM scansiona» (Porte e servizi), «Sonda sul trunk» (Chi raggiunge cosa, Allarmi di rete, VLAN e indirizzi, Apparati annunciati), «Collector e apparati» (Traffico). Perché: i gruppi di prima («Provate dalla sonda», «Viste in ascolto») dicevano il modo e mescolavano le fonti, e Riccardo non li capiva più («non le capisco io che sto sviluppando il sistema»); la matrice «Chi raggiunge cosa» la fa la sonda sul trunk, non le scansioni. Gli indirizzi delle pagine non cambiano.
+
 ## Non rilasciato — Subnet: la mappa delle reti, una casella per indirizzo (01/12/2026)
 
 ### Aggiunto

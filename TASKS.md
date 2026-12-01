@@ -1,5 +1,13 @@
 # TASKS — DA-IPAM
 
+
+## 2026-12-01 — Cruscotto di monitoraggio (`/cliente/monitoring`): pagina più corta
+
+- Riccardo, 01/12: «il cruscotto ha aree molto belle ma la pagina è troppo lunga e dispersiva; alcune tabelle occupano inutilmente spazio orizzontale quando hanno solo poche colonne; dovremmo rivedere l'estetica».
+- [x] 01/12: voce di menu «Pagina del cliente» → «Cruscotto», tolta «Configurazione» (0.9.1419).
+- [~] Tavola della proposta a 1920, cinque oggetti numerati (fuori dal repo: `~/Progetti/Domarc/tavole/cruscotto-monitoraggio-20261201.html` e `.png`): fascia unica con i quattro numeri; famiglie in una riga coi 30 giorni dentro; un solo riquadro «Apparati» che si apre su «Da guardare» al posto delle tabelle per famiglia; problemi a fianco; grafici più bassi. **In attesa del parere di Riccardo: niente codice finché non approva.**
+- [ ] Da decidere con lui: la griglia componibile («Componi questa pagina») resta com'è o la disposizione nuova diventa quella di serie.
+
 ## 2026-12-01 — Testate delle pagine: da rivedere modulo per modulo, insieme a Riccardo
 
 Riccardo, 01/12, guardando la testata della pagina Traffico (riga dei collector con «tutti con Zeek», «ultimo contatto … (il più vecchio)», «copertura 99.9% (PX-05-collector)», riga degli avvisi, fascia «In apprendimento» con 17 etichette di reti): «dobbiamo rivedere qualcosa perché queste intestazioni sono un casino, non le capisco io che sto sviluppando il sistema». E subito dopo: «però questo è un problema generale di tutti i moduli che andranno rivisti uno alla volta insieme».

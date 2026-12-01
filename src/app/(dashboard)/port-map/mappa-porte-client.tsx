@@ -230,9 +230,10 @@ export function MappaPorteClient() {
   // Chi non si legge da più di una settimana è fuori dai conti: di solito è un apparato tolto dalla rete (gruppo «Non più letti»).
   const sw = tutti.filter((x) => !x.nonPiuLetto);
   const tolti = tutti.length - sw.length;
-  const senzaDati = sw.filter((x) => x.senzaDati);
-  // Letti tempo fa: le loro porte mostrano com'era allora. Chi non ha nessun dato sta già nel conto sopra.
-  const vecchi = sw.filter((x) => x.letturaVecchia && !x.senzaDati);
+  // Letti tempo fa: le loro porte mostrano com'era allora (un nodo spento da due giorni). «Nessun dato» è solo chi non è
+  // mai stato letto: uno spento che non ha più niente sulle porte ha comunque la data della sua ultima lettura.
+  const vecchi = sw.filter((x) => x.letturaVecchia);
+  const senzaDati = sw.filter((x) => x.senzaDati && !x.letturaVecchia);
   const daGuardare = [...vecchi, ...senzaDati];
 
   return (
@@ -297,8 +298,8 @@ function VoceElenco({ s, scelto, onScegli }: { s: VoceSwitch; scelto: boolean; o
       className={`flex w-full items-center justify-between gap-2 border-b border-l-4 px-3 py-1.5 text-left text-sm last:border-b-0 hover:bg-muted ${scelto ? "border-l-foreground bg-[#dff3fc] font-bold dark:bg-sky-950" : "border-l-transparent"}`}
     >
       <span className="min-w-0 truncate" title={s.nome}>{s.nome}</span>
-      {s.senzaDati ? <span className={SEGNO_ATTENZIONE}>▲ nessun dato</span>
-        : s.letturaVecchia ? <span className={SEGNO_ATTENZIONE} title={`Ultima tabella dei MAC: ${quando(s.ultimaLettura)}`}>▲ letto il {giornoDi(s.ultimaLettura)}</span>
+      {s.letturaVecchia ? <span className={SEGNO_ATTENZIONE} title={`Ultima tabella dei MAC: ${quando(s.ultimaLettura)}`}>▲ letto il {giornoDi(s.ultimaLettura)}</span>
+        : s.senzaDati ? <span className={SEGNO_ATTENZIONE}>▲ nessun dato</span>
         : <span className="text-[13px] font-normal whitespace-nowrap text-muted-foreground">{s.tipo === "access_point" ? `${s.attaccati} attaccati` : `${s.occupate} di ${s.porte} porte`}</span>}
     </button>
   );
@@ -366,6 +367,7 @@ function VistaSwitch({ elenco, scelto, onScegli, onDettaglio }: { elenco: VoceSw
         {errore ? <LoadError what="le porte" message={errore} />
           : !voce ? <Vuoto titolo="Nessuno switch scelto" testo="Scegli uno switch nell'elenco a sinistra." />
           : !pronto ? <div className="p-3"><SkeletonTable rows={8} columns={7} /></div>
+          : voce.senzaDati && voce.letturaVecchia ? <Vuoto titolo="Niente sulle porte adesso" testo={`L'ultima lettura di questo apparato è del ${quando(voce.ultimaLettura)}: da allora non risponde (spento?) e quello che c'era sulle sue porte non si vede più in rete. Torna da solo alla prossima lettura riuscita.`} />
           : voce.senzaDati ? <Vuoto titolo="Nessun dato da questo apparato" testo="Nessuna porta ha un MAC o un apparato attaccato. O non c'è davvero niente, o manca la lettura: serve una credenziale che funzioni (SNMP, SSH o il controller) e un giro di lettura. Apri la scheda dell'apparato per vedere cosa è stato letto." />
           : righe.length === 0 ? <Vuoto titolo="Nessuna porta occupata" testo="Spunta «Anche le porte vuote» per vederle tutte." />
           : (
@@ -435,7 +437,7 @@ function RigaPorta({ p, onScegli, onDettaglio }: { p: PortaSwitch; onScegli: (id
       </TableCell>
       <TableCell className="text-[13px]">{uno?.tipo ?? TIPO_A_PAROLE[p.tipo] ?? "—"}</TableCell>
       <TableCell className="font-mono text-[13px]">{uno?.ip ?? "—"}</TableCell>
-      <TableCell className="font-mono text-[13px] whitespace-nowrap">{p.trunk ? <span className="font-sans">più VLAN</span> : p.pvid ?? uno?.vlan ?? "—"}</TableCell>
+      <TableCell className="font-mono text-[13px] whitespace-nowrap">{uno?.vlan ?? (p.trunk ? <span className="font-sans">più VLAN</span> : p.pvid ?? "—")}</TableCell>
       <TableCell className="font-mono text-[13px] whitespace-nowrap">{quando(visto)}</TableCell>
     </TableRow>
   );

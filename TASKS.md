@@ -20,6 +20,16 @@ Riccardo, 02/12, dopo aver visto la pagina con la testata nuova: «la pagina por
 - [ ] **I dati «sbagliati»**: la pagina nuova cambia come si leggono, non il calcolo (`mappa-porte/regola.ts`). Servono da Riccardo due o tre casi (apparato, cosa dice la pagina, dove sta davvero) per capire se sbaglia la regola o manca la lettura.
 - [ ] «Apparati senza nessun dato»: oggi vuol dire nessun MAC e nessun oggetto sulle porte; non distingue «non letto» da «vuoto». Per distinguerli serve sapere se la tabella MAC di quell'apparato è mai arrivata.
 
+## 2026-12-02 — Credenziali: menu e testate (terza sezione della revisione)
+
+Tavola `docs/superpowers/plans/2026-12-02-credenziali-tavola.html` (+ `.png`). Riccardo, 02/12, sulla tavola: «archivio mettiamolo in una voce dedicata: password manager», poi «è una cosa completamente separata alla fine, un prodotto che vive di vita propria, e potrebbe stare completamente fuori come VA e altri moduli». Il resto della tavola senza correzioni.
+- [x] Menu: «Controller di rete» e «Password manager» voci loro sotto Credenziali; sezione «Credenziali» tolta da `lib/menu/sezioni.ts`. Supera il 30/11 («la pagina archivi… dovrebbe andare nella pagina credenziali»). Verifica: prove del menu verdi (8).
+- [x] Credenziali: testata in due riquadri, colonna «Esito delle prove», «Prova» / «Modifica» / «Elimina» scritti; `lib/credentials/esiti.ts` con la sua prova (2 verdi), `GET /api/credentials/esiti`. Zona rossa rispettata: sola lettura, niente cambia in come le credenziali si salvano o si usano.
+- [x] Controller di rete: testata in due riquadri. Guide `credentials`, `controllers`, `archivio`, `INDICE`; riga nel documento del sistema modulare.
+- Scostamenti dalla tavola: niente riquadro «Apparati senza credenziale» (dire chi non ha modo di entrare chiede il motore che risolve le credenziali per rete, non una somma: un numero sbagliato qui farebbe danni); la colonna dice «entra su N / fallita su N» e non la data dell'ultima prova (le due tabelle scrivono le date in formati diversi); «Elimina» su una voce in uso si chiama «Dove è usata».
+- [ ] **Password manager come modulo** (Riccardo, 02/12): oggi è solo una voce di menu; non è in `MODULE_DESCRIPTORS` né in `modules/offerta.ts`. Da decidere con lui se base o opzione, e se dentro la pagina «Archivio» va rinominato. Coordinarsi con la sessione della sicurezza, che ha scritto l'Archivio (ADR 0043).
+- [ ] Schermate delle guide `credentials` e `controllers` da rifare (stesso comando della sezione sotto).
+
 ## 2026-12-02 — Topologia: menu e testate (seconda sezione della revisione)
 
 Riccardo, 02/12, sulla tavola `docs/superpowers/plans/2026-12-02-topologia-tavola.html` (+ `.png`): «Sì, procedi». Criteri e storia nella sezione del 01/12 qui sotto.

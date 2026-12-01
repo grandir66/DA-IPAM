@@ -14,6 +14,7 @@ import {
   Network,
   Scan,
   Key,
+  LockKeyhole,
   Settings,
   ServerCog,
   Menu,
@@ -681,12 +682,16 @@ export function Sidebar() {
 
         {/* Sicurezza (Riccardo, 19/10 sera): Vulnerabilità, Alert sicurezza, Health AD */}
         <NavGroup icon={ShieldHalf} label="Sicurezza" items={sicurezzaItems} open={sicurezzaOpen} setOpen={setSicurezzaOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
-        {/* Credenziali (Riccardo, 30/11/2026): fuori da Network, voce a sé sotto Network e Sicurezza; l'Archivio è una sua scheda. */}
+        {/* Credenziali (Riccardo, 30/11/2026): fuori da Network, voce a sé sotto Network e Sicurezza. */}
         {/* VA (Riccardo, 30/11/2026): pacchetto separato, voce a sé allo stesso livello di Network e Sicurezza; grigia senza Edge. */}
         {motivoBlocco("scansioni_va", presenze)
           ? <VoceBloccata label="VA" icon={Bug} motivo={motivoBlocco("scansioni_va", presenze) ?? ""} />
           : <NavItem href="/vulnerabilities/scansioni/rapporto" icon={Bug} label="VA" active={isActive("/vulnerabilities/scansioni/rapporto")} collapsed={collapsed} onNavigate={closeMobile} />}
         <NavItem href="/credentials" icon={Key} label="Credenziali" active={isActive("/credentials")} collapsed={collapsed} onNavigate={closeMobile} />
+        {/* Erano le due schede di Credenziali fino al 02/12/2026 (Riccardo): i controller hanno un dato loro; l'archivio
+            delle password è un prodotto a sé, «potrebbe stare completamente fuori come VA e altri moduli». */}
+        <NavItem href="/controllers" icon={Router} label="Controller di rete" active={isActive("/controllers")} collapsed={collapsed} onNavigate={closeMobile} />
+        <NavItem href="/archivio" icon={LockKeyhole} label="Password manager" active={isActive("/archivio")} collapsed={collapsed} onNavigate={closeMobile} />
         {/* DATIA MON: monitoraggio (Zabbix), pagina del cliente, aggiunta apparati e configurazione. */}
         {datiaMonItems.length > 0 && (
           <NavGroup icon={Activity} label="DatIA Mon" items={datiaMonItems} open={datiaMonOpen} setOpen={setDatiaMonOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />

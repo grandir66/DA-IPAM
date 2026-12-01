@@ -1,0 +1,126 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Credenziali: menu e testate — proposta 02/12/2026</title>
+<style>
+*{box-sizing:border-box}body{margin:0;width:1920px;font:14px/1.35 Signika,"Segoe UI",system-ui,sans-serif;color:#0D2537;background:#EDEDED}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.n{width:26px;height:26px;border-radius:50%;background:#FFD400;border:2px solid #0D2537;color:#0D2537;font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.pagina{display:grid;grid-template-columns:250px 1260px 410px}
+.menu{background:#0D2537;color:#dfe8ee;padding:16px 12px;min-height:1360px}
+.menu .marca{font-weight:700;font-size:17px;color:#fff;margin-bottom:18px}
+.menu .gruppo{font-size:13px;letter-spacing:.08em;color:#9fb6c4;margin:14px 8px 4px;font-weight:600}
+.menu .voce{padding:7px 10px;border-radius:7px;font-size:14.5px;display:flex;align-items:center;gap:8px}
+.menu .voce.qui{background:#00A7E7;color:#0D2537;font-weight:700}
+.menu .voce.nuova{border:2px dashed #FFD400;color:#fff;font-weight:600}
+.menu .sez{font-size:15px;font-weight:600;padding:7px 8px;color:#fff}
+.centro{padding:16px 20px}
+.titolo{font-size:13px;letter-spacing:.1em;font-weight:700;color:#3c4d58;margin:22px 0 8px;display:flex;align-items:center;gap:10px}
+.titolo:first-child{margin-top:0}
+.titolo:after{content:"";flex:1;border-top:2px solid #0D2537;opacity:.25}
+.schede{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.btn{border:1px solid #9fb0bb;background:#fff;border-radius:7px;padding:7px 14px;font-size:14.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn.qui{background:#00A7E7;border-color:#0087bd;font-weight:700}
+.btn.scuro{background:#0D2537;color:#fff;border-color:#0D2537;font-weight:600}
+.stacco{border-left:2px solid #9fb0bb;height:26px;margin:0 6px}
+.tre{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.tess{background:#fff;border:1px solid #cfd8de;border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:flex-start}
+.tess h4{margin:0 0 3px;font-size:13px;letter-spacing:.06em;color:#3c4d58}
+.grande{font-size:20px;font-weight:700;line-height:1.15}
+.tenue{color:#4A6070}.link{color:#006C96;text-decoration:underline}
+.b{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:1px 8px;font-size:13px;border:1px solid #0D2537;font-weight:600;white-space:nowrap}
+.b.ok{background:#1F7A4D;color:#fff;border-color:#1F7A4D}.b.at{background:#FFD400}.b.ne{background:#5B6B77;color:#fff;border-color:#5B6B77}
+.pannello{background:#fff;border:1px solid #cfd8de;border-radius:10px}
+.barra{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #cfd8de}
+.tela{height:250px;position:relative;background:repeating-linear-gradient(0deg,#f6f8f9 0 24px,#fff 24px 25px)}
+.nodo{position:absolute;border:2px solid #0D2537;border-radius:8px;background:#fff;padding:4px 10px;font-size:13px;font-weight:600}
+.filo{position:absolute;border-top:3px solid #0D2537}
+.due{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+table{border-collapse:collapse;width:100%}th{font-size:13px;text-align:left;color:#3c4d58;font-weight:600;padding:6px 12px;border-bottom:2px solid #cfd8de}
+td{padding:6px 12px;border-bottom:1px solid #e3e8ec;font-size:13.5px}
+.note{background:#fff;border-left:2px solid #0D2537;padding:16px 18px;min-height:1360px}
+.note h3{margin:0 0 10px;font-size:16px}
+.note .r{display:flex;gap:10px;margin-bottom:13px;font-size:14px}
+.note .r b{display:block}
+.era{background:#f3f5f6;border:1px dashed #5B6B77;border-radius:8px;padding:6px 10px;font-size:13px;color:#3c4d58;margin-top:8px}
+</style></head><body>
+<div class="pagina">
+<div class="menu" style="min-height:1010px">
+  <div class="marca">DA-IPAM</div>
+  <div class="voce">Dashboard</div>
+  <div class="sez">▸ Network</div><div class="sez">▸ Sicurezza</div><div class="sez">VA</div>
+  <div class="voce qui" style="margin-top:6px">Credenziali</div>
+  <div class="voce nuova" style="margin-top:4px"><span class="n">1</span>Controller di rete</div>
+  <div class="sez" style="margin-top:6px">▸ DatIA Mon</div><div class="sez">▸ Inventario</div><div class="sez">▸ Applicativi</div>
+  <div class="gruppo">SISTEMA</div>
+  <div class="voce">In esecuzione</div><div class="voce">Impostazioni</div><div class="voce">Config</div><div class="voce">Protezione</div>
+</div>
+
+<div class="centro">
+  <div class="titolo">PAGINA «CREDENZIALI» · COME DIVENTA</div>
+  <div class="schede">
+    <span class="n">2</span>
+    <span class="btn qui">Credenziali degli apparati</span>
+    <span class="stacco"></span><span class="btn">Archivio</span>
+    <span style="flex:1"></span><span class="btn">? Come si usa</span>
+  </div>
+  <div class="tre">
+    <div class="tess"><span class="n">3</span><div>
+      <h4>CREDENZIALI IN ARCHIVIO</h4>
+      <div class="grande">9 di 13 in uso</div>
+      <div><span class="b at">▲ 4 non usate da nessuno</span> <span class="link">Mostra solo queste ▸</span></div>
+    </div></div>
+    <div class="tess"><span class="n">4</span><div>
+      <h4>APPARATI DOVE NESSUNA FUNZIONA</h4>
+      <div class="grande">N apparati</div>
+      <div class="tenue">Hanno una credenziale assegnata, ma l'ultimo accesso è fallito. <span class="link">Quali ▸</span></div>
+    </div></div>
+    <div class="tess"><span class="n">5</span><div>
+      <h4>APPARATI SENZA CREDENZIALE</h4>
+      <div class="grande">N apparati</div>
+      <div class="tenue">Router, switch e server a cui IPAM non sa come entrare. <span class="link">Quali ▸</span></div>
+    </div></div>
+  </div>
+  <div class="pannello" style="margin-top:12px">
+    <div class="barra"><span class="n">6</span><b>13 credenziali</b><span class="tenue">Una voce in uso non si elimina e non cambia tipo.</span><span style="flex:1"></span><span class="btn qui">+ Nuova credenziale</span></div>
+    <table>
+      <tr><th>Nome</th><th>Tipo</th><th>Utente</th><th>Porta</th><th>Usata da</th><th>Ultima prova</th><th></th></tr>
+      <tr><td><b>SNMP — scansione</b></td><td>SNMP v1/v2c</td><td>—</td><td>standard</td><td><span class="link">72 apparati</span></td><td><span class="b ok">✓ oggi 03:00</span></td><td><span class="btn">Prova</span> <span class="btn">Modifica</span></td></tr>
+      <tr><td><b>SSH — rete</b></td><td>SSH (password o chiave)</td><td class="mono">••••••••</td><td>standard</td><td><span class="link">55 apparati</span></td><td><span class="b at">▲ fallita su 3</span></td><td><span class="btn">Prova</span> <span class="btn">Modifica</span></td></tr>
+      <tr><td><b>Windows — WinRM</b></td><td>Windows (WinRM e WMI)</td><td class="mono">••••••••</td><td>standard</td><td><span class="link">49 apparati</span></td><td><span class="b ok">✓ ieri 22:10</span></td><td><span class="btn">Diritti</span> <span class="btn">Prova</span> <span class="btn">Modifica</span></td></tr>
+      <tr><td><b>SSH — vecchia</b></td><td>SSH (password o chiave)</td><td class="mono">••••••••</td><td>standard</td><td><span class="b ne">● nessuno</span></td><td class="tenue">mai provata</td><td><span class="btn">Prova</span> <span class="btn">Modifica</span> <span class="btn">Elimina</span></td></tr>
+    </table>
+  </div>
+  <div class="era">Oggi: titolo «Credenziali riutilizzabili», una riga di descrizione, poi «Elenco credenziali» e un'altra riga: la stessa cosa detta tre volte, e niente che dica quali credenziali funzionano. «Test» è una scritta senza bordo; matita e cestino sono icone sole.</div>
+
+  <div class="titolo">«CONTROLLER DI RETE» · PAGINA A SÉ NEL MENU</div>
+  <div class="tre" style="grid-template-columns:1fr 1fr">
+    <div class="tess"><span class="n">7</span><div>
+      <h4>CONTROLLER LETTI</h4>
+      <div class="grande">1 di 1 risponde</div>
+      <div><span class="b ok">✓ ultima lettura 01/12 alle 04:00</span> <span class="tenue">prossima domani alle 03:00</span></div>
+    </div></div>
+    <div class="tess"><span class="n">8</span><div>
+      <h4>COSA PORTANO</h4>
+      <div class="grande">16 apparati, 200 porte, 54 vicini</div>
+      <div class="tenue">Finiscono in Topologia e in Porte degli switch.</div>
+    </div></div>
+  </div>
+  <div class="pannello" style="margin-top:12px"><table>
+    <tr><th>Nome</th><th>Tipo</th><th>Indirizzo</th><th>Stato</th><th>Ultima lettura</th><th>Apparati</th><th>Porte</th><th>Vicini</th><th>Quando legge</th><th></th></tr>
+    <tr><td><b>CONTROLLER-SEDE</b></td><td>UniFi OS</td><td class="mono">https://192.0.2.252</td><td><span class="b ok">✓ Attivo</span></td><td>01/12 04:00</td><td>16</td><td>200</td><td>54</td><td>ogni giorno alle 03:00</td><td><span class="btn">Prova</span> <span class="btn">Sincronizza ora</span></td></tr>
+  </table></div>
+  <div class="era">Oggi: scheda di Credenziali, con il titolo «Controller di rete» e la tabella. La tabella resta com'è.</div>
+</div>
+
+<div class="note" style="min-height:1010px">
+  <h3>Cosa cambia, oggetto per oggetto</h3>
+  <div class="r"><span class="n">1</span><div><b>«Controller di rete» sale nel menu,</b> subito sotto Credenziali. Ha un dato suo: cosa leggono i controller UniFi e Omada. Quando ci sarà la pagina «Fonti» andrà lì.</div></div>
+  <div class="r"><span class="n">2</span><div><b>Credenziali resta con due schede.</b> «Archivio» resta una scheda, come hai deciso il 30/11. La prima si chiama «Credenziali degli apparati», per distinguerla dall'archivio delle password.</div></div>
+  <div class="r"><span class="n">3</span><div><b>Quante servono davvero.</b> Il numero c'è già (colonna «Usata da»): sale in testata, col filtro.</div></div>
+  <div class="r"><span class="n">4</span><div><b>Dove non funzionano.</b> Il dato c'è nel database (ultimo errore per apparato), ma oggi nessuna pagina lo somma: va calcolato.</div></div>
+  <div class="r"><span class="n">5</span><div><b>Chi è rimasto senza.</b> Anche questo va calcolato. È il riquadro che dice cosa fare.</div></div>
+  <div class="r"><span class="n">6</span><div><b>Una riga sola sopra la tabella.</b> Via titolo e descrizione. «Test» diventa «Prova», come nei controller; «Modifica» ed «Elimina» sono pulsanti scritti. Colonna nuova «Ultima prova».</div></div>
+  <div class="r"><span class="n">7</span><div><b>I controller rispondono?</b> A parole, con l'ultima lettura e la prossima.</div></div>
+  <div class="r"><span class="n">8</span><div><b>Cosa portano.</b> I tre numeri della tabella, sommati su tutti i controller.</div></div>
+  <div class="era"><b>Non cambia:</b> gli indirizzi delle pagine, l'Archivio, i moduli per creare e modificare.<br><b>Numeri:</b> 13, 9 e 4 e quelli del controller sono dell'IPAM di Domarc il 02/12; «N» dove oggi il dato non è calcolato. Nomi e indirizzi delle righe di esempio sono finti.</div>
+</div>
+</div>
+</body></html>

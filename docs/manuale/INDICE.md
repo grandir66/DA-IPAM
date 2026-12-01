@@ -71,8 +71,9 @@ Senza il modulo la voce del menu resta grigia.
 - [Indirizzi e MAC](pagine/arp-table.md): quale MAC ha quale indirizzo, e quale aveva prima.
 - [Software](pagine/software.md): i programmi installati sui computer.
 - [Active Directory](pagine/active-directory.md): il dominio Windows del cliente (computer, utenti, DNS, DHCP).
-- [Credenziali](pagine/credentials.md): le chiavi con cui DA-IPAM legge gli apparati, con i
-  [Controller di rete](pagine/controllers.md).
+- [Credenziali](pagine/credentials.md): le chiavi con cui DA-IPAM legge gli apparati.
+- [Controller di rete](pagine/controllers.md): i controller UniFi e Omada che DA-IPAM legge.
+- [Password manager](pagine/archivio.md): l'archivio delle password delle persone, un prodotto a sé.
 - Le pagine dei [dispositivi gestiti](pagine/devices.md), dei [router](pagine/devices-id.md) e degli
   [switch](pagine/devices-id.md).
 

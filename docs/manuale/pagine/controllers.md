@@ -2,7 +2,7 @@
 percorso: /controllers
 titolo: Controller di rete — UniFi e Omada collegati a DA-IPAM
 versione: 0.9.1367
-aggiornata: 2026-11-26
+aggiornata: 2026-12-02
 ---
 
 ## A cosa serve
@@ -12,9 +12,17 @@ un server, Omada). Il controller sa già quali apparati ha, le loro porte, chi �
 Collegandolo qui, DA-IPAM lo legge e porta quelle informazioni fra gli [Apparati](pagine/discovery.md), nella
 [Topologia](pagine/topology.md) e in [Porte degli switch](pagine/port-map.md), senza dover entrare in ogni switch.
 
-Si arriva da **Network › Credenziali**, scheda **Controller di rete** in cima (l'altra scheda è
-[Credenziali](pagine/credentials.md)). Menu, schede e tabelle funzionano come in tutte le pagine: vedi le
+Si arriva da **Controller di rete** nel menu, sotto [Credenziali](pagine/credentials.md) (fino al 02/12/2026 era
+una scheda di Credenziali). Menu e tabelle funzionano come in tutte le pagine: vedi le
 [parti comuni dell'interfaccia](../INTERFACCIA.md).
+
+## I due riquadri in cima
+
+1. **Controller letti**: quanti dei controller accesi hanno risposto all'ultima lettura. Il segno verde ✓ porta
+   l'ora dell'ultima lettura riuscita; il giallo ▲ il nome di quello che non ha risposto (passa il mouse per il
+   motivo). Accanto, quanti non sono mai stati letti e quanti sono spenti.
+2. **Cosa portano**: apparati, porte e vicini letti, sommati su tutti i controller. Finiscono in
+   [Topologia](pagine/topology.md) e in [Porte degli switch](pagine/port-map.md).
 
 ## La tabella dei controller
 

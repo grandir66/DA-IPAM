@@ -33,6 +33,7 @@ Rispetto al codice di oggi (`src/lib/modules/offerta.ts`): Edge e NIS2 passano d
 | Active Directory | LDAP | — | certa |
 | Sicurezza del dominio | LDAP, eventi dei controller di dominio | Wazuh (2 riferimenti) | da vedere a schermo |
 | Credenziali, Controller di rete | tutto | — | certa |
+| Password manager (`/archivio`) | — | **modulo a sé** (Riccardo, 02/12/2026: «un prodotto che vive di vita propria, e potrebbe stare completamente fuori come VA e altri moduli»); oggi non è nel catalogo `MODULE_DESCRIPTORS` | da decidere: base o opzione |
 | Findings | CVE potenziali dal software, feed exploit | scansioni Edge, vulnerabilità ESET da abbinare | certa |
 | Scansioni › Interne | tutto | — | certa |
 | Scansioni › VA dall'Edge | — | Edge | certa |

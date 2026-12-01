@@ -51,14 +51,10 @@ export const SEZIONI: readonly Sezione[] = [
     { href: "/cliente/monitoring", etichetta: "Per il cliente" },
     { href: "/zabbix/centro", etichetta: "Centro e proxy", per: "admin" },
   ] },
-  { nome: "Credenziali", schede: [
-    { href: "/credentials", etichetta: "Credenziali" },
-    { href: "/controllers", etichetta: "Controller di rete" },
-    // L'archivio degli utenti (ADR 0043) sta qui dal 30/11/2026 (Riccardo: «la pagina archivi che contiene le
-    // credenziali dovrebbe andare nella pagina credenziali»); prima era l'ultima scheda di Protezione. Lo vede chiunque
-    // sia collegato: chi può aprirlo lo decide la sua serratura.
-    { href: "/archivio", etichetta: "Archivio", stacco: true },
-  ] },
+  // «Credenziali» non ha più schede (Riccardo, 02/12/2026). «Controller di rete» (`/controllers`) ha un dato suo ed è una
+  // voce del menu, sotto Credenziali. L'archivio delle password (`/archivio`, ADR 0043) è la voce «Password manager», di
+  // primo livello accanto a VA: «è una cosa completamente separata… un prodotto che vive di vita propria, e potrebbe
+  // stare completamente fuori come VA e altri moduli». Supera la scelta del 30/11 (Archivio scheda di Credenziali).
   { nome: "DHCP", schede: [
     { href: "/dhcp", etichetta: "DHCP" },
     { href: "/dhcp/sources", etichetta: "Sorgenti" },

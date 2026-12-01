@@ -34,6 +34,16 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 ### Rimosso
 - La scheda «Rotte» di questa pagina: le rotte stanno già nella scheda del router.
 
+## Non rilasciato — Credenziali: Controller di rete e Password manager a menu, testate a parole (02/12/2026)
+
+### Modificato
+- «Controller di rete» e «Password manager» (prima scheda «Archivio») sono voci del menu, sotto Credenziali; la pagina Credenziali non ha più schede. Perché: i controller hanno un dato loro, e l'archivio delle password è un prodotto a sé (Riccardo, 02/12: «potrebbe stare completamente fuori come VA e altri moduli»). Supera la scelta del 30/11 (Archivio scheda di Credenziali). Gli indirizzi non cambiano.
+- **Credenziali**: due riquadri al posto di titolo, descrizione e «Elenco credenziali» (la stessa cosa detta tre volte): quante voci sono in uso, col filtro sulle non usate, e dove nessuna credenziale entra, con l'elenco. Colonna nuova «Esito delle prove». «Test» si chiama «Prova», come nei controller; «Modifica» ed «Elimina» sono pulsanti scritti.
+- **Controller di rete**: due riquadri, se i controller rispondono e cosa portano.
+
+### Aggiunto
+- `GET /api/credentials/esiti`: su quanti oggetti ogni voce entra o fallisce e chi è rimasto senza un accesso che funziona. Sola lettura di ciò che i giri scrivono già; non prova e non scrive niente.
+
 ## Non rilasciato — Topologia: due pagine a menu e testate a parole (02/12/2026)
 
 ### Modificato

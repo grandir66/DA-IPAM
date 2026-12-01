@@ -1,8 +1,8 @@
 ---
 percorso: /archivio
-titolo: Archivio — le credenziali delle persone, sotto chiave
+titolo: Password manager — le credenziali delle persone, sotto chiave
 versione: 0.9.1376
-aggiornata: 2026-11-26
+aggiornata: 2026-12-02
 ---
 
 ## A cosa serve
@@ -10,7 +10,8 @@ aggiornata: 2026-11-26
 È un archivio di password in formato KeePass **riservato alle persone**, separato dalle credenziali che DA-IPAM usa
 per lavorare: scansioni e giri non lo leggono mai. Ad archivio chiuso non si vede nemmeno un titolo.
 
-Si arriva da **Sicurezza › Archivio**. La voce la vede chiunque sia collegato, ma entra solo chi ha ricevuto
+Si arriva da **Password manager** nel menu, sotto Credenziali e Controller di rete (dal 02/12/2026 è una voce sua:
+è un prodotto a sé, che non dipende dal resto di DA-IPAM; dentro la pagina si chiama ancora «Archivio»). La voce la vede chiunque sia collegato, ma entra solo chi ha ricevuto
 l'accesso. Il ruolo nell'installazione non conta: comanda chi possiede il **codice dell'amministratore dell'archivio**.
 Nessuna schermata nel manuale.
 

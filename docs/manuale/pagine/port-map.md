@@ -66,14 +66,21 @@ rotte.
 ![La ricerca](/manuale/port-map/filtri.png)
 
 1. `icona:search` **Cerca**: nome, IP o MAC.
-2. **Tutti gli switch** e **Tutte le VLAN**: restringono a uno switch o a una VLAN.
+2. **Tutti i tipi**, **Tutti gli switch** e **Tutte le VLAN**: restringono a un tipo di apparato (accanto a ogni tipo,
+   quanti sono), a uno switch o a una VLAN.
 3. **Anche quelli di cui non so la porta** e **Anche quelli non più in rete**: spente, l'elenco ha solo chi è in rete
    adesso e ha una porta. Accanto, quanti sono.
 
 ![L'elenco degli apparati](/manuale/port-map/oggetti.png)
 
-Ogni riga è un apparato: **Apparato**, **Tipo**, **IP**, **MAC**, poi **Switch** e **Porta** dove sta, **VLAN** e
-**Visto**. Un «+N» accanto all'IP o al MAC vuol dire che ne ha altri. Le intestazioni ordinano l'elenco.
+Ogni riga è un apparato: **Tipo** (in un riquadro; tratteggiato se non è classificato), **Apparato**, **IP**, **MAC**,
+poi **Switch** e **Porta** dove sta, **VLAN** e **Visto**. L'elenco si apre ordinato per tipo, così gli apparati dello
+stesso tipo stanno insieme; le intestazioni lo riordinano. Un «+N» accanto all'IP o al MAC vuol dire che ne ha altri.
+
+Col **tasto destro** su una cella di **Tipo**, **Switch**, **Porta** o **VLAN** si filtra per quel valore, come nelle
+[altre tabelle](../INTERFACCIA.md#tasto-destro): **Mostra solo questo valore**, **Nascondi questo valore**, **Copia il
+valore**. Sotto ci sono **Apri il dettaglio** e **Vedi le porte di** quello switch. I filtri scelti compaiono sopra
+l'elenco, ognuno con la sua `icona:x`.
 
 - **Wi-Fi** nella colonna Porta: è collegato all'access point scritto in Switch.
 - ▲ **con altri**: sulla stessa porta ci sono più apparati senza un motivo noto.

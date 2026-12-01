@@ -1,7 +1,12 @@
 "use client";
 /** Porte degli switch, già «Mappa porte» (piano 2026-11-07): cosa c'è sulla rete e su quale porta sta, con quanta certezza e perché. */
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { Copy, EyeOff, Filter, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { getClassificationLabel } from "@/lib/device-classifications";
+import { aggiungiFiltroValore, togliFiltroValore, valoreLeggibile, type FiltroValore } from "@/lib/discovery/filtri-valore";
 import { DatoDettaglio, Pannello, SchedaDettaglio, Vuoto } from "@/components/shared/console";
 import { COLLEGAMENTO_TESTATA, RiquadroTestata, SEGNO_ATTENZIONE, SEGNO_OK, conta } from "@/components/shared/riquadro-testata";
 import { LoadError } from "@/components/shared/load-error";
@@ -168,6 +173,12 @@ const SEGNO_VUOTO = "inline-flex items-center rounded-md border border-dashed bo
 /** Il tipo di una porta con più cose sopra, a parole. */
 const TIPO_A_PAROLE: Partial<Record<PortaSwitch["tipo"], string>> = { passaggio: "collegamento", condivisa: "da capire", wifi: "Wi-Fi", hypervisor: "hypervisor", telefono_pc: "telefono + PC" };
 const E_SWITCH = new Set(["switch", "access_point"]);
+/** Il tipo a parole, come nel resto del programma; qualche sigla della Mappa porte non ha un'etichetta sua. */
+const TIPI_QUI: Record<string, string> = { vm: "Macchina virtuale", rete_ot: "Rete OT", voip: "Telefono", iot: "IoT" };
+const tipoAParole = (t: string | null): string => (!t ? "Non classificato" : TIPI_QUI[t] ?? getClassificationLabel(t));
+/** Le colonne che si filtrano col tasto destro (le stesse di `COLONNE_FILTRO` sul server), col nome a schermo. */
+const COLONNE_DESTRO: Record<string, string> = { tipo: "Tipo", switch: "Switch", porta: "Porta", vlan: "VLAN" };
+interface Bersaglio { o: OggettoMappa; colonna: string | null; valore: string; mostrato: string }
 /** «10000 Mbps» → «10G», «2500 Mbps» → «2,5G», «100 Mbps» → «100M»; un testo che non è in Mbps resta com'è. */
 function velocitaBreve(v: string): string {
   const m = /^(\d+)\s*(?:mbps)?$/i.exec(v.trim());
@@ -260,7 +271,7 @@ export function MappaPorteClient() {
 
       {!riepilogo ? <SkeletonTable rows={8} columns={6} />
         : vista === "switch" ? <VistaSwitch elenco={sw} scelto={switchScelto} onScegli={setSwitchScelto} onDettaglio={setScelto} />
-        : <VistaApparato elenco={sw} nonPiuInRete={riepilogo.nonPiuInRete} senzaPorta={riepilogo.senzaPorta} soloSenzaPorta={soloSenzaPorta} onSoloSenzaPorta={setSoloSenzaPorta} onDettaglio={setScelto} />}
+        : <VistaApparato onApriSwitch={(id) => { setSwitchScelto(id); cambiaVista("switch"); }} elenco={sw} nonPiuInRete={riepilogo.nonPiuInRete} senzaPorta={riepilogo.senzaPorta} soloSenzaPorta={soloSenzaPorta} onSoloSenzaPorta={setSoloSenzaPorta} onDettaglio={setScelto} />}
       <Dettaglio chiave={scelto} onChiudi={() => setScelto(null)} />
     </div>
   );
@@ -402,7 +413,8 @@ function RigaPorta({ p, onScegli, onDettaglio }: { p: PortaSwitch; onScegli: (id
   );
 }
 
-function VistaApparato({ elenco, senzaPorta, nonPiuInRete, soloSenzaPorta, onSoloSenzaPorta, onDettaglio }: {
+function VistaApparato({ elenco, senzaPorta, nonPiuInRete, soloSenzaPorta, onSoloSenzaPorta, onDettaglio, onApriSwitch }: {
+  onApriSwitch: (id: number) => void;
   elenco: VoceSwitch[]; senzaPorta: number; nonPiuInRete: number; soloSenzaPorta: boolean; onSoloSenzaPorta: (v: boolean) => void; onDettaglio: (chiave: string) => void;
 }) {
   const [testo, setTesto] = useState("");
@@ -412,9 +424,21 @@ function VistaApparato({ elenco, senzaPorta, nonPiuInRete, soloSenzaPorta, onSol
   const [ancheSenza, setAncheSenza] = useState(false);
   const [ancheVecchi, setAncheVecchi] = useState(false);
   const [pagina, setPagina] = useState(0);
-  const [ordinaPer, setOrdinaPer] = useState<string | null>(null);
+  // Si apre ordinata per tipo: gli apparati dello stesso tipo stanno insieme (Riccardo, 02/12/2026: «servirebbe più chiaro il tipo»).
+  const [ordinaPer, setOrdinaPer] = useState<string | null>("tipo");
   const [verso, setVerso] = useState<SortDirection>("asc");
-  const [dati, setDati] = useState<Risposta<OggettoMappa> | null>(null);
+  const [dati, setDati] = useState<(Risposta<OggettoMappa> & { tipi?: Array<{ tipo: string; quanti: number }> }) | null>(null);
+  // Filtri dal tasto destro, come in Apparati (Riccardo, 02/12/2026: «l'uso del tasto destro per i filtri»): qui li applica
+  // il server, perché l'elenco è a pagine. La tendina «Tutti i tipi» è lo stesso filtro, scelto da un elenco.
+  const [filtri, setFiltri] = useState<FiltroValore[]>([]);
+  const bersaglioRef = useRef<Bersaglio | null>(null);
+  const [menu, setMenu] = useState<Bersaglio | null>(null);
+  const filtra = (nuovo: FiltroValore) => { setFiltri((f) => aggiungiFiltroValore(f, nuovo)); setPagina(0); };
+  const tipoScelto = filtri.find((f) => f.colonna === "tipo" && !f.escludi)?.valore;
+  const scegliTipo = (v: string) => {
+    setFiltri((f) => [...f.filter((x) => !(x.colonna === "tipo" && !x.escludi)), ...(v === "*" ? [] : [{ colonna: "tipo", valore: v, escludi: false }])]);
+    setPagina(0);
+  };
   const [errore, setErrore] = useState<string | null>(null);
   const nextSignal = useLatestRequest();
 
@@ -433,14 +457,15 @@ function VistaApparato({ elenco, senzaPorta, nonPiuInRete, soloSenzaPorta, onSol
     if (soloSenzaPorta) u.set("confidenza", "non_so");
     else if (!ancheSenza) u.set("conPorta", "1");
     if (ordinaPer) { u.set("sortBy", ordinaPer); u.set("sortDir", verso); }
+    for (const f of filtri) u.append("f", `${f.colonna}|${f.escludi ? "!" : "="}|${f.valore}`);
     try {
-      const r = await fetchJson<Risposta<OggettoMappa>>(`/api/port-map?${u}`, { signal });
+      const r = await fetchJson<Risposta<OggettoMappa> & { tipi?: Array<{ tipo: string; quanti: number }> }>(`/api/port-map?${u}`, { signal });
       if (signal.aborted) return;
       if (r.ok) { setDati(r.data); setErrore(null); } else setErrore(r.message);
     } catch {
       /* richiesta superata */
     }
-  }, [nextSignal, pagina, q, apparato, vlan, ancheSenza, ancheVecchi, soloSenzaPorta, ordinaPer, verso]);
+  }, [nextSignal, pagina, q, apparato, vlan, ancheSenza, ancheVecchi, soloSenzaPorta, ordinaPer, verso, filtri]);
   useEffect(() => {
     void carica();
   }, [carica]);
@@ -459,6 +484,10 @@ function VistaApparato({ elenco, senzaPorta, nonPiuInRete, soloSenzaPorta, onSol
       azioni={
         <>
           <Input aria-label="Cerca" placeholder="Nome, IP o MAC" value={testo} onChange={(e) => setTesto(e.target.value)} className="h-9 w-64" />
+          <select aria-label="Tutti i tipi" value={tipoScelto ?? "*"} onChange={(e) => scegliTipo(e.target.value)} className={CLASSE_SCELTA}>
+            <option value="*">Tutti i tipi</option>
+            {(dati?.tipi ?? []).map((t) => <option key={t.tipo} value={t.tipo}>{tipoAParole(t.tipo || null)} ({t.quanti})</option>)}
+          </select>
           <Scelta etichetta="Tutti gli switch" valore={apparato} onCambia={conFiltro(setApparato)} voci={elenco.map((a): [string, string] => [String(a.id), a.nome])} />
           <Scelta etichetta="Tutte le VLAN" valore={vlan} onCambia={conFiltro(setVlan)} voci={(dati?.vlan ?? []).map((v) => [String(v), `VLAN ${v}`])} />
           {soloSenzaPorta
@@ -468,49 +497,93 @@ function VistaApparato({ elenco, senzaPorta, nonPiuInRete, soloSenzaPorta, onSol
         </>
       }
     >
+      {filtri.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
+          <span className="text-[13px] text-muted-foreground">Filtri:</span>
+          {filtri.map((f, i) => (
+            <Button key={`${f.colonna}:${f.valore}:${f.escludi}`} variant="outline" size="sm" className="h-7 gap-1.5 text-[13px]" title="Togli questo filtro" onClick={() => { setFiltri((p) => togliFiltroValore(p, i)); setPagina(0); }}>
+              {f.escludi ? <EyeOff className="h-3.5 w-3.5" /> : <Filter className="h-3.5 w-3.5" />}
+              {COLONNE_DESTRO[f.colonna]} {f.escludi ? "≠" : "="} <span className="font-semibold">{valoreLeggibile(f.colonna === "tipo" ? tipoAParole(f.valore || null) : f.valore)}</span>
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          ))}
+          {filtri.length > 1 && <Button variant="ghost" size="sm" className="h-7 text-[13px]" onClick={() => { setFiltri([]); setPagina(0); }}>Togli tutti</Button>}
+        </div>
+      )}
       {errore ? <LoadError what="gli apparati" message={errore} onRetry={() => void carica()} />
         : !dati ? <div className="p-3"><SkeletonTable rows={8} columns={8} /></div>
-        : dati.righe.length === 0 ? <Vuoto titolo="Nessun apparato" testo="Nessun risultato con questa ricerca. Se lo cerchi per nome e non c'è, prova con l'indirizzo o il MAC, oppure spunta le due caselle qui sopra." />
+        : dati.righe.length === 0 ? <Vuoto titolo="Nessun apparato" testo="Nessun risultato con questa ricerca e questi filtri. Se lo cerchi per nome e non c'è, prova con l'indirizzo o il MAC, togli i filtri, oppure spunta le due caselle qui sopra." />
         : (
           <div className="space-y-2 p-3">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <Testata id="nome" ordine={ordine}>Apparato</Testata><Testata id="tipo" ordine={ordine}>Tipo</Testata><Testata id="ip" ordine={ordine}>IP</Testata>
+                  <Testata id="tipo" ordine={ordine}>Tipo</Testata><Testata id="nome" ordine={ordine}>Apparato</Testata><Testata id="ip" ordine={ordine}>IP</Testata>
                   <Testata id="mac" ordine={ordine}>MAC</Testata><Testata id="switch" ordine={ordine}>Switch</Testata><Testata id="porta" ordine={ordine}>Porta</Testata>
                   <Testata id="vlan" ordine={ordine}>VLAN</Testata><Testata id="visto" ordine={ordine}>Visto</Testata>
                 </TableRow>
               </TableHeader>
-              <TableBody>
-                {dati.righe.map((o) => (
-                  <TableRow key={o.chiave} className={`cursor-pointer ${o.apparato ? "" : "bg-muted/40"}`} onClick={() => onDettaglio(o.chiave)}>
-                    <TableCell className="max-w-56 truncate font-semibold" title={o.nome ?? undefined}>
-                      {nomeDi(o)}
-                      {o.vecchio && <span className="block text-[13px] font-normal text-muted-foreground">◌ non più in rete</span>}
-                    </TableCell>
-                    <TableCell className="text-[13px]">{o.tipo ?? "—"}</TableCell>
-                    <TableCell className="font-mono text-[13px]">{o.ip ?? "—"}{o.nIp > 1 ? ` +${o.nIp - 1}` : ""}</TableCell>
-                    <TableCell className="font-mono text-[13px]">{o.mac ?? "—"}{o.macs.length > 1 ? ` +${o.macs.length - 1}` : ""}</TableCell>
-                    {o.apparato ? (
-                      <>
-                        <TableCell className="max-w-48 truncate" title={o.apparato}>{o.apparato}</TableCell>
-                        <TableCell className="whitespace-normal">
-                          <span className="font-mono text-[13px] font-semibold">{o.tipoPorta === "wifi" ? "Wi-Fi" : o.porta}</span>
-                          {o.tipoPorta === "condivisa" && <span className={`ml-1.5 ${SEGNO_ATTENZIONE}`}>▲ con altri</span>}
-                          {o.tipoPorta === "hypervisor" && <span className="ml-1.5 text-[13px] text-muted-foreground">· porta del suo hypervisor</span>}
-                          {o.dedotta && <span className="ml-1.5 text-[13px] text-muted-foreground">· dedotta</span>}
+              <ContextMenu open={menu !== null} onOpenChange={(a) => { setMenu(a ? bersaglioRef.current : null); if (!a) bersaglioRef.current = null; }}>
+                <ContextMenuTrigger render={<TableBody />}>
+                  {dati.righe.map((o) => {
+                    // Dove si preme il tasto destro: fissa riga, colonna e valore prima che il menu si apra.
+                    const punta = (colonna: string | null, valore: string, mostrato: string) => () => { bersaglioRef.current = { o, colonna, valore, mostrato }; };
+                    return (
+                      <TableRow key={o.chiave} className={`cursor-pointer ${o.apparato ? "" : "bg-muted/40"}`} onClick={() => onDettaglio(o.chiave)}>
+                        <TableCell onContextMenu={punta("tipo", o.tipo ?? "", tipoAParole(o.tipo))}>
+                          <span className={`inline-flex rounded-md border px-1.5 py-0.5 text-[13px] whitespace-nowrap ${o.tipo ? "border-foreground/40 bg-card font-semibold" : "border-dashed text-muted-foreground"}`}>{tipoAParole(o.tipo)}</span>
                         </TableCell>
-                      </>
-                    ) : (
-                      <TableCell colSpan={2} className="text-[13px] whitespace-normal">
-                        <span className={SEGNO_GRIGIO}>● non so</span> <span className="text-muted-foreground">{motivoSenzaPorta(o.ramo).testo}</span>
-                      </TableCell>
-                    )}
-                    <TableCell className="font-mono text-[13px]">{o.vlan ?? "—"}</TableCell>
-                    <TableCell className="font-mono text-[13px] whitespace-nowrap">{quando(o.visto)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
+                        <TableCell className="max-w-56 truncate font-semibold" title={o.nome ?? undefined} onContextMenu={punta(null, nomeDi(o), nomeDi(o))}>
+                          {nomeDi(o)}
+                          {o.vecchio && <span className="block text-[13px] font-normal text-muted-foreground">◌ non più in rete</span>}
+                        </TableCell>
+                        <TableCell className="font-mono text-[13px]" onContextMenu={punta(null, o.ip ?? "", o.ip ?? "")}>{o.ip ?? "—"}{o.nIp > 1 ? ` +${o.nIp - 1}` : ""}</TableCell>
+                        <TableCell className="font-mono text-[13px]" onContextMenu={punta(null, o.mac ?? "", o.mac ?? "")}>{o.mac ?? "—"}{o.macs.length > 1 ? ` +${o.macs.length - 1}` : ""}</TableCell>
+                        {o.apparato ? (
+                          <>
+                            <TableCell className="max-w-48 truncate" title={o.apparato} onContextMenu={punta("switch", o.apparato, o.apparato)}>{o.apparato}</TableCell>
+                            <TableCell className="whitespace-normal" onContextMenu={punta("porta", o.porta ?? "", o.porta ?? "")}>
+                              <span className="font-mono text-[13px] font-semibold">{o.tipoPorta === "wifi" ? "Wi-Fi" : o.porta}</span>
+                              {o.tipoPorta === "condivisa" && <span className={`ml-1.5 ${SEGNO_ATTENZIONE}`}>▲ con altri</span>}
+                              {o.tipoPorta === "hypervisor" && <span className="ml-1.5 text-[13px] text-muted-foreground">· porta del suo hypervisor</span>}
+                              {o.dedotta && <span className="ml-1.5 text-[13px] text-muted-foreground">· dedotta</span>}
+                            </TableCell>
+                          </>
+                        ) : (
+                          <TableCell colSpan={2} className="text-[13px] whitespace-normal" onContextMenu={punta("switch", "", "(nessuno)")}>
+                            <span className={SEGNO_GRIGIO}>● non so</span> <span className="text-muted-foreground">{motivoSenzaPorta(o.ramo).testo}</span>
+                          </TableCell>
+                        )}
+                        <TableCell className="font-mono text-[13px]" onContextMenu={punta("vlan", o.vlan == null ? "" : String(o.vlan), o.vlan == null ? "" : String(o.vlan))}>{o.vlan ?? "—"}</TableCell>
+                        <TableCell className="font-mono text-[13px] whitespace-nowrap" onContextMenu={punta(null, "", "")}>{quando(o.visto)}</TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </ContextMenuTrigger>
+                <ContextMenuContent className="w-64">
+                  {menu && (
+                    <>
+                      <ContextMenuLabel className="max-w-72 truncate">{nomeDi(menu.o)}</ContextMenuLabel>
+                      <ContextMenuSeparator />
+                      {menu.colonna && (
+                        <>
+                          <ContextMenuLabel className="max-w-72 truncate">{COLONNE_DESTRO[menu.colonna]}: <span className="font-mono text-foreground">{valoreLeggibile(menu.mostrato)}</span></ContextMenuLabel>
+                          <ContextMenuItem onClick={() => filtra({ colonna: menu.colonna as string, valore: menu.valore, escludi: false })}><Filter className="h-3.5 w-3.5" />Mostra solo questo valore</ContextMenuItem>
+                          <ContextMenuItem onClick={() => filtra({ colonna: menu.colonna as string, valore: menu.valore, escludi: true })}><EyeOff className="h-3.5 w-3.5" />Nascondi questo valore</ContextMenuItem>
+                        </>
+                      )}
+                      {menu.mostrato.trim() !== "" && (
+                        <ContextMenuItem onClick={() => { void navigator.clipboard?.writeText(menu.mostrato).then(() => toast.success("Copiato")).catch(() => toast.error("Il browser non permette di copiare")); }}>
+                          <Copy className="h-3.5 w-3.5" />Copia il valore
+                        </ContextMenuItem>
+                      )}
+                      <ContextMenuSeparator />
+                      <ContextMenuItem onClick={() => onDettaglio(menu.o.chiave)}>Apri il dettaglio</ContextMenuItem>
+                      {menu.o.deviceId != null && <ContextMenuItem onClick={() => onApriSwitch(menu.o.deviceId as number)}>Vedi le porte di {menu.o.apparato}</ContextMenuItem>}
+                    </>
+                  )}
+                </ContextMenuContent>
+              </ContextMenu>
             </Table>
             <Paginazione pagina={pagina} totale={dati.totale} dimensione={dati.dimensionePagina} onPagina={setPagina} />
           </div>

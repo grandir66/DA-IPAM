@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><title>Tavola — Flussi dagli apparati nella pagina Traffico (proposta 01/12/2026)</title>
+<style>
+/* Tavola di proposta, non codice dell'app. Dati finti (reti 10.20.x, nomi inventati). Larghezza di riferimento 1920. */
+*{box-sizing:border-box}body{margin:0;width:1920px;font:14px/1.35 Signika,"Segoe UI",system-ui,sans-serif;color:#0D2537;background:#EDEDED}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.lato{position:absolute;left:0;top:0;bottom:0;width:210px;background:#0D2537;color:#c9d6df;padding:18px 16px}
+.lato b{color:#fff;display:block;margin:16px 0 6px;font-size:13px;letter-spacing:.08em}
+.lato div{padding:5px 8px;border-radius:6px}.lato .qui{background:#00A7E7;color:#0D2537;font-weight:600}
+main{margin-left:210px;padding:14px 20px 24px;position:relative}
+.riga{display:flex;align-items:center;gap:8px}
+.btn{border:1px solid #9fb0bb;background:#fff;border-radius:7px;padding:5px 11px;font:inherit;font-size:13.5px;white-space:nowrap;display:inline-block}
+.btn.pieno{background:#00A7E7;border-color:#0087bd;color:#0D2537;font-weight:600}
+.btn.scheda{padding:7px 14px;font-size:14.5px}.btn.scheda.qui{background:#0D2537;color:#fff;border-color:#0D2537;font-weight:600}
+.pannello{background:#fff;border:1px solid #cfd8de;border-radius:10px}
+.testa{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #dfe5e9}
+.testa h3{margin:0;font-size:14px;letter-spacing:.06em;font-weight:700}
+.testa .conta{background:#0D2537;color:#fff;border-radius:6px;padding:0 8px;font-weight:600;font-size:13px}
+.testa .frase{color:#4A6070;font-size:13.5px}
+.n{width:26px;height:26px;border-radius:50%;background:#FFD400;border:2px solid #0D2537;color:#0D2537;font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+table{border-collapse:collapse;width:100%}th{font-size:13px;text-align:left;color:#3c4d58;font-weight:600;padding:7px 10px;border-bottom:2px solid #cfd8de;white-space:nowrap}
+td{padding:7px 10px;border-bottom:1px solid #e3e8ec;white-space:nowrap;font-size:13.5px}
+td.d,th.d{text-align:right}
+tr.scelta td{background:#E3F5FC}tr.scelta td:first-child{box-shadow:inset 4px 0 0 #0D2537}
+.b{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:1px 8px;font-size:13px;border:1px solid #0D2537;font-weight:600}
+.b.ok{background:#1F7A4D;color:#fff;border-color:#1F7A4D}.b.at{background:#FFD400}.b.er{background:#8E1B20;color:#fff;border-color:#8E1B20}.b.ne{background:#5B6B77;color:#fff;border-color:#5B6B77}
+.b.vuoto{background:#fff;border-style:dashed;font-weight:400}
+.f{display:inline-flex;align-items:center;gap:4px;border:1px solid #0D2537;border-radius:5px;padding:0 6px;font-size:13px;background:#fff}
+.f.pi{background:#0D2537;color:#fff}
+.tenue{color:#4A6070}.link{color:#006C96;text-decoration:underline}
+.barra{height:10px;background:#0D2537;border-radius:2px;display:inline-block;vertical-align:middle}
+.codice{background:#0D2537;color:#fff;border-radius:8px;padding:10px 12px;font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.avv{border:2px dashed #0D2537;background:#FFF6BF;border-radius:8px;padding:8px 12px;font-size:13.5px}
+.dato{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #eef1f3;font-size:13.5px}
+.sel{border:1px solid #9fb0bb;background:#fff;border-radius:7px;padding:5px 26px 5px 10px;font-size:13.5px;position:relative;white-space:nowrap;display:inline-block}
+.sel:after{content:"▾";position:absolute;right:8px;top:4px;color:#51626d}
+.titolo{font-size:13px;letter-spacing:.1em;font-weight:700;color:#3c4d58;margin:22px 0 8px;display:flex;align-items:center;gap:10px}
+.titolo:after{content:"";flex:1;border-top:2px solid #0D2537;opacity:.25}
+.legenda{margin-top:14px;padding:10px 14px;font-size:13.5px;display:flex;gap:22px;flex-wrap:wrap;align-items:center}
+.due{display:grid;grid-template-columns:1fr;gap:12px}
+</style></head><body>
+<div class="lato"><div style="font-size:18px;color:#fff;font-weight:700">DA-IPAM</div>
+<b>NETWORK</b><div>Apparati</div><div>Topologia</div><div class="qui">Traffico</div><b>SICUREZZA</b><div>Findings</div><div>Esposizione</div>
+<b>INVENTARIO</b><div>Asset</div><b>SISTEMA</b><div>Impostazioni</div></div>
+<main>
+
+<div class="titolo">A · PAGINA TRAFFICO, SCHEDA «COLLECTOR E CONTROLLI» (SOLO AMMINISTRATORE)</div>
+<div class="riga" style="margin-bottom:10px">
+  <span class="btn scheda">Chi parla con chi</span><span class="btn scheda">Verso l'esterno</span><span class="btn scheda">Cosa non va</span>
+  <span class="btn scheda">Anomalie</span><span class="btn scheda">Reti viste</span><span class="btn scheda qui">Collector e controlli</span>
+</div>
+
+<!-- 1: tabella dei collector, colonna nuova -->
+<div class="pannello" style="margin-bottom:12px">
+  <div class="testa"><h3>COLLECTOR</h3><span class="conta">3</span><span class="frase">IPAM li legge ogni 5 minuti.</span><span style="flex:1"></span><span class="btn pieno">Registra un collector</span></div>
+  <table><tr><th>Nome</th><th>Sede</th><th>Indirizzo</th><th>Ultimo contatto</th><th>Copertura</th><th>Motore</th>
+    <th><span class="n" style="margin-right:6px">1</span>Flussi dagli apparati</th><th>Ultimo errore</th><th>Acceso</th><th class="d">Azioni</th></tr>
+  <tr><td>collector-sede</td><td>Sede</td><td class="mono">10.20.4.185:8477</td><td>2 min fa</td><td>100%</td><td>Zeek 9.0</td>
+    <td><span class="b ok">✓ Accesi</span> <span class="tenue">IPFIX · 2 apparati</span></td><td class="tenue">—</td><td>Sì</td><td class="d"><span class="btn">Togli</span></td></tr>
+  <tr><td>collector-magazzino</td><td>Magazzino</td><td class="mono">10.20.9.12:8477</td><td>3 min fa</td><td>99%</td><td>pmacct 1.7</td>
+    <td><span class="b at">▲ Arrivano da chi non è dichiarato</span> <span class="tenue">41 righe scartate</span></td><td class="tenue">—</td><td>Sì</td><td class="d"><span class="btn">Togli</span></td></tr>
+  <tr><td>collector-uffici</td><td>Uffici</td><td class="mono">10.20.7.30:8477</td><td>1 min fa</td><td>100%</td><td>Zeek 9.0</td>
+    <td><span class="b vuoto">● Spenti</span></td><td class="tenue">—</td><td>Sì</td><td class="d"><span class="btn">Togli</span></td></tr>
+  </table>
+</div>
+
+<div class="due">
+<!-- 2: apparati che mandano i flussi -->
+<div class="pannello">
+  <div class="testa"><span class="n">2</span><h3>APPARATI CHE MANDANO I FLUSSI</h3><span class="conta">4</span>
+    <span class="frase">Router, firewall e switch che raccontano il traffico a un collector.</span><span style="flex:1"></span>
+    <span class="n">3</span><span class="btn pieno">Collega un apparato</span></div>
+  <table><tr><th>Stato</th><th>Apparato</th><th>Indirizzo</th><th>Collector</th><th>Protocollo</th><th>Campionamento</th><th>Ultimo flusso</th><th class="d">7 giorni</th><th>Avvisi dal</th><th class="d">Azioni</th></tr>
+  <tr class="scelta"><td><span class="b ok">✓ Manda</span></td><td><span class="link">RT-CORE</span> <span class="tenue">MikroTik · router</span></td><td class="mono">10.20.4.254</td><td>collector-sede</td><td>IPFIX</td><td>No</td><td>4 min fa</td><td class="d mono">812 GB</td><td><span class="b ne">● 14/12</span> <span class="tenue">in apprendimento</span></td><td class="d"><span class="btn">Comandi ▸</span></td></tr>
+  <tr><td><span class="b ok">✓ Manda</span></td><td><span class="link">FW-FRONT</span> <span class="tenue">Stormshield · firewall</span></td><td class="mono">10.20.4.1</td><td>collector-sede</td><td>IPFIX</td><td>No</td><td>2 min fa</td><td class="d mono">96 GB</td><td>Attivi</td><td class="d"><span class="tenue">—</span></td></tr>
+  <tr><td><span class="b at">▲ Tace da 3 ore</span></td><td><span class="link">SW-PIANO2</span> <span class="tenue">HPE · switch</span></td><td class="mono">10.20.4.32</td><td>collector-sede</td><td>sFlow</td><td>1 su 512</td><td>3 ore fa</td><td class="d mono">7 GB <span class="tenue">stima</span></td><td>Attivi</td><td class="d"><span class="tenue">—</span></td></tr>
+  <tr><td><span class="b er">✕ Non in inventario</span></td><td class="tenue">sconosciuto</td><td class="mono">10.20.9.77</td><td>collector-magazzino</td><td>NetFlow v9</td><td>No</td><td>6 min fa</td><td class="d mono">2 GB</td><td><span class="b ne">● 12/12</span> <span class="tenue">in apprendimento</span></td><td class="d"><span class="btn">Aggiungi agli apparati</span></td></tr>
+  </table>
+  <div style="padding:8px 14px" class="tenue">Un clic sulla riga apre qui sotto le sue interfacce. «Tace» = nessun flusso da più di 15 minuti da un apparato che prima mandava.</div>
+</div>
+
+<!-- 4: interfacce dell'apparato scelto -->
+<div class="pannello" style="width:1100px">
+  <div class="testa"><span class="n">4</span><h3>INTERFACCE DI RT-CORE</h3><span class="conta">62</span><span class="frase">Da dove a dove è passato il traffico.</span><span style="flex:1"></span>
+    <span class="btn">Oggi</span><span class="btn pieno">7 giorni</span><span class="btn">30 giorni</span></div>
+  <table><tr><th>Entra da</th><th>Esce da</th><th class="d">Byte</th><th>Quota</th><th class="d">Pacchetti</th><th class="d">Flussi</th></tr>
+  <tr><td>VL_4_SERVER <span class="tenue mono">20</span></td><td>VL_10_UFFICI <span class="tenue mono">27</span></td><td class="d mono">231 GB</td><td><span class="barra" style="width:120px"></span> 28%</td><td class="d mono">412 M</td><td class="d mono">3,1 M</td></tr>
+  <tr><td>VL_10_UFFICI <span class="tenue mono">27</span></td><td>VL_4_SERVER <span class="tenue mono">20</span></td><td class="d mono">198 GB</td><td><span class="barra" style="width:103px"></span> 24%</td><td class="d mono">377 M</td><td class="d mono">3,0 M</td></tr>
+  <tr><td>VL_16_STORAGE <span class="tenue mono">26</span></td><td>sfp-uscita <span class="tenue mono">34</span></td><td class="d mono">117 GB</td><td><span class="barra" style="width:60px"></span> 14%</td><td class="d mono">96 M</td><td class="d mono">1,2 M</td></tr>
+  <tr><td>sfp-uscita <span class="tenue mono">34</span></td><td>VL_16_STORAGE <span class="tenue mono">26</span></td><td class="d mono">88 GB</td><td><span class="barra" style="width:47px"></span> 11%</td><td class="d mono">71 M</td><td class="d mono">0,9 M</td></tr>
+  <tr><td>VL_4_SERVER <span class="tenue mono">20</span></td><td>il router stesso <span class="tenue mono">0</span></td><td class="d mono">3 GB</td><td><span class="barra" style="width:3px"></span> &lt;1%</td><td class="d mono">2 M</td><td class="d mono">41 k</td></tr>
+  <tr><td class="tenue" colspan="6">… altre 57 coppie · pagina 1 di 13</td></tr>
+  </table>
+  <div style="padding:8px 14px" class="tenue">Il nome viene dalle interfacce già lette dell'apparato; se manca resta il numero. Il traffico commutato in hardware dal router non compare.</div>
+</div>
+</div>
+
+<div class="titolo">B · PANNELLO «COLLEGA UN APPARATO» (SI APRE DAL PULSANTE 3 O DA «COMANDI ▸»)</div>
+<div class="pannello" style="width:1100px">
+  <div class="testa"><span class="n">5</span><h3>FAR MANDARE I FLUSSI A UN COLLECTOR</h3><span class="frase">IPAM prepara i comandi: li dai tu sull'apparato, lui non scrive niente.</span><span style="flex:1"></span><span class="btn">✕ Chiudi</span></div>
+  <div style="padding:12px 14px;display:grid;grid-template-columns:330px 1fr;gap:18px">
+    <div>
+      <div class="tenue" style="margin-bottom:4px">Apparato</div><span class="sel" style="width:300px">RT-USCITA · MikroTik · 10.20.4.253</span>
+      <div class="tenue" style="margin:10px 0 4px">Collector</div><span class="sel" style="width:300px">collector-sede · 10.20.4.185</span>
+      <div style="margin-top:14px">
+        <div class="dato"><span>Traffic Flow oggi</span><span><span class="b at">▲ Acceso verso altri</span></span></div>
+        <div class="dato"><span>Manda già a</span><span class="mono">10.20.30.5</span></div>
+        <div class="dato"><span>Durata massima di un flusso</span><span class="mono">1m</span></div>
+        <div class="dato"><span>Letto dalla copia del</span><span>30/11 22:10 <span class="link">Rileggi ora</span></span></div>
+      </div>
+    </div>
+    <div>
+      <div class="riga" style="margin-bottom:5px"><b>1. Sul router</b><span class="tenue">— solo la destinazione: è già acceso, il resto non si tocca</span><span style="flex:1"></span><span class="btn">Copia</span></div>
+      <div class="codice">/ip traffic-flow target add dst-address=10.20.4.185 port=2055 version=ipfix src-address=10.20.4.253 v9-template-timeout=1m</div>
+      <div class="riga" style="margin:12px 0 5px"><b>2. Sul collector</b><span class="tenue">— in /etc/collector-traffico/collector.env, poi si rilancia installa.sh</span><span style="flex:1"></span><span class="btn">Copia</span></div>
+      <div class="codice">FLUSSI=netflow
+ESPORTATORI=10.20.4.254,10.20.4.1,10.20.4.253</div>
+      <div class="avv" style="margin-top:12px">▲ <b>Una destinazione non si disattiva e non si riattiva mai.</b> Su RouterOS l'invio continua e riattivarla lo raddoppia. Per toglierla: <span class="link">comandi per togliere ▸</span> (pochi secondi senza flussi, anche verso 10.20.30.5).</div>
+      <div class="tenue" style="margin-top:8px">Per i primi 14 giorni questi flussi non fanno avvisi: IPAM impara. Resta solo «host non censito».</div>
+    </div>
+  </div>
+</div>
+
+<div class="titolo">C · SCHEDA «CHI PARLA CON CHI»: DUE RITOCCHI</div>
+<div class="pannello" style="margin-bottom:10px;padding:8px 14px;border-color:#C9A800">
+  <div class="riga"><span class="n">6</span><b>In apprendimento</b> <span class="f">Server</span><span class="mono">10.20.4.0/24</span><span class="tenue">fino al 04/12</span>
+  <span style="width:14px"></span><span class="f pi">⇄ Flussi di RT-CORE</span><span class="tenue">fino al 14/12</span></div>
+</div>
+<div class="pannello">
+  <div class="testa"><h3>COPPIE</h3><span class="conta">1.284</span><span class="frase">Chi ha parlato con chi negli ultimi 7 giorni.</span><span style="flex:1"></span>
+    <span class="n">7</span><span class="sel">Visto da: tutto</span></div>
+  <table><tr><th>Chi</th><th>Verso chi</th><th>Porta</th><th class="d">Byte</th><th class="d">Flussi</th><th>Visto da</th><th>Ultima volta</th></tr>
+  <tr><td>PC-CONTAB-03 <span class="tenue mono">10.20.10.41</span></td><td>SRV-FILE <span class="tenue mono">10.20.4.20</span></td><td class="mono">445/tcp</td><td class="d mono">41 GB</td><td class="d mono">18 k</td><td><span class="f">▣ Copia</span> <span class="f pi">⇄ Flussi</span></td><td>3 min fa</td></tr>
+  <tr><td>PLC-LINEA2 <span class="tenue mono">10.20.50.12</span></td><td>SRV-SCADA <span class="tenue mono">10.20.4.60</span></td><td class="mono">502/tcp</td><td class="d mono">2 GB</td><td class="d mono">310 k</td><td><span class="f pi">⇄ Flussi</span></td><td>1 min fa</td></tr>
+  <tr><td>SRV-BACKUP <span class="tenue mono">10.20.4.70</span></td><td>NAS-01 <span class="tenue mono">10.20.16.5</span></td><td class="mono">2049/tcp</td><td class="d mono">512 GB</td><td class="d mono">9 k</td><td><span class="f">▣ Copia</span></td><td>12 min fa</td></tr>
+  </table>
+</div>
+
+<div class="pannello legenda"><b>Legenda</b>
+  <span><span class="b ok">✓</span> manda / accesi</span><span><span class="b at">▲</span> da guardare</span><span><span class="b er">✕</span> non in inventario</span>
+  <span><span class="b ne">●</span> in apprendimento</span><span><span class="b vuoto">●</span> spento</span>
+  <span><span class="f">▣ Copia</span> visto dalla copia del traffico</span><span><span class="f pi">⇄ Flussi</span> raccontato da un apparato</span>
+  <span class="tenue">I cerchi gialli numerati sono gli oggetti della proposta, non fanno parte della pagina.</span>
+</div>
+</main></body></html>

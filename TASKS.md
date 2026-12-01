@@ -47,6 +47,7 @@ Piano e analisi: `docs/superpowers/plans/2026-12-01-raccolta-flussi-netflow-sflo
 - [x] Task 3 — IPAM legge apparati e interfacce, e una fonte di flussi nuova ha 14 giorni di apprendimento senza avvisi (01/12, Riccardo: «Sì, prima il Task 3»). Verifica: 70 prove del traffico verdi, `tsc` pulito. Rotta `GET /api/traffico/apparati` non ancora provata con una sessione vera.
 - [x] Task 4 — MikroTik: stato di Traffic Flow letto dall'ultima copia della configurazione e comandi proposti (01/12, Riccardo: «Sì, Task 4»). Verifica: 79 prove del traffico verdi, `tsc` pulito. Rotta `GET /api/traffico/apparati/proposta` non provata con una sessione vera; a schermo col Task 6.
 - [ ] Task 5 — Stormshield (IPFIX; ripiego: log «Connection»).
+- [~] Task 6, proposta dell'interfaccia portata a Riccardo il 01/12 (Riccardo: «Sì, la proposta»): tavola a 1920 con 7 oggetti numerati in `docs/superpowers/plans/2026-12-01-flussi-apparati-tavola.html` (+ `.png`). In attesa del suo sì oggetto per oggetto; nessun codice d'interfaccia scritto.
 - [ ] Task 6 — Interfaccia (prima la proposta oggetto per oggetto) e incrocio con la sicurezza accessi: gli esportatori dichiarati nel gruppo «Ricezione dati».
 
 ## 2026-11-30 — Analisi delle API di ESET

@@ -10,7 +10,7 @@ import { cassetteVisibili, creaCondivisa, eliminaCondivisa, impostaMembro, rinom
 import { chiaveDi, leggiCassette } from "@/lib/archivio-utenti/cassette";
 import { apriArchivio, chiHaAccesso, chiudiArchivio, creaArchivio, daiAccesso, privataDalCodice, sostituisciChiaveRecupero, sostituisciCodiceAmministratore, statoArchivio, togliAccesso, type Dipendenze, type Esito, type Persona } from "@/lib/archivio-utenti/motore";
 import { haSecondoFattore, verificaCodicePerArchivio } from "@/lib/archivio-utenti/secondo-fattore";
-import { senzaSecondoFattore } from "@/lib/archivio-utenti/senza-fattore";
+import { forzatoDaAmbiente, impostaSecondoFattore, senzaSecondoFattore } from "@/lib/archivio-utenti/senza-fattore";
 import { MASSIMO_MS, SENZA_GESTI_MS, chiaveAperta } from "@/lib/archivio-utenti/sessioni";
 import { cancellaVoce, codice2fa, condividiVoce, dettaglioVoce, elencoVoci, leggiCampo, ripristinaVersione, scriviVoce, spostaVoce, storicoVoce } from "@/lib/archivio-utenti/voci";
 
@@ -47,6 +47,7 @@ const schema = z.discriminatedUnion("azione", [
   z.object({ azione: z.literal("storico"), percorso: testo(300) }),
   z.object({ azione: z.literal("condividi"), percorso: testo(300), cassetta: testo(40), versioneAttesa: z.number().int().nonnegative().optional() }),
   z.object({ azione: z.literal("crea_cassetta"), nome: testo(60) }),
+  z.object({ azione: z.literal("secondo_fattore"), richiesto: z.boolean(), codiceAmministratore: testo(80) }),
   z.object({ azione: z.literal("rinomina_cassetta"), cassetta: testo(40), nome: testo(60) }),
   z.object({ azione: z.literal("elimina_cassetta"), cassetta: testo(40) }),
   z.object({ azione: z.literal("membro"), cassetta: testo(40), utenteId: z.number().int().positive(), livello: z.enum(["lettura", "scrittura"]), responsabile: z.boolean().optional(), codiceAmministratore: testo(80).optional() }),
@@ -69,10 +70,10 @@ export async function GET() {
   if (!chi) return NextResponse.json({ error: "L'utenza di servizio non usa l'archivio: entra col tuo utente" }, { status: 403 });
   try {
     const stato = statoArchivio(chi.id);
-    const base = { stato, secondoFattore: haSecondoFattore(chi.id), senzaSecondoFattore: senzaSecondoFattore(), puoCreare: chi.ruolo === "admin" || chi.ruolo === "superadmin", senzaGestiMs: SENZA_GESTI_MS, massimoMs: MASSIMO_MS, io: chi.id };
+    const base = { stato, secondoFattore: haSecondoFattore(chi.id), senzaSecondoFattore: senzaSecondoFattore(), secondoFattoreForzato: forzatoDaAmbiente(), puoCreare: chi.ruolo === "admin" || chi.ruolo === "superadmin", senzaGestiMs: SENZA_GESTI_MS, massimoMs: MASSIMO_MS, io: chi.id };
     if (!stato.aperto) return NextResponse.json(base);
     const voci = await elencoVoci(chi);
-    return NextResponse.json({ ...base, voci: voci.ok ? voci.voci : [], cassette: cassetteVisibili(chi), accessi: chiHaAccesso(), copie: statoCopie() });
+    return NextResponse.json({ ...base, voci: voci.ok ? voci.voci : [], cassette: cassetteVisibili(chi), accessi: chiHaAccesso().map((a) => ({ ...a, dueFattori: haSecondoFattore(a.utenteId) })), copie: statoCopie() });
   } catch (e) {
     console.error("[archivio] stato:", e instanceof Error ? e.name : "errore");
     return NextResponse.json({ error: "Stato dell'archivio non letto" }, { status: 500 });
@@ -116,6 +117,13 @@ export async function POST(request: Request) {
       case "sposta": return rispondi(await spostaVoce(chi, d, { indirizzo }));
       case "storico": return rispondi(await storicoVoce(chi, d.percorso));
       case "condividi": return rispondi(await condividiVoce(chi, d, { indirizzo }));
+      case "secondo_fattore": {
+        if (d.richiesto && forzatoDaAmbiente()) return NextResponse.json({ error: "Il secondo fattore è tolto dal file d'ambiente della macchina: dalla pagina non si rimette" }, { status: 409 });
+        const p = await privataDalCodice(chi, d.codiceAmministratore, dip);
+        if (!p.ok) return rispondi(p);
+        impostaSecondoFattore({ richiesto: d.richiesto, chi, indirizzo });
+        return NextResponse.json({ ok: true });
+      }
       case "crea_cassetta": return rispondi(await creaCondivisa(chi, { nome: d.nome, indirizzo }));
       case "rinomina_cassetta": return rispondi(await rinominaCassetta(chi, { cassetta: d.cassetta, nome: d.nome, indirizzo }));
       case "elimina_cassetta": {

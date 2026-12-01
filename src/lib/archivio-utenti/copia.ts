@@ -67,13 +67,13 @@ interface Involto {
   chiave?: string;
 }
 /** I file che una copia porta: tutto ciò che serve a riaprire, niente lucchetti, provvisori o segni. */
-const FILE_RADICE = [`${NOME}.kdbx`, "serrature.json", "amministratore.json", "cassette.json", "buste.json", "chiavi-pubbliche.json", "recupero.pub"] as const;
+const FILE_RADICE = [`${NOME}.kdbx`, "serrature.json", "amministratore.json", "cassette.json", "buste.json", "chiavi-pubbliche.json", "recupero.pub", "secondo-fattore.json"] as const;
 function fileDaCopiare(): string[] {
   const fuori: string[] = FILE_RADICE.filter((f) => fs.existsSync(unisci(cartellaArchivio(), f)));
   for (const f of fileIn(cartellaCassette())) if (/^(p-\d{1,9}|c-[0-9a-f]{12})\.kdbx$/.test(f)) fuori.push(`cassette/${f}`);
   return fuori;
 }
-const NOME_VALIDO = /^(utenti\.kdbx|serrature\.json|amministratore\.json|cassette\.json|buste\.json|chiavi-pubbliche\.json|recupero\.pub|cassette\/(p-\d{1,9}|c-[0-9a-f]{12})\.kdbx)$/;
+const NOME_VALIDO = /^(utenti\.kdbx|serrature\.json|amministratore\.json|cassette\.json|buste\.json|chiavi-pubbliche\.json|recupero\.pub|secondo-fattore\.json|cassette\/(p-\d{1,9}|c-[0-9a-f]{12})\.kdbx)$/;
 
 function nomiCopie(): string[] {
   try {

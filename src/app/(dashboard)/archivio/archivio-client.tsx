@@ -41,8 +41,8 @@ function generaPassword(): string {
   return Array.from(byte, (b) => alfabeto[b % alfabeto.length]).join("");
 }
 interface Quadro {
-  stato: Stato; secondoFattore: boolean; senzaSecondoFattore?: boolean; puoCreare: boolean; io: number;
-  voci?: Voce[]; cassette?: CassettaV[]; accessi?: Array<{ utenteId: number; utente: string; dal: string; provvisoria: boolean; chiave?: boolean }>;
+  stato: Stato; secondoFattore: boolean; senzaSecondoFattore?: boolean; secondoFattoreForzato?: boolean; puoCreare: boolean; io: number;
+  voci?: Voce[]; cassette?: CassettaV[]; accessi?: Array<{ utenteId: number; utente: string; dal: string; provvisoria: boolean; chiave?: boolean; dueFattori?: boolean }>;
   copie?: { chiave: boolean; quante: number; ultima: string | null };
 }
 const SECONDI_VISTA = 30;
@@ -208,7 +208,7 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
   const { stato } = quadro;
   // Installazione di prova: il secondo fattore è tolto dal file d'ambiente. L'avviso resta fisso finché è così.
   const senza = quadro?.senzaSecondoFattore === true;
-  const avvisoSenza = senza ? <p className={AVVISO}>▲ Installazione di prova: il secondo fattore dell&apos;archivio è tolto. Si apre con la sola password principale. Si rimette togliendo la riga DA_ARCHIVIO_SENZA_SECONDO_FATTORE dal file d&apos;ambiente e riavviando DA-IPAM.</p> : null;
+  const avvisoSenza = senza ? <p className={AVVISO}>▲ L&apos;archivio si apre senza il codice a 6 cifre: basta la password principale. {quadro?.secondoFattoreForzato ? "È tolto dal file d'ambiente della macchina (riga DA_ARCHIVIO_SENZA_SECONDO_FATTORE)." : "Si rimette dalla scheda «Accessi e codice», col codice dell'amministratore."}</p> : null;
   const mostra = (
     <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
       <input type="checkbox" checked={vedi} onChange={(e) => setVedi(e.target.checked)} /> Mostra quello che scrivo
@@ -269,6 +269,7 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
               <li key={a.utenteId} className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold">{a.utente}</span>
                 {a.provvisoria && <Segno tono="avviso" segno="▲">password provvisoria</Segno>}
+                {a.dueFattori === false && <Segno tono="avviso" segno="▲">senza verifica in due passaggi</Segno>}
               </li>
             ))}
             {quadro.accessi.length === 0 && <li className="text-muted-foreground">Nessuno ha ancora l&apos;accesso.</li>}
@@ -718,6 +719,21 @@ export function ArchivioClient({ utenti }: { utenti: Array<{ id: number; nome: s
               {f.codiceAmm ? <Segno tono="avviso" segno="▲">codice scritto: vale 5 minuti</Segno> : null}
               {f.codiceAmm && <Button size="sm" variant="outline" onClick={() => setF({ ...f, codiceAmm: "" })}>Cancella il codice</Button>}
             </div>
+          </Pannello>
+          <Pannello titolo="Secondo fattore per aprire l'archivio" sottotitolo="Con il secondo fattore serve, oltre alla password principale, il codice a 6 cifre della verifica in due passaggi del proprio utente.">
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              {senza ? <Segno tono="avviso" segno="▲">non richiesto: basta la password principale</Segno> : <Segno tono="pieno" segno="✓">richiesto</Segno>}
+              {quadro.secondoFattoreForzato ? (
+                <span className="text-muted-foreground">Tolto dal file d&apos;ambiente della macchina: dalla pagina non si rimette finché c&apos;è quella riga.</span>
+              ) : senza ? (
+                <Button size="sm" disabled={inCorso || !f.codiceAmm} onClick={async () => { if (await fai({ azione: "secondo_fattore", richiesto: true, codiceAmministratore: f.codiceAmm }, "Il codice a 6 cifre serve di nuovo per aprire l'archivio.")) await carica(); }}>Richiedi il codice a 6 cifre</Button>
+              ) : (
+                <Button size="sm" variant="outline" disabled={inCorso || !f.codiceAmm} onClick={async () => { if (window.confirm("Aprire l'archivio con la sola password principale, senza il codice a 6 cifre? La protezione si abbassa e lo dice lo Stato della protezione.") && (await fai({ azione: "secondo_fattore", richiesto: false, codiceAmministratore: f.codiceAmm }, "Da adesso l'archivio si apre senza il codice a 6 cifre."))) await carica(); }}>Non chiederlo più</Button>
+              )}
+              {!f.codiceAmm && !quadro.secondoFattoreForzato && <span className="text-[13px] text-muted-foreground">Scrivi prima il codice dell&apos;amministratore qui sopra.</span>}
+            </div>
+            {!senza && accessi.some((a) => a.dueFattori === false) && <p className={`mt-2 ${AVVISO}`}>▲ Chi non ha la verifica in due passaggi non apre l&apos;archivio finché non la attiva (Impostazioni › Utenti): {accessi.filter((a) => a.dueFattori === false).map((a) => a.utente).join(", ")}.</p>}
+            <p className="mt-2 text-[13px] text-muted-foreground">Ogni cambio va nel registro con il nome di chi l&apos;ha fatto.</p>
           </Pannello>
           <div className="grid gap-3 xl:grid-cols-2">
             {moduloAccessi(false)}

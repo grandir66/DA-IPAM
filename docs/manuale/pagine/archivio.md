@@ -177,20 +177,22 @@ Le voci non si perdono.
 salvataggio) e la chiave di recupero. Il ripristino lo fa un tecnico: rimette archivio e serrature com'erano, e ognuno
 riapre con la password che aveva.
 
-## Installazione di prova: senza il codice a 6 cifre
+## Il secondo fattore per aprire l'archivio
 
-Per provare l'interfaccia si può togliere il secondo fattore dell'archivio. È **spento di serie** e dalla pagina non
-si accende, nemmeno da amministratore: lo fa chi amministra la macchina, aggiungendo la riga
-`DA_ARCHIVIO_SENZA_SECONDO_FATTORE=1` al file d'ambiente di DA-IPAM (`.env.local` nella cartella del programma) e
-riavviando il servizio. Vale solo il valore `1`.
+Di serie, per aprire l'archivio servono la password principale e il codice a 6 cifre della verifica in due passaggi.
+Nella scheda **Accessi e codice**, riquadro **Secondo fattore per aprire l'archivio**, chi ha il codice
+dell'amministratore dell'archivio può cambiarlo:
 
-Toglie solo il codice a 6 cifre (creazione, apertura, «Scarica una copia»): restano l'accesso a DA-IPAM, la password
-principale e il codice dell'amministratore dell'archivio. Finché è acceso si vede: avviso giallo fisso nella pagina,
-riga «Archivio senza secondo fattore» da sistemare in [Stato della protezione](pagine/protezione.md), e nel registro
-una riga quando viene tolto e una quando viene rimesso, più «senza secondo fattore» accanto a ogni apertura.
+- **Non chiederlo più**: da quel momento basta la password principale (chiede conferma);
+- **Richiedi il codice a 6 cifre**: lo rimette.
 
-**Si spegne** togliendo quella riga dal file d'ambiente e riavviando DA-IPAM. Non va usato dove ci sono credenziali
-vere.
+Prima si scrive il codice dell'amministratore nel riquadro in cima alla scheda. Il ruolo in DA-IPAM non basta. Ogni
+cambio va nel registro col nome di chi l'ha fatto; finché il secondo fattore non è richiesto, la pagina lo dice con un
+avviso giallo e lo Stato della protezione lo segna da sistemare. Se lo si rimette, chi non ha la verifica in due
+passaggi attiva non apre finché non la attiva (Impostazioni › Utenti): il riquadro dice chi sono.
+
+Chi amministra la macchina può anche toglierlo con la riga `DA_ARCHIVIO_SENZA_SECONDO_FATTORE=1` nel file d'ambiente e
+un riavvio: in quel caso dalla pagina non si rimette finché la riga c'è.
 
 ## Cosa non c'è
 

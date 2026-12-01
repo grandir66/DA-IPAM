@@ -14,7 +14,7 @@ delete process.env.DA_ARCHIVIO_SENZA_SECONDO_FATTORE;
 
 import { leggiRegistroArchivio } from "../deposito";
 import { apriArchivio, creaArchivio, daiAccesso, type Dipendenze, type Persona } from "../motore";
-import { allineaSegnoSenzaFattore, senzaSecondoFattore, VARIABILE_SENZA_FATTORE } from "../senza-fattore";
+import { allineaSegnoSenzaFattore, forzatoDaAmbiente, impostaSecondoFattore, leggiImpostazione, senzaSecondoFattore, VARIABILE_SENZA_FATTORE } from "../senza-fattore";
 import { chiudiTutte } from "../sessioni";
 import { righeStato } from "../../protezione/stato";
 
@@ -66,4 +66,23 @@ test("nello Stato della protezione compare come cosa da sistemare, e solo quando
   assert.equal(righeStato(base).some((x) => x.chiave === "archivio_fattore"), false);
   const riga = righeStato({ ...base, archivioSenzaSecondoFattore: true }).find((x) => x.chiave === "archivio_fattore");
   assert.deepEqual([riga?.esito, riga?.gravita], ["da_sistemare", "alta"]);
+});
+
+test("l'opzione della pagina (02/12/2026): di serie richiesto; tolto e rimesso col nome di chi; il file d'ambiente vince", () => {
+  delete process.env[VARIABILE_SENZA_FATTORE];
+  assert.deepEqual(leggiImpostazione().richiesto, true);
+  const chi = { id: 1, nome: "admin" };
+  impostaSecondoFattore({ richiesto: false, chi, indirizzo: "192.0.2.41" });
+  assert.equal(senzaSecondoFattore(), true);
+  assert.equal(forzatoDaAmbiente(), false);
+  impostaSecondoFattore({ richiesto: false, chi });
+  impostaSecondoFattore({ richiesto: true, chi });
+  assert.equal(senzaSecondoFattore(), false);
+  const righe = leggiRegistroArchivio().filter((r) => r.utente === "admin" && r.azione.startsWith("secondo_fattore")).map((r) => r.azione).sort();
+  assert.deepEqual(righe, ["secondo_fattore_rimesso", "secondo_fattore_tolto"], "una riga per cambio vero, non per ogni salvataggio");
+  process.env[VARIABILE_SENZA_FATTORE] = "1";
+  assert.equal(senzaSecondoFattore(), true, "con la riga nel file d'ambiente resta tolto anche se la pagina dice richiesto");
+  delete process.env[VARIABILE_SENZA_FATTORE];
+  fs.writeFileSync(path.join(DIR, "archivio-utenti", "secondo-fattore.json"), "{rotto");
+  assert.equal(senzaSecondoFattore(), false, "un file che non si legge lascia il secondo fattore richiesto");
 });

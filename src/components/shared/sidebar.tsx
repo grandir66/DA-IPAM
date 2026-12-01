@@ -51,6 +51,7 @@ import {
   type LucideIcon,
   FileCode2,
   Plug,
+  Tags,
   ArrowLeftRight,
   Radio,
   PlusCircle, Settings as IconaImpostazioni, Footprints,
@@ -101,18 +102,24 @@ const inventorySubItems: readonly SubItem[] = [
 // schede in cima alla pagina (`lib/menu/sezioni.ts`): Attribuzione, Cambiamenti, Anomalie e IP esclusi sotto Discovery; Mappa
 // porte e Tabella ARP sotto Topologia; Controller di rete sotto Credenziali; Sorgenti DHCP sotto DHCP.
 const networkSubItems: readonly SubItem[] = [
-  { href: "/networks", label: "Subnet", icon: Network },
+  // Tre blocchi (Riccardo, 01/12/2026): le pagine che stavano nascoste nelle schede sono salite a menu («nascondere le
+  // cose in un tab le rende ancora più difficili»), e dieci voci in fila si leggono solo se divise.
+  { href: "/networks", label: "Subnet", icon: Network, divider: "Cosa c'è" },
   // «Apparati» dal 12/11/2026 (Riccardo: «la voce discovery dovrebbe essere apparati o devices»): la pagina è l'elenco
   // degli oggetti, non l'azione di scoprirli. L'indirizzo resta /discovery.
   { href: "/discovery", label: "Apparati", icon: Radar },
-  { href: "/topology", label: "Topologia", icon: Workflow },
+  // Prima era la scheda «Attribuzione» di Apparati: gli apparati classificati male, con la correzione proposta.
+  { href: "/controllo-classificazione", label: "Classificazione", icon: Tags },
+  { href: "/software", label: "Software", icon: Package },
+  { href: "/active-directory", label: "Active Directory", icon: FolderTree },
+  { href: "/topology", label: "Topologia", icon: Workflow, divider: "Com'è collegata" },
+  // Prima era una scheda di Apparati: cosa è cambiato in rete nel tempo. Il numero «da vedere» ora sta qui.
+  { href: "/network-changes", label: "Cambiamenti", icon: History, divider: "Cosa succede" },
   // Tre voci, una per fonte (Riccardo, 01/12/2026: «riguarda dati di rete», «si potrebbe separare in voci dedicate»):
   // prima erano la voce «Rete» sotto Sicurezza, con sei schede. Scansioni di IPAM, collector e apparati, sonda sul trunk.
   { href: "/servizi-rete", label: "Porte e servizi", icon: Plug },
   { href: "/traffico", label: "Traffico", icon: ArrowLeftRight },
   { href: "/arp-table/trunk", label: "Rete rilevata", icon: Radio },
-  { href: "/software", label: "Software", icon: Package },
-  { href: "/active-directory", label: "Active Directory", icon: FolderTree },
 ];
 
 // Sicurezza (Riccardo, 19/10 sera): le viste di sicurezza in un gruppo solo. «Reti dal trunk»
@@ -206,7 +213,9 @@ function NavItem({
 interface PropVociImpostazioni { pathname: string; isAdmin: boolean; collapsed: boolean; onNavigate: () => void }
 
 function VociImpostazioni({ tab, pathname, isAdmin, collapsed, onNavigate }: PropVociImpostazioni & { tab: string | null }) {
-  const sezione = pathname.startsWith("/settings") ? nomeSezione(pathname, tab) ?? "Impostazioni" : null;
+  // Anche le pagine di Config che non stanno sotto /settings («IP esclusi», dal 01/12/2026) accendono la loro voce.
+  const nome = nomeSezione(pathname, tab);
+  const sezione = pathname.startsWith("/settings") ? nome ?? "Impostazioni" : nome === "Config" || nome === "Impostazioni" ? nome : null;
   return (
     <>
       <NavItem href="/settings" icon={Settings} label="Impostazioni" active={sezione === "Impostazioni"} collapsed={collapsed} onNavigate={onNavigate} />
@@ -489,7 +498,7 @@ export function Sidebar() {
   const [cambiamenti, setCambiamenti] = useState(0);
   const networkItems = useMemo<SubItem[]>(
     () => networkSubItems.map((v) => (
-      v.href === "/discovery" ? { ...v, badge: cambiamenti, badgeTitolo: "cambiamenti da vedere" }
+      v.href === "/network-changes" ? { ...v, badge: cambiamenti, badgeTitolo: "cambiamenti da vedere" }
         // Gli allarmi della sonda sul trunk: il numero segue la voce, che ora è «Rete rilevata».
         : v.href === "/arp-table/trunk" ? { ...v, badge: allarmiRete } : v
     )),

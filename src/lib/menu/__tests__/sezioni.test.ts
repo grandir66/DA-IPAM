@@ -17,7 +17,12 @@ test("«Sorgenti» e «VA dall'Edge» non si confondono con la pagina che le con
 
 test("nel menu si accende la prima pagina della sezione, non le altre voci", () => {
   assert.equal(voceAccesaDallaSezione("/arp-table", "/topology"), true);
-  assert.equal(voceAccesaDallaSezione("/controllo-classificazione", "/discovery"), true);
+  // Dal 01/12/2026 (Riccardo: le pagine nascoste nelle schede salgono a menu) «Classificazione» e «Cambiamenti» sono
+  // voci loro: Apparati non ha più schede. La pagina di disponibilità e latenza resta sotto Cambiamenti.
+  assert.equal(sezioneDelPercorso("/controllo-classificazione"), null);
+  assert.equal(sezioneDelPercorso("/discovery"), null);
+  assert.equal(voceAccesaDallaSezione("/analytics", "/network-changes"), true);
+  assert.equal(nomeSezione("/excluded-ips"), "Config");
   assert.equal(voceAccesaDallaSezione("/vulnerabilities/scansioni", "/vulnerabilities"), false);
   assert.equal(voceAccesaDallaSezione("/vulnerabilities/scansioni", "/scans"), false);
   assert.equal(voceAccesaDallaSezione("/vulnerabilities/scansioni", "/vulnerabilities/scansioni/rapporto"), true);
@@ -48,7 +53,7 @@ test("le tre parti passive stanno nella fila in alto e si scelgono con l'àncora
 test("Impostazioni e Config: due sezioni sulla stessa pagina, scelte dal tab", () => {
   const nomi = (n: string) => SEZIONI.find((s) => s.nome === n)?.schede.map((x) => x.etichetta);
   assert.deepEqual(nomi("Impostazioni"), ["Utenti", "Aggiornamenti", "Moduli", "Istanza", "Opzioni", "Schedulazioni", "Notifiche"]);
-  assert.deepEqual(nomi("Config"), ["Scansione", "Identificazione", "Alert sicurezza", "HTTPS", "Sistema", "Cosa esce"]);
+  assert.deepEqual(nomi("Config"), ["Scansione", "IP esclusi", "Identificazione", "Alert sicurezza", "HTTPS", "Sistema", "Cosa esce"]);
   assert.equal(nomeSezione("/settings"), "Impostazioni");
   assert.equal(sezioneDelPercorso("/settings")?.scheda.etichetta, "Utenti");
   assert.equal(nomeSezione("/settings", "moduli"), "Impostazioni");

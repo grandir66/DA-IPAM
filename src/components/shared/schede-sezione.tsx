@@ -49,7 +49,8 @@ function Fila() {
   // La scheda dell'indirizzo può essere una che questo utente non vede (Utenti per chi non è admin): si accende la
   // prima che vede della stessa pagina, che è quella che la pagina gli mostra.
   const accesa = siVede(trovata.scheda) ? trovata.scheda : schede.find((s) => s.href === trovata.scheda.href);
-  if (schede.length === 0) return null;
+  // Una scheda sola non è una scelta: la fila non si disegna (es. «Cambiamenti», sezione che serve solo ad accendere la voce del menu).
+  if (schede.length <= 1) return null;
   return (
     <nav aria-label={`Schede di ${trovata.sezione.nome}`} className={cn("mb-3", FILA_SCHEDE)}>
       {schede.map((s, i) => {

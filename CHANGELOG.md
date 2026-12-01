@@ -4,6 +4,12 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Menu Network: Cambiamenti e Classificazione a menu, tre blocchi (01/12/2026)
+
+### Modificato
+- «Cambiamenti» e «Classificazione» (prima scheda «Attribuzione») sono voci di **Network**; «IP esclusi» è una scheda di **Config**; la pagina Apparati non ha più schede in cima. Perché: Riccardo, 01/12: «nascondere le cose in un tab le rende ancora più difficili». Il numero dei cambiamenti da vedere sta ora sulla voce «Cambiamenti». Gli indirizzi non cambiano.
+- Network è diviso in tre blocchi: «Cosa c'è» (Subnet, Apparati, Classificazione, Software, Active Directory), «Com'è collegata» (Topologia), «Cosa succede» (Cambiamenti, Porte e servizi, Traffico, Rete rilevata).
+
 ## Non rilasciato — DatIA Mon: «Cruscotto», tolta «Configurazione» (01/12/2026)
 
 ### Modificato

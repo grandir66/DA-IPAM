@@ -12,8 +12,7 @@ indirizzi che cambiano, MAC sostituiti, apparati spostati da una porta dello swi
 annunci sentiti dalla sonda trunk. Ogni riga è un cambiamento, con il prima e il dopo. Si guarda per accorgersi di un
 apparato sconosciuto entrato in rete o di qualcosa spostato senza dirlo, e lo si segna **Visto** una volta controllato.
 
-Si arriva da **Network › Apparati**, scheda **Cambiamenti** in cima (le altre schede sono spiegate in
-[Apparati](pagine/discovery.md)). Il numero rosso accanto ad «Apparati» nel menu conta i cambiamenti ancora da
+Si arriva da **Network › Cambiamenti** nel menu. Il numero rosso accanto alla voce conta i cambiamenti ancora da
 vedere. Il vecchio indirizzo dei cambiamenti di una singola subnet (`/networks/<id>/changes`) porta qui. Menu, schede e
 tabelle funzionano come in tutte le pagine: vedi le [parti comuni dell'interfaccia](../INTERFACCIA.md).
 

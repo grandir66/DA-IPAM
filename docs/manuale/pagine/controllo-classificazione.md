@@ -1,6 +1,6 @@
 ---
 percorso: /controllo-classificazione
-titolo: Attribuzione — dove la classificazione degli apparati non torna
+titolo: Classificazione — dove la classificazione degli apparati non torna
 versione: 0.9.1367
 aggiornata: 2026-11-26
 ---
@@ -12,8 +12,7 @@ aperte e sistema operativo. A volte sbaglia, o le informazioni si contraddicono.
 dove qualcosa non torna** e, quando può, propone la classificazione giusta: si controlla la proposta e la si applica
 con un clic. Una proposta applicata vale come una scelta fatta a mano: le scansioni successive non la cambiano più.
 
-Si arriva da **Network › Apparati**, scheda **Attribuzione** in cima (le altre schede sono spiegate in
-[Apparati](pagine/discovery.md)). Dalla [pagina di una subnet](pagine/networks-id.md) si arriva con la sola rete già
+Si arriva da **Network › Classificazione** nel menu (fino al 01/12/2026 era la scheda «Attribuzione» di Apparati). Dalla [pagina di una subnet](pagine/networks-id.md) si arriva con la sola rete già
 scelta. Menu, schede e tabelle funzionano come in tutte le pagine: vedi le
 [parti comuni dell'interfaccia](../INTERFACCIA.md).
 

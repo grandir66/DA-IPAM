@@ -23,13 +23,14 @@ export interface SchedaSezione {
 export interface Sezione { nome: string; schede: readonly SchedaSezione[] }
 
 export const SEZIONI: readonly Sezione[] = [
-  { nome: "Apparati", schede: [
-    { href: "/discovery", etichetta: "Elenco" },
-    { href: "/controllo-classificazione", etichetta: "Attribuzione" },
-    // Dal 14/11/2026 (Riccardo) qui sta tutto ciò che cambia nel tempo; «Anomalie» ci è confluita e la sua pagina
-    // (disponibilità e latenza) resta raggiungibile da qui.
+// «Apparati» non ha più schede (Riccardo, 01/12/2026: «il menù è troppo ricco, ma nascondere le cose in un tab le
+  // rende ancora più difficili… portare a menù le cose troppo nascoste nei tab»). L'elenco resta la voce «Apparati»;
+  // «Cambiamenti» e «Classificazione» (prima «Attribuzione») sono voci di Network; «IP esclusi» è un'impostazione delle
+  // scansioni e sta in Config. Gli indirizzi non cambiano.
+  // «Cambiamenti» resta una sezione di una scheda sola per tenere sotto di sé la pagina di disponibilità e latenza
+  // (`/analytics`, confluita qui il 14/11/2026): con una scheda sola la fila in cima non si disegna.
+  { nome: "Cambiamenti", schede: [
     { href: "/network-changes", etichetta: "Cambiamenti", anche: ["/analytics"] },
-    { href: "/excluded-ips", etichetta: "IP esclusi" },
   ] },
   { nome: "Topologia", schede: [
     { href: "/topology", etichetta: "Mappa" },
@@ -126,6 +127,8 @@ export const SEZIONI: readonly Sezione[] = [
   ] },
   { nome: "Config", schede: [
     { href: "/settings", etichetta: "Scansione", tab: "scansione", per: "admin" },
+    // Qui dal 01/12/2026 (prima scheda di «Apparati»): è una regola delle scansioni, non una vista della rete.
+    { href: "/excluded-ips", etichetta: "IP esclusi", per: "admin" },
     { href: "/settings", etichetta: "Identificazione", tab: "identificazione", per: "admin", anche: ["/settings/snmp-profiles", "/settings/classifications"] },
     { href: "/settings", etichetta: "Alert sicurezza", tab: "alert-sicurezza", per: "admin" },
     { href: "/settings", etichetta: "HTTPS", tab: "https", per: "admin", stacco: true },

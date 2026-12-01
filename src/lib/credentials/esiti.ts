@@ -1,6 +1,6 @@
 /**
- * Dove le credenziali dell'archivio funzionano e dove no, per la testata della pagina Credenziali (Riccardo, 02/12/2026,
- * tavola `docs/superpowers/plans/2026-12-02-credenziali-tavola.html`): prima la pagina elencava le voci e niente diceva
+ * Dove le credenziali dell'archivio funzionano e dove no, per la testata della pagina Credenziali (Riccardo, 01/12/2026,
+ * tavola `docs/superpowers/plans/2026-12-01-credenziali-tavola.html`): prima la pagina elencava le voci e niente diceva
  * quali entrano davvero. Sola lettura di ciò che i giri scrivono già: `host_credentials` (`validated`, `fail_count`,
  * `last_error`) e `device_credential_bindings` (`test_status`). Non prova niente e non scrive niente.
  *

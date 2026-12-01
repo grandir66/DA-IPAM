@@ -243,9 +243,9 @@ export function ControllersPage() {
 
   return (
     <div className="space-y-4">
-      {/* Il nome lo dice già il menu («Controller di rete» è una voce sua dal 02/12/2026; prima scheda di Credenziali). */}
+      {/* Il nome lo dice già il menu («Controller di rete» è una voce sua dal 01/12/2026; prima scheda di Credenziali). */}
       <h1 className="sr-only">Controller di rete</h1>
-      {/* Testata a parole (Riccardo, 02/12/2026, tavola di Credenziali): se i controller rispondono e cosa portano. */}
+      {/* Testata a parole (Riccardo, 01/12/2026, tavola di Credenziali): se i controller rispondono e cosa portano. */}
       {controllers && controllers.length > 0 && <TestataController controllers={controllers} />}
       {isAdmin && (
         <div className="flex justify-end">

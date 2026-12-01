@@ -2,7 +2,7 @@
 percorso: /credentials
 titolo: Credenziali — l'archivio degli accessi agli apparati
 versione: 0.9.1367
-aggiornata: 2026-12-02
+aggiornata: 2026-12-01
 ---
 
 ## A cosa serve

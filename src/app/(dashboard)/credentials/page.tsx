@@ -84,7 +84,7 @@ export default function CredentialsPage() {
   const [testPort, setTestPort] = useState("");
   const [finestraUsi, setFinestraUsi] = useState<FinestraUsi>({ stato: "chiusa" });
   const [eliminando, setEliminando] = useState(false);
-  // Testata (02/12/2026): dove le voci entrano e dove no, e il filtro sulle voci che nessuno usa.
+  // Testata (01/12/2026): dove le voci entrano e dove no, e il filtro sulle voci che nessuno usa.
   const [esiti, setEsiti] = useState<EsitiCredenziali | null>(null);
   const [soloNonUsate, setSoloNonUsate] = useState(false);
   const [senzaAccessoAperto, setSenzaAccessoAperto] = useState(false);
@@ -225,7 +225,7 @@ export default function CredentialsPage() {
     <div className="space-y-4">
       {/* Il nome lo dice già il menu: il titolo resta per i lettori di schermo. */}
       <h1 className="sr-only">Credenziali</h1>
-      {/* Testata a parole (Riccardo, 02/12/2026, tavola di Credenziali). Prima: titolo, descrizione, «Elenco
+      {/* Testata a parole (Riccardo, 01/12/2026, tavola di Credenziali). Prima: titolo, descrizione, «Elenco
           credenziali» e un'altra riga, la stessa cosa detta tre volte, e niente che dicesse quali voci funzionano. */}
       <div className="grid gap-3 xl:grid-cols-2">
         <RiquadroTestata titolo="Credenziali in archivio" grande={caricamento.fase === "pronto" ? `${inUso.toLocaleString("it-IT")} di ${credentials.length.toLocaleString("it-IT")} in uso` : "—"}>

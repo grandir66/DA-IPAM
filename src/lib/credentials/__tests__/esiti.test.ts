@@ -1,4 +1,4 @@
-// Esiti delle credenziali: su chi entrano e chi è rimasto senza un accesso che funziona (testata, 02/12/2026).
+// Esiti delle credenziali: su chi entrano e chi è rimasto senza un accesso che funziona (testata, 01/12/2026).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import Database from "better-sqlite3";

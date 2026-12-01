@@ -2,7 +2,7 @@
 percorso: /controllers
 titolo: Controller di rete — UniFi e Omada collegati a DA-IPAM
 versione: 0.9.1367
-aggiornata: 2026-12-02
+aggiornata: 2026-12-01
 ---
 
 ## A cosa serve
@@ -13,7 +13,7 @@ Collegandolo qui, DA-IPAM lo legge e porta quelle informazioni fra gli [Apparati
 [Topologia](pagine/topology.md) e in [Porte degli switch](pagine/port-map.md), senza dover entrare in ogni switch.
 
 Si arriva da **Network › Controller di rete**, accanto a [Credenziali](pagine/credentials.md) nel blocco «Con cosa si
-legge» (fino al 02/12/2026 era
+legge» (fino al 01/12/2026 era
 una scheda di Credenziali). Menu e tabelle funzionano come in tutte le pagine: vedi le
 [parti comuni dell'interfaccia](../INTERFACCIA.md).
 

@@ -1,6 +1,6 @@
 /**
  * I numeri del primo riquadro in testa alla Mappa: quanti apparati **di rete** sono collegati a qualcosa.
- * Riccardo, 02/12/2026 («Sì, solo apparati di rete»): `counts.isolatedDevices` conta ogni apparato in archivio senza
+ * Riccardo, 01/12/2026 («Sì, solo apparati di rete»): `counts.isolatedDevices` conta ogni apparato in archivio senza
  * collegamenti, quindi anche PC, server, NAS e telecamere; sull'IPAM di Domarc dava «28 isolati» ed erano quasi tutti
  * workstation. Un PC senza collegamento in mappa è normale: il segno giallo vale per router, firewall, switch e access
  * point. L'elenco intero resta in «Dati della mappa». Modulo puro.

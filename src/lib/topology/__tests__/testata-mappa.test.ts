@@ -1,4 +1,4 @@
-// Testata della Mappa: fra gli isolati contano solo gli apparati di rete (Riccardo, 02/12/2026).
+// Testata della Mappa: fra gli isolati contano solo gli apparati di rete (Riccardo, 01/12/2026).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reteNellaMappa } from "../testata-mappa";

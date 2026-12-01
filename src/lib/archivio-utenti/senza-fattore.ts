@@ -22,7 +22,7 @@ export function forzatoDaAmbiente(): boolean {
 }
 
 /**
- * L'opzione nella pagina (Riccardo, 02/12/2026: «per la scelta se usare la 2fa vorrei una opzione da attivare, così
+ * L'opzione nella pagina (Riccardo, 01/12/2026: «per la scelta se usare la 2fa vorrei una opzione da attivare, così
  * sarò autosufficiente»). La cambia solo chi presenta il codice dell'amministratore dell'archivio; sta accanto
  * all'archivio, va nelle copie. Senza file, o con un file che non si legge, il secondo fattore è richiesto.
  */

@@ -68,7 +68,7 @@ test("nello Stato della protezione compare come cosa da sistemare, e solo quando
   assert.deepEqual([riga?.esito, riga?.gravita], ["da_sistemare", "alta"]);
 });
 
-test("l'opzione della pagina (02/12/2026): di serie richiesto; tolto e rimesso col nome di chi; il file d'ambiente vince", () => {
+test("l'opzione della pagina (01/12/2026): di serie richiesto; tolto e rimesso col nome di chi; il file d'ambiente vince", () => {
   delete process.env[VARIABILE_SENZA_FATTORE];
   assert.deepEqual(leggiImpostazione().richiesto, true);
   const chi = { id: 1, nome: "admin" };

@@ -1,8 +1,8 @@
 ---
 percorso: /arp-table
-titolo: Tabella ARP — quale MAC ha quale indirizzo
+titolo: Indirizzi e MAC — quale MAC ha quale indirizzo
 versione: 0.9.1367
-aggiornata: 2026-11-26
+aggiornata: 2026-12-02
 ---
 
 ## A cosa serve
@@ -12,10 +12,18 @@ ha, in quale rete, con che nome e da quale fonte lo si sa. Si aggiorna da sola q
 ricorda l'indirizzo di prima. Serve per trovare un apparato partendo dal MAC (scritto sull'etichetta o letto dallo
 switch) o per capire chi aveva un indirizzo ieri.
 
-Si arriva da **Network › Topologia**, scheda **Tabella ARP** in cima (le altre schede: [Mappa](pagine/topology.md),
-[Tavola di cablaggio](pagine/topology-tavola.md), [Porte](pagine/port-map.md),
-[Dati della mappa](pagine/topology-dati.md)). Menu, schede e tabelle funzionano come in tutte le pagine: vedi le
+Si arriva da **Network › Indirizzi e MAC**, nel blocco «Com'è collegata» (fino al 02/12/2026 era la scheda
+«Tabella ARP» di Topologia). Menu e tabelle funzionano come in tutte le pagine: vedi le
 [parti comuni dell'interfaccia](../INTERFACCIA.md).
+
+## I due riquadri in cima
+
+1. **Da dove leggo**: le fonti che hanno portato righe (router, switch, DHCP, scansioni) e da quanto tempo è arrivata
+   l'ultima. Il segno verde ✓ dice che la lettura è di oggi; il giallo ▲ che da più di un giorno non arriva niente di
+   nuovo. Accanto, quanti MAC ci sono in tabella.
+2. **Hanno cambiato indirizzo**: quanti MAC sono stati visti prima con un altro indirizzo (quello di prima è nella
+   colonna **IP di prima**). **Mostra solo questi ▸** li lascia soli nell'elenco; **✕ Mostra tutti** rimette gli altri.
+   DA-IPAM ricorda un solo indirizzo di prima per MAC e non la data del cambio.
 
 ## La barra in cima
 
@@ -23,7 +31,7 @@ Si arriva da **Network › Topologia**, scheda **Tabella ARP** in cima (le altre
 
 1. `icona:search` **Cerca MAC, IP o hostname…**: filtra mentre scrivi (bastano le ultime cifre del MAC).
 2. **Tutte le reti**: mostra una rete sola.
-3. **Sorgente**: mostra solo le righe che vengono da una fonte: **ARP** (la tabella del router), **DHCP** (i lease
+3. **Letto da**: mostra solo le righe che vengono da una fonte: **ARP** (la tabella del router), **DHCP** (i lease
    del server DHCP), **Host** (le scansioni), **Switch** (le tabelle degli switch). **Tutte** le rimette insieme.
 4. `tasto:radio-tower` **Forza poll router**: chiede subito ai router, via SSH o SNMP, la loro tabella ARP e i lease
    DHCP, rete per rete (solo la rete scelta in 2, se ce n'è una). È più lento del semplice aggiornamento; alla fine un
@@ -37,11 +45,11 @@ Si arriva da **Network › Topologia**, scheda **Tabella ARP** in cima (le altre
 
 ![La tabella ARP](/manuale/arp-table/tabella.png)
 
-Nella schermata la colonna Hostname è sfocata.
+Nella schermata la colonna Nome è sfocata.
 
-1. **Sorgente**: l'etichetta della fonte di quella riga.
-2. **Ultimo visto**: da quanto tempo. All'apertura la tabella è ordinata da qui, i più recenti in cima.
-3. **IP precedente**: l'indirizzo che aveva prima, se è cambiato.
+1. **Letto da**: l'etichetta della fonte di quella riga.
+2. **Visto**: da quanto tempo. All'apertura la tabella è ordinata da qui, i più recenti in cima.
+3. **IP di prima**: l'indirizzo che aveva prima, se è cambiato.
 
 | Colonna | Che cosa dice |
 |---|---|
@@ -65,7 +73,7 @@ più compare l'avviso «Sono mostrati i primi 500 risultati» e si restringe con
 - **Vedere solo quello che dà il DHCP di una rete**: **Tutte le reti** › la rete, **Sorgente** › DHCP.
 - **La tabella sembra vecchia**: un amministratore preme `tasto:radio-tower` **Forza poll router**, poi
   `tasto:refresh`.
-- **Trovare su quale porta dello switch sta quel MAC**: cercalo nella [Mappa porte](pagine/port-map.md).
+- **Trovare su quale porta dello switch sta quel MAC**: cercalo in [Porte degli switch](pagine/port-map.md).
 
 ## Da dove arrivano i dati
 

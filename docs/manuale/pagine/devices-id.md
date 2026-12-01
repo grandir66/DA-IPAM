@@ -101,7 +101,7 @@ Spuntando le caselle a sinistra compaiono in alto:
 ## Da dove arrivano i dati
 
 Dagli apparati resi gestiti e dalle loro letture con SNMP, SSH, WinRM o API. Gli switch letti danno la tabella MAC che
-serve alla [Mappa porte](pagine/port-map.md) e alla [Topologia](pagine/topology.md).
+serve a [Porte degli switch](pagine/port-map.md) e alla [Topologia](pagine/topology.md).
 
 ## Se la pagina è vuota
 

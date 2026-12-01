@@ -1,9 +1,10 @@
 [
   { "file": "calcolo", "percorso": "/port-map", "attesa": 2500,
-    "ritaglio": ["main h1", "main :text('Non so') >> nth=0", "main :text('Solo porte di passaggio')"],
+    "ritaglio": ["main :text('So su quale porta sta')", "main :text('Non so dove sono')", "main :text('Ultimo calcolo')"], "margine": 12,
     "segni": [
-      { "n": 1, "cerca": "main :text('Calcolo') >> nth=0" },
-      { "n": 2, "cerca": "main :text('Certe') >> nth=0" }
+      { "n": 1, "cerca": "main :text('So su quale porta sta')" },
+      { "n": 2, "cerca": "main :text('Da capire') >> nth=0" },
+      { "n": 3, "cerca": "main :text('Non so dove sono')" }
     ] },
   { "file": "filtri", "percorso": "/port-map", "attesa": 2500,
     "ritaglio": ["main [aria-label='Viste della mappa']", "main input[aria-label='Cerca']", "main label:has-text('Solo visti di recente')"],

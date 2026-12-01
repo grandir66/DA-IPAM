@@ -2,7 +2,7 @@
 percorso: /topology/dati
 titolo: Dati della mappa — da cosa è fatta la topologia
 versione: 0.9.1367
-aggiornata: 2026-11-26
+aggiornata: 2026-12-02
 ---
 
 ## A cosa serve
@@ -11,9 +11,10 @@ aggiornata: 2026-11-26
 fonti è costruita la mappa, cosa le manca e cosa è stato scartato. Serve quando la mappa sembra sbagliata o
 incompleta, per capire se mancano letture, se un apparato non ha la sede, se due host sono stati fusi per errore.
 
-Si arriva da **Network › Topologia**, scheda **Dati della mappa** in cima (le altre schede:
-[Mappa](pagine/topology.md), [Tavola di cablaggio](pagine/topology-tavola.md), [Porte](pagine/port-map.md),
-[Tabella ARP](pagine/arp-table.md)). Menu e schede funzionano come in tutte le pagine: vedi le
+Si arriva da **Network › Topologia**, scheda **Dati della mappa** in cima, staccata dalle altre due
+([Mappa](pagine/topology.md) e [Tavola di cablaggio](pagine/topology-tavola.md)), oppure da **Quali ▸** nei riquadri
+in cima alla Mappa, che portano dritti all'elenco giusto: **Apparati isolati**, **Vicini annunciati che non
+riconosco**, **Collegamenti non visti**. Menu e schede funzionano come in tutte le pagine: vedi le
 [parti comuni dell'interfaccia](../INTERFACCIA.md). La pagina è fatta di riquadri, uno sotto l'altro.
 
 ## Numeri

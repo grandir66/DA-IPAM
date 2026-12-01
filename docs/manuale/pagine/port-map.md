@@ -1,8 +1,8 @@
 ---
 percorso: /port-map
-titolo: Mappa porte — cosa c'è in rete e su quale porta sta
+titolo: Porte degli switch — cosa c'è in rete e su quale porta sta
 versione: 0.9.1367
-aggiornata: 2026-11-26
+aggiornata: 2026-12-02
 ---
 
 ## A cosa serve
@@ -12,23 +12,26 @@ sta, con quanta certezza, e da quali prove lo si sa. Mostra anche ogni porta deg
 rotte dei router. Serve per trovare un PC sul patch panel, per capire cosa c'è dietro una porta, per accorgersi di uno
 switch non gestito nascosto sotto una scrivania.
 
-Si arriva da **Network › Topologia**, scheda **Porte** in cima. Le altre schede della sezione sono
-[Mappa](pagine/topology.md), [Tavola di cablaggio](pagine/topology-tavola.md), [Tabella ARP](pagine/arp-table.md) e
-[Dati della mappa](pagine/topology-dati.md). Menu, schede e tabelle funzionano come in tutte le pagine: vedi le
-[parti comuni dell'interfaccia](../INTERFACCIA.md). La pagina è tutta in lettura.
+Si arriva da **Network › Porte degli switch**, nel blocco «Com'è collegata» (fino al 02/12/2026 era la scheda
+«Porte» di Topologia, e la pagina si chiamava «Mappa porte»). Menu e tabelle funzionano come in tutte le pagine: vedi
+le [parti comuni dell'interfaccia](../INTERFACCIA.md). La pagina è tutta in lettura.
 
-## Il calcolo e i numeri
+## I tre riquadri in cima
 
-![Il calcolo e le tessere](/manuale/port-map/calcolo.png)
+![I riquadri in cima](/manuale/port-map/calcolo.png)
 
-1. **Calcolo**: se il calcolo delle posizioni è **acceso** e quando è stato fatto l'ultimo. Accanto: quanti apparati
-   hanno una tabella MAC letta, quanti oggetti si conoscono **solo dal controller** e quanti MAC sono **senza host
-   noto**.
-2. **Le quattro tessere** contano le posizioni per certezza:
-   - **Certe**: lo dice il controller, o è l'unico MAC sulla porta;
-   - **Spiegate**: porta condivisa con un motivo (un hypervisor, un telefono con il PC dietro);
-   - **Da capire**: più MAC sulla stessa porta senza motivo (forse uno switch non gestito, o due porte insieme);
-   - **Non so**: visto solo sulle porte di passaggio fra switch: si sa il ramo, non la porta.
+Contano gli oggetti visti in rete per quanto si sa della loro posizione.
+
+1. **So su quale porta sta**: la somma delle posizioni **certe** (lo dice il controller, o è l'unico MAC sulla porta)
+   e di quelle **spiegate** (porta condivisa con un motivo: un hypervisor, un telefono con il PC dietro).
+2. **Da capire**: più MAC sulla stessa porta senza motivo (forse uno switch non gestito, o due porte insieme).
+   **Guarda ▸** mostra solo questi nell'elenco sotto.
+3. **Non so dove sono**: visti solo sulle porte di passaggio fra switch. Si sa il ramo, non la porta: di solito manca
+   la lettura dello switch a cui sono attaccati. **Quali ▸** mostra solo questi.
+
+Sotto i riquadri una riga piccola dice quando è girato l'ultimo calcolo, quanti apparati hanno dato la tabella dei
+MAC, quanti si conoscono solo dal controller e quanti oggetti non hanno un host in archivio. Nell'elenco le quattro
+certezze restano scritte per esteso nella colonna **Confidenza**: Certa, Spiegata, Da capire, Non so.
 
 ## Le viste e i filtri
 

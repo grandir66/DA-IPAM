@@ -1,9 +1,9 @@
 "use client";
-/** Mappa porte (piano 2026-11-07): cosa c'è sulla rete e su quale porta sta, con quanta certezza e perché. */
+/** Porte degli switch, già «Mappa porte» (piano 2026-11-07): cosa c'è sulla rete e su quale porta sta, con quanta certezza e perché. */
 import Link from "next/link";
-import { EthernetPort } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { BarraStato, DatoDettaglio, IntestazionePagina, Pannello, SchedaDettaglio, SchedePagina, TesseraNumero, Vuoto } from "@/components/shared/console";
+import { DatoDettaglio, Pannello, SchedaDettaglio, SchedePagina, Vuoto } from "@/components/shared/console";
+import { COLLEGAMENTO_TESTATA, RiquadroTestata, SEGNO_ATTENZIONE, SEGNO_OK, conta } from "@/components/shared/riquadro-testata";
 import { LoadError } from "@/components/shared/load-error";
 import { SkeletonTable } from "@/components/shared/skeleton-table";
 import { STILE_STATO } from "@/components/shared/stile-stato-modulo";
@@ -231,6 +231,13 @@ export function MappaPorteClient() {
     window.history.replaceState(null, "", `#${s}`);
   };
 
+  /** Dai riquadri della testata: la scheda «Oggetti» filtrata su una confidenza. */
+  const mostraSolo = (k: Confidenza) => {
+    if (scheda !== "oggetti") cambiaScheda("oggetti");
+    setConfidenza(k);
+    setPagina(0);
+  };
+
   const dati = scheda === "oggetti" ? oggetti : scheda === "porte" ? porte : rotte;
   const calcolo = dati?.calcolo ?? oggetti?.calcolo ?? porte?.calcolo ?? rotte?.calcolo ?? null;
   const c = calcolo?.conteggi;
@@ -238,18 +245,43 @@ export function MappaPorteClient() {
 
   return (
     <div className="space-y-4">
-      <IntestazionePagina titolo="Mappa porte" sottotitolo="Cosa c'è sulla rete e su quale porta sta." />
-      <BarraStato
-        acceso={calcolo != null}
-        titolo="Calcolo"
-        dettagli={calcolo ? [`ultimo ${quando(calcolo.il)}`, `${c?.apparatiConTabella ?? 0} apparati con tabella`, `${c?.apparatiSoloController ?? 0} solo dal controller`, `${c?.senzaHost ?? 0} senza host noto`] : []}
-      />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <TesseraNumero titolo="Certe" valore={c?.certe ?? null} nota="Controller, o unico MAC sulla porta" />
-        <TesseraNumero titolo="Spiegate" valore={c?.spiegate ?? null} nota="Hypervisor, telefono + PC" />
-        <TesseraNumero titolo="Da capire" valore={c?.daCapire ?? null} nota="Più MAC senza motivo" />
-        <TesseraNumero titolo="Non so" valore={c?.nonSo ?? null} nota="Solo porte di passaggio" icona={<EthernetPort />} />
+      {/* Il nome lo dice già il menu («Porte degli switch», dal 02/12/2026): il titolo resta per i lettori di schermo. */}
+      <h1 className="sr-only">Porte degli switch</h1>
+      {/* Testata a parole (Riccardo, 02/12/2026, tavola di Topologia). Prima: una riga «Calcolo acceso · N apparati con
+          tabella · N solo dal controller · N senza host noto» e quattro tessere con le sigle Certe, Spiegate, Da capire,
+          Non so. Ogni riquadro filtra l'elenco sotto. */}
+      <div className="grid gap-3 xl:grid-cols-3">
+        <RiquadroTestata titolo="So su quale porta sta" grande={c ? conta(c.certe + c.spiegate, "oggetto", "oggetti") : "—"}>
+          {c ? (
+            <span className="text-muted-foreground">
+              {c.certe.toLocaleString("it-IT")} certi · {c.spiegate.toLocaleString("it-IT")} spiegati (hypervisor, telefono + PC)
+            </span>
+          ) : calcolo === null && dati ? (
+            <span className={SEGNO_ATTENZIONE}>▲ Il calcolo non è ancora girato</span>
+          ) : null}
+        </RiquadroTestata>
+        <RiquadroTestata titolo="Da capire" grande={c ? conta(c.daCapire, "oggetto", "oggetti") : "—"}>
+          {c && c.daCapire > 0 ? (
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className={SEGNO_ATTENZIONE}>▲ più MAC sulla porta, senza motivo</span>
+              <button type="button" className={COLLEGAMENTO_TESTATA} onClick={() => mostraSolo("da_capire")}>Guarda ▸</button>
+            </span>
+          ) : c ? <span className={SEGNO_OK}>✓ Niente da capire</span> : null}
+        </RiquadroTestata>
+        <RiquadroTestata titolo="Non so dove sono" grande={c ? conta(c.nonSo, "oggetto", "oggetti") : "—"}>
+          {c && c.nonSo > 0 ? (
+            <span>
+              <span className="text-muted-foreground">Visti solo su porte di passaggio: manca la lettura dello switch a cui sono attaccati.</span>{" "}
+              <button type="button" className={COLLEGAMENTO_TESTATA} onClick={() => mostraSolo("non_so")}>Quali ▸</button>
+            </span>
+          ) : null}
+        </RiquadroTestata>
       </div>
+      {calcolo && (
+        <p className="text-[13px] text-muted-foreground">
+          Ultimo calcolo {quando(calcolo.il)} · letti {conta(c?.apparatiConTabella ?? 0, "apparato", "apparati")} con la tabella dei MAC e {c?.apparatiSoloController ?? 0} solo dal controller · {conta(c?.senzaHost ?? 0, "oggetto", "oggetti")} senza un host in archivio
+        </p>
+      )}
       <SchedePagina<Scheda>
         etichetta="Viste della mappa"
         voci={[

@@ -44,6 +44,7 @@ import { EdgeMenuContent } from "./edge-context-menu";
 import { FONTE, LinkedPanel, visto } from "./linked-panel";
 import { MapCanvas, type MenuTarget } from "./map-canvas";
 import { MapToolbar, NameDialog, type Mode } from "./map-toolbar";
+import { TestataMappa } from "./testata-mappa";
 import { NodeMenuContent, VmMenuContent } from "./node-context-menu";
 import { DRAG_MIME, ObjectList } from "./object-list";
 import { TopologyIconDefs } from "./topology-icons";
@@ -590,6 +591,8 @@ function TopologyMap({ isAdmin, altezza }: { isAdmin: boolean; altezza?: string 
   return (
     <div className={`flex ${altezza ?? "h-[calc(100dvh-6.5rem)] min-h-[560px] md:h-[calc(100dvh-4rem)]"} flex-col overflow-hidden rounded-lg border border-border bg-card`}>
       <TopologyIconDefs />
+      {/* La testata solo nella pagina intera: dentro un modale o nella vista cliente (`altezza`) lo spazio è della mappa. */}
+      {!altezza && <TestataMappa counts={data.model.counts} staleDays={data.model.staleDays} />}
       <MapToolbar
         mode={mode}
         onMode={changeMode}

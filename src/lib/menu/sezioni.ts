@@ -32,14 +32,13 @@ export const SEZIONI: readonly Sezione[] = [
   { nome: "Cambiamenti", schede: [
     { href: "/network-changes", etichetta: "Cambiamenti", anche: ["/analytics"] },
   ] },
+  // Topologia tiene solo i due modi di guardare i collegamenti e la pagina dei controlli (Riccardo, 02/12/2026, tavola
+  // `docs/superpowers/plans/2026-12-02-topologia-tavola.html`). «Porte degli switch» (`/port-map`) e «Indirizzi e MAC»
+  // (`/arp-table`) hanno un dato loro e sono voci di Network: non stanno più in questa fila.
   { nome: "Topologia", schede: [
     { href: "/topology", etichetta: "Mappa" },
-    // Prima erano due collegamenti accanto al titolo della Mappa (Riccardo, 24/11/2026: i tab stanno tutti in alto, «non
-    // distribuirle su diversi livelli»).
     { href: "/topology/tavola", etichetta: "Tavola di cablaggio" },
-    { href: "/port-map", etichetta: "Porte" },
-    { href: "/arp-table", etichetta: "Tabella ARP" },
-    { href: "/topology/dati", etichetta: "Dati della mappa" },
+    { href: "/topology/dati", etichetta: "Dati della mappa", stacco: true },
   ] },
   // DatIA Mon (Riccardo, 26/11/2026: «il punto di ingresso della gestione della integrazione»): le pagine di Zabbix in
   // una fila sola, le sei approvate da lui sulla tavola. «Aggiungi» è confluita in Apparati (filtro «Da aggiungere»).

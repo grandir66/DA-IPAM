@@ -13,6 +13,17 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 ### Modificato
 - Collector di traffico **0.3.0**: per ogni coppia di interfacce tiene i 12 servizi più grossi della finestra, il resto in una riga sola; i totali non cambiano. README coi passi per lo Stormshield (dal manuale, non ancora provati).
 
+## Non rilasciato — Topologia: due pagine a menu e testate a parole (02/12/2026)
+
+### Modificato
+- «Porte degli switch» (prima scheda «Porte», pagina «Mappa porte») e «Indirizzi e MAC» (prima scheda «Tabella ARP») sono voci di **Network**, sotto Topologia nel blocco «Com'è collegata». Topologia resta con Mappa, Tavola di cablaggio e, staccata, Dati della mappa. Perché: hanno un dato loro, e in una scheda non si trovavano (Riccardo, 01/12: «nascondere le cose in un tab le rende ancora più difficili»). «Porte degli switch» e non «Porte»: sotto c'è già «Porte e servizi». Gli indirizzi non cambiano.
+- **Mappa**: tre riquadri a parole in cima (apparati collegati e isolati, collegamenti non visti, vicini non riconosciuti), coi numeri che stavano solo in «Dati della mappa»; la barra dei comandi sta su una riga, con le caselle sotto «Mostra», l'orientamento in un menu, Stampa e draw.io sotto «Esporta». «Testa» si legge «Parte da».
+- **Porte degli switch**: tre riquadri al posto della riga «Calcolo acceso · …» e delle quattro tessere con le sigle; «Guarda» e «Quali» filtrano l'elenco.
+- **Indirizzi e MAC**: due riquadri, da dove si legge e da quanto, e quanti MAC hanno cambiato indirizzo, col filtro «Mostra solo questi». Prima la pagina non diceva se la lettura funzionava.
+
+### Aggiunto
+- In «Dati della mappa» gli elenchi «Apparati isolati» e «Vicini annunciati che non riconosco»: prima c'era solo il numero.
+
 ## Non rilasciato — Menu Network: Cambiamenti e Classificazione a menu, tre blocchi (01/12/2026)
 
 ### Modificato

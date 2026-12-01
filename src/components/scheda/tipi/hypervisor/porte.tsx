@@ -47,11 +47,11 @@ export function PorteHypervisor({ ctx }: { ctx: ContestoScheda }) {
   }
   const altre = totale - righe.length;
   return (
-    <Riquadro titolo={`Porte (${totale})`} azione={<Link href="/port-map" className="text-[13px] font-semibold text-[#006C96] hover:underline dark:text-sky-300">Mappa porte ›</Link>}>
+    <Riquadro titolo={`Porte (${totale})`} azione={<Link href="/port-map" className="text-[13px] font-semibold text-[#006C96] hover:underline dark:text-sky-300">Porte degli switch ›</Link>}>
       <div className="-m-4">
         <TabellaPorte righe={righe} conApparato={false} ordine={ordine} />
       </div>
-      {altre > 0 && <p className="mt-6 text-[13px] text-muted-foreground">Altre {altre} porte nella Mappa porte.</p>}
+      {altre > 0 && <p className="mt-6 text-[13px] text-muted-foreground">Altre {altre} porte in «Porte degli switch».</p>}
     </Riquadro>
   );
 }

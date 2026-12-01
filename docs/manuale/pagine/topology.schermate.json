@@ -1,15 +1,21 @@
 [
+  { "file": "testata", "percorso": "/topology", "attesa": 4000, "larghezza": 1920,
+    "ritaglio": ["main :text('Apparati nella mappa')", "main button:has-text('Elenco')"], "margine": 12,
+    "segni": [
+      { "n": 1, "cerca": "main :text('Apparati nella mappa')" },
+      { "n": 2, "cerca": "main :text('Non visti da più di')" },
+      { "n": 3, "cerca": "main :text('Vicini annunciati che non riconosco')" }
+    ] },
   { "file": "barra", "percorso": "/topology", "attesa": 4000, "larghezza": 1920,
-    "ritaglio": ["main button:has-text('Elenco')", "main button:has-text('draw.io')", "main label:has-text('Hypervisor come riquadri')"],
+    "ritaglio": ["main button:has-text('Elenco')", "main button:has-text('Adatta')"],
     "segni": [
       { "n": 1, "cerca": "main button:has-text('Elenco')" },
       { "n": 2, "cerca": "main [aria-label='Tipo di mappa']" },
-      { "n": 3, "cerca": "main :text('Testa:')" },
-      { "n": 4, "cerca": "main [aria-label='Orientamento della mappa']" },
-      { "n": 5, "cerca": "main label:has-text('Mostra ridondanze')" },
-      { "n": 6, "cerca": "main label:has-text('Hypervisor come riquadri')" },
-      { "n": 7, "cerca": "main button[aria-label='Rimpicciolisci']" },
-      { "n": 8, "cerca": "main button:has-text('draw.io')" }
+      { "n": 3, "cerca": "main :text('Parte da')" },
+      { "n": 4, "cerca": "main button:has-text('Mostra ▾')" },
+      { "n": 5, "cerca": "main button[aria-label='Orientamento della mappa']" },
+      { "n": 6, "cerca": "main button:has-text('Esporta ▾')" },
+      { "n": 7, "cerca": "main button[aria-label='Rimpicciolisci']" }
     ] },
   { "file": "mappa", "percorso": "/topology", "attesa": 4000,
     "ritaglio": [".react-flow__node:has-text('MK-RTR-CORE')", ".react-flow__node:has-text('SW-CED-AGG-243')"], "margine": 40 },

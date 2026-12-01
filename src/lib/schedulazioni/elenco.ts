@@ -504,7 +504,7 @@ async function righeTimer(adesso: Date): Promise<RigaSchedulazione[]> {
     prossimo: dataSqlite(prossimaMappa),
     stato: "acceso",
     esito: calcoloMappa ? esito("ok", `ultimo calcolo ${calcoloMappa.il}`) : esito("neutro", "non ancora calcolata"),
-    dove: { href: "/port-map", etichetta: "Mappa porte ›" },
+    dove: { href: "/port-map", etichetta: "Porte degli switch ›" },
     perche: "Gira sempre: non interroga gli apparati e tocca solo le sue tabelle. I parser sugli apparati, ogni 6 ore, stanno dietro «Tutti i dati per la Mappa porte»",
   });
 

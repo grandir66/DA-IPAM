@@ -6414,6 +6414,8 @@ export function getMacIpMappings(opts?: {
   source?: MacIpMappingSource;
   q?: string;
   limit?: number;
+  /** Solo i MAC che hanno avuto un altro indirizzo prima di questo. */
+  cambiati?: boolean;
 }): import("@/types").MacIpMapping[] {
   let sql = `
     SELECT m.*, n.name as network_name, nd.name as source_device_name
@@ -6437,12 +6439,31 @@ export function getMacIpMappings(opts?: {
     sql += " AND (m.mac_display LIKE ? OR m.mac_normalized LIKE ? OR m.ip LIKE ? OR m.hostname LIKE ?)";
     params.push(q, qNorm, q, q);
   }
+  if (opts?.cambiati) sql += " AND m.previous_ip IS NOT NULL AND m.previous_ip <> ''";
   sql += " ORDER BY m.last_seen DESC";
   if (opts?.limit) {
     sql += " LIMIT ?";
     params.push(opts.limit);
   }
   return db().prepare(sql).all(...params) as import("@/types").MacIpMapping[];
+}
+
+/** Il riepilogo della tabella MAC–IP per la testata di «Indirizzi e MAC»: quante righe per fonte, l'ultima lettura, quanti hanno cambiato indirizzo. */
+export interface RiepilogoMacIp {
+  totale: number;
+  perFonte: Array<{ fonte: MacIpMappingSource; righe: number; ultima: string | null }>;
+  /** La riga vista più di recente, da qualunque fonte; `null` con la tabella vuota. */
+  ultimaLettura: string | null;
+  /** MAC che hanno avuto un altro indirizzo prima di quello di adesso. */
+  cambiati: number;
+}
+export function getMacIpRiepilogo(): RiepilogoMacIp {
+  const perFonte = db().prepare(
+    "SELECT source AS fonte, COUNT(*) AS righe, MAX(last_seen) AS ultima FROM mac_ip_mapping GROUP BY source ORDER BY righe DESC",
+  ).all() as RiepilogoMacIp["perFonte"];
+  const { n } = db().prepare("SELECT COUNT(*) AS n FROM mac_ip_mapping WHERE previous_ip IS NOT NULL AND previous_ip <> ''").get() as { n: number };
+  const ultime = perFonte.map((f) => f.ultima).filter((x): x is string => !!x).sort();
+  return { totale: perFonte.reduce((t, f) => t + f.righe, 0), perFonte, ultimaLettura: ultime.at(-1) ?? null, cambiati: n };
 }
 
 export function getArpEntriesByDevice(deviceId: number): (ArpEntry & { host_ip?: string; host_name?: string })[] {

@@ -3,10 +3,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SEZIONI, nomeSezione, sezioneDelPercorso, voceAccesaDallaSezione } from "../sezioni";
 
-test("«Reti dal trunk» è della sezione «Rete rilevata» (era «Rete» fino al 01/12/2026), «Tabella ARP» di Topologia", () => {
+test("«Reti dal trunk» è della sezione «Rete rilevata»; «Indirizzi e MAC» e «Porte degli switch» sono voci loro (dal 02/12/2026)", () => {
   assert.equal(sezioneDelPercorso("/arp-table/trunk")?.sezione.nome, "Rete rilevata");
-  assert.equal(sezioneDelPercorso("/arp-table")?.sezione.nome, "Topologia");
-  assert.equal(sezioneDelPercorso("/arp-table")?.scheda.etichetta, "Tabella ARP");
+  assert.equal(sezioneDelPercorso("/arp-table"), null);
+  assert.equal(sezioneDelPercorso("/port-map"), null);
+  assert.deepEqual(SEZIONI.find((s) => s.nome === "Topologia")?.schede.map((s) => s.etichetta), ["Mappa", "Tavola di cablaggio", "Dati della mappa"]);
 });
 
 test("«Sorgenti» e «VA dall'Edge» non si confondono con la pagina che le contiene", () => {
@@ -16,7 +17,7 @@ test("«Sorgenti» e «VA dall'Edge» non si confondono con la pagina che le con
 });
 
 test("nel menu si accende la prima pagina della sezione, non le altre voci", () => {
-  assert.equal(voceAccesaDallaSezione("/arp-table", "/topology"), true);
+  assert.equal(voceAccesaDallaSezione("/topology/tavola", "/topology"), true);
   // Dal 01/12/2026 (Riccardo: le pagine nascoste nelle schede salgono a menu) «Classificazione» e «Cambiamenti» sono
   // voci loro: Apparati non ha più schede. La pagina di disponibilità e latenza resta sotto Cambiamenti.
   assert.equal(sezioneDelPercorso("/controllo-classificazione"), null);

@@ -66,8 +66,9 @@ Senza il modulo la voce del menu resta grigia.
   [Cambiamenti](pagine/network-changes.md) e [IP esclusi](pagine/excluded-ips.md). Ogni apparato ha la sua
   [scheda](pagine/objects-id.md).
 - [Topologia](pagine/topology.md): la mappa di come sono collegati gli apparati. Le schede sorelle sono la
-  [Tavola di cablaggio](pagine/topology-tavola.md), le [Porte](pagine/port-map.md) degli switch, la
-  [Tabella ARP](pagine/arp-table.md) e i [Dati della mappa](pagine/topology-dati.md).
+  [Tavola di cablaggio](pagine/topology-tavola.md) e i [Dati della mappa](pagine/topology-dati.md).
+- [Porte degli switch](pagine/port-map.md): quale oggetto sta su quale porta, con quanta certezza.
+- [Indirizzi e MAC](pagine/arp-table.md): quale MAC ha quale indirizzo, e quale aveva prima.
 - [Software](pagine/software.md): i programmi installati sui computer.
 - [Active Directory](pagine/active-directory.md): il dominio Windows del cliente (computer, utenti, DNS, DHCP).
 - [Credenziali](pagine/credentials.md): le chiavi con cui DA-IPAM legge gli apparati, con i

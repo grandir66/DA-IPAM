@@ -28,7 +28,7 @@ Rispetto al codice di oggi (`src/lib/modules/offerta.ts`): Edge e NIS2 passano d
 | Subnet | reti, host, scansioni | lancio VA sulla subnet (Edge) | da vedere a schermo |
 | Apparati › Elenco | discovery, classificazione, utente abituale | colonne e azioni di Wazuh, MeshCentral, Patch, NIS2 | da vedere a schermo |
 | Apparati › Attribuzione, Cambiamenti, IP esclusi | tutto | — | certa |
-| Topologia (Mappa, Tavola, Porte, ARP, Dati) | SNMP, UniFi, Proxmox, sonda trunk | — | certa |
+| Topologia (Mappa, Tavola di cablaggio, Dati della mappa), Porte degli switch, Indirizzi e MAC | SNMP, UniFi, Proxmox, sonda trunk | — | certa |
 | Software | letto via WinRM/SSH, Inventory Agent | Wazuh, ESET | certa sulle fonti, non sulle colonne |
 | Active Directory | LDAP | — | certa |
 | Sicurezza del dominio | LDAP, eventi dei controller di dominio | Wazuh (2 riferimenti) | da vedere a schermo |

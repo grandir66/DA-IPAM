@@ -10,7 +10,7 @@ aggiornata: 2026-11-26
 Molte reti hanno switch e access point governati da un **controller** (console UniFi OS, UniFi Network installato su
 un server, Omada). Il controller sa già quali apparati ha, le loro porte, chi è attaccato dove e chi è vicino a chi.
 Collegandolo qui, DA-IPAM lo legge e porta quelle informazioni fra gli [Apparati](pagine/discovery.md), nella
-[Topologia](pagine/topology.md) e nella [Mappa porte](pagine/port-map.md), senza dover entrare in ogni switch.
+[Topologia](pagine/topology.md) e in [Porte degli switch](pagine/port-map.md), senza dover entrare in ogni switch.
 
 Si arriva da **Network › Credenziali**, scheda **Controller di rete** in cima (l'altra scheda è
 [Credenziali](pagine/credentials.md)). Menu, schede e tabelle funzionano come in tutte le pagine: vedi le

@@ -56,6 +56,14 @@ export function DatiClient({ isAdmin }: { isAdmin: boolean }) {
     if (r.ok) void load();
   }
 
+  // Si arriva qui anche dai riquadri della testata della Mappa, con l'àncora: i dati arrivano dopo, quindi il browser
+  // da solo non ci scorre.
+  const pronto = m !== null;
+  useEffect(() => {
+    if (!pronto || !window.location.hash) return;
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "start" });
+  }, [pronto]);
+
   if (error) return <LoadError what="i dati della mappa" message={error} onRetry={load} />;
   if (!m) return <p className="text-sm text-muted-foreground">Caricamento…</p>;
 
@@ -169,9 +177,48 @@ export function DatiClient({ isAdmin }: { isAdmin: boolean }) {
         </Card>
       ))}
 
+      {/* I due elenchi dietro i riquadri della testata della Mappa (02/12/2026): prima c'era solo il numero. */}
+      <Card id="isolati" className="scroll-mt-4">
+        <CardHeader><CardTitle>Apparati isolati</CardTitle></CardHeader>
+        <CardContent>
+          <p className="mb-2 text-sm text-muted-foreground">Sono in archivio ma nessun collegamento li tocca: manca la lettura dello switch a cui sono attaccati, oppure non annunciano niente.</p>
+          <Table>
+            <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>Tipo</TableHead><TableHead>IP</TableHead><TableHead /></TableRow></TableHeader>
+            <TableBody>
+              {apparati(m.isolated).map((n) => (
+                <TableRow key={n.id}>
+                  <TableCell>{n.name}</TableCell><TableCell>{n.type}</TableCell><TableCell className="font-mono">{n.mgmtIp}</TableCell>
+                  <TableCell><Link className="underline" href={`/devices/${n.refId}`}>Apri</Link></TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <Altri n={m.isolated.length} />
+        </CardContent>
+      </Card>
+
+      <Card id="vicini" className="scroll-mt-4">
+        <CardHeader><CardTitle>Vicini annunciati che non riconosco</CardTitle></CardHeader>
+        <CardContent>
+          <p className="mb-2 text-sm text-muted-foreground">Un apparato dice di avere questo vicino su una porta, ma nome, IP e MAC non corrispondono a niente in archivio.</p>
+          <Table>
+            <TableHeader><TableRow><TableHead>Lo annuncia</TableHead><TableHead>Porta</TableHead><TableHead>Nome annunciato</TableHead><TableHead>IP</TableHead><TableHead>MAC</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {m.unmatched.slice(0, MAX).map((u) => (
+                <TableRow key={`${u.deviceNodeId}|${u.localPort}|${u.remoteName}|${u.remoteMac ?? ""}`}>
+                  <TableCell>{nn(u.deviceNodeId)}</TableCell><TableCell className="font-mono">{u.localPort}</TableCell><TableCell>{u.remoteName || "—"}</TableCell>
+                  <TableCell className="font-mono">{u.remoteIp ?? "—"}</TableCell><TableCell className="font-mono">{u.remoteMac ?? "—"}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <Altri n={m.unmatched.length} />
+        </CardContent>
+      </Card>
+
       <IgnoredLinksCard isAdmin={isAdmin} model={m} onChanged={() => void load()} />
 
-      <Card className="xl:col-span-2">
+      <Card id="non-visti" className="scroll-mt-4 xl:col-span-2">
         <CardHeader><CardTitle>Collegamenti non visti</CardTitle></CardHeader>
         <CardContent>
           <Table>

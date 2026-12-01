@@ -34,6 +34,8 @@ import {
   Siren,
   KeyRound,
   Workflow,
+  ListOrdered,
+  EthernetPort,
   BookOpen,
   ShieldCheck,
   Earth,
@@ -113,6 +115,10 @@ const networkSubItems: readonly SubItem[] = [
   { href: "/software", label: "Software", icon: Package },
   { href: "/active-directory", label: "Active Directory", icon: FolderTree },
   { href: "/topology", label: "Topologia", icon: Workflow, divider: "Com'è collegata" },
+  // Erano schede di Topologia fino al 02/12/2026: hanno un dato loro (quale oggetto su quale porta, quale MAC con quale
+  // indirizzo). «Porte degli switch» e non «Porte»: sotto c'è già «Porte e servizi», che sono le porte TCP.
+  { href: "/port-map", label: "Porte degli switch", icon: EthernetPort },
+  { href: "/arp-table", label: "Indirizzi e MAC", icon: ListOrdered },
   // Prima era una scheda di Apparati: cosa è cambiato in rete nel tempo. Il numero «da vedere» ora sta qui.
   { href: "/network-changes", label: "Cambiamenti", icon: History, divider: "Cosa succede" },
   // Tre voci, una per fonte (Riccardo, 01/12/2026: «riguarda dati di rete», «si potrebbe separare in voci dedicate»):

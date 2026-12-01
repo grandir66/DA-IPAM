@@ -8,6 +8,18 @@
 - [~] Tavola della proposta a 1920, cinque oggetti numerati (fuori dal repo: `~/Progetti/Domarc/tavole/cruscotto-monitoraggio-20261201.html` e `.png`): fascia unica con i quattro numeri; famiglie in una riga coi 30 giorni dentro; un solo riquadro «Apparati» che si apre su «Da guardare» al posto delle tabelle per famiglia; problemi a fianco; grafici più bassi. **In attesa del parere di Riccardo: niente codice finché non approva.**
 - [ ] Da decidere con lui: la griglia componibile («Componi questa pagina») resta com'è o la disposizione nuova diventa quella di serie.
 
+## 2026-12-02 — Topologia: menu e testate (seconda sezione della revisione)
+
+Riccardo, 02/12, sulla tavola `docs/superpowers/plans/2026-12-02-topologia-tavola.html` (+ `.png`): «Sì, procedi». Criteri e storia nella sezione del 01/12 qui sotto.
+- [x] Menu: «Porte degli switch» (`/port-map`) e «Indirizzi e MAC» (`/arp-table`) a menu sotto Topologia; Topologia con tre schede. Verifica: prove del menu verdi (8).
+- [x] Mappa: testata in tre riquadri (`components/topology/map/testata-mappa.tsx`), barra su una riga con «Mostra», orientamento, «Esporta». Verifica: `tsc` ed `eslint` puliti.
+- [x] Porte degli switch e Indirizzi e MAC: testate a parole col mattone `components/shared/riquadro-testata.tsx`; riepilogo dei MAC–IP in `getMacIpRiepilogo` (`GET /api/mac-ip-mapping?riepilogo=1`, filtro `cambiati=1`).
+- [x] Guide `topology`, `topology-dati`, `topology-tavola`, `port-map`, `arp-table`, `INDICE`; riga di Topologia in `docs/proposte/2026-11-26-sistema-modulare.md`.
+- Scostamenti dalla tavola: «Dati della mappa» tiene il suo nome (la pagina ha dieci riquadri, «Sedi e soglie» ne nominava due); il secondo riquadro della Mappa conta **collegamenti** non visti, non apparati (è quello che il modello misura); «Hanno cambiato indirizzo» conta i MAC con un indirizzo di prima, senza «oggi» (la tabella non tiene la data del cambio); niente «Cambia ▾» accanto a «Parte da» (la testa si cambia col tasto destro, come prima); «Crea una mappa passo passo da qui» è diventato «Copia in passo passo» per stare nella riga.
+- [ ] Schermate delle guide da rifare con `scripts/manuale/schermate.cjs topology port-map arp-table` (serve l'utenza di prova: la lancia Riccardo o chi può usarla). Le voci `testata` sono già nei `.schermate.json`; dopo lo scatto vanno rimesse nelle guide le due righe `![…](/manuale/topology/testata.png)` e `![…](/manuale/arp-table/testata.png)`, tolte perché la prova di copertura vuole il file.
+- [ ] Visto in passaggio, non toccato: l'avviso «Nuova versione disponibile» in cima copre la fila delle schede sulla Mappa.
+- [ ] Prossima sezione: DatIA Mon (6 schede).
+
 ## 2026-12-01 — Testate delle pagine: da rivedere modulo per modulo, insieme a Riccardo
 
 **Per riprendere in un'altra sessione** (Riccardo, 01/12: «spostare il contesto di questa analisi in un'altra sessione»): `docs/handoff/2026-12-01-flussi-apparati-e-menu.md`, parte B. La parte A è la raccolta dei flussi.

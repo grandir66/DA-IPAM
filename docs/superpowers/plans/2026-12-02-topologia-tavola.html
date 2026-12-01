@@ -1,0 +1,159 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Topologia: menu e testate — proposta 02/12/2026</title>
+<style>
+*{box-sizing:border-box}body{margin:0;width:1920px;font:14px/1.35 Signika,"Segoe UI",system-ui,sans-serif;color:#0D2537;background:#EDEDED}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.n{width:26px;height:26px;border-radius:50%;background:#FFD400;border:2px solid #0D2537;color:#0D2537;font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.pagina{display:grid;grid-template-columns:250px 1260px 410px}
+.menu{background:#0D2537;color:#dfe8ee;padding:16px 12px;min-height:1360px}
+.menu .marca{font-weight:700;font-size:17px;color:#fff;margin-bottom:18px}
+.menu .gruppo{font-size:13px;letter-spacing:.08em;color:#9fb6c4;margin:14px 8px 4px;font-weight:600}
+.menu .voce{padding:7px 10px;border-radius:7px;font-size:14.5px;display:flex;align-items:center;gap:8px}
+.menu .voce.qui{background:#00A7E7;color:#0D2537;font-weight:700}
+.menu .voce.nuova{border:2px dashed #FFD400;color:#fff;font-weight:600}
+.menu .sez{font-size:15px;font-weight:600;padding:7px 8px;color:#fff}
+.centro{padding:16px 20px}
+.titolo{font-size:13px;letter-spacing:.1em;font-weight:700;color:#3c4d58;margin:22px 0 8px;display:flex;align-items:center;gap:10px}
+.titolo:first-child{margin-top:0}
+.titolo:after{content:"";flex:1;border-top:2px solid #0D2537;opacity:.25}
+.schede{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.btn{border:1px solid #9fb0bb;background:#fff;border-radius:7px;padding:7px 14px;font-size:14.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn.qui{background:#00A7E7;border-color:#0087bd;font-weight:700}
+.btn.scuro{background:#0D2537;color:#fff;border-color:#0D2537;font-weight:600}
+.stacco{border-left:2px solid #9fb0bb;height:26px;margin:0 6px}
+.tre{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.tess{background:#fff;border:1px solid #cfd8de;border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:flex-start}
+.tess h4{margin:0 0 3px;font-size:13px;letter-spacing:.06em;color:#3c4d58}
+.grande{font-size:20px;font-weight:700;line-height:1.15}
+.tenue{color:#4A6070}.link{color:#006C96;text-decoration:underline}
+.b{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:1px 8px;font-size:13px;border:1px solid #0D2537;font-weight:600;white-space:nowrap}
+.b.ok{background:#1F7A4D;color:#fff;border-color:#1F7A4D}.b.at{background:#FFD400}.b.ne{background:#5B6B77;color:#fff;border-color:#5B6B77}
+.pannello{background:#fff;border:1px solid #cfd8de;border-radius:10px}
+.barra{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #cfd8de}
+.tela{height:250px;position:relative;background:repeating-linear-gradient(0deg,#f6f8f9 0 24px,#fff 24px 25px)}
+.nodo{position:absolute;border:2px solid #0D2537;border-radius:8px;background:#fff;padding:4px 10px;font-size:13px;font-weight:600}
+.filo{position:absolute;border-top:3px solid #0D2537}
+.due{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+table{border-collapse:collapse;width:100%}th{font-size:13px;text-align:left;color:#3c4d58;font-weight:600;padding:6px 12px;border-bottom:2px solid #cfd8de}
+td{padding:6px 12px;border-bottom:1px solid #e3e8ec;font-size:13.5px}
+.note{background:#fff;border-left:2px solid #0D2537;padding:16px 18px;min-height:1360px}
+.note h3{margin:0 0 10px;font-size:16px}
+.note .r{display:flex;gap:10px;margin-bottom:13px;font-size:14px}
+.note .r b{display:block}
+.era{background:#f3f5f6;border:1px dashed #5B6B77;border-radius:8px;padding:6px 10px;font-size:13px;color:#3c4d58;margin-top:8px}
+</style></head><body>
+<div class="pagina">
+
+<div class="menu">
+  <div class="marca">DA-IPAM</div>
+  <div class="voce">Dashboard</div>
+  <div class="sez">▾ Network</div>
+  <div class="gruppo">COSA C'È</div>
+  <div class="voce">Subnet</div><div class="voce">Apparati</div><div class="voce">Classificazione</div><div class="voce">Software</div><div class="voce">Active Directory</div>
+  <div class="gruppo">COM'È COLLEGATA</div>
+  <div class="voce qui">Topologia</div>
+  <div class="voce nuova"><span class="n">1</span>Porte degli switch</div>
+  <div class="voce nuova" style="margin-top:4px"><span class="n">2</span>Indirizzi e MAC</div>
+  <div class="gruppo">COSA SUCCEDE</div>
+  <div class="voce">Cambiamenti</div><div class="voce">Porte e servizi</div><div class="voce">Traffico</div><div class="voce">Rete rilevata</div>
+  <div class="sez" style="margin-top:10px">▸ Sicurezza</div>
+  <div class="sez">VA</div><div class="sez">Credenziali</div><div class="sez">▸ DatIA Mon</div><div class="sez">▸ Inventario</div>
+</div>
+
+<div class="centro">
+  <div class="titolo">PAGINA «TOPOLOGIA» · COME DIVENTA</div>
+
+  <div class="schede">
+    <span class="n">3</span>
+    <span class="btn qui">Mappa</span><span class="btn">Tavola di cablaggio</span>
+    <span class="stacco"></span><span class="btn">⚙ Sedi e soglie</span>
+    <span style="flex:1"></span><span class="btn">? Come si usa</span>
+  </div>
+
+  <div class="tre">
+    <div class="tess"><span class="n">4</span><div>
+      <h4>APPARATI NELLA MAPPA</h4>
+      <div class="grande">47 di 75 collegati</div>
+      <div><span class="b at">▲ 28 isolati</span> <span class="tenue">non so a cosa sono attaccati</span> <span class="link">Quali ▸</span></div>
+    </div></div>
+    <div class="tess"><span class="n">5</span><div>
+      <h4>NON VISTI DA PIÙ DI 2 GIORNI</h4>
+      <div class="grande">20 apparati</div>
+      <div class="tenue">In mappa restano, col bordo tratteggiato. <span class="link">Quali ▸</span></div>
+    </div></div>
+    <div class="tess"><span class="n">6</span><div>
+      <h4>VICINI ANNUNCIATI CHE NON RICONOSCO</h4>
+      <div class="grande">14 da abbinare</div>
+      <div class="tenue">Uno switch li annuncia, ma non so quale apparato sono. <span class="link">Abbina ▸</span></div>
+    </div></div>
+  </div>
+
+  <div class="pannello" style="margin-top:12px">
+    <div class="barra">
+      <span class="n">7</span>
+      <span class="btn scuro">● Tutto automatico</span><span class="btn">Passo passo</span>
+      <span class="tenue">Parte da <b style="color:#0D2537">ROUTER-CORE</b></span><span class="btn">Cambia ▾</span>
+      <span style="flex:1"></span>
+      <span class="btn">Mostra ▾</span><span class="btn">Verticale ▾</span><span class="btn">Esporta ▾</span>
+      <span class="btn">−</span><span class="btn">+</span><span class="btn">Adatta</span>
+    </div>
+    <div class="tela">
+      <div class="nodo" style="left:60px;top:105px">ROUTER-CORE</div><div class="filo" style="left:176px;top:121px;width:110px"></div>
+      <div class="nodo" style="left:286px;top:105px">SW-AGGREGAZIONE</div><div class="filo" style="left:428px;top:121px;width:110px"></div>
+      <div class="nodo" style="left:538px;top:105px">SW-PIANO-1</div><div class="filo" style="left:694px;top:121px;width:110px"></div>
+      <div class="nodo" style="left:804px;top:105px">SW-UFFICIO</div>
+      <div class="nodo" style="left:538px;top:40px;border-style:dashed">AP-SALA</div>
+      <div class="nodo" style="left:804px;top:180px;border-style:dashed">non visto da 3 giorni</div>
+      <div class="tenue" style="position:absolute;right:14px;bottom:10px">la mappa resta com'è: cambia solo ciò che le sta sopra</div>
+    </div>
+  </div>
+
+  <div class="titolo">LE DUE PAGINE CHE SALGONO NEL MENU · LA LORO TESTATA</div>
+  <div class="due">
+    <div>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><span class="n">8</span><b style="font-size:17px">Porte degli switch</b><span class="tenue">(oggi «Porte» / «Mappa porte»)</span></div>
+      <div class="tess" style="margin-bottom:8px"><div>
+        <h4>SO SU QUALE PORTA STA</h4><div class="grande">149 oggetti</div>
+        <div class="tenue">106 certi · 43 spiegati (hypervisor, telefono + PC)</div></div></div>
+      <div class="tess" style="margin-bottom:8px"><div>
+        <h4>DA CAPIRE</h4><div class="grande">6 porte</div>
+        <div><span class="b at">▲ più MAC senza motivo</span> <span class="link">Guarda ▸</span></div></div></div>
+      <div class="tess"><div>
+        <h4>NON SO DOVE SONO</h4><div class="grande">115 oggetti</div>
+        <div class="tenue">Visti solo su porte di passaggio: manca la lettura dello switch a cui sono attaccati. <span class="link">Quali switch ▸</span></div></div></div>
+      <div class="schede" style="margin-top:10px"><span class="n">9</span><span class="btn qui">Oggetti</span><span class="btn">Porte</span><span class="btn">Rotte</span><span class="tenue">restano schede: sono tre modi di guardare lo stesso dato</span></div>
+      <div class="era">Oggi: «Calcolo acceso · ultimo 01/12/26, 11:05 · 5 apparati con tabella · 11 solo dal controller · 95 senza host noto» + quattro riquadri Certe / Spiegate / Da capire / Non so</div>
+    </div>
+    <div>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><span class="n">10</span><b style="font-size:17px">Indirizzi e MAC</b><span class="tenue">(oggi «Tabella ARP cumulativa»)</span></div>
+      <div class="tess" style="margin-bottom:8px"><div>
+        <h4>DA DOVE LEGGO</h4><div class="grande">Router, switch, DHCP, host</div>
+        <div><span class="b ok">✓ ultima lettura 1 minuto fa</span></div></div></div>
+      <div class="tess" style="margin-bottom:8px"><div>
+        <h4>HANNO CAMBIATO INDIRIZZO</h4><div class="grande">N MAC oggi</div>
+        <div class="tenue">Stesso MAC, indirizzo diverso da ieri. <span class="link">Mostra solo questi ▸</span></div></div></div>
+      <div class="pannello"><table>
+        <tr><th>MAC</th><th>IP</th><th>Letto da</th><th>Rete</th><th>Nome</th><th>Visto</th><th>IP di prima</th></tr>
+        <tr><td class="mono">aa:bb:cc:…</td><td class="mono">192.0.2.188</td><td>Router</td><td>VLAN 70</td><td>—</td><td>1 min fa</td><td class="mono">192.0.2.40</td></tr>
+      </table></div>
+      <div class="era">Oggi: titolo «Tabella ARP cumulativa» e una riga di descrizione; nessuna indicazione se la lettura funziona. Il numero dei cambi va aggiunto: oggi non è calcolato in testata.</div>
+    </div>
+  </div>
+</div>
+
+<div class="note">
+  <h3>Cosa cambia, oggetto per oggetto</h3>
+  <div class="r"><span class="n">1</span><div><b>«Porte degli switch» sale nel menu.</b>Ha un dato suo: quale oggetto sta su quale porta. Nome nuovo, perché «Porte» si confonde con «Porte e servizi».</div></div>
+  <div class="r"><span class="n">2</span><div><b>«Indirizzi e MAC» sale nel menu.</b>È la Tabella ARP. Ha un dato suo: quale MAC ha quale indirizzo.</div></div>
+  <div class="r"><span class="n">3</span><div><b>Topologia resta con due schede.</b>Mappa e Tavola di cablaggio sono due modi di guardare gli stessi collegamenti. «Dati della mappa» diventa «Sedi e soglie», staccata: è configurazione.</div></div>
+  <div class="r"><span class="n">4</span><div><b>Quanti apparati sono collegati.</b>I numeri che oggi stanno in «Dati della mappa» (75 apparati, 28 isolati) salgono in testata, a parole.</div></div>
+  <div class="r"><span class="n">5</span><div><b>Chi non si vede più.</b>Oggi è una riga fra venti in «Dati della mappa».</div></div>
+  <div class="r"><span class="n">6</span><div><b>Vicini da abbinare.</b>È l'unico riquadro con un'azione: porta all'elenco dove si abbinano.</div></div>
+  <div class="r"><span class="n">7</span><div><b>Una riga di comandi invece di due.</b>Le tre caselle (ridondanze, tutti gli attaccati, hypervisor come riquadri) vanno sotto «Mostra»; Stampa e draw.io sotto «Esporta»; Riordina sotto «Mostra». «Testa» diventa «Parte da».</div></div>
+  <div class="r"><span class="n">8</span><div><b>Testata di «Porte degli switch».</b>Tre riquadri a parole. «Certe» e «Spiegate» si sommano in «So su quale porta sta»; la riga del calcolo esce dalla testata e va in «Come si usa».</div></div>
+  <div class="r"><span class="n">9</span><div><b>Oggetti / Porte / Rotte</b> restano schede dentro la pagina.</div></div>
+  <div class="r"><span class="n">10</span><div><b>Testata di «Indirizzi e MAC».</b>Due riquadri: se la lettura funziona, e quanti hanno cambiato indirizzo. Il secondo numero oggi non esiste: va calcolato.</div></div>
+  <div class="era"><b>Non cambia:</b> gli indirizzi delle pagine, la mappa, la tavola di cablaggio, le tabelle.<br><b>Numeri:</b> presi dall'IPAM di Domarc il 02/12; «N» dove oggi il dato non c'è. Indirizzi della tabella di esempio finti.</div>
+</div>
+
+</div>
+</body></html>

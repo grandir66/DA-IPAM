@@ -13,8 +13,7 @@ dove va un cavo, quali porte hanno qualcosa di strano. La pagina è tutta in let
 [Topologia](pagine/topology.md).
 
 Si arriva da **Network › Topologia**, scheda **Tavola di cablaggio** in cima (le altre schede:
-[Mappa](pagine/topology.md), [Porte](pagine/port-map.md), [Tabella ARP](pagine/arp-table.md),
-[Dati della mappa](pagine/topology-dati.md)). Menu e schede funzionano come in tutte le pagine: vedi le
+[Mappa](pagine/topology.md) e [Dati della mappa](pagine/topology-dati.md)). Menu e schede funzionano come in tutte le pagine: vedi le
 [parti comuni dell'interfaccia](../INTERFACCIA.md).
 
 ## La barra in cima

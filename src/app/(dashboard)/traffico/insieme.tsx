@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -13,7 +13,7 @@ import { formattaByte, protoPorta } from "@/lib/traffico/frasi";
 import type { FonteVista, InsiemeTraffico, Servizio, Vista } from "@/lib/traffico/insieme";
 import { tipoDi, tipoTraffico } from "@/lib/traffico/tipi-traffico";
 import { cn } from "@/lib/utils";
-import { BarraTipi, NomeTipo, TasselloTipo, VistoDa, quotaTipo } from "./tipi";
+import { BarraTipi, NomeTipo, RaccoltoDa, TasselloTipo, quotaTipo } from "./tipi";
 import { Indirizzo } from "./pezzi";
 import { Andamento } from "./andamento";
 
@@ -57,6 +57,7 @@ export function Insieme({ conCollector, reteIniziale }: { conCollector: boolean;
   const [hostAndamento, setHostAndamento] = useState<string | null>(null);
   const [tipo, setTipo] = useState<string | null>(null);
   const [fonte, setFonte] = useState<FonteVista | null>(null);
+  const [raccolto, setRaccolto] = useState<string | null>(null);
   const [tuttiTipi, setTuttiTipi] = useState(false);
 
   const carica = useCallback(async () => {
@@ -66,12 +67,13 @@ export function Insieme({ conCollector, reteIniziale }: { conCollector: boolean;
     if (cerca) q.set("cerca", cerca);
     if (tipo) q.set("tipo", tipo);
     if (fonte) q.set("fonte", fonte);
+    if (raccolto) q.set("raccolto", raccolto);
     const r = await fetchJson<InsiemeTraffico>(`/api/traffico/insieme?${q.toString()}`, { cache: "no-store" });
     if (r.ok) {
       setDati(r.data);
       setErrore(null);
     } else setErrore(r.message);
-  }, [giorni, vista, rete, verso, cerca, pagina, tipo, fonte]);
+  }, [giorni, vista, rete, verso, cerca, pagina, tipo, fonte, raccolto]);
 
   useEffect(() => { void carica(); }, [carica]);
 
@@ -96,7 +98,8 @@ export function Insieme({ conCollector, reteIniziale }: { conCollector: boolean;
   const quota = t && t.byte > 0 ? Math.round((t.byte_esterno / t.byte) * 100) : null;
   const pagine = dati ? Math.max(1, Math.ceil(dati.totale / dati.perPagina)) : 1;
   const periodo = PERIODI.find((p) => p.giorni === giorni)?.testo.toLowerCase() ?? "";
-  const filtrato = rete !== TUTTE || verso !== null || cerca !== "" || tipo !== null || fonte !== null;
+  const nomiRaccoglitori = useMemo(() => new Map((dati?.raccoglitori ?? []).map((r) => [r.chiave, r.nome])), [dati?.raccoglitori]);
+  const filtrato = rete !== TUTTE || verso !== null || cerca !== "" || tipo !== null || fonte !== null || raccolto !== null;
   const tipi = dati?.tipi ?? [];
   const byteTipi = tipi.reduce((s, x) => s + x.byte, 0);
   const tipiMostrati = tuttiTipi ? tipi : tipi.slice(0, TIPI_IN_VISTA);
@@ -168,12 +171,28 @@ export function Insieme({ conCollector, reteIniziale }: { conCollector: boolean;
                 )}
               </SelectContent>
             </Select>
-            <Select value={fonte ?? OGNI_FONTE} onValueChange={(v) => cambia(setFonte)(v === "copia" || v === "flussi" ? v : null)}>
-              <SelectTrigger className="h-7 w-44" aria-label="Visto da"><SelectValue /></SelectTrigger>
+            <Select
+              value={raccolto ?? fonte ?? OGNI_FONTE}
+              onValueChange={(v) => {
+                const valore = String(v);
+                setPagina(1);
+                setFonte(valore === "copia" || valore === "flussi" ? valore : null);
+                setRaccolto(valore.startsWith("c:") || valore.startsWith("a:") ? valore : null);
+              }}
+            >
+              <SelectTrigger className="h-7 w-60" aria-label="Raccolto da"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={OGNI_FONTE}>Visto da: tutto</SelectItem>
-                <SelectItem value="copia">Visto dalla copia</SelectItem>
-                <SelectItem value="flussi">Raccontato dagli apparati</SelectItem>
+                <SelectItem value={OGNI_FONTE}>Raccolto da: tutti</SelectItem>
+                <SelectGroup>
+                  <SelectLabel>▣ Copia del traffico</SelectLabel>
+                  <SelectItem value="copia">Ogni collector</SelectItem>
+                  {(dati?.raccoglitori ?? []).filter((r) => r.tipo === "copia").map((r) => <SelectItem key={r.chiave} value={r.chiave}>▣ {r.nome}</SelectItem>)}
+                </SelectGroup>
+                <SelectGroup>
+                  <SelectLabel>⇄ Flussi dagli apparati</SelectLabel>
+                  <SelectItem value="flussi">Ogni apparato</SelectItem>
+                  {(dati?.raccoglitori ?? []).filter((r) => r.tipo === "flussi").map((r) => <SelectItem key={r.chiave} value={r.chiave}>⇄ {r.nome}{r.via ? ` (via ${r.via})` : ""}</SelectItem>)}
+                </SelectGroup>
               </SelectContent>
             </Select>
             <form onSubmit={cercaOra} className="flex items-center gap-1.5">
@@ -299,7 +318,7 @@ export function Insieme({ conCollector, reteIniziale }: { conCollector: boolean;
                 <TableHead className="text-right">Volume</TableHead>
                 <TableHead className="text-right">Pacchetti</TableHead>
                 <TableHead className="text-right">Connessioni</TableHead>
-                <TableHead>Visto da</TableHead>
+                <TableHead>Raccolto da</TableHead>
                 <TableHead>Ultima volta</TableHead>
               </TableRow>
             </TableHeader>
@@ -313,7 +332,7 @@ export function Insieme({ conCollector, reteIniziale }: { conCollector: boolean;
                   <TableCell className="text-right font-mono tabular-nums">{formattaByte(c.byte)}</TableCell>
                   <TableCell className="text-right font-mono tabular-nums">{numero(c.pacchetti)}</TableCell>
                   <TableCell className="text-right font-mono tabular-nums">{numero(c.flussi)}</TableCell>
-                  <TableCell><VistoDa fonti={c.fonti} /></TableCell>
+                  <TableCell><RaccoltoDa fonti={c.fonti} collector={c.collector_copia} apparati={c.apparati} nomi={nomiRaccoglitori} /></TableCell>
                   <TableCell><TempoRelativo data={c.ultima_vista} /></TableCell>
                 </TableRow>
               ))}

@@ -8,6 +8,7 @@ import { getServerTenantCode } from "@/lib/api-tenant";
 import { eAdmin } from "@/lib/permessi/ruolo";
 import { withTenant } from "@/lib/db-tenant";
 import { quadroEsposizione } from "@/lib/esposizione/apparati";
+import { usoDellePubblicazioni } from "@/lib/traffico/nat";
 import { QuadroEsposizioneVista } from "@/components/esposizione/quadro";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,16 @@ export default async function EsposizionePage() {
       </div>
     );
   }
-  const quadro = withTenant(await getServerTenantCode(), () => quadroEsposizione());
-  return <QuadroEsposizioneVista quadro={quadro} />;
+  const { quadro, uso } = withTenant(await getServerTenantCode(), () => {
+    const q = quadroEsposizione();
+    // Pubblicazioni usate davvero (01/12): lo dice il firewall coi flussi. Se la lettura fallisce la pagina resta com'era.
+    let usate: Record<string, number> | null = null;
+    try {
+      usate = usoDellePubblicazioni(q.righe.map((r) => r.voce));
+    } catch (e) {
+      console.warn("[esposizione] uso delle pubblicazioni non letto:", e instanceof Error ? e.message : e);
+    }
+    return { quadro: q, uso: usate };
+  });
+  return <QuadroEsposizioneVista quadro={quadro} uso={uso} />;
 }

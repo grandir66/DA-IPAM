@@ -71,4 +71,25 @@ export function VistoDa({ fonti }: { fonti?: string }) {
   );
 }
 
+/**
+ * Chi ha raccolto la coppia, coi nomi (01/12, Riccardo: «si distingua anche chi fa il collect»): fondo chiaro = un
+ * collector che ascolta la copia, fondo pieno = un apparato che manda i flussi. `nomi`: chiave del raccoglitore → nome.
+ * Senza nomi (collector prima della 0.4.0, o copia di cui non si sa il collector) resta la scritta generica.
+ */
+export function RaccoltoDa({ fonti, collector, apparati, nomi }: { fonti?: string; collector?: string | null; apparati?: string | null; nomi: Map<string, string> }) {
+  const f = (fonti ?? "mirror").split(",");
+  const copie = (collector ?? "").split(",").filter(Boolean);
+  const mandano = (apparati ?? "").split(",").filter(Boolean);
+  const chiaro = "rounded-md border border-foreground/70 bg-card px-1.5 text-[13px] whitespace-nowrap";
+  const pieno = "rounded-md border border-[#0D2537] bg-[#0D2537] px-1.5 text-[13px] whitespace-nowrap text-white";
+  return (
+    <span className="inline-flex flex-wrap gap-1.5">
+      {copie.map((id) => <span key={`c${id}`} className={chiaro} title="Visto dalla copia del traffico, da questo collector">▣ {nomi.get(`c:${id}`) ?? "Copia"}</span>)}
+      {copie.length === 0 && f.includes("mirror") && <span className={chiaro} title="Visto dalla copia del traffico (mirror)">▣ Copia</span>}
+      {mandano.map((ip) => <span key={`a${ip}`} className={pieno} title={`Raccontato da questo apparato (${ip})`}>⇄ {nomi.get(`a:${ip}`) ?? ip}</span>)}
+      {mandano.length === 0 && f.some((x) => x !== "mirror") && <span className={pieno} title="Raccontato da un apparato: quale, lo dice il collector dalla versione 0.4.0">⇄ Flussi</span>}
+    </span>
+  );
+}
+
 export { quota as quotaTipo };

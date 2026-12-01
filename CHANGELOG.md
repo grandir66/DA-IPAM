@@ -4,6 +4,13 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Traffico: «Raccolto da» coi nomi, uscite e pubblicazioni usate davvero (01/12/2026)
+
+### Aggiunto
+- **Traffico › Insieme, per coppia**: la colonna «Raccolto da» (prima «Visto da») dice il nome di chi ha raccolto: «▣ nome del collector» per la copia, «⇄ nome dell'apparato» per i flussi. Il filtro «Raccolto da» sceglie un collector o un apparato. Perché: Riccardo, 01/12, «nel traffico si distingua anche chi fa il collect del traffico?».
+- **Traffico › Verso internet**: «Con che indirizzo si esce» (una riga per indirizzo pubblico, un clic apre le macchine interne) e «Pubblicazioni usate davvero» (da fuori si chiama → arriva a), raccontati dal firewall. Ogni pubblicazione dice se in Sicurezza › Esposizione risulta dichiarata. I due riquadri compaiono solo se un apparato manda le traduzioni.
+- **Sicurezza › Esposizione**: sotto la porta di ogni pubblicazione, «usata: N connessioni in 7 giorni» oppure «mai vista in 7 giorni» (solo se un firewall lo racconta).
+
 ## Non rilasciato — Flussi dagli apparati: chi ha visto ogni coppia e traduzioni NAT, nei dati (01/12/2026)
 
 ### Aggiunto

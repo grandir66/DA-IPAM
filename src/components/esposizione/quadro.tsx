@@ -44,7 +44,8 @@ function NomeApparato({ nome, hostId }: { nome: string; hostId: number | null })
   return hostId ? <Link href={`/objects/${hostId}`} className="font-semibold text-[#0D2537] underline-offset-2 hover:underline dark:text-foreground">{nome}</Link> : <span className="font-semibold">{nome}</span>;
 }
 
-export function QuadroEsposizioneVista({ quadro }: { quadro: QuadroEsposizione }) {
+/** `uso`: per ogni scritta di porte di una pubblicazione, le connessioni da fuori viste in 7 giorni; null = nessun firewall lo racconta. */
+export function QuadroEsposizioneVista({ quadro, uso = null }: { quadro: QuadroEsposizione; uso?: Record<string, number> | null }) {
   const [filtro, setFiltro] = useState("tutte");
   const [soloProblemi, setSoloProblemi] = useState(true);
   const [apparato, setApparato] = useState<number | null>(null);
@@ -136,7 +137,14 @@ export function QuadroEsposizioneVista({ quadro }: { quadro: QuadroEsposizione }
                 <tr key={i} className="border-b align-top last:border-0">
                   <td className="py-1.5 pr-2"><Bollino voto={r.voce.voto} /></td>
                   <td className="py-1.5 pr-2">{r.voce.cosa}</td>
-                  <td className="break-words py-1.5 pr-2 font-mono text-[12px]">{r.voce.porta ?? "—"}</td>
+                  <td className="break-words py-1.5 pr-2 font-mono text-[12px]">
+                    {r.voce.porta ?? "—"}
+                    {uso !== null && r.voce.tipo === "inoltro" && r.voce.porta !== null && uso[r.voce.porta] !== undefined && (
+                      <div className="font-sans text-[13px]" title="Connessioni da internet arrivate a questa pubblicazione negli ultimi 7 giorni, raccontate dal firewall (Traffico › Verso internet)">
+                        {uso[r.voce.porta] > 0 ? <span className="font-semibold">▶ usata: {uso[r.voce.porta].toLocaleString("it-IT")} connessioni in 7 giorni</span> : <span className="text-muted-foreground">○ mai vista in 7 giorni</span>}
+                      </div>
+                    )}
+                  </td>
                   <td className="break-words py-1.5 pr-2">{r.voce.verso ?? "—"}</td>
                   <td className="py-1.5 pr-2">
                     {r.apparati.map((a, j) => (

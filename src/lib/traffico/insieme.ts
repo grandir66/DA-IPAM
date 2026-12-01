@@ -8,6 +8,7 @@
 import { getNetworks } from "@/lib/db-tenant";
 import { isIpInCidr } from "@/lib/utils";
 import { DIFFUSIONE, ESTERNO } from "./anomalie";
+import { apparatiPerIndirizzo } from "./apparati";
 import { dbTraffico, GIORNI_TENUTI } from "./lettura";
 import { nomiDegliIp, type NomeDiIp } from "./quadro";
 import { creaCercatore, elencoOggetti, PREFISSO_CHIAVE_OGGETTO } from "./oggetti";
@@ -35,7 +36,7 @@ export function senzaDoppi(testo: string | null | undefined): string | null {
   return unici.length > 0 ? unici.join(",") : null;
 }
 
-export interface RigaCoppia { client: string; server: string; proto: number; porta: number; byte: number; pacchetti: number; flussi: number; esterni: number; ultima_vista: string; /** Le fonti che l'hanno vista, separate da virgola: `mirror`, `netflow`, `sflow`. */ fonti?: string; /** Gli apparati che l'hanno raccontata (indirizzi separati da virgola, senza doppi); assente = nessuno o collector prima della 0.4.0. */ apparati?: string | null }
+export interface RigaCoppia { client: string; server: string; proto: number; porta: number; byte: number; pacchetti: number; flussi: number; esterni: number; ultima_vista: string; /** Le fonti che l'hanno vista, separate da virgola: `mirror`, `netflow`, `sflow`. */ fonti?: string; /** Gli apparati che l'hanno raccontata (indirizzi separati da virgola, senza doppi); assente = nessuno o collector prima della 0.4.0. */ apparati?: string | null; /** I collector che l'hanno vista dalla copia del traffico (id separati da virgola); assente = nessuno. */ collector_copia?: string | null }
 export interface Servizio { proto: number; porta: number; byte: number }
 export interface RigaReti { da: string; a: string; host: number; coppie: number; byte: number; pacchetti: number; flussi: number; servizi: Servizio[]; /** I byte divisi per tipo di traffico, dal più grosso. */ tipi: QuotaTipo[] }
 export interface RigaHost {
@@ -57,7 +58,15 @@ export interface FiltroInsieme {
   tipo?: string;
   /** Chi l'ha visto: la copia del traffico o i flussi mandati dagli apparati. */
   fonte?: FonteVista;
+  /** Chi l'ha raccolto, uno solo: `c:<id>` = quel collector dalla copia, `a:<indirizzo>` = quell'apparato coi flussi. */
+  raccolto?: string;
 }
+
+/** `c:12` o `a:192.0.2.1`: la forma del filtro «Raccolto da». */
+export const RACCOLTO = /^(c:\d{1,9}|a:[0-9a-fA-F.:]{2,45})$/;
+
+/** Una scelta del filtro «Raccolto da»: un collector che ascolta la copia, o un apparato che manda i flussi. */
+export interface Raccoglitore { chiave: string; tipo: "copia" | "flussi"; nome: string; /** Per un apparato: il collector a cui manda. */ via?: string }
 export const FONTI_VISTA = ["copia", "flussi"] as const;
 export type FonteVista = (typeof FONTI_VISTA)[number];
 
@@ -103,8 +112,13 @@ export function calcolaInsieme(
     const fonti = (r.fonti ?? "mirror").split(",");
     return filtro.fonte === "copia" ? fonti.includes("mirror") : fonti.some((f) => f !== "mirror");
   };
+  const raccoltoDa = (r: RigaCoppia): boolean => {
+    if (!filtro.raccolto) return true;
+    const cosa = filtro.raccolto.slice(2);
+    return (filtro.raccolto.startsWith("c:") ? r.collector_copia ?? "" : r.apparati ?? "").split(",").includes(cosa);
+  };
   const senzaTipo = righe.filter((r) => {
-    if (!vistaDa(r)) return false;
+    if (!vistaDa(r) || !raccoltoDa(r)) return false;
     const rc = reteDi(r.client);
     const rs = reteDi(r.server);
     if (filtro.rete && rc !== filtro.rete && rs !== filtro.rete) return false;
@@ -200,6 +214,8 @@ export interface InsiemeTraffico extends Insieme {
   reti_censite: ReteVista[];
   nomi: Record<string, NomeDiIp>;
   nomi_chiesti: NomeChiesto[];
+  /** Chi raccoglie il traffico: i collector attivi e gli apparati che mandano flussi. Serve al filtro e a dare i nomi nella colonna. */
+  raccoglitori: Raccoglitore[];
   troncato: boolean;
 }
 
@@ -239,7 +255,8 @@ export function insiemeTraffico(filtro: FiltroInsieme & { giorni?: number }): In
   const dalle = giorni === 0 ? inizioOra(new Date(), -1) : null;
   const righe = (dalle
     ? d.prepare(`
-      SELECT client, server, proto, porta, MAX(byte) AS byte, MAX(pacchetti) AS pacchetti, MAX(flussi) AS flussi, MAX(esterni) AS esterni, MAX(ultima_vista) AS ultima_vista, GROUP_CONCAT(DISTINCT fonte) AS fonti, GROUP_CONCAT(DISTINCT apparati) AS apparati
+      SELECT client, server, proto, porta, MAX(byte) AS byte, MAX(pacchetti) AS pacchetti, MAX(flussi) AS flussi, MAX(esterni) AS esterni, MAX(ultima_vista) AS ultima_vista, GROUP_CONCAT(DISTINCT fonte) AS fonti, GROUP_CONCAT(DISTINCT apparati) AS apparati,
+             GROUP_CONCAT(DISTINCT CASE WHEN fonte = 'mirror' THEN collector_id END) AS collector_copia
       FROM (
         SELECT collector_id, fonte, client, server, proto, porta, SUM(byte) AS byte, SUM(pacchetti) AS pacchetti, SUM(flussi) AS flussi,
                MAX(esterni) AS esterni, MAX(ora) AS ultima_vista, GROUP_CONCAT(DISTINCT apparati) AS apparati
@@ -247,7 +264,8 @@ export function insiemeTraffico(filtro: FiltroInsieme & { giorni?: number }): In
         GROUP BY collector_id, fonte, client, server, proto, porta)
       GROUP BY client, server, proto, porta ORDER BY byte DESC LIMIT ${MASSIMO_COPPIE + 1}`).all(dalle)
     : d.prepare(`
-      SELECT client, server, proto, porta, MAX(byte) AS byte, MAX(pacchetti) AS pacchetti, MAX(flussi) AS flussi, MAX(esterni) AS esterni, MAX(ultima_vista) AS ultima_vista, GROUP_CONCAT(DISTINCT fonte) AS fonti, GROUP_CONCAT(DISTINCT apparati) AS apparati
+      SELECT client, server, proto, porta, MAX(byte) AS byte, MAX(pacchetti) AS pacchetti, MAX(flussi) AS flussi, MAX(esterni) AS esterni, MAX(ultima_vista) AS ultima_vista, GROUP_CONCAT(DISTINCT fonte) AS fonti, GROUP_CONCAT(DISTINCT apparati) AS apparati,
+             GROUP_CONCAT(DISTINCT CASE WHEN fonte = 'mirror' THEN collector_id END) AS collector_copia
       FROM (
         SELECT collector_id, fonte, client, server, proto, porta, SUM(byte) AS byte, SUM(pacchetti) AS pacchetti, SUM(flussi) AS flussi,
                MAX(esterni) AS esterni, MAX(ultima_vista) AS ultima_vista, GROUP_CONCAT(DISTINCT apparati) AS apparati
@@ -271,7 +289,21 @@ export function insiemeTraffico(filtro: FiltroInsieme & { giorni?: number }): In
   const nomiChiesti = d.prepare(`
     SELECT tipo, nome, SUM(conteggio) AS conteggio, COUNT(DISTINCT client) AS host FROM traffico_nomi
     WHERE tipo IN ('dns', 'sni') AND giorno >= date('now', ?) AND ultima_vista >= ? GROUP BY tipo, nome ORDER BY conteggio DESC LIMIT 15`).all(da, dalle ?? "") as NomeChiesto[];
-  return { ...esito, giorni, dalle, reti_censite: reti, nomi: nomiDegliIp(ipDellaPagina), nomi_chiesti: nomiChiesti, troncato };
+  return { ...esito, giorni, dalle, reti_censite: reti, nomi: nomiDegliIp(ipDellaPagina), nomi_chiesti: nomiChiesti, raccoglitori: raccoglitori(), troncato };
+}
+
+/** I collector registrati (copia) e gli apparati che mandano flussi, coi nomi dell'inventario. */
+export function raccoglitori(): Raccoglitore[] {
+  const d = dbTraffico();
+  const collector = d.prepare("SELECT id, nome FROM traffico_collector ORDER BY nome, id LIMIT 200").all() as { id: number; nome: string }[];
+  const perIndirizzo = apparatiPerIndirizzo();
+  const visti = new Map<string, Raccoglitore>();
+  for (const a of d.prepare(`
+    SELECT a.indirizzo, c.nome AS collector FROM traffico_apparati a JOIN traffico_collector c ON c.id = a.collector_id
+    ORDER BY a.indirizzo LIMIT 500`).all() as { indirizzo: string; collector: string }[]) {
+    if (!visti.has(a.indirizzo)) visti.set(a.indirizzo, { chiave: `a:${a.indirizzo}`, tipo: "flussi", nome: perIndirizzo.get(a.indirizzo)?.name || a.indirizzo, via: a.collector });
+  }
+  return [...collector.map((c): Raccoglitore => ({ chiave: `c:${c.id}`, tipo: "copia", nome: c.nome })), ...visti.values()];
 }
 
 export interface PuntoAndamento { ora: string; byte: number; byte_esterno: number; pacchetti: number; flussi: number }

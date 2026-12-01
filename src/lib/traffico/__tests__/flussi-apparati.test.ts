@@ -183,3 +183,30 @@ test("chi ha visto la coppia e le traduzioni NAT: letti dal collector 0.4.0, uni
     assert.equal(elencoNat(7, "entrata").length, 1);
   });
 });
+
+test("quadro del NAT: uscite raggruppate per indirizzo pubblico, pubblicazioni incrociate con Esposizione", async () => {
+  const { porteDichiarate, eDichiarata, quadroNat } = await import("@/lib/traffico/nat");
+  const porte = porteDichiarate([
+    { tipo: "inoltro", porta: "443/tcp, 8443/tcp" }, { tipo: "inoltro", porta: "29810-29816/udp" }, { tipo: "inoltro", porta: "25" },
+    { tipo: "gestione", porta: "22/tcp" }, { tipo: "inoltro", porta: null },
+  ]);
+  assert.equal(eDichiarata(porte, 6, 8443), true);
+  assert.equal(eDichiarata(porte, 17, 29812), true);
+  assert.equal(eDichiarata(porte, 6, 29812), false, "stessa porta, altro protocollo");
+  assert.equal(eDichiarata(porte, 6, 25), true, "senza protocollo dichiarato vale la sola porta");
+  assert.equal(eDichiarata(porte, 6, 22), false, "la gestione dell'apparato non è una pubblicazione");
+  await withTenant(T, async () => {
+    const ins = dbTraffico().prepare(`INSERT INTO traffico_nat (giorno, collector_id, apparato, verso, interno, pubblico, proto, porta, porta_interna, byte, pacchetti, flussi, prima_vista, ultima_vista)
+      VALUES (date('now'), 1, '198.51.100.9', ?, ?, ?, ?, ?, ?, ?, 1, ?, datetime('now'), datetime('now'))`);
+    ins.run("uscita", "10.8.0.5", "203.0.113.77", 0, 0, 0, 900, 4);
+    ins.run("uscita", "10.8.0.6", "203.0.113.77", 0, 0, 0, 100, 1);
+    ins.run("uscita", "10.8.0.7", "203.0.113.78", 0, 0, 0, 50, 1);
+    ins.run("entrata", "10.8.1.9", "203.0.113.77", 6, 11122, 22, 70, 3);
+    const q = quadroNat(7);
+    const mie = q.uscite.filter((u) => u.pubblico.startsWith("203.0.113.7"));
+    assert.deepEqual(mie.map((u) => [u.pubblico, u.macchine, u.byte, u.interne.map((i) => i.ip)]),
+      [["203.0.113.77", 2, 1000, ["10.8.0.5", "10.8.0.6"]], ["203.0.113.78", 1, 50, ["10.8.0.7"]]]);
+    const p = q.pubblicazioni.find((x) => x.porta === 11122);
+    assert.deepEqual([p?.pubblico, p?.interno, p?.porta_interna, p?.flussi, p?.dichiarata], ["203.0.113.77", "10.8.1.9", 22, 3, null]);
+  });
+});

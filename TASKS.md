@@ -177,6 +177,7 @@ Riccardo, 30/11: «vorrei analizzare la api di eset per acquisire il maggior num
 - [x] Riccardo, 30/11, seconda serie: licenze e consumi «nel crm è indispensabile in radar utile» · eventi in IPAM «link è il collector chi ha wazuh sarà un di più» · app di ESET o Link verso Wazuh «vedremo quale è più efficace» · criterio di divisione «sì». Scritte nel §9.
 - [ ] Aperto: chi scrive verso Wazuh (app ufficiale di ESET o Link); si decide alla terza tappa. Licenze e consumi toccano anche DA-CRM e Radar: una riga nei loro `TASKS.md` quando parte quella tappa.
 - [ ] Tappa 2, navigazione web (Riccardo, 01/12: «basta visualizzare gli incidenti. Poi si consulterà nel dettaglio»): i rilevamenti ESET di accesso web (siti pericolosi bloccati) si mostrano nell'elenco degli incidenti; indirizzo, utente e processo solo nel dettaglio. Analisi §9-bis.
+- [ ] Riccardo, 01/12: «aggiungere un pannello specifico dentro IPAM per tutti i rilievi di ESET, per indicare le VC di ESET e anche registrare nel tempo per il singolo cliente». Tavola `docs/superpowers/tavole/2026-12-01-eset-pannello.html` (voce «ESET» come VA con cinque voci, panoramica con andamento nel tempo, storico giornaliero in IPAM): in attesa delle sue risposte. Dipende dalla tappa 2 (contratto Link → IPAM).
 - [ ] Idea rimandata (Riccardo, 30/11): applicare una patch ESET da IPAM. Non in questo lavoro; è una scrittura sulle macchine dei clienti (zona rossa).
 
 ## 2026-11-30 — Idee da rackward (Riccardo: «mi piacciono tutte le proposte»)

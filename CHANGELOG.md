@@ -9,6 +9,12 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 ### Cambiato
 - **Menu: «Protezione» sta in fondo, accanto a Impostazioni e Config; sotto Sicurezza resta «Esche e tentativi»** (Riccardo, 01/12/2026: «riguarda più la protezione di IPAM, quindi nelle impostazioni, anche se è importante; al limite le esche e i risultati sono sotto sicurezza»). Stato della protezione, Porte presentate, Chi può collegarsi, Utenti, Sistemi remoti, Moduli e container parlano dell'installazione; Esche e Tentativi e blocchi dicono chi prova a entrare. Gli indirizzi delle pagine non cambiano.
 
+## Non rilasciato — Flussi dagli apparati: Traffic Flow dei MikroTik letto e comandi proposti (01/12/2026)
+
+### Aggiunto
+- Per un MikroTik in inventario e un collector, IPAM dice com'è messo Traffic Flow (spento, verso altri, verso questo collector, timeout lungo, destinazione disattivata) leggendolo dall'ultima copia della configurazione, e prepara i comandi da copiare per accendere e per togliere, più la riga `ESPORTATORI` per il collector (`GET /api/traffico/apparati/proposta`). Perché: senza, i comandi stavano solo nel README e ognuno li riscriveva a mano. IPAM propone e basta: non scrive sull'apparato.
+- I comandi non disattivano né riattivano mai una destinazione, e per togliere spengono e riaccendono Traffic Flow: è la trappola trovata il 01/12 su RouterOS 7.24, con una prova che lo tiene fermo.
+
 ## Non rilasciato — Flussi dagli apparati: apprendimento per fonte e lettura in IPAM (01/12/2026)
 
 ### Aggiunto

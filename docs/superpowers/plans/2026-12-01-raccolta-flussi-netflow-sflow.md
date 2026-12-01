@@ -13,7 +13,7 @@
 
 **Stima:** 3-4 sessioni di lavoro, più un'ora per la prova sul router di core (Task 0) (tappe 1-4 circa mezza giornata l'una, tappa 5 due ore più l'apparato, tappa 6 una giornata con la proposta dell'interfaccia).
 
-**Stato:** approvato da Riccardo il 01/12 («Sì, parti»). Task 0 fatto in parte, Task 1, 2 e 3 chiusi; prossimo il Task 4. Flussi accesi dal router di core al collector di prova · **Ultimo aggiornamento:** 2026-12-01
+**Stato:** approvato da Riccardo il 01/12 («Sì, parti»). Task 0 fatto in parte, Task 1-4 chiusi; restano Stormshield (5, serve un firewall per la prova) e l'interfaccia (6, prima la proposta a Riccardo). Flussi accesi dal router di core al collector di prova · **Ultimo aggiornamento:** 2026-12-01
 
 ---
 
@@ -262,7 +262,9 @@ Sul vivo (01/12, IPAM di Domarc a v0.9.1408, flussi riaccesi sul collector di pr
 
 **Verifica:** prove mirate verdi; `npx tsc --noEmit`; giro vero dal Mac contro `collector-banco` con cartella dati isolata: gli apparati del banco arrivano con le interfacce.
 
-### [ ] Task 4 — MikroTik: stato letto e comandi proposti
+### [x] Task 4 — MikroTik: stato letto e comandi proposti
+
+Verifica (01/12): `node --import tsx --test "src/lib/traffico/**/*.test.ts"` → 79 prove, 0 fallite (9 nuove in `__tests__/traffic-flow-mikrotik.test.ts`, sul testo vero dell'export del router di core con gli indirizzi sostituiti); `npx tsc --noEmit` pulito. **Scostamenti**: lo stato si legge dall'**ultima copia della configurazione** che IPAM salva già (`/export`), non con un comando SSH nuovo: nessun accesso in più all'apparato, e si riusa il lettore di `src/lib/esposizione/mikrotik.ts`. Il prezzo: lo stato è vecchio quanto la copia, e la risposta porta la sua data. File: `src/lib/traffico/traffic-flow-mikrotik.ts` (puro), `proposta-apparato.ts`, rotta `GET /api/traffico/apparati/proposta?device=&collector=`. Se Traffic Flow è già acceso verso altri, si propone solo la destinazione e i valori generali non si toccano. **Non verificato**: la rotta con una sessione vera; a schermo arriva col Task 6.
 
 **File:** lettura SSH dei MikroTik in `src/lib/devices/` (lettore nuovo `traffic-flow-mikrotik.ts` con prove sul testo vero dell'uscita), `src/lib/traffico/proposta-apparato.ts`.
 

@@ -141,7 +141,7 @@ function BloccoRete({ rete, host, azioni }: { rete: NetworkWithStats; host: Host
               {mappa.zone.map((z) => (
                 <div key={z.cidr}>
                   <p className="mb-0.5 font-mono text-[13px]">
-                    <Link href={`/networks/${rete.id}`} className="font-semibold text-cian-testo hover:underline">{z.cidr}</Link>
+                    <Link href={`/networks/${rete.id}?zona=${z.cidr.split(".").slice(0, 3).join(".")}`} title={`Apri gli host di ${z.cidr}`} className="font-semibold text-cian-testo hover:underline">{z.cidr}</Link>
                     <span className="text-muted-foreground"> · {z.host} host · {z.online} online</span>
                   </p>
                   <Griglia zona={z} />

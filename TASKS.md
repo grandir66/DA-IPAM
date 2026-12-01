@@ -19,8 +19,8 @@ Riccardo: «dovrei ridisegnare la pagina Subnet… una rappresentazione network 
 - [x] Modulo puro `src/lib/networks/mappa-reti.ts` (zone /24, intervalli vuoti, ordine, ricerca) con la sua prova
 - [x] Vista Mappa (`networks/mappa-reti.tsx`), barra in cima su una riga, «Da confermare» come pulsante, colonna «Occupazione» nell'Elenco
 - [x] Guida `docs/manuale/pagine/networks.md`
-- [-] Rifare le schermate della guida Subnet (`networks.schermate.json`: barra, tabella, proposte sono della pagina vecchia) — chiusa senza farla (Riccardo, 01/12: «la pagina per ora mi va bene così», «chiudiamo le voci»)
-- [-] Il titolo di una zona /24 apre la pagina della rete intera: manca il filtro per zona nella pagina della rete (non ha una ricerca per indirizzo da aprire via URL) — chiusa senza farla (Riccardo, 01/12: «la pagina per ora mi va bene così», «chiudiamo le voci»)
+- [x] Rifatte le schermate della guida Subnet con `scripts/manuale/schermate.cjs networks` (utenza di prova amministratore, 01/12): barra, mappa, menu-rete, tabella, selezione, nuova-rete, proposte
+- [x] Il titolo di una zona /24 apre la pagina della rete filtrata su quella zona (`?zona=a.b.c`, filtro «Zona» che si toglie): tsc pulito, non provato a schermo (sull'IPAM non c'è una rete più grande di /24)
 - [-] «Scansiona tutte»: annullato. Riccardo, 01/12: «No, va bene così». Lanciare la scoperta su tutte le reti insieme può riempire conntrack sull'IPAM (Domarc/CONTEXT.md, 23/11): non riproporlo
 
 ## 2026-12-01 — Menu: «Protezione» accanto alle Impostazioni

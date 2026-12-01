@@ -18,7 +18,8 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 ### Cambiato
 - **Barra in cima alla pagina Subnet su una riga sola**: schede Mappa | Elenco, i numeri dell'istanza, ricerca (nella Mappa anche per indirizzo IP), ordinamento e «Solo con offline», a destra le azioni. Niente più titolo e sottotitolo visibili: lo spazio in alto serve alle reti.
 - **«Reti viste, da confermare» si apre dal pulsante giallo «Da confermare N»** in cima, non più da un riquadro in fondo alla pagina: sotto la mappa non lo trovava nessuno.
-- Guida della pagina (`docs/manuale/pagine/networks.md`) riscritta sulle due viste; le sue schermate vecchie (barra, tabella, proposte) non sono più citate e vanno rifatte.
+- Guida della pagina (`docs/manuale/pagine/networks.md`) riscritta sulle due viste, con le schermate rifatte (barra, mappa, menu della rete, tabella, selezione, reti da confermare).
+- Nella mappa il titolo di una zona /24 apre la pagina della subnet con i soli host di quella zona (`?zona=`), e il filtro si toglie come gli altri.
 
 ## Non rilasciato — Protezione accanto alle Impostazioni (01/12/2026)
 

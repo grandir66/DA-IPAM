@@ -17,6 +17,8 @@ Qui sotto c'è quello che Subnet ha di suo.
 
 ## La barra in cima
 
+![La barra di Subnet](/manuale/networks/barra.png)
+
 Una riga sola, da sinistra a destra:
 
 1. **Mappa** e **Elenco**: le due viste. Quella scelta resta la stessa alla prossima apertura.
@@ -31,24 +33,32 @@ Una riga sola, da sinistra a destra:
 
 ## La vista Mappa {#mappa}
 
-Ogni rete è un blocco; a schermo largo stanno due per riga.
+![I blocchi delle reti nella Mappa](/manuale/networks/mappa.png)
 
-- In testa: il **nome** (un clic apre la [pagina della subnet](pagine/networks-id.md)), la VLAN, il CIDR, il gateway
-  col suo stato, quanti host sono online, offline e sconosciuti, il totale e da quanto è passata l'ultima scansione.
-- Sotto, la griglia: **una casella = un indirizzo**, 64 caselle per riga. Una rete /24 ha quattro righe; una rete più
-  piccola ha solo le caselle che esistono.
-- Passando sopra una casella si legge l'indirizzo, il nome e lo stato. Un clic su una casella occupata apre la
-  scheda dell'host; una casella libera non fa niente.
-- `tasto:scan` **Scansiona** cerca subito gli host di quella rete. Il pulsante **⋯** ha **Apri e modifica**, **Assegna
-  credenziali**, **Esporta CSV host** ed **Elimina la rete**. Sono azioni da **amministratore**: chi è in sola lettura
-  non le vede.
+Ogni rete è un blocco; a schermo largo stanno due per riga. Sopra i blocchi c'è la legenda delle caselle.
+
+1. In testa: il **nome** (un clic apre la [pagina della subnet](pagine/networks-id.md)), la VLAN, il CIDR, il gateway
+   col suo stato, quanti host sono online, offline e sconosciuti, il totale e da quanto è passata l'ultima scansione.
+2. Sotto, la griglia: **una casella = un indirizzo**, 64 caselle per riga. Una rete /24 ha quattro righe; una rete più
+   piccola ha solo le caselle che esistono.
+   Passando sopra una casella si legge l'indirizzo, il nome e lo stato. Un clic su una casella occupata apre la
+   scheda dell'host; una casella libera non fa niente.
+3. `tasto:scan` **Scansiona** cerca subito gli host di quella rete.
+4. Il pulsante **⋯** ha **Apri e modifica**, **Assegna credenziali**, **Esporta CSV host** ed **Elimina la rete**.
+
+![Il menu ⋯ di una rete](/manuale/networks/menu-rete.png)
+
+**Scansiona** e **⋯** sono azioni da **amministratore**: chi è in sola lettura non le vede.
 
 **Reti più grandi di /24.** Il blocco prende tutta la riga e mostra una griglia per ogni zona /24 che ha almeno un
-host, col suo indirizzo e i suoi conteggi. Le zone senza host non si disegnano: in fondo al blocco c'è scritto quante
+host, col suo indirizzo e i suoi conteggi; un clic sull'indirizzo della zona apre la pagina della subnet con i soli
+host di quella zona. Le zone senza host non si disegnano: in fondo al blocco c'è scritto quante
 sono, e **Mostra le zone vuote** le elenca come intervalli di indirizzi. Oltre 32 zone con host le altre si vedono
 nella pagina della subnet.
 
 ## La vista Elenco {#elenco}
+
+![La tabella delle reti](/manuale/networks/tabella.png)
 
 1. La casella nell'intestazione seleziona tutte le reti; quella su ogni riga, la riga sola (vedi
    [Più reti insieme](#selezione)).
@@ -108,6 +118,8 @@ Il pulsante giallo **Da confermare** in cima alla pagina ne dice il numero e apr
 la VLAN, il gateway e quanti indirizzi sono stati visti; **Porta … in DA-IPAM** la aggiunge con i suoi host. Le reti con
 un indirizzo solo stanno in fondo, chiuse: di solito sono schede configurate male, non reti vere. **Chiudi ▴** o un
 altro clic sul pulsante richiude.
+
+![Le reti viste, da confermare](/manuale/networks/proposte.png)
 
 ## Come si fa
 

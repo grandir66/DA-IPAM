@@ -131,3 +131,21 @@ test("tipi di traffico per interfaccia: dal collector 0.3.0 (protocollo e porta)
     assert.deepEqual(porte[1].tipi, []);
   });
 });
+
+test("un apparato si riconosce anche dall'indirizzo di una sua interfaccia, non solo da quello di registrazione", async () => {
+  // Incidente 01/12: il router di core, in inventario con un altro suo indirizzo, risultava «Non in inventario».
+  await withTenant(T, async () => {
+    const d = dbTraffico();
+    const fisico = Number(d.prepare("INSERT INTO physical_devices (vendor, sysname) VALUES ('mikrotik', 'R-PROVA')").run().lastInsertRowid);
+    const iface = Number(d.prepare("INSERT INTO device_interfaces (physical_device_id, ifname) VALUES (?, 'ether1')").run(fisico).lastInsertRowid);
+    d.prepare("INSERT INTO device_interface_addresses (interface_id, ip) VALUES (?, ?)").run(iface, R1);
+    const { apparatiPerIndirizzo } = await import("@/lib/traffico/apparati");
+    assert.equal(apparatiPerIndirizzo().get(R1), undefined, "senza un apparato in inventario legato a quell'oggetto fisico non si inventa niente");
+    const dev = Number(d.prepare("INSERT INTO network_devices (name, host, device_type, vendor, protocol, physical_device_id) VALUES ('R-PROVA', '203.0.113.9', 'router', 'mikrotik', 'ssh', ?)").run(fisico).lastInsertRowid);
+    assert.equal(apparatiPerIndirizzo().get(R1)?.id, dev);
+    assert.equal(apparatiPerIndirizzo().get("203.0.113.9")?.id, dev);
+    const a = elencoApparati().find((x) => x.indirizzo === R1);
+    assert.equal(a?.in_inventario, true);
+    assert.equal(a?.device_nome, "R-PROVA");
+  });
+});

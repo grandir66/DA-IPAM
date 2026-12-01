@@ -7,6 +7,7 @@
  * come «non in inventario», mai scartato.
  */
 import { getNetworkDevices } from "@/lib/db-tenant";
+import type { NetworkDevice } from "@/types";
 import { dbTraffico } from "./lettura";
 import type { QuotaTipo } from "./tipi-traffico";
 
@@ -39,6 +40,34 @@ export interface ApparatoFlussi {
   apprendimento_fino_al: string | null;
 }
 
+/**
+ * Gli apparati dell'inventario per ogni loro indirizzo: quello con cui sono registrati e quelli delle interfacce
+ * già lette. Un router manda i flussi con l'indirizzo dell'interfaccia da cui escono, che spesso non è quello con
+ * cui è in inventario (01/12: il router di core risultava «Non in inventario» per questo). Vince l'indirizzo di registrazione.
+ */
+export function apparatiPerIndirizzo(): Map<string, NetworkDevice> {
+  const apparati = getNetworkDevices();
+  const mappa = new Map<string, NetworkDevice>();
+  const perFisico = new Map<number, NetworkDevice>();
+  for (const n of apparati) {
+    const fisico = n.physical_device_id;
+    if (typeof fisico === "number" && !perFisico.has(fisico)) perFisico.set(fisico, n);
+  }
+  if (perFisico.size > 0) {
+    try {
+      const righe = dbTraffico().prepare(`
+        SELECT a.ip, i.physical_device_id AS fisico FROM device_interface_addresses a
+        JOIN device_interfaces i ON i.id = a.interface_id WHERE a.scope IS NULL OR a.scope IN ('global', 'unknown') LIMIT 20000`).all() as { ip: string; fisico: number }[];
+      for (const r of righe) {
+        const dev = perFisico.get(r.fisico);
+        if (dev && !mappa.has(r.ip)) mappa.set(r.ip, dev);
+      }
+    } catch { /* installazione senza le interfacce lette: resta il solo indirizzo di registrazione */ }
+  }
+  for (const n of apparati) mappa.set(n.host, n);
+  return mappa;
+}
+
 export function elencoApparati(): ApparatoFlussi[] {
   const d = dbTraffico();
   const righe = d.prepare(`
@@ -52,7 +81,7 @@ export function elencoApparati(): ApparatoFlussi[] {
     ORDER BY c.nome, a.indirizzo, a.fonte LIMIT ?`).all(`-${TACE_DOPO_MINUTI} minutes`, MAX_APPARATI) as
     (Omit<ApparatoFlussi, "device_id" | "device_nome" | "in_inventario" | "tace" | "marca" | "tipo_apparato"> & { tace: number })[];
   // Un giro solo sull'inventario, poi per indirizzo.
-  const perIndirizzo = new Map(getNetworkDevices().map((n) => [n.host, n]));
+  const perIndirizzo = apparatiPerIndirizzo();
   return righe.map((r) => {
     const dev = perIndirizzo.get(r.indirizzo);
     return { ...r, tace: r.tace === 1, device_id: dev?.id ?? null, device_nome: dev?.name ?? null, in_inventario: dev !== undefined, marca: dev?.vendor ?? null, tipo_apparato: dev?.device_type ?? null };
@@ -97,7 +126,7 @@ export function porteApparato(collectorId: number, indirizzo: string, giorni = 7
   }
   // I nomi: dalle porte già lette di quell'apparato (`mappa_porte_fonti`, indice = ifIndex). Se la tabella o l'apparato mancano, resta il numero.
   const nomi = new Map<number, string>();
-  const dev = getNetworkDevices().find((n) => n.host === indirizzo);
+  const dev = apparatiPerIndirizzo().get(indirizzo);
   if (dev) {
     try {
       for (const p of d.prepare("SELECT port_index, port_name FROM mappa_porte_fonti WHERE device_id = ? ORDER BY letto_il").all(dev.id) as { port_index: number; port_name: string }[]) {

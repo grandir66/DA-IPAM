@@ -10,7 +10,8 @@
  */
 import os from "node:os";
 import { getActiveTenants } from "@/lib/db-hub";
-import { getNetworkDevices, withTenant } from "@/lib/db-tenant";
+import { withTenant } from "@/lib/db-tenant";
+import { apparatiPerIndirizzo } from "./apparati";
 import { dbTraffico } from "./lettura";
 
 export const PORTA_FLUSSI: Readonly<Record<string, number>> = { netflow: 2055, sflow: 6343 };
@@ -62,11 +63,11 @@ export function esportatoriSuQuestaAppliance(miei: ReadonlySet<string> = indiriz
           { indirizzo: string; fonte: string; ultimo_visto: string; collector: string; url: string }[];
         const locali = righe.filter((r) => collectorLocale(r.url, miei));
         if (locali.length === 0) return;
-        const perIndirizzo = new Map(getNetworkDevices().map((n) => [n.host, n.name || null]));
+        const perIndirizzo = apparatiPerIndirizzo();
         for (const r of locali) {
           const chiave = `${r.indirizzo}|${r.fonte}`;
           if (!trovati.has(chiave)) {
-            trovati.set(chiave, { indirizzo: r.indirizzo, nome: perIndirizzo.get(r.indirizzo) ?? null, fonte: r.fonte, porta: PORTA_FLUSSI[r.fonte], collector: r.collector, ultimo_visto: r.ultimo_visto });
+            trovati.set(chiave, { indirizzo: r.indirizzo, nome: perIndirizzo.get(r.indirizzo)?.name || null, fonte: r.fonte, porta: PORTA_FLUSSI[r.fonte], collector: r.collector, ultimo_visto: r.ultimo_visto });
           }
         }
       });

@@ -4,6 +4,11 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Traffico: l'apparato che manda i flussi si riconosce da ogni suo indirizzo (01/12/2026)
+
+### Corretto
+- In «Apparati che mandano i flussi» il router di core risultava «Non in inventario», col pulsante «Aggiungi agli apparati», pur essendoci (Riccardo, 01/12: «lo hai aggiunto tu ed è il mikrotik»). Perché: i flussi escono con l'indirizzo dell'interfaccia verso il collector, e la pagina confrontava solo l'indirizzo con cui l'apparato è registrato. Ora valgono anche gli indirizzi delle interfacce già lette; così arrivano anche il nome, i nomi delle interfacce e i comandi per i MikroTik.
+
 ## Non rilasciato — Cruscotto di monitoraggio: pagina più corta (01/12/2026)
 
 ### Modificato

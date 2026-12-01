@@ -4,6 +4,17 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Cruscotto di monitoraggio: pagina più corta (01/12/2026)
+
+### Modificato
+- Il Cruscotto (`/cliente/monitoring`) è ridisegnato. Perché: Riccardo, «ha aree molto belle ma la pagina è troppo lunga e dispersiva; alcune tabelle occupano inutilmente spazio orizzontale quando hanno solo poche colonne». Con 160 apparati erano sei o sette schermate, quasi tutte tabelle per famiglia a larghezza piena.
+  - Una fascia sola in cima: frase di stato e numeri del mese sulla stessa riga.
+  - Famiglie in una riga di riquadri stretti, coi 30 giorni dentro; il riquadro «Ultimi 30 giorni per famiglia» non c'è più.
+  - Un solo riquadro «Apparati» al posto delle tabelle in fila: si apre su «Da guardare» (fermi e attenzione), le linguette o un clic su una famiglia ne aprono una alla volta; le famiglie con una o due misure vanno su due colonne.
+  - «Problemi aperti» a fianco, su un terzo della larghezza; i quattro grafici in fondo, più bassi.
+  - In stampa restano le tabelle per famiglia, intere.
+- La disposizione composta a mano di questa pagina **riparte da quella di serie** (i riquadri non sono più gli stessi); famiglie e apparati nascosti al cliente restano come sono.
+
 ## Non rilasciato — Flussi dagli apparati: tipi di traffico per interfaccia, esportatori in «Ricezione dati» (01/12/2026)
 
 ### Aggiunto

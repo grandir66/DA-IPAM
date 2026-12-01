@@ -253,6 +253,11 @@
   --vc-alta: #FFD400;
 }
 
+/* Ciò che si vede solo in stampa (le tabelle per famiglia del Cruscotto, 01/12/2026). */
+.solo-stampa {
+  display: none;
+}
+
 /* Stampa solo dell'area cliente. «Stampa», «Esci», «Torna alla Dashboard» e «← La tua rete» hanno la classe nascosto-stampa. */
 @media print {
   .vista-cliente {
@@ -277,6 +282,9 @@
   }
   .vista-cliente .nascosto-stampa {
     display: none !important;
+  }
+  .vista-cliente .solo-stampa {
+    display: block !important;
   }
   .vista-cliente .rounded-xl {
     break-inside: avoid;

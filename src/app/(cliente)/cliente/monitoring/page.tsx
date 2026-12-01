@@ -62,8 +62,16 @@ function contoFamiglia(f: FamigliaMostrata): { stato: StatoOggetto; testo: strin
   const tutti = f.oggetti.length;
   if (f.conta.fermo > 0) return { stato: "fermo", testo: `${f.conta.fermo} ${f.conta.fermo === 1 ? "fermo" : "fermi"} di ${tutti}` };
   if (f.conta.attenzione > 0) return { stato: "attenzione", testo: `${f.conta.attenzione} attenzione di ${tutti}` };
-  if (f.conta.non_so > 0) return { stato: "non_so", testo: `di ${f.conta.non_so} non so, su ${tutti}` };
-  return { stato: "funziona", testo: `${tutti} di ${tutti}` };
+  // «Non so» qui non si scrive (Riccardo, 01/12/2026: «di 36 non so, su 80» porta a domande): si contano quelli
+  // che funzionano. Chi gestisce li trova in DatIA Mon › Apparati, filtro «Non so».
+  if (f.conta.funziona > 0) return { stato: "funziona", testo: f.conta.non_so > 0 ? `${f.conta.funziona} ${f.conta.funziona === 1 ? "funziona" : "funzionano"}` : `${tutti} di ${tutti}` };
+  return { stato: "non_so", testo: "senza dati recenti" };
+}
+
+/** Per le famiglie senza numeri propri («Altro»): i nomi dei primi apparati, dal peggiore, col loro segno. */
+function primiApparati(f: FamigliaMostrata): Array<{ riga: string; nome: string; segno: string }> {
+  const peso: Record<StatoOggetto, number> = { fermo: 0, attenzione: 1, funziona: 2, non_so: 3 };
+  return [...f.oggetti].sort((x, y) => peso[x.stato] - peso[y.stato]).slice(0, 2).map((o) => ({ riga: o.riga, nome: o.nome, segno: STILE_STATO[TONO[o.stato]].segno }));
 }
 
 const MINUTI_GIORNO = 1440;
@@ -82,6 +90,13 @@ function RiquadroFamiglia({ f, giorni }: { f: FamigliaMostrata; giorni: string[]
             <dd className="truncate font-mono" title={r.valore}>{r.valore}</dd>
           </div>
         ))}
+        {f.sintesi.length === 0 && primiApparati(f).map((o) => (
+          <div key={o.riga} className="flex gap-1.5">
+            <dt className="shrink-0 text-muted-foreground" aria-hidden>{o.segno}</dt>
+            <dd className="truncate" title={o.nome}>{o.nome}</dd>
+          </div>
+        ))}
+        {f.sintesi.length === 0 && f.oggetti.length > 2 && <div className="text-muted-foreground">e altri {f.oggetti.length - 2}</div>}
       </dl>
       {f.fermoPerGiorno && (
         <div className="mt-auto flex items-center gap-2" title="Ultimi 30 giorni: un segmento per giorno, scuro quando c'è stato un fermo">

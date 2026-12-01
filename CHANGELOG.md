@@ -13,6 +13,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
   - Un solo riquadro «Apparati» al posto delle tabelle in fila: si apre su «Da guardare» (fermi e attenzione), le linguette o un clic su una famiglia ne aprono una alla volta; le famiglie con una o due misure vanno su due colonne.
   - «Problemi aperti» a fianco, su un terzo della larghezza; i quattro grafici in fondo, più bassi.
   - In stampa restano le tabelle per famiglia, intere.
+- Nei riquadri delle famiglie non si scrive più «di 36 non so, su 80» (Riccardo: «porta a domande»): si contano gli apparati che funzionano. Chi gestisce li trova in DatIA Mon › Apparati col filtro nuovo **«Non so»**. Le famiglie senza numeri propri, come «Altro», mostrano i nomi dei primi apparati.
 - La disposizione composta a mano di questa pagina **riparte da quella di serie** (i riquadri non sono più gli stessi); famiglie e apparati nascosti al cliente restano come sono.
 
 ## Non rilasciato — Flussi dagli apparati: tipi di traffico per interfaccia, esportatori in «Ricezione dati» (01/12/2026)

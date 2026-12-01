@@ -125,12 +125,14 @@ export function spostaColonna(v: Vista, id: IdColonna, di: -1 | 1): Vista {
   return { ...v, colonne };
 }
 
-export type FiltroStato = "tutti" | "monitorati" | "da_aggiungere" | "problemi" | "agente" | "sospesi" | "non_visti";
+export type FiltroStato = "tutti" | "monitorati" | "da_aggiungere" | "problemi" | "non_so" | "agente" | "sospesi" | "non_visti";
 export const STATI: ReadonlyArray<{ id: FiltroStato; etichetta: string; vale: (a: ApparatoElenco) => boolean }> = [
   { id: "tutti", etichetta: "Tutti", vale: () => true },
   { id: "monitorati", etichetta: "In monitoraggio", vale: (a) => a.hostid !== null && a.stato !== "sospeso" },
   { id: "da_aggiungere", etichetta: "Da aggiungere", vale: (a) => a.hostid === null },
   { id: "problemi", etichetta: "Con problemi", vale: (a) => a.stato === "attenzione" || a.stato === "fermo" },
+  // «Non so» (Riccardo, 01/12/2026): nel Cruscotto del cliente non si conta più nei riquadri delle famiglie, si guarda qui.
+  { id: "non_so", etichetta: "Non so", vale: (a) => a.stato === "non_so" },
   { id: "agente", etichetta: "Agente da installare", vale: (a) => a.agente === "no" || a.agente === "da_installare" },
   { id: "sospesi", etichetta: "Sospesi", vale: (a) => a.stato === "sospeso" },
   { id: "non_visti", etichetta: `Non visti da ${GIORNI_NON_VISTO} giorni`, vale: nonVisto },

@@ -51,6 +51,8 @@ import {
   type LucideIcon,
   FileCode2,
   Plug,
+  ArrowLeftRight,
+  Radio,
   PlusCircle, Settings as IconaImpostazioni, Footprints,
 } from "lucide-react";
 import { nomeSezione, voceAccesaDallaSezione } from "@/lib/menu/sezioni";
@@ -104,6 +106,11 @@ const networkSubItems: readonly SubItem[] = [
   // degli oggetti, non l'azione di scoprirli. L'indirizzo resta /discovery.
   { href: "/discovery", label: "Apparati", icon: Radar },
   { href: "/topology", label: "Topologia", icon: Workflow },
+  // Tre voci, una per fonte (Riccardo, 01/12/2026: «riguarda dati di rete», «si potrebbe separare in voci dedicate»):
+  // prima erano la voce «Rete» sotto Sicurezza, con sei schede. Scansioni di IPAM, collector e apparati, sonda sul trunk.
+  { href: "/servizi-rete", label: "Porte e servizi", icon: Plug },
+  { href: "/traffico", label: "Traffico", icon: ArrowLeftRight },
+  { href: "/arp-table/trunk", label: "Rete rilevata", icon: Radio },
   { href: "/software", label: "Software", icon: Package },
   { href: "/active-directory", label: "Active Directory", icon: FolderTree },
 ];
@@ -115,15 +122,14 @@ const networkSubItems: readonly SubItem[] = [
 // diventano grigie senza il modulo che le alimenta (`condizione`).
 const sicurezzaSubItems: readonly SubItem[] = [
   // Dal 12/11/2026 per domanda e non per motore: cosa c'è da sistemare, cosa ho lanciato, com'è esposta la rete.
-  // «Scansioni» = le interne (il VA dall'Edge è una voce a sé dal 30/11/2026); «Rete» = Servizi di rete + Segmentazione + Reti dal trunk (schede).
+  // «Scansioni» = le interne (il VA dall'Edge è una voce a sé dal 30/11/2026). «Rete» dal 01/12/2026 sta sotto Network, in tre voci.
   { href: "/vulnerabilities", label: "Findings", icon: ShieldAlert },
   { href: "/scans", label: "Scansioni", icon: Scan },
-  { href: "/servizi-rete", label: "Rete", icon: Plug },
   // Esposizione verso internet (Riccardo, 01/12/2026): voce a sé, per tutti i router e firewall insieme, non nella scheda.
   { href: "/esposizione", label: "Esposizione", icon: Earth },
-  // Esche e tentativi (Riccardo, 01/12/2026): qui resta chi prova a entrare. Il resto di Protezione (ADR 0041) riguarda
+  // «Honeypot» (Riccardo, 01/12/2026: «anche se è inglese è più chiaro»; prima «Esche e tentativi»): qui resta chi prova a entrare. Il resto di Protezione (ADR 0041) riguarda
   // l'installazione e sta in fondo al menu, accanto a Impostazioni e Config.
-  { href: "/protezione/esche", label: "Esche e tentativi", icon: Footprints },
+  { href: "/protezione/esche", label: "Honeypot", icon: Footprints },
   // Endpoint (Wazuh): grigia senza il modulo che la alimenta (`condizione`).
   { href: "/security-alerts", label: "Alert sicurezza", icon: Siren, condizione: "alert_sicurezza" },
   { href: "/sicurezza-dominio", label: "Sicurezza del dominio", icon: KeyRound },
@@ -470,7 +476,7 @@ export function Sidebar() {
     networkSubItems.some((d) => voceAccesaDallaSezione(pathname, d.href) ?? pathname.startsWith(d.href))
   );
   const [sicurezzaOpen, setSicurezzaOpen] = useState(() =>
-    ["/vulnerabilities", "/security-alerts", "/sicurezza-dominio", "/arp-table/trunk", "/segmentazione", "/traffico", "/servizi-rete", "/scans", "/protezione/esche", "/protezione/tentativi", "/esposizione"].some((h) => pathname.startsWith(h))
+    ["/vulnerabilities", "/security-alerts", "/sicurezza-dominio", "/scans", "/protezione/esche", "/protezione/tentativi", "/esposizione"].some((h) => pathname.startsWith(h))
   );
   const [inventoryOpen, setInventoryOpen] = useState(() =>
     inventorySubItems.some((d) => pathname.startsWith(d.href))
@@ -482,18 +488,21 @@ export function Sidebar() {
   // Cambiamenti da vedere (14/11/2026): il numero accanto ad «Apparati», al posto di quello della vecchia voce Anomalie.
   const [cambiamenti, setCambiamenti] = useState(0);
   const networkItems = useMemo<SubItem[]>(
-    () => networkSubItems.map((v) => (v.href === "/discovery" ? { ...v, badge: cambiamenti, badgeTitolo: "cambiamenti da vedere" } : v)),
-    [cambiamenti],
+    () => networkSubItems.map((v) => (
+      v.href === "/discovery" ? { ...v, badge: cambiamenti, badgeTitolo: "cambiamenti da vedere" }
+        // Gli allarmi della sonda sul trunk: il numero segue la voce, che ora è «Rete rilevata».
+        : v.href === "/arp-table/trunk" ? { ...v, badge: allarmiRete } : v
+    )),
+    [cambiamenti, allarmiRete],
   );
   // Edge, NIS2 e Wazuh per le voci grigie (08/11); null = non ancora letti: niente grigio.
   const [presenze, setPresenze] = useState<Presenze | null>(null);
   const sicurezzaItems = useMemo<SubItem[]>(
     () => sicurezzaSubItems.map((v) => ({
       ...v,
-      ...(v.href === "/servizi-rete" ? { badge: allarmiRete } : {}),
       ...(v.condizione ? { bloccata: motivoBlocco(v.condizione, presenze) } : {}),
     })),
-    [allarmiRete, presenze],
+    [presenze],
   );
   // Moduli abilitati: fonte unica = registry (/api/modules). Ogni voce di menu
   // dei moduli compare SOLO se il modulo è enabled per il tenant.

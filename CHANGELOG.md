@@ -4,6 +4,12 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Menu: «Rete» in tre voci sotto Network, «Honeypot» (01/12/2026)
+
+### Modificato
+- La voce «Rete» di Sicurezza non c'è più: sotto **Network** ci sono tre voci, una per fonte: «Porte e servizi» (le scansioni di IPAM), «Traffico» (collector e flussi degli apparati), «Rete rilevata» (la sonda sul trunk: allarmi, VLAN e indirizzi, apparati annunciati, chi raggiunge cosa). Perché: sono dati di rete, e la fila di sei schede in cima a ogni pagina metteva in fila tre fonti diverse; Riccardo: «si potrebbe separare in voci dedicate». «Porte e servizi» e «Traffico» non hanno più la fila di schede in cima. Il numero degli allarmi segue «Rete rilevata». Gli indirizzi delle pagine non cambiano.
+- «Esche e tentativi» si chiama **«Honeypot»** (Riccardo: «anche se è inglese è più chiaro»).
+
 ## Non rilasciato — Traffico: la testata in tre riquadri a parole (01/12/2026)
 
 ### Modificato

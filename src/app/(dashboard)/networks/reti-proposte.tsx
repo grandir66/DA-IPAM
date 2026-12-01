@@ -95,7 +95,7 @@ export function RetiProposte({ proposte, admin, aperto: apertoDaFuori, onChiudi 
           variant="outline"
           onClick={() => { if (p.sede) setDaPortare(p); else void conferma(p); }}
           disabled={inCorso !== null || p.maschera === "incerta"}
-          title={p.maschera === "incerta" ? "La maschera è incerta: correggila in Sicurezza › Rete › VLAN e indirizzi" : undefined}
+          title={p.maschera === "incerta" ? "La maschera è incerta: correggila in Network › Rete rilevata › VLAN e indirizzi" : undefined}
         >
           Porta {p.cidr} in DA-IPAM
         </Button>

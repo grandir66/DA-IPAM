@@ -9,8 +9,8 @@ aggiornata: 2026-11-26
 
 La **sonda trunk** è collegata a una porta dello switch che porta tutte le VLAN e **ascolta soltanto**: non interroga
 nessun apparato. Questa pagina mostra quello che sente: i problemi della rete, le VLAN e gli indirizzi che esistono
-davvero sul cavo, gli apparati che si presentano da soli. Si arriva da **Sicurezza › Rete**, poi una delle tre schede
-del gruppo **Sonda sul trunk**.
+davvero sul cavo, gli apparati che si presentano da soli. Si arriva da **Network › Rete rilevata**, poi una delle schede
+in cima alla pagina.
 
 Menu, schede, ricerca e tabelle funzionano come in tutte le pagine: sono spiegati nelle
 [parti comuni dell'interfaccia](../INTERFACCIA.md). Qui c'è quello che questa pagina ha di suo.
@@ -19,10 +19,10 @@ Menu, schede, ricerca e tabelle funzionano come in tutte le pagine: sono spiegat
 
 ![Le schede di Rete e la riga della sonda](/manuale/arp-table-trunk/schede.png)
 
-Le schede di **Rete** sono in tre gruppi, uno per fonte, cioè per chi porta il dato. **IPAM scansiona**:
-[Porte e servizi](pagine/servizi-rete.md). **Sonda sul trunk**: [Chi raggiunge cosa](pagine/segmentazione.md), dove
-la sonda prova da dentro ogni VLAN, e le tre schede di questa pagina, dove ascolta soltanto. **Collector e
-apparati**: [Traffico](pagine/traffico.md).
+Sotto **Network** ci sono tre voci, una per fonte, cioè per chi porta il dato. [Porte e servizi](pagine/servizi-rete.md):
+le scansioni di IPAM. [Traffico](pagine/traffico.md): i collector e i flussi degli apparati. **Rete rilevata**: la
+sonda sul trunk, con le tre schede di questa pagina, dove ascolta soltanto, e [Chi raggiunge cosa](pagine/segmentazione.md),
+dove prova da dentro ogni VLAN.
 
 1. **Allarmi di rete**: i problemi che la sonda sente (server DHCP non previsti, indirizzi contesi, protocolli
    insicuri). Vedi [Allarmi di rete](#sicurezza).

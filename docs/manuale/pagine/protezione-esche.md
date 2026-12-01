@@ -11,7 +11,7 @@ Accende sulla macchina dei **finti servizi** che non servono a nessuno. Nessuno 
 quelle porte: chi lo fa sta cercando qualcosa che non dovrebbe, e compare in
 [Tentativi e blocchi](pagine/protezione-tentativi.md).
 
-Si arriva dalla scheda **Esche** di **Sicurezza › Esche e tentativi** (le schede sono descritte in
+Si arriva dalla scheda **Esche** di **Sicurezza › Honeypot** (le schede sono descritte in
 [Stato della protezione](pagine/protezione.md)). Solo amministratori. Nessuna schermata nel manuale.
 
 Le scelte si fanno qui e si applicano con un pulsante solo: finché non si preme **Applica** niente cambia.

@@ -9,9 +9,8 @@ aggiornata: 2026-11-26
 
 Elenca **ogni porta aperta** trovata sulle reti dell'istanza, con il servizio che risponde, il prodotto e la
 versione, e se c'è qualcosa da sistemare: un accesso in chiaro, un certificato scaduto, un servizio che nessuno
-riconosce. Si arriva da **Sicurezza › Rete**, scheda del gruppo **IPAM scansiona** (le schede di Rete sono
-descritte in [Reti dal trunk](pagine/arp-table-trunk.md)). Il numero rosso accanto a **Rete** nel menu conta gli
-allarmi gravi del trunk.
+riconosce. Si arriva da **Network › Porte e servizi**. Il numero rosso accanto a **Rete rilevata** nel menu conta gli
+allarmi gravi della sonda sul trunk (vedi [Reti dal trunk](pagine/arp-table-trunk.md)).
 
 Ricerca, tabelle e pagine dell'elenco funzionano come altrove: vedi le [parti comuni dell'interfaccia](../INTERFACCIA.md).
 Le immagini di questa guida tengono chiusa la sintesi e nascondono indirizzi, prodotti e risposte.

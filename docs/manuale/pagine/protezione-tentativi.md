@@ -11,7 +11,7 @@ Raccoglie in un elenco solo **chi ha provato a entrare senza riuscirci**: dalla 
 dal filtro degli accessi e dalle [Esche](pagine/protezione-esche.md). Da qui si blocca un indirizzo per un periodo o
 lo si dichiara come nostro, da non bloccare mai.
 
-Si arriva dalla scheda **Tentativi e blocchi** di **Sicurezza › Esche e tentativi** (le schede sono descritte in
+Si arriva dalla scheda **Tentativi e blocchi** di **Sicurezza › Honeypot** (le schede sono descritte in
 [Stato della protezione](pagine/protezione.md)). Solo amministratori. Nessuna schermata nel manuale.
 
 ## I numeri

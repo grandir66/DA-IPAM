@@ -30,7 +30,7 @@ Si arriva da **Network › Topologia**, scheda **Tabella ARP** in cima (le altre
    messaggio dice su quante reti è riuscito. Il pulsante si vede anche in sola lettura, ma la lettura la avvia solo un
    **amministratore**.
 5. **VLAN dal trunk**: apre le VLAN e i MAC visti dalla sonda sulla porta trunk
-   ([VLAN e indirizzi](pagine/arp-table-trunk.md), sotto **Sicurezza › Rete**).
+   ([VLAN e indirizzi](pagine/arp-table-trunk.md), sotto **Network › Rete rilevata**).
 6. `tasto:refresh` **Ricarica**: rilegge l'elenco da quello che DA-IPAM ha già in memoria, senza interrogare i router.
 
 ## La tabella

@@ -11,8 +11,7 @@ Mostra il **traffico vero** della rete: chi parla con chi, con chi parlano gli h
 che non funzionano e le **anomalie**, cioè quello che esce dall'abitudine o passa in chiaro. Non manda niente sulla
 rete: ascolta. I dati arrivano dai **collector**, macchine che ricevono dallo switch una copia del traffico.
 
-Si arriva da **Sicurezza › Rete**, scheda **Traffico** nel gruppo **Collector e apparati** (le schede di Rete sono
-descritte in [Reti dal trunk](pagine/arp-table-trunk.md)). Tabelle, ricerca e pagine dell'elenco funzionano come
+Si arriva da **Network › Traffico**. Tabelle, ricerca e pagine dell'elenco funzionano come
 altrove: vedi le [parti comuni dell'interfaccia](../INTERFACCIA.md). Le immagini del manuale nascondono i servizi.
 
 ## In cima: collector, apprendimento e schede

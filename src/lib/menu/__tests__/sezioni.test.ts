@@ -3,8 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SEZIONI, nomeSezione, sezioneDelPercorso, voceAccesaDallaSezione } from "../sezioni";
 
-test("«Reti dal trunk» è della sezione Rete, «Tabella ARP» di Topologia", () => {
-  assert.equal(sezioneDelPercorso("/arp-table/trunk")?.sezione.nome, "Rete");
+test("«Reti dal trunk» è della sezione «Rete rilevata» (era «Rete» fino al 01/12/2026), «Tabella ARP» di Topologia", () => {
+  assert.equal(sezioneDelPercorso("/arp-table/trunk")?.sezione.nome, "Rete rilevata");
   assert.equal(sezioneDelPercorso("/arp-table")?.sezione.nome, "Topologia");
   assert.equal(sezioneDelPercorso("/arp-table")?.scheda.etichetta, "Tabella ARP");
 });
@@ -37,7 +37,12 @@ test("le tre parti passive stanno nella fila in alto e si scelgono con l'àncora
   assert.equal(sezioneDelPercorso("/arp-table/trunk", "reti")?.scheda.etichetta, "VLAN e indirizzi");
   assert.equal(sezioneDelPercorso("/arp-table/trunk", "annunci")?.scheda.etichetta, "Apparati annunciati");
   assert.equal(sezioneDelPercorso("/arp-table/trunk", "boh")?.scheda.etichetta, "Allarmi di rete");
-  assert.equal(voceAccesaDallaSezione("/arp-table/trunk", "/servizi-rete"), true);
+  // Dal 01/12/2026 (Riccardo: tre voci di Network, una per fonte) la voce del menu è la sonda sul trunk stessa, e la
+  // matrice «Chi raggiunge cosa» sta con lei; «Porte e servizi» e «Traffico» sono pagine a sé, senza fila di schede.
+  assert.equal(voceAccesaDallaSezione("/arp-table/trunk", "/arp-table/trunk"), true);
+  assert.equal(voceAccesaDallaSezione("/segmentazione", "/arp-table/trunk"), true);
+  assert.equal(sezioneDelPercorso("/servizi-rete"), null);
+  assert.equal(sezioneDelPercorso("/traffico"), null);
 });
 
 test("Impostazioni e Config: due sezioni sulla stessa pagina, scelte dal tab", () => {
@@ -63,14 +68,14 @@ test("le pagine sotto Impostazioni senza una scheda loro accendono quella da cui
   assert.equal(sezioneDelPercorso("/settings/updates")?.sezione.nome, "Impostazioni");
 });
 
-test("Protezione sta con le Impostazioni; Esche e tentativi restano sotto Sicurezza (Riccardo, 01/12/2026)", () => {
+test("Protezione sta con le Impostazioni; le esche restano sotto Sicurezza, col nome «Honeypot» (Riccardo, 01/12/2026)", () => {
   const nomi = (n: string) => SEZIONI.find((s) => s.nome === n)?.schede.map((x) => x.etichetta);
   assert.deepEqual(nomi("Protezione"), ["Stato della protezione", "Porte presentate", "Chi può collegarsi", "Utenti", "Sistemi remoti", "Moduli e container"]);
-  assert.deepEqual(nomi("Esche e tentativi"), ["Esche", "Tentativi e blocchi"]);
+  assert.deepEqual(nomi("Honeypot"), ["Esche", "Tentativi e blocchi"]);
   assert.equal(nomeSezione("/protezione"), "Protezione");
   assert.equal(nomeSezione("/protezione/accessi"), "Protezione");
-  assert.equal(nomeSezione("/protezione/esche"), "Esche e tentativi");
-  assert.equal(nomeSezione("/protezione/tentativi"), "Esche e tentativi");
+  assert.equal(nomeSezione("/protezione/esche"), "Honeypot");
+  assert.equal(nomeSezione("/protezione/tentativi"), "Honeypot");
   assert.equal(voceAccesaDallaSezione("/protezione/tentativi", "/protezione/esche"), true);
   assert.equal(voceAccesaDallaSezione("/protezione/tentativi", "/protezione"), false);
 });

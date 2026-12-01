@@ -80,20 +80,17 @@ export const SEZIONI: readonly Sezione[] = [
     { href: "/vulnerabilities/scansioni", etichetta: "Pianificate e ultime", tab: "piano", stacco: true },
     { href: "/vulnerabilities/scansioni", etichetta: "Registro impianti", tab: "registro" },
   ] },
-  { nome: "Rete", schede: [
-    // Un gruppo per fonte, col nome di chi porta il dato (Riccardo, 01/12/2026: «proponi come riorganizzare le voci
-    // per fonte, anche perché alla fine servirà avere i dati visti in modo coerente»). Prima i gruppi dicevano il modo
-    // («Provate dalla sonda», «Viste in ascolto», 24/11) e mescolavano le fonti: la matrice «Chi raggiunge cosa» la fa
-    // la sonda sul trunk, non le scansioni di IPAM, e la sonda sul trunk non alimenta il Traffico (vede solo broadcast,
-    // multicast e ARP). Tavola: `docs/superpowers/plans/2026-12-01-rete-per-fonte-tavola.html`. Gli indirizzi non cambiano.
-    // Le tre parti della sonda trunk stanno qui e non in una seconda fila (13/11/2026); la prima delle tre è quella che
-    // si apre senza àncora.
-    { href: "/servizi-rete", etichetta: "Porte e servizi", gruppo: "IPAM scansiona" },
-    { href: "/segmentazione", etichetta: "Chi raggiunge cosa", gruppo: "Sonda sul trunk", stacco: true },
+// «Rete» non c'è più (Riccardo, 01/12/2026: «si potrebbe separare in voci dedicate… Porte e servizi, Traffico e
+  // un'altra voce»): le sue sei schede erano tre fonti diverse messe in fila, sotto Sicurezza, con una fila di gruppi in
+  // cima a ogni pagina che lui stesso non capiva più. Ora sono tre voci di Network, una per fonte: «Porte e servizi»
+  // (le scansioni di IPAM) e «Traffico» (collector e flussi degli apparati) sono pagine a sé, senza schede in cima;
+  // «Rete rilevata» è tutto ciò che viene dalla sonda sul trunk. La prima delle sue schede è quella che si apre senza
+  // àncora. Gli indirizzi non cambiano.
+  { nome: "Rete rilevata", schede: [
     { href: "/arp-table/trunk", etichetta: "Allarmi di rete", ancora: "sicurezza" },
     { href: "/arp-table/trunk", etichetta: "VLAN e indirizzi", ancora: "reti" },
     { href: "/arp-table/trunk", etichetta: "Apparati annunciati", ancora: "annunci" },
-    { href: "/traffico", etichetta: "Traffico", gruppo: "Collector e apparati", stacco: true },
+    { href: "/segmentazione", etichetta: "Chi raggiunge cosa", stacco: true },
   ] },
   // Protezione dell'installazione (Riccardo, 25/11/2026; ADR 0041): cosa è chiuso, cosa resta debole. Solo admin.
   // Le schede che si leggono soltanto più «Chi può collegarsi» (tappa 2); Esche, Tentativi e Registro arrivano dopo.
@@ -108,7 +105,8 @@ export const SEZIONI: readonly Sezione[] = [
   // Esche e tentativi (Riccardo, 01/12/2026: «il menù protezione… riguarda più la protezione di IPAM, quindi nelle
   // impostazioni… al limite le esche e i risultati sono sotto sicurezza»). Dal menu Sicurezza si apre questa fila;
   // «Protezione» (le sei schede qui sopra) si apre dal menu accanto a Impostazioni e Config. Gli indirizzi non cambiano.
-  { nome: "Esche e tentativi", schede: [
+  // «Honeypot» dal 01/12/2026 (Riccardo: «anche se è inglese è più chiaro»): prima «Esche e tentativi».
+  { nome: "Honeypot", schede: [
     { href: "/protezione/esche", etichetta: "Esche", per: "admin" },
     { href: "/protezione/tentativi", etichetta: "Tentativi e blocchi", per: "admin" },
   ] },

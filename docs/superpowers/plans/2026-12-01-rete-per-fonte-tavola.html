@@ -1,0 +1,61 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Sezione Rete: le voci riorganizzate per fonte — proposta 01/12/2026</title>
+<style>
+*{box-sizing:border-box}body{margin:0;width:1920px;padding:18px 24px 26px;font:14px/1.35 Signika,"Segoe UI",system-ui,sans-serif;color:#0D2537;background:#EDEDED}
+.titolo{font-size:13px;letter-spacing:.1em;font-weight:700;color:#3c4d58;margin:20px 0 8px;display:flex;align-items:center;gap:10px}
+.titolo:after{content:"";flex:1;border-top:2px solid #0D2537;opacity:.25}
+.n{width:26px;height:26px;border-radius:50%;background:#FFD400;border:2px solid #0D2537;font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.fila{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #cfd8de;border-radius:10px;padding:10px 14px}
+.gr{color:#4A6070;font-size:13.5px;margin-right:2px;white-space:nowrap}
+.btn{border:1px solid #9fb0bb;background:#fff;border-radius:7px;padding:7px 14px;font-size:14.5px;white-space:nowrap}
+.btn.qui{background:#00A7E7;border-color:#0087bd;font-weight:600}
+.sep{width:1px;height:30px;background:#9fb0bb;margin:0 8px}
+.fonte{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:13.5px;letter-spacing:.03em;white-space:nowrap}
+.f{width:14px;height:14px;border:2px solid #0D2537;display:inline-block}
+.f.q{background:#0D2537}.f.c{border-radius:50%;background:#fff}.f.t{background:#FFD400;transform:rotate(45deg);width:12px;height:12px}.f.s{background:#56B4E9;border-radius:3px}
+.pannello{background:#fff;border:1px solid #cfd8de;border-radius:10px}
+table{border-collapse:collapse;width:100%}th{font-size:13px;text-align:left;color:#3c4d58;font-weight:600;padding:7px 12px;border-bottom:2px solid #cfd8de}
+td{padding:7px 12px;border-bottom:1px solid #e3e8ec;font-size:13.5px;vertical-align:top}
+.tenue{color:#4A6070}.b{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:1px 8px;font-size:13px;border:1px solid #0D2537;font-weight:600;white-space:nowrap}
+.b.ok{background:#1F7A4D;color:#fff;border-color:#1F7A4D}.b.at{background:#FFD400}.b.no{background:#fff;border-style:dashed;font-weight:400}
+.nota{background:#fff;border:1px dashed #0D2537;border-radius:8px;padding:9px 13px;font-size:13.5px;margin-top:10px}
+.due{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;align-items:start}
+</style></head><body>
+
+<div class="titolo">OGGI · I GRUPPI DICONO «COME», E MESCOLANO LE FONTI</div>
+<div class="fila"><span class="gr">Provate dalla sonda</span><span class="btn">Porte e servizi</span><span class="btn">Chi raggiunge cosa</span><span class="sep"></span>
+<span class="gr">Viste in ascolto</span><span class="btn qui">Traffico</span><span class="btn">Allarmi di rete</span><span class="btn">VLAN e indirizzi</span><span class="btn">Apparati annunciati</span></div>
+
+<div class="titolo">PROPOSTA · UN GRUPPO PER FONTE, COL SUO NOME; IN TESTA IL QUADRO UNICO, IN CODA LE FONTI</div>
+<div class="fila">
+  <span class="n">1</span><span class="btn">Quadro della rete</span><span class="sep"></span>
+  <span class="n">2</span><span class="fonte"><span class="f q"></span>IPAM SCANSIONA</span><span class="btn">Porte e servizi</span><span class="sep"></span>
+  <span class="n">3</span><span class="fonte"><span class="f t"></span>SONDA SUL TRUNK</span><span class="btn">Chi raggiunge cosa</span><span class="btn">VLAN e indirizzi</span><span class="btn">Apparati annunciati</span><span class="btn">Allarmi</span><span class="sep"></span>
+  <span class="n">4</span><span class="fonte"><span class="f c"></span>COLLECTOR E APPARATI</span><span class="btn qui">Traffico</span><span class="sep"></span>
+  <span class="n">5</span><span class="btn">Fonti</span>
+</div>
+
+<div class="due" style="margin-top:14px">
+<div class="pannello">
+  <table><tr><th></th><th>Voce</th><th>Fonte</th><th>Cosa ci trovi</th><th>Cambia?</th></tr>
+  <tr><td><span class="n">1</span></td><td><b>Quadro della rete</b></td><td>tutte</td><td>Rete per rete, cosa dice ogni fonte: stessa riga, stesse reti, stessi nomi. È la vista coerente.</td><td><span class="b at">▲ nuova</span></td></tr>
+  <tr><td><span class="n">2</span></td><td><b>Porte e servizi</b></td><td><span class="fonte"><span class="f q"></span>IPAM scansiona</span></td><td>Porte e servizi aperti sugli host, trovati dalle scansioni interne.</td><td><span class="b no">resta</span></td></tr>
+  <tr><td><span class="n">3</span></td><td><b>Chi raggiunge cosa</b></td><td><span class="fonte"><span class="f t"></span>Sonda sul trunk</span>, che prova</td><td>La matrice: da quale rete si arriva a quale.</td><td><span class="b at">▲ cambia gruppo</span></td></tr>
+  <tr><td></td><td><b>VLAN e indirizzi · Apparati annunciati · Allarmi</b></td><td><span class="fonte"><span class="f t"></span>Sonda sul trunk</span>, che ascolta</td><td>Quello che si vede sul trunk senza una copia del traffico: reti, indirizzi, annunci, e cosa non torna.</td><td><span class="b no">restano</span> <span class="tenue">«Allarmi di rete» → «Allarmi»</span></td></tr>
+  <tr><td><span class="n">4</span></td><td><b>Traffico</b></td><td><span class="fonte"><span class="f c"></span>Collector sugli host</span> e <span class="fonte"><span class="f s"></span>flussi degli apparati</span></td><td>Chi parla con chi, tipi di traffico, verso l'esterno, cosa non va, anomalie, accessi.</td><td><span class="b no">resta</span></td></tr>
+  <tr><td><span class="n">5</span></td><td><b>Fonti</b> <span class="tenue">(solo amministratore)</span></td><td>—</td><td>Un posto solo per accendere e controllare chi porta i dati: scansioni, sonda sul trunk, collector, apparati che mandano i flussi.</td><td><span class="b at">▲ nuova</span> <span class="tenue">prende «Collector e controlli»</span></td></tr>
+  </table>
+</div>
+
+<div class="pannello">
+  <div style="padding:10px 14px;border-bottom:1px solid #dfe5e9;display:flex;gap:10px;align-items:center"><span class="n">1</span><b style="letter-spacing:.06em">QUADRO DELLA RETE</b><span class="tenue">Una riga per rete, una colonna per fonte. Bozza: dice l'idea, non è ancora disegnata.</span></div>
+  <table><tr><th>Rete</th><th><span class="fonte"><span class="f q"></span>Scansioni</span></th><th><span class="fonte"><span class="f t"></span>Sonda sul trunk</span></th><th><span class="fonte"><span class="f c"></span>Collector</span></th><th><span class="fonte"><span class="f s"></span>Flussi</span></th></tr>
+  <tr><td><b>Server</b></td><td>41 host · 212 servizi</td><td>raggiunta da 5 reti · 44 indirizzi visti</td><td>612 GB · 38 host parlano</td><td>812 GB dal router</td></tr>
+  <tr><td><b>Uffici</b></td><td>84 host · 96 servizi</td><td>raggiunge 3 reti · 91 indirizzi visti</td><td><span class="b no">nessun collector qui</span></td><td>429 GB dal router</td></tr>
+  <tr><td><b>Produzione</b></td><td>23 host · 31 servizi</td><td><span class="b at">▲ 2 allarmi</span> · 27 indirizzi visti</td><td>9 GB · 23 host parlano</td><td><span class="b no">nessun apparato</span></td></tr>
+  </table>
+  <div style="padding:8px 14px" class="tenue">Dove una fonte non c'è lo dice («nessun collector qui»): un vuoto non si scambia per «zero».</div>
+</div>
+</div>
+
+<div class="nota"><b>In pratica cambia poco codice:</b> gli indirizzi delle pagine restano gli stessi, si spostano le voci e i nomi dei gruppi in <span style="font-family:ui-monospace,Menlo,monospace;font-size:13px">src/lib/menu/sezioni.ts</span>. Le due cose nuove sono «Quadro della rete» e «Fonti». <b>Ogni fonte ha il suo segno</b> (quadrato pieno, rombo, cerchio, quadrato chiaro): lo stesso segno accompagna il dato dovunque compare, così si capisce sempre da dove viene senza leggere.</div>
+</body></html>

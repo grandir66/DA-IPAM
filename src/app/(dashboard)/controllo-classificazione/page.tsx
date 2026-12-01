@@ -130,7 +130,7 @@ export default function ControlloClassificazionePage() {
   return (
     <div className="space-y-4">
       <IntestazionePagina
-        titolo="Attribuzione"
+        titolo="Classificazione"
         sottotitolo={voci ? `${righe} righe in archivio, ${new Set(voci.map((v) => v.host_id)).size} con qualcosa da guardare. Le proposte applicate valgono come scelta a mano.` : "Lettura in corso…"}
         azioni={
           <>

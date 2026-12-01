@@ -94,7 +94,8 @@ function BloccoRete({ rete, host, azioni }: { rete: NetworkWithStats; host: Host
         <Etichetta>{rete.cidr}</Etichetta>
         {rete.gateway && (
           <span className="font-mono text-[13px] text-muted-foreground" title={`Gateway ${rete.gateway}${gw ? `: ${STATO_HOST[gw.status] ?? gw.status}` : ": non fra gli host"}`}>
-            gw {gatewayBreve(rete.gateway, mappa.piuDi24)}{gw ? ` ${STATO_HOST[gw.status] ?? gw.status}` : ""}
+            {/* Lo stato si scrive solo se non è online: la riga è stretta e il nome della rete viene prima. */}
+            gw {gatewayBreve(rete.gateway, mappa.piuDi24)}{gw && gw.status !== "online" ? ` ${STATO_HOST[gw.status] ?? gw.status}` : ""}
           </span>
         )}
         {mappa.piuDi24 && (

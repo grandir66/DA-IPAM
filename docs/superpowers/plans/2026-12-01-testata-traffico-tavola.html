@@ -1,0 +1,68 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Testata della pagina Traffico — proposta 01/12/2026</title>
+<style>
+*{box-sizing:border-box}body{margin:0;width:1920px;padding:18px 24px;font:14px/1.35 Signika,"Segoe UI",system-ui,sans-serif;color:#0D2537;background:#EDEDED}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.titolo{font-size:13px;letter-spacing:.1em;font-weight:700;color:#3c4d58;margin:18px 0 8px;display:flex;align-items:center;gap:10px}
+.titolo:after{content:"";flex:1;border-top:2px solid #0D2537;opacity:.25}
+.n{width:26px;height:26px;border-radius:50%;background:#FFD400;border:2px solid #0D2537;font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.tre{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:12px}
+.tess{background:#fff;border:1px solid #cfd8de;border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:flex-start}
+.tess h4{margin:0 0 3px;font-size:13px;letter-spacing:.06em;color:#3c4d58}
+.grande{font-size:20px;font-weight:700;line-height:1.15}
+.tenue{color:#4A6070}.link{color:#006C96;text-decoration:underline}
+.b{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:1px 8px;font-size:13px;border:1px solid #0D2537;font-weight:600;white-space:nowrap}
+.b.ok{background:#1F7A4D;color:#fff;border-color:#1F7A4D}.b.at{background:#FFD400}.b.ne{background:#5B6B77;color:#fff;border-color:#5B6B77}
+.btn{border:1px solid #9fb0bb;background:#fff;border-radius:7px;padding:7px 14px;font-size:14.5px;white-space:nowrap;display:inline-block}
+.btn.qui{background:#00A7E7;border-color:#0087bd;font-weight:600}
+.pannello{background:#fff;border:1px solid #cfd8de;border-radius:10px}
+table{border-collapse:collapse;width:100%}th{font-size:13px;text-align:left;color:#3c4d58;font-weight:600;padding:6px 12px;border-bottom:2px solid #cfd8de}
+td{padding:6px 12px;border-bottom:1px solid #e3e8ec;font-size:13.5px}
+.nota{background:#fff;border:1px dashed #0D2537;border-radius:8px;padding:8px 12px;font-size:13.5px;margin-top:10px}
+</style></head><body>
+
+<div class="titolo">PROPOSTA · LA TESTATA IN UNA RIGA: TRE RIQUADRI CHE SI LEGGONO DA SOLI</div>
+<div class="tre">
+  <div class="tess"><span class="n">1</span><div>
+    <h4>COLLECTOR IN ASCOLTO</h4>
+    <div class="grande">5 di 6 rispondono</div>
+    <div><span class="b at">▲ PX-05-collector non risponde</span> <span class="tenue">dal 29/11 alle 16:40</span></div>
+  </div></div>
+  <div class="tess"><span class="n">2</span><div>
+    <h4>DATI PERSI NEGLI ULTIMI 7 GIORNI</h4>
+    <div class="grande">2 collector</div>
+    <div class="tenue">PX-OVH il 26/11 · PX.03_collector il 30/11 <span class="link">Perché ▸</span></div>
+  </div></div>
+  <div class="tess"><span class="n">3</span><div>
+    <h4>AVVISI SOSPESI: IPAM STA ANCORA IMPARANDO</h4>
+    <div class="grande">17 reti e 1 fonte di flussi</div>
+    <div class="tenue">Coppie e porte nuove non danno avvisi. Le prime 13 reti finiscono il 04/12, l'ultima il 15/12. <span class="link">Vedi l'elenco ▸</span></div>
+  </div></div>
+</div>
+<div style="margin-top:12px;display:flex;gap:8px">
+  <span class="btn qui">Chi parla con chi</span><span class="btn">Verso l'esterno</span><span class="btn">Cosa non va</span><span class="btn">Anomalie <span class="b at" style="margin-left:6px">▲ 1094</span></span><span class="btn">Reti viste</span><span class="btn">Accessi</span><span class="btn">Collector e controlli</span>
+</div>
+
+<div class="titolo">QUANDO VA TUTTO BENE: I RIQUADRI 2 E 3 SPARISCONO, RESTA UNA RIGA</div>
+<div class="tre">
+  <div class="tess"><div>
+    <h4>COLLECTOR IN ASCOLTO</h4>
+    <div class="grande">6 di 6 rispondono</div>
+    <div><span class="b ok">✓ Tutto letto 2 minuti fa</span></div>
+  </div></div>
+</div>
+
+<div class="titolo">«VEDI L'ELENCO ▸» APRE QUESTO, NELLA SCHEDA «COLLECTOR E CONTROLLI»</div>
+<div class="pannello" style="width:1100px">
+  <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #dfe5e9"><span class="n">4</span><b style="letter-spacing:.06em">IN APPRENDIMENTO</b><span class="b" style="background:#0D2537;color:#fff">18</span><span class="tenue">Nei primi 14 giorni IPAM impara chi parla con chi e non segnala le novità.</span></div>
+  <table><tr><th>Cosa</th><th>Rete o collector</th><th>Indirizzi</th><th>Avvisi dal</th><th>Mancano</th></tr>
+  <tr><td>Rete</td><td>VLAN 4 - Server</td><td class="mono">192.168.x.0/24</td><td>04/12</td><td>3 giorni</td></tr>
+  <tr><td>Rete</td><td>VLAN 40 - Management</td><td class="mono">192.168.x.0/24</td><td>04/12</td><td>3 giorni</td></tr>
+  <tr><td class="tenue" colspan="5">… altre 11 reti che finiscono il 04/12</td></tr>
+  <tr><td>Rete</td><td>OVH - VM Domarc</td><td class="mono">192.168.x.0/24</td><td>09/12</td><td>8 giorni</td></tr>
+  <tr><td class="tenue" colspan="5">… altre 2 reti che finiscono il 09/12</td></tr>
+  <tr><td>Flussi da un apparato</td><td>PX-04-collector</td><td class="tenue">—</td><td>15/12</td><td>14 giorni</td></tr>
+  </table>
+</div>
+
+<div class="nota"><b>Cosa tolgo dalla testata:</b> «tutti con Zeek», «ultimo contatto … (il più vecchio)», «copertura 99.9% (PX-05-collector)» e le 17 etichette gialle delle reti. Non spariscono: stanno già, collector per collector, nella scheda «Collector e controlli» (colonne Motore, Ultimo contatto, Copertura), e le reti nell'elenco qui sopra. <b>Altezza:</b> oggi la testata occupa circa 260 px, così circa 90.</div>
+</body></html>

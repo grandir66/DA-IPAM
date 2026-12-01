@@ -1,5 +1,11 @@
 # TASKS — DA-IPAM
 
+## 2026-12-01 — Testate delle pagine: da rivedere modulo per modulo, insieme a Riccardo
+
+Riccardo, 01/12, guardando la testata della pagina Traffico (riga dei collector con «tutti con Zeek», «ultimo contatto … (il più vecchio)», «copertura 99.9% (PX-05-collector)», riga degli avvisi, fascia «In apprendimento» con 17 etichette di reti): «dobbiamo rivedere qualcosa perché queste intestazioni sono un casino, non le capisco io che sto sviluppando il sistema». E subito dopo: «però questo è un problema generale di tutti i moduli che andranno rivisti uno alla volta insieme».
+- [ ] Traffico, proposta pronta e in attesa del suo sì: `docs/superpowers/plans/2026-12-01-testata-traffico-tavola.html` (+ `.png`). Tre riquadri in una riga, a parole («5 di 6 rispondono», «Dati persi negli ultimi 7 giorni», «Avvisi sospesi: IPAM sta ancora imparando»); i dettagli tecnici restano nella scheda «Collector e controlli»; l'elenco delle reti in apprendimento diventa una tabella lì. Nessun codice scritto.
+- [ ] Gli altri moduli: uno alla volta, con lui davanti. Per ognuno: schermata della testata com'è, cosa non si capisce, tavola della proposta, sì, codice. Ordine da decidere con lui. Criterio da tenere: una testata dice in parole cosa funziona e cosa no, senza sigle né numeri da interpretare; quello che è dettaglio sta nella scheda di dettaglio (regola «lo spazio sullo schermo è un vincolo»).
+
 ## 2026-12-01 — Subnet: vista «Mappa», una casella per indirizzo
 
 Riccardo: «dovrei ridisegnare la pagina Subnet… una rappresentazione network per network». Tavola approvata il 01/12.

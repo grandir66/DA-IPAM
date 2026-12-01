@@ -10,6 +10,8 @@
 
 ## 2026-12-01 — Testate delle pagine: da rivedere modulo per modulo, insieme a Riccardo
 
+**Per riprendere in un'altra sessione** (Riccardo, 01/12: «spostare il contesto di questa analisi in un'altra sessione»): `docs/handoff/2026-12-01-flussi-apparati-e-menu.md`, parte B. La parte A è la raccolta dei flussi.
+
 Riccardo, 01/12, guardando la testata della pagina Traffico (riga dei collector con «tutti con Zeek», «ultimo contatto … (il più vecchio)», «copertura 99.9% (PX-05-collector)», riga degli avvisi, fascia «In apprendimento» con 17 etichette di reti): «dobbiamo rivedere qualcosa perché queste intestazioni sono un casino, non le capisco io che sto sviluppando il sistema». E subito dopo: «però questo è un problema generale di tutti i moduli che andranno rivisti uno alla volta insieme».
 - [x] Traffico, testata scritta il 01/12 (Riccardo: «questa parte non l'hai ancora fatta?»): `src/app/(dashboard)/traffico/testata.tsx`, tre riquadri a parole e l'elenco «In apprendimento» come tabella in «Collector e controlli». Verifica: `tsc` ed `eslint` puliti. Non guardata a schermo.
 - [x] (la proposta, per memoria) Traffico, tavola: `docs/superpowers/plans/2026-12-01-testata-traffico-tavola.html` (+ `.png`). Tre riquadri in una riga, a parole («5 di 6 rispondono», «Dati persi negli ultimi 7 giorni», «Avvisi sospesi: IPAM sta ancora imparando»); i dettagli tecnici restano nella scheda «Collector e controlli»; l'elenco delle reti in apprendimento diventa una tabella lì. Nessun codice scritto.

@@ -29,6 +29,20 @@ Riccardo, 01/12, dopo aver visto la pagina con la testata nuova: «la pagina por
 - [ ] **I dati «sbagliati»**: la pagina nuova cambia come si leggono, non il calcolo (`mappa-porte/regola.ts`). Servono da Riccardo due o tre casi (apparato, cosa dice la pagina, dove sta davvero) per capire se sbaglia la regola o manca la lettura.
 - [ ] «Apparati senza nessun dato»: oggi vuol dire nessun MAC e nessun oggetto sulle porte; non distingue «non letto» da «vuoto». Per distinguerli serve sapere se la tabella MAC di quell'apparato è mai arrivata.
 
+## 2026-12-01 — Aggiornamenti (prima «Patch Management»): menu e testata (quarta sezione della revisione)
+
+Tavola `docs/superpowers/plans/2026-12-01-aggiornamenti-tavola.html` (+ `.png`). Riccardo, 01/12, sulla tavola: «Sì, procedi».
+- [x] Menu: la voce si chiama «Aggiornamenti»; una fila sola di schede, «Per computer», «Per programma», «Per CVE» e, staccata, «Operazioni fatte» (`lib/menu/sezioni.ts`). «Per programma» ha una pagina sua, `/patch-management/software` (prima era una scheda dentro la Panoramica). Verifica: prove del menu e delle voci verdi.
+- [x] «Per computer»: testata in tre riquadri, una riga di comandi, una colonna per gravità (ordinabile, la applica il server), parole in italiano. Somme in `lib/patch/riepilogo.ts` con la sua prova (3 verdi), `GET /api/patch/device?riepilogo=1`, filtro `lettura=vecchia`, `ordina=`.
+- [x] «Per programma», «Per CVE», «Operazioni fatte»: senza titolo e descrizione in cima, parole in italiano («Preparazione del computer», «Verifica di Chocolatey», «Aggiornamento»; «Riuscita» / «Fallita»). «Operazioni fatte» con `?esito=fallite` si apre sulle fallite della settimana.
+- [x] Guide `patch-management`, `patch-management-software` (nuova), `patch-management-cve`, `patch-management-history`, `INDICE`.
+- **Scostamento dalla tavola, da confermare con Riccardo**: la tavola diceva «Ultimo probe diventa Elenco programmi letto». Letto il codice, il «probe» non legge l'elenco dei programmi: chiede a Chocolatey se c'è e cosa ha da aggiornare. La scritta di prima («▲ dato di 133 giorni fa», col suggerimento «software e CVE sono quelli letti allora») misurava quindi la cosa sbagliata. Ora sono due colonne: «Elenco programmi letto» è la data vera dell'inventario (ultima scansione dei programmi riuscita o ultima lettura dell'agente Wazuh), «Chocolatey» è l'esito dell'ultima verifica. Il riquadro «Elenco dei programmi vecchio» conta sulla data vera; «mai letti» non c'è più, perché un computer senza elenco non è in pagina.
+- Altri scostamenti: tolto il filtro «+ Medium» (in tavola ce n'erano tre); il riquadro delle operazioni non nomina la preparazione delle 03:00, perché la somma non distingue il tipo.
+- [ ] Non visto a schermo: niente. Da guardare a 1920 sull'IPAM di Domarc dopo «Aggiorna», coi numeri veri dei tre riquadri.
+- [ ] Le tre pagine di dettaglio (un computer, un programma, una CVE: circa 3.600 righe) hanno ancora le parole inglesi e il collegamento «← Patch Management»: tappa loro.
+- [ ] Il modulo in Impostazioni › Moduli si chiama ancora «Patch Management» (`modules/registry.ts`, `opzioni/catalogo.ts`): è il nome del modulo, non della voce. Da decidere con Riccardo se rinominarlo.
+- [ ] Schermate delle guide da rifare: `node scripts/manuale/schermate.cjs patch-management patch-management-software patch-management-cve patch-management-history`; poi rimettere nelle guide le righe delle immagini, tolte perché quelle vecchie mostrano la pagina di prima.
+
 ## 2026-12-01 — Credenziali: menu e testate (terza sezione della revisione)
 
 Tavola `docs/superpowers/plans/2026-12-01-credenziali-tavola.html` (+ `.png`). Riccardo, 01/12, sulla tavola: «archivio mettiamolo in una voce dedicata: password manager», poi «è una cosa completamente separata alla fine, un prodotto che vive di vita propria, e potrebbe stare completamente fuori come VA e altri moduli». Il resto della tavola senza correzioni.

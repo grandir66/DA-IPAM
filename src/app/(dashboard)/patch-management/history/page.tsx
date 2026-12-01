@@ -2,63 +2,30 @@
 import { parseDbDate } from "@/lib/db-date";
 
 /**
- * Patch Management — Storico operazioni (F9).
+ * Aggiornamenti — «Operazioni fatte» (prima «Storico»; Riccardo, 01/12/2026, tavola
+ * `docs/superpowers/plans/2026-12-01-aggiornamenti-tavola.html`). Il registro di `patch_operations`, che non si
+ * cancella mai, con le parole in italiano: «Preparazione del computer» (bootstrap), «Verifica di Chocolatey» (probe),
+ * «Aggiornamento» (upgrade); esito «Riuscita» o «Fallita».
  *
- * Tabella `patch_operations` (audit log immutabile) filtrabile per host,
- * CVE, user, status, action, intervallo date. Riga cliccabile → dialog
- * read-only con dettagli + log se presenti.
- *
- * Backend: `GET /api/patch/operations?hostId=&cveId=&userId=&status=&action=&since=&until=&limit=&offset=`
- *
- * NOTA: la search "host" è server-side (`search=`, su `hostHostname/hostIp/hostCustomName`)
- * (campi che il backend già JOIN-a su `hosts`). Per CVE/user/status/action/since
- * il filtro è server-side (riavvia la fetch).
- *
- * Toggle "Solo le mie" usa lo userId della sessione → ?userId=N.
- *
- * Polling: NON usato (lista statica, refresh manuale + auto refresh al cambio
- * filtri/pagina).
+ * `GET /api/patch/operations` (tutti i filtri li applica il server). Con `?esito=fallite` si apre sulle fallite degli
+ * ultimi sette giorni: ci arriva il riquadro in testata di «Per computer». Un clic su una riga apre il dettaglio.
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { toast } from "sonner";
-import {
-  AlertCircle,
-  ClipboardList,
-  Filter,
-  History,
-  Loader2,
-  RefreshCw,
-  Search,
-  X,
-} from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { ClipboardList, Loader2, RefreshCw, Search, X } from "lucide-react";
+import { CambioPagina, ModuloNonInstallato, RIGHE_PER_PAGINA } from "@/components/patch/parti-elenco";
+import { LoadError } from "@/components/shared/load-error";
+import { Vuoto } from "@/components/shared/console";
+import { conta } from "@/components/shared/riquadro-testata";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   Dialog,
   DialogContent,
@@ -131,7 +98,7 @@ interface LogsResponse {
   status?: PatchStatus;
 }
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = RIGHE_PER_PAGINA;
 
 type StatusFilter = "all" | PatchStatus;
 type ActionFilter = "all" | PatchAction;
@@ -152,30 +119,37 @@ function statusLabel(s: PatchStatus): string {
     case "running":
       return "In corso";
     case "success":
-      return "Successo";
+      return "Riuscita";
     case "failed":
       return "Fallita";
     case "reboot_pending":
-      return "Riavvio richiesto";
+      return "Serve un riavvio";
     case "cancelled":
       return "Annullata";
   }
 }
 
+/** Il segno davanti all'esito: la forma, non solo il colore. */
+function segnoEsito(s: PatchStatus): string {
+  if (s === "success") return "✓ ";
+  if (s === "failed" || s === "reboot_pending") return "▲ ";
+  return "";
+}
+
 function actionLabel(a: PatchAction): string {
   switch (a) {
     case "probe":
-      return "Probe";
+      return "Verifica di Chocolatey";
     case "bootstrap":
-      return "Bootstrap";
+      return "Preparazione del computer";
     case "upgrade":
-      return "Upgrade";
+      return "Aggiornamento";
     case "install":
-      return "Install";
+      return "Installazione";
     case "uninstall":
-      return "Uninstall";
+      return "Disinstallazione";
     case "rollback":
-      return "Rollback";
+      return "Ritorno alla versione di prima";
   }
 }
 
@@ -232,7 +206,7 @@ function hostDisplayName(op: OperationItem): string {
     op.hostCustomName ||
     op.hostHostname ||
     op.hostIp ||
-    `Host #${op.hostId}`
+    `computer n. ${op.hostId}`
   );
 }
 
@@ -281,6 +255,14 @@ export default function PatchHistoryPage() {
     return () => clearTimeout(t);
   }, [searchHost, cveIdFilter]);
 
+  // Arrivo dal riquadro «Operazioni degli ultimi 7 giorni» della pagina «Per computer» (`?esito=fallite`): si aprono
+  // già filtrate le fallite della settimana. Si legge una volta sola, dopo il primo disegno.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("esito") !== "fallite") return;
+    setStatusFilter("failed");
+    setSinceFilter(new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10));
+  }, []);
+
   // Paginazione
   const [offset, setOffset] = useState(0);
 
@@ -314,9 +296,6 @@ export default function PatchHistoryPage() {
       if (res.status === 404) {
         setModuleMissing(true);
         setItems([]);
-        toast.error(
-          "Modulo Patch Management non installato. Vai a Impostazioni → Moduli per installarlo."
-        );
         return;
       }
       if (!res.ok) {
@@ -331,7 +310,6 @@ export default function PatchHistoryPage() {
       const msg =
         err instanceof Error ? err.message : "Errore caricamento operazioni";
       setError(msg);
-      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -356,8 +334,6 @@ export default function PatchHistoryPage() {
   }, [statusFilter, actionFilter, debouncedCve, debouncedHost, sinceFilter, onlyMine]);
 
   const filteredItems = items;
-
-  const pageIndex = Math.floor(offset / PAGE_SIZE) + 1;
 
   const resetFilters = () => {
     setStatusFilter("all");
@@ -421,56 +397,18 @@ export default function PatchHistoryPage() {
     searchHost !== "";
 
   return (
-    <div className="space-y-6 p-6">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <History className="h-6 w-6" />
-            Storico operazioni
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Audit log immutabile delle operazioni Patch Management (probe,
-            bootstrap, upgrade). Click su una riga per il dettaglio.{" "}
-            <Link
-              href="/patch-management"
-              className="underline text-primary"
-            >
-              ← Torna a Patch Management
-            </Link>
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="text-sm text-muted-foreground">
-            {filteredItems.length} operazioni • pagina {pageIndex}
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void fetchOps()}
-            disabled={loading}
-          >
-            {loading ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-            ) : (
-              <RefreshCw className="h-4 w-4 mr-2" />
-            )}
-            Aggiorna
-          </Button>
-        </div>
-      </div>
-
+    <div className="space-y-3 p-6">
       {/* Filtri */}
       <Card>
         <CardContent className="pt-6 flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1 min-w-[220px] flex-1 max-w-sm">
-            <label className="text-xs text-muted-foreground">
-              Cerca host (hostname / IP)
+            <label className="text-[13px] text-muted-foreground">
+              Computer (nome o IP)
             </label>
             <div className="relative">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="es. PC-MARIO o 192.168..."
+                placeholder="es. PC-ESEMPIO o 192.0.2…"
                 value={searchHost}
                 onChange={(e) => setSearchHost(e.target.value)}
                 className="pl-8"
@@ -479,7 +417,7 @@ export default function PatchHistoryPage() {
           </div>
 
           <div className="flex flex-col gap-1 min-w-[180px]">
-            <label className="text-xs text-muted-foreground">CVE</label>
+            <label className="text-[13px] text-muted-foreground">CVE</label>
             <Input
               placeholder="CVE-2026-..."
               value={cveIdFilter}
@@ -489,51 +427,49 @@ export default function PatchHistoryPage() {
           </div>
 
           <div className="flex flex-col gap-1 min-w-[160px]">
-            <label className="text-xs text-muted-foreground">Status</label>
+            <label className="text-[13px] text-muted-foreground">Esito</label>
             <Select
               value={statusFilter}
               onValueChange={(v) => setStatusFilter(v as StatusFilter)}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Status" />
+                <SelectValue placeholder="Esito" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tutti</SelectItem>
                 <SelectItem value="queued">In coda</SelectItem>
                 <SelectItem value="running">In corso</SelectItem>
-                <SelectItem value="success">Successo</SelectItem>
+                <SelectItem value="success">Riuscita</SelectItem>
                 <SelectItem value="failed">Fallita</SelectItem>
-                <SelectItem value="reboot_pending">
-                  Riavvio richiesto
-                </SelectItem>
+                <SelectItem value="reboot_pending">Serve un riavvio</SelectItem>
                 <SelectItem value="cancelled">Annullata</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div className="flex flex-col gap-1 min-w-[160px]">
-            <label className="text-xs text-muted-foreground">Azione</label>
+            <label className="text-[13px] text-muted-foreground">Operazione</label>
             <Select
               value={actionFilter}
               onValueChange={(v) => setActionFilter(v as ActionFilter)}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Azione" />
+                <SelectValue placeholder="Operazione" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tutte</SelectItem>
-                <SelectItem value="probe">Probe</SelectItem>
-                <SelectItem value="bootstrap">Bootstrap</SelectItem>
-                <SelectItem value="upgrade">Upgrade</SelectItem>
-                <SelectItem value="install">Install</SelectItem>
-                <SelectItem value="uninstall">Uninstall</SelectItem>
-                <SelectItem value="rollback">Rollback</SelectItem>
+                <SelectItem value="probe">Verifica di Chocolatey</SelectItem>
+                <SelectItem value="bootstrap">Preparazione del computer</SelectItem>
+                <SelectItem value="upgrade">Aggiornamento</SelectItem>
+                <SelectItem value="install">Installazione</SelectItem>
+                <SelectItem value="uninstall">Disinstallazione</SelectItem>
+                <SelectItem value="rollback">Ritorno alla versione di prima</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div className="flex flex-col gap-1 min-w-[170px]">
-            <label className="text-xs text-muted-foreground">Dal</label>
+            <label className="text-[13px] text-muted-foreground">Dal</label>
             <Input
               type="date"
               value={sinceFilter}
@@ -558,99 +494,45 @@ export default function PatchHistoryPage() {
               className="mb-1"
             >
               <X className="h-4 w-4 mr-1" />
-              Reset
+              Togli i filtri
             </Button>
           )}
+          <div className="ml-auto flex items-center gap-3 pb-1">
+            <span className="text-sm font-semibold">{conta(filteredItems.length, "operazione", "operazioni")}</span>
+            <Button variant="outline" size="sm" onClick={() => void fetchOps()} disabled={loading}>
+              {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+              Aggiorna
+            </Button>
+          </div>
         </CardContent>
       </Card>
 
-      {/* Stato modulo non installato */}
-      {moduleMissing && !loading && (
-        <Card>
-          <CardContent className="py-6 text-sm flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 text-amber-600" />
-            <span>
-              Modulo Patch Management non installato per questo tenant. Vai a{" "}
-              <Link
-                href="/settings/features"
-                className="underline font-medium"
-              >
-                Impostazioni → Moduli
-              </Link>{" "}
-              per attivarlo.
-            </span>
-          </CardContent>
-        </Card>
-      )}
+      {moduleMissing && !loading && <ModuloNonInstallato />}
+      {error && !moduleMissing && <LoadError what="le operazioni" message={error} onRetry={() => void fetchOps()} />}
 
-      {/* Errore generico */}
-      {error && !moduleMissing && (
-        <Card>
-          <CardContent className="py-6 text-sm flex items-center gap-2 text-destructive">
-            <AlertCircle className="h-4 w-4" />
-            Errore: {error}
-          </CardContent>
-        </Card>
+      {!loading && !error && !moduleMissing && filteredItems.length === 0 && (
+        <Vuoto
+          titolo={hasActiveFilters ? "Nessuna operazione con questi filtri" : "Nessuna operazione fatta finora"}
+          testo={hasActiveFilters
+            ? "Togli i filtri per rivederle tutte."
+            : "Qui resta scritta ogni operazione lanciata sui computer: verifiche di Chocolatey, preparazioni, aggiornamenti."}
+          azione={hasActiveFilters ? <Button variant="outline" size="sm" onClick={resetFilters}>Togli i filtri</Button> : undefined}
+        />
       )}
-
-      {/* Loading */}
-      {loading && !moduleMissing && (
-        <Card>
-          <CardContent className="py-6 flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Caricamento operazioni...
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Empty state */}
-      {!loading &&
-        !error &&
-        !moduleMissing &&
-        filteredItems.length === 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <Filter className="h-4 w-4" />
-                Nessuna operazione trovata
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="text-sm text-muted-foreground space-y-2">
-              <p>
-                Nessuna riga in <code>patch_operations</code> corrisponde ai
-                filtri attivi. Prova a:
-              </p>
-              <ul className="list-disc pl-5 space-y-1">
-                <li>Rimuovere filtri (bottone Reset).</li>
-                <li>
-                  Avviare un probe o un upgrade da{" "}
-                  <Link
-                    href="/patch-management"
-                    className="underline"
-                  >
-                    Patch Management
-                  </Link>
-                  .
-                </li>
-              </ul>
-            </CardContent>
-          </Card>
-        )}
 
       {/* Tabella */}
-      {!loading &&
-        !error &&
+      {!error &&
         !moduleMissing &&
         filteredItems.length > 0 && (
           <Card>
             <Table fissa>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-44">Data</TableHead>
-                  <TableHead>Host</TableHead>
-                  <TableHead className="w-28">Azione</TableHead>
-                  <TableHead>Pacchetto / CVE</TableHead>
-                  <TableHead className="w-40">Status</TableHead>
+                  <TableHead className="w-48">Quando</TableHead>
+                  <TableHead>Computer</TableHead>
+                  <TableHead className="w-64">Operazione</TableHead>
+                  <TableHead>Programma o CVE</TableHead>
+                  <TableHead className="w-52">Esito</TableHead>
                   <TableHead className="w-24 text-right">Durata</TableHead>
                 </TableRow>
               </TableHeader>
@@ -668,7 +550,7 @@ export default function PatchHistoryPage() {
                       >
                         {formatRelative(op.startedAt)}
                       </div>
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-[13px] text-muted-foreground">
                         {formatAbsolute(op.startedAt)}
                       </div>
                     </TableCell>
@@ -681,20 +563,18 @@ export default function PatchHistoryPage() {
                         {hostDisplayName(op)}
                       </Link>
                       {op.hostIp && hostDisplayName(op) !== op.hostIp && (
-                        <div className="text-[11px] text-muted-foreground font-mono">
+                        <div className="text-[13px] text-muted-foreground font-mono">
                           {op.hostIp}
                         </div>
                       )}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={actionVariant(op.action)}>
-                        {actionLabel(op.action)}
-                      </Badge>
+                      {actionLabel(op.action)}
                     </TableCell>
                     <TableCell>
                       <div className="text-sm">{packageDisplay(op)}</div>
                       {op.cveId && (
-                        <div className="text-[11px] text-muted-foreground font-mono">
+                        <div className="text-[13px] text-muted-foreground font-mono">
                           <Link
                             href={`/patch-management/cve/${encodeURIComponent(op.cveId)}`}
                             className="hover:underline"
@@ -708,11 +588,11 @@ export default function PatchHistoryPage() {
                     <TableCell>
                       <div className="flex flex-col gap-1">
                         <Badge variant={statusVariant(op.status)}>
-                          {statusLabel(op.status)}
-                          {op.exitCode != null && ` (exit ${op.exitCode})`}
+                          {segnoEsito(op.status)}{statusLabel(op.status)}
+                          {op.exitCode != null && op.exitCode !== 0 && ` (codice ${op.exitCode})`}
                         </Badge>
                         {op.rebootRequired && op.status !== "reboot_pending" && (
-                          <span className="text-[11px] text-amber-600">
+                          <span className="text-[13px] text-amber-600">
                             Riavvio necessario
                           </span>
                         )}
@@ -728,27 +608,7 @@ export default function PatchHistoryPage() {
           </Card>
         )}
 
-      {/* Paginazione */}
-      {!moduleMissing && !error && (
-        <div className="flex items-center justify-end gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
-            disabled={offset === 0 || loading}
-          >
-            Precedente
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setOffset(offset + PAGE_SIZE)}
-            disabled={items.length < PAGE_SIZE || loading}
-          >
-            Successiva
-          </Button>
-        </div>
-      )}
+      {!moduleMissing && !error && <CambioPagina inizio={offset} righe={items.length} occupato={loading} vai={setOffset} />}
 
       {/* Dialog dettaglio read-only */}
       <Dialog
@@ -763,7 +623,7 @@ export default function PatchHistoryPage() {
               <DialogHeader className="shrink-0 px-4 pt-4 pb-3 border-b">
                 <DialogTitle className="flex items-center gap-2">
                   <ClipboardList className="h-5 w-5" />
-                  Operation #{detailOp.id} — {actionLabel(detailOp.action)}
+                  Operazione n. {detailOp.id} — {actionLabel(detailOp.action)}
                 </DialogTitle>
                 <DialogDescription>
                   {hostDisplayName(detailOp)}
@@ -776,37 +636,36 @@ export default function PatchHistoryPage() {
                   {/* Metadata grid */}
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <div className="text-xs text-muted-foreground">
-                        Status
+                      <div className="text-[13px] text-muted-foreground">
+                        Esito
                       </div>
                       <Badge variant={statusVariant(detailOp.status)}>
-                        {statusLabel(detailOp.status)}
-                        {detailOp.exitCode != null &&
-                          ` (exit ${detailOp.exitCode})`}
+                        {segnoEsito(detailOp.status)}{statusLabel(detailOp.status)}
+                        {detailOp.exitCode != null && ` (codice di uscita ${detailOp.exitCode})`}
                       </Badge>
                     </div>
                     <div>
-                      <div className="text-xs text-muted-foreground">
-                        Azione
+                      <div className="text-[13px] text-muted-foreground">
+                        Operazione
                       </div>
                       <Badge variant={actionVariant(detailOp.action)}>
                         {actionLabel(detailOp.action)}
                       </Badge>
                     </div>
                     <div>
-                      <div className="text-xs text-muted-foreground">
+                      <div className="text-[13px] text-muted-foreground">
                         Avviata
                       </div>
                       <div>{formatAbsolute(detailOp.startedAt)}</div>
                     </div>
                     <div>
-                      <div className="text-xs text-muted-foreground">
+                      <div className="text-[13px] text-muted-foreground">
                         Conclusa
                       </div>
                       <div>{formatAbsolute(detailOp.finishedAt)}</div>
                     </div>
                     <div>
-                      <div className="text-xs text-muted-foreground">
+                      <div className="text-[13px] text-muted-foreground">
                         Durata
                       </div>
                       <div>
@@ -817,14 +676,14 @@ export default function PatchHistoryPage() {
                       </div>
                     </div>
                     <div>
-                      <div className="text-xs text-muted-foreground">
+                      <div className="text-[13px] text-muted-foreground">
                         Utente
                       </div>
-                      <div>{detailOp.userId === 0 ? "Automatico" : `#${detailOp.userId}`}</div>
+                      <div>{detailOp.userId === 0 ? "Automatico" : `utente n. ${detailOp.userId}`}</div>
                     </div>
                     <div className="col-span-2">
-                      <div className="text-xs text-muted-foreground">
-                        Pacchetto
+                      <div className="text-[13px] text-muted-foreground">
+                        Programma
                       </div>
                       <div className="font-mono">
                         {packageDisplay(detailOp)} ·{" "}
@@ -835,7 +694,7 @@ export default function PatchHistoryPage() {
                     </div>
                     {detailOp.cveId && (
                       <div className="col-span-2">
-                        <div className="text-xs text-muted-foreground">
+                        <div className="text-[13px] text-muted-foreground">
                           CVE
                         </div>
                         <Link
@@ -855,8 +714,8 @@ export default function PatchHistoryPage() {
                     )}
                     {detailOp.errorMessage && (
                       <div className="col-span-2">
-                        <div className="text-xs text-muted-foreground">
-                          Messaggio errore
+                        <div className="text-[13px] text-muted-foreground">
+                          Messaggio d&apos;errore
                         </div>
                         <div className="text-destructive whitespace-pre-wrap break-words">
                           {detailOp.errorMessage}
@@ -867,29 +726,29 @@ export default function PatchHistoryPage() {
 
                   {/* Log */}
                   <div className="pt-2 border-t">
-                    <div className="text-xs text-muted-foreground mb-2">
-                      Output ({detailLogs.length} righe)
+                    <div className="text-[13px] text-muted-foreground mb-2">
+                      Cosa ha risposto il computer ({detailLogs.length} righe)
                     </div>
                     {detailLogsLoading && (
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        Caricamento log...
+                        Carico il registro…
                       </div>
                     )}
                     {detailLogsError && (
-                      <div className="text-destructive text-xs">
+                      <div className="text-destructive text-[13px]">
                         {detailLogsError}
                       </div>
                     )}
                     {!detailLogsLoading &&
                       !detailLogsError &&
                       detailLogs.length === 0 && (
-                        <div className="text-muted-foreground text-xs italic">
-                          Nessun log disponibile.
+                        <div className="text-muted-foreground text-[13px] italic">
+                          Nessun registro per questa operazione.
                         </div>
                       )}
                     {detailLogs.length > 0 && (
-                      <pre className="font-mono text-[11px] bg-muted/40 p-3 rounded-md max-h-80 overflow-y-auto whitespace-pre-wrap break-all">
+                      <pre className="font-mono text-[13px] bg-muted/40 p-3 rounded-md max-h-80 overflow-y-auto whitespace-pre-wrap break-all">
                         {detailLogs
                           .map(
                             (l) =>

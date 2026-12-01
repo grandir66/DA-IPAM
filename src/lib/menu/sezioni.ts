@@ -59,10 +59,16 @@ export const SEZIONI: readonly Sezione[] = [
     { href: "/dhcp", etichetta: "DHCP" },
     { href: "/dhcp/sources", etichetta: "Sorgenti" },
   ] },
-  { nome: "Patch Management", schede: [
-    { href: "/patch-management", etichetta: "Panoramica" },
-    { href: "/patch-management/cve", etichetta: "CVE" },
-    { href: "/patch-management/history", etichetta: "Storico" },
+  // Aggiornamenti (prima «Patch Management»; Riccardo, 01/12/2026, tavola
+  // `docs/superpowers/plans/2026-12-01-aggiornamenti-tavola.html`). Una fila sola: «Device» e «Software» erano un secondo
+  // livello di schede dentro la Panoramica, ma sono tre modi di guardare lo stesso dato, come «Per CVE». «Operazioni
+  // fatte» (prima «Storico») è un altro dato, il registro, e sta staccata. Gli indirizzi non cambiano; «Per programma»
+  // ha un indirizzo nuovo, `/patch-management/software`, sopra il dettaglio di un programma che c'era già.
+  { nome: "Aggiornamenti", schede: [
+    { href: "/patch-management", etichetta: "Per computer" },
+    { href: "/patch-management/software", etichetta: "Per programma" },
+    { href: "/patch-management/cve", etichetta: "Per CVE" },
+    { href: "/patch-management/history", etichetta: "Operazioni fatte", stacco: true },
   ] },
   // VA (Riccardo, 30/11/2026: «vorrei VA come voce di menù a parte, essendo un pacchetto separato… a livello di
   // sicurezza e network, come le credenziali»). Prima era la scheda «VA dall'Edge» di Scansioni, che ora è una pagina

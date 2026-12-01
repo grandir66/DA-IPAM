@@ -45,7 +45,7 @@ export function vociApplicativi(moduli: readonly ModuloPerMenu[], pannelloZabbix
   // una voce per prodotto; CVE e Storico sono schede della pagina (`lib/menu/sezioni.ts`). La console di MeshCentral
   // sta con le altre console esterne.
   const v: VoceApplicativo[] = [];
-  if (acceso("patch_management")) v.push({ href: "/patch-management", label: "Patch Management", icona: "ShieldCheck" });
+  if (acceso("patch_management")) v.push({ href: "/patch-management", label: "Aggiornamenti", icona: "ShieldCheck" });
   if (acceso("meshcentral")) v.push({ href: "/rmm", label: "Controllo remoto", icona: "MonitorSmartphone" });
   // Zabbix non sta più qui: dal 13/11/2026 ha il suo gruppo «DATIA MON» (`vociDatiaMon`). Il parametro resta per
   // non cambiare chi chiama.

@@ -4,6 +4,16 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Aggiornamenti (prima «Patch Management»): una fila di schede, testata a parole, italiano (01/12/2026)
+
+### Cambiato
+- **La voce di menu si chiama «Aggiornamenti»** e ha una fila sola di schede: «Per computer», «Per programma», «Per CVE» e, staccata, «Operazioni fatte». Perché: Riccardo, 01/12, sulla tavola della revisione di menu e testate; prima sopra l'elenco c'erano tre livelli (schede della sezione, titolo con descrizione, altre due schede «Device» e «Software»). «Per programma» ha un indirizzo suo, `/patch-management/software`; gli altri indirizzi non cambiano.
+- **Per computer**: in cima tre riquadri a parole (computer seguiti e se IPAM ci entra; quanti hanno l'elenco dei programmi letto da più di 30 giorni; operazioni fallite negli ultimi 7 giorni, con «Guarda ▸» che apre «Operazioni fatte» già filtrata). Le CVE sono una colonna per gravità, ordinabile, distinta per luminanza e non per tinta.
+- **Parole in italiano** nelle quattro pagine: «Ricalcola le CVE» (prima «Calcola matching»), «Con critiche», «Preparazione del computer» (bootstrap), «Verifica di Chocolatey» (probe), «Aggiornamento» (upgrade), «Riuscita» / «Fallita».
+
+### Corretto
+- La scritta «▲ dato di N giorni fa» accanto a ogni computer misurava l'ultima verifica di Chocolatey, ma diceva che programmi e CVE erano «quelli letti allora». Ora «Elenco programmi letto» è la data vera dell'inventario (scansione dei programmi o agente Wazuh) e la verifica di Chocolatey ha una colonna sua.
+
 ## Non rilasciato — Traffico: «Raccolto da» coi nomi, uscite e pubblicazioni usate davvero (01/12/2026)
 
 ### Aggiunto

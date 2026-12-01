@@ -44,7 +44,7 @@ Rispetto al codice di oggi (`src/lib/modules/offerta.ts`): Edge e NIS2 passano d
 | DHCP, DNS, Network Services | tutto | — | certa |
 | Inventario (Asset, Assegnatari, Abbinamenti, Ubicazioni, Licenze) | tutto | scheda NIS2 dell'asset | certa |
 | Servizi NIS2 | — | NIS2 | certa |
-| Patch Management | — | Patch; usa dati di Edge e Wazuh | certa la pagina; **dipendenza fra moduli da verificare** |
+| Patch Management (nel menu, dal 01/12: «Aggiornamenti») | — | Patch; usa dati di Edge e Wazuh | certa la pagina; **dipendenza fra moduli da verificare** |
 | Controllo remoto | — | MeshCentral | certa |
 | Monitoraggio, Zabbix | — | DATIA | certa |
 | Launchpad, Impostazioni › Moduli | stato di tutti i moduli | — | certa |

@@ -1,62 +1,27 @@
 "use client";
 
 /**
- * Patch Management — Lista CVE (F6 PR1, spostata da `/patch-management` in F15).
+ * Aggiornamenti — «Per CVE» (Riccardo, 01/12/2026, tavola
+ * `docs/superpowers/plans/2026-12-01-aggiornamenti-tavola.html`): le CVE dei computer Windows, una per riga. Senza più
+ * titolo, descrizione e collegamenti in cima: è una scheda della fila di `lib/menu/sezioni.ts`.
  *
- * Client Component: fetch `/api/patch/cve` → tabella shadcn con filtri
- * (severity, search testuale client-side, "solo con fix"), paginazione
- * 50/pagina, riga cliccabile verso drill-down `/patch-management/cve/[cveId]`
- * (F7).
- *
- * In F12 la home `/patch-management` è diventata l'hub asset-first
- * (tab Device / Software). Questa pagina rimane per chi vuole filtrare per CVE.
- *
- * Contratto backend (camelCase):
- *   { items: [{ cveId, cvssScore, severity, title, hostCount, fixAvailable }],
- *     limit, offset }
- *
- * Se modulo non installato → 404 dal backend → toast informativo + lista vuota.
+ * `GET /api/patch/cve` (gravità e «solo con un aggiornamento» li applica il server; la ricerca filtra la pagina
+ * caricata). Un clic apre `/patch-management/cve/[cveId]`.
  */
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { toast } from "sonner";
-import {
-  AlertCircle,
-  ArrowLeft,
-  History,
-  Loader2,
-  PackageSearch,
-  RefreshCw,
-  Search,
-  ShieldCheck,
-  ShieldQuestion,
-} from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Loader2, RefreshCw, Search } from "lucide-react";
+import { CambioPagina, ModuloNonInstallato, RIGHE_PER_PAGINA, gravitaInItaliano } from "@/components/patch/parti-elenco";
+import { LoadError } from "@/components/shared/load-error";
+import { Vuoto } from "@/components/shared/console";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 
 interface CveListItem {
   cveId: string;
@@ -75,23 +40,7 @@ interface CveListResponse {
 
 type SeverityFilter = "all" | "critical" | "high" | "medium" | "low";
 
-const PAGE_SIZE = 50;
-
-function severityVariant(
-  sev: string | null
-): "default" | "destructive" | "secondary" | "outline" {
-  if (!sev) return "outline";
-  const s = sev.toLowerCase();
-  if (s === "critical" || s === "high") return "destructive";
-  if (s === "medium") return "default";
-  return "secondary";
-}
-
-function severityLabel(sev: string | null): string {
-  if (!sev) return "—";
-  const s = sev.toLowerCase();
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
+const PAGE_SIZE = RIGHE_PER_PAGINA;
 
 export default function PatchManagementPage() {
   const [items, setItems] = useState<CveListItem[]>([]);
@@ -127,9 +76,6 @@ export default function PatchManagementPage() {
       if (res.status === 404) {
         setModuleMissing(true);
         setItems([]);
-        toast.error(
-          "Modulo Patch Management non installato. Vai a Impostazioni → Moduli per installarlo."
-        );
         return;
       }
       if (!res.ok) {
@@ -143,7 +89,6 @@ export default function PatchManagementPage() {
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Errore caricamento CVE";
       setError(msg);
-      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -168,175 +113,61 @@ export default function PatchManagementPage() {
     );
   });
 
-  const pageIndex = Math.floor(offset / PAGE_SIZE) + 1;
-
   return (
-    <div className="space-y-6 p-6">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div className="space-y-1">
-          <Link
-            href="/patch-management"
-            className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Patch Management
-          </Link>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <PackageSearch className="h-6 w-6" />
-            CVE rilevate
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            CVE rilevate sugli host con software inventory popolato (Wazuh +
-            Scanner-Edge). Click su una riga per il dettaglio.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="text-sm text-muted-foreground">
-            {filteredItems.length} CVE • pagina {pageIndex}
+    <div className="space-y-3 p-6">
+      {/* Una riga di comandi */}
+      {!moduleMissing && (
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-sm font-semibold">{filteredItems.length.toLocaleString("it-IT")} CVE</span>
+          <div className="relative w-72">
+            <Search className="absolute top-2.5 left-2.5 h-4 w-4 text-muted-foreground" />
+            <Input placeholder="Cerca la CVE o il titolo…" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-8" />
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            nativeButton={false}
-            render={<Link href="/patch-management/history" />}
-          >
-            <History className="h-4 w-4 mr-2" />
-            Storico operazioni
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void fetchCves()}
-            disabled={loading}
-          >
-            {loading ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-            ) : (
-              <RefreshCw className="h-4 w-4 mr-2" />
-            )}
+          <Select value={severityFilter} onValueChange={(v) => setSeverityFilter(v as SeverityFilter)}>
+            <SelectTrigger className="w-48">
+              <SelectValue placeholder="Gravità" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Tutte le gravità</SelectItem>
+              <SelectItem value="critical">Critica</SelectItem>
+              <SelectItem value="high">Alta</SelectItem>
+              <SelectItem value="medium">Media</SelectItem>
+              <SelectItem value="low">Bassa</SelectItem>
+            </SelectContent>
+          </Select>
+          <label className="flex cursor-pointer items-center gap-2 text-sm">
+            <Checkbox checked={onlyWithFix} onCheckedChange={(v) => setOnlyWithFix(v === true)} />
+            Solo con un aggiornamento
+          </label>
+          <Button variant="outline" size="sm" className="ml-auto" onClick={() => void fetchCves()} disabled={loading}>
+            {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
             Aggiorna
           </Button>
         </div>
-      </div>
-
-      {/* Filtri */}
-      <Card>
-        <CardContent className="pt-6 flex flex-wrap items-center gap-3">
-          <div className="relative max-w-sm flex-1 min-w-[220px]">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Cerca CVE o titolo..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-8"
-            />
-          </div>
-
-          <Select
-            value={severityFilter}
-            onValueChange={(v) => setSeverityFilter(v as SeverityFilter)}
-          >
-            <SelectTrigger className="w-48">
-              <SelectValue placeholder="Severity" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Tutte le severità</SelectItem>
-              <SelectItem value="critical">Critical</SelectItem>
-              <SelectItem value="high">High</SelectItem>
-              <SelectItem value="medium">Medium</SelectItem>
-              <SelectItem value="low">Low</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <label className="flex items-center gap-2 text-sm cursor-pointer">
-            <Checkbox
-              checked={onlyWithFix}
-              onCheckedChange={(v) => setOnlyWithFix(v === true)}
-            />
-            Solo con fix disponibile
-          </label>
-        </CardContent>
-      </Card>
-
-      {/* Stato modulo non installato */}
-      {moduleMissing && !loading && (
-        <Card>
-          <CardContent className="py-6 text-sm flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 text-amber-600" />
-            <span>
-              Modulo Patch Management non installato per questo tenant. Vai a{" "}
-              <Link
-                href="/settings/features"
-                className="underline font-medium"
-              >
-                Impostazioni → Moduli
-              </Link>{" "}
-              per attivarlo.
-            </span>
-          </CardContent>
-        </Card>
       )}
 
-      {/* Errore generico */}
-      {error && !moduleMissing && (
-        <Card>
-          <CardContent className="py-6 text-sm flex items-center gap-2 text-destructive">
-            <AlertCircle className="h-4 w-4" />
-            Errore: {error}
-          </CardContent>
-        </Card>
-      )}
+      {moduleMissing && !loading && <ModuloNonInstallato />}
+      {error && !moduleMissing && <LoadError what="le CVE" message={error} onRetry={() => void fetchCves()} />}
 
-      {/* Loading */}
-      {loading && !moduleMissing && (
-        <Card>
-          <CardContent className="py-6 flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Caricamento CVE...
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Empty state (modulo installato, nessuna CVE) */}
       {!loading && !error && !moduleMissing && filteredItems.length === 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <ShieldQuestion className="h-4 w-4" />
-              Nessuna CVE trovata
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-sm text-muted-foreground space-y-2">
-            <p>
-              Verifica che almeno un host abbia <code>software_inventory</code>{" "}
-              popolato e che ci sia almeno una vulnerability rilevata da Wazuh
-              o Scanner-Edge.
-            </p>
-            <p>
-              Suggerimenti:
-            </p>
-            <ul className="list-disc pl-5 space-y-1">
-              <li>Esegui uno scan software inventory dalla pagina host.</li>
-              <li>Verifica connettività Wazuh / Scanner-Edge.</li>
-              <li>Rimuovi i filtri attivi e riprova.</li>
-            </ul>
-          </CardContent>
-        </Card>
+        <Vuoto
+          titolo="Nessuna CVE trovata"
+          testo="Le CVE arrivano da Wazuh e dallo Scanner-Edge, per i computer Windows di cui IPAM ha l'elenco dei programmi. Se hai dei filtri accesi, toglili."
+        />
       )}
 
       {/* Tabella */}
-      {!loading && !error && !moduleMissing && filteredItems.length > 0 && (
+      {!error && !moduleMissing && filteredItems.length > 0 && (
         <Card>
           <Table fissa>
             <TableHeader>
               <TableRow>
                 <TableHead className="w-24">CVSS</TableHead>
-                <TableHead className="w-28">Severity</TableHead>
-                <TableHead className="w-40">CVE ID</TableHead>
+                <TableHead className="w-28">Gravità</TableHead>
+                <TableHead className="w-44">CVE</TableHead>
                 <TableHead>Titolo</TableHead>
-                <TableHead className="w-20 text-right">Host</TableHead>
-                <TableHead className="w-24 text-center">Fix</TableHead>
+                <TableHead className="w-24 text-right">Computer</TableHead>
+                <TableHead className="w-44">Aggiornamento</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -345,16 +176,10 @@ export default function PatchManagementPage() {
                   key={item.cveId}
                   className="hover:bg-muted/50 cursor-pointer"
                 >
+                  <TableCell className="tabular-nums">{item.cvssScore !== null ? item.cvssScore.toFixed(1) : "—"}</TableCell>
                   <TableCell>
-                    <Badge variant={severityVariant(item.severity)}>
-                      {item.cvssScore !== null
-                        ? item.cvssScore.toFixed(1)
-                        : "—"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <span className="text-sm">
-                      {severityLabel(item.severity)}
+                    <span className={cn("rounded-md px-1.5 py-0.5 text-[13px]", item.severity?.toLowerCase() === "critical" && "bg-[#0D2537] font-bold text-white", item.severity?.toLowerCase() === "high" && "bg-[#FFD400] font-bold text-[#0D2537]")}>
+                      {gravitaInItaliano(item.severity)}
                     </span>
                   </TableCell>
                   <TableCell className="font-mono text-sm">
@@ -377,21 +202,8 @@ export default function PatchManagementPage() {
                   <TableCell className="text-right tabular-nums">
                     {item.hostCount}
                   </TableCell>
-                  <TableCell className="text-center">
-                    {item.fixAvailable ? (
-                      <Badge
-                        variant="default"
-                        className="bg-emerald-600 hover:bg-emerald-700"
-                      >
-                        <ShieldCheck className="h-3 w-3 mr-1" />
-                        Sì
-                      </Badge>
-                    ) : (
-                      <Badge variant="outline" title="Nessun mapping fix">
-                        <ShieldQuestion className="h-3 w-3 mr-1" />
-                        N/D
-                      </Badge>
-                    )}
+                  <TableCell className="text-[13px]">
+                    {item.fixAvailable ? <span>✓ c&apos;è</span> : <span className="text-muted-foreground" title="Nessun pacchetto noto che la chiude">— non trovato</span>}
                   </TableCell>
                 </TableRow>
               ))}
@@ -400,27 +212,7 @@ export default function PatchManagementPage() {
         </Card>
       )}
 
-      {/* Paginazione (visibile solo se non in errore/empty) */}
-      {!moduleMissing && !error && (
-        <div className="flex items-center justify-end gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
-            disabled={offset === 0 || loading}
-          >
-            Precedente
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setOffset(offset + PAGE_SIZE)}
-            disabled={items.length < PAGE_SIZE || loading}
-          >
-            Successiva
-          </Button>
-        </div>
-      )}
+      {!moduleMissing && !error && <CambioPagina inizio={offset} righe={items.length} occupato={loading} vai={setOffset} />}
     </div>
   );
 }

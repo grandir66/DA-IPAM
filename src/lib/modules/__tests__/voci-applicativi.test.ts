@@ -35,7 +35,7 @@ test("moduli accesi: una voce per prodotto, poi tutte le console esterne", () =>
     "/patch-management", "/rmm",
     "https://mesh", "https://edge:6443", "https://wazuh", "https://unifi", "https://lnms", "https://gl", "https://mdm",
   ]);
-  assert.deepEqual(v.filter((x) => !x.esterno).map((x) => x.label), ["Patch Management", "Controllo remoto"]);
+  assert.deepEqual(v.filter((x) => !x.esterno).map((x) => x.label), ["Aggiornamenti", "Controllo remoto"]);
   assert.deepEqual(v.filter((x) => x.divider).map((x) => x.divider), ["Console esterne"]);
   assert.ok(v.filter((x) => x.href.startsWith("https://")).every((x) => x.esterno));
 });

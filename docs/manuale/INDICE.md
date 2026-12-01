@@ -30,7 +30,7 @@ In cima al menu a sinistra c'è la [Dashboard](pagine/dashboard.md), poi i grupp
 | **DatIA Mon** | Gli apparati monitorati stanno bene? (Zabbix) | [Apparati monitorati](pagine/zabbix.md) |
 | **Inventario** | Di chi è, dove sta, a cosa serve? | [Asset](pagine/inventory.md) |
 | **Network Services** | DNS e DHCP funzionano? | [Panoramica](pagine/network-services.md) |
-| **Applicativi** | Aggiornamenti, controllo remoto e le console dei prodotti collegati | [Patch Management](pagine/patch-management.md) |
+| **Applicativi** | Aggiornamenti, controllo remoto e le console dei prodotti collegati | [Aggiornamenti](pagine/patch-management.md) |
 | **Sistema** | Cosa sta girando, e come è configurata l'installazione? | [Impostazioni](pagine/settings.md) |
 
 I gruppi Inventario, Network Services e Applicativi compaiono, o restano grigi, secondo i moduli accesi.
@@ -102,8 +102,9 @@ La [Panoramica](pagine/network-services.md), il [DNS](pagine/dns.md) e il [DHCP]
 
 ## Applicativi
 
-- [Patch Management](pagine/patch-management.md): aggiornamenti mancanti, [CVE](pagine/patch-management-cve.md) e
-  [storico](pagine/patch-management-history.md).
+- [Aggiornamenti](pagine/patch-management.md) (prima «Patch Management»): le CVE dei computer Windows
+  [per computer](pagine/patch-management.md), [per programma](pagine/patch-management-software.md) e
+  [per CVE](pagine/patch-management-cve.md), e le [operazioni fatte](pagine/patch-management-history.md).
 - [Controllo remoto](pagine/rmm.md): i computer raggiungibili con MeshCentral.
 - Le console dei prodotti collegati (LibreNMS, Graylog, Wazuh e gli altri) si aprono in una scheda nuova del browser.
 

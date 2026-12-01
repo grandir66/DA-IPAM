@@ -282,7 +282,9 @@ Verifica (01/12): `node --import tsx --test "src/lib/traffico/**/*.test.ts"` →
 
 **Verifica:** coppie dello Stormshield su `GET /v1/coppie`, oppure il rapporto scritto di cosa manca.
 
-### [ ] Task 6 — Interfaccia e incrocio con la sicurezza accessi
+### [~] Task 6 — Interfaccia e incrocio con la sicurezza accessi
+
+Fatto il 01/12 (Riccardo: «Sì, scrivila», sulla tavola `2026-12-01-flussi-apparati-tavola.html` con la sua aggiunta dei tipi di traffico): oggetti 1-9 scritti in `src/app/(dashboard)/traffico/` (`tipi.tsx`, `apparati-flussi.tsx`, `insieme.tsx`, `collector-controlli.tsx`, `traffico-client.tsx`) e `src/lib/traffico/tipi-traffico.ts`. Verifica: 85 prove del traffico verdi (6 nuove sui tipi), `tsc` ed `eslint` puliti sui file toccati. **Non verificato: la pagina resa a schermo** (serve una sessione su un'installazione coi dati: da guardare a 1920 prima del live). **Scostamenti dalla tavola**: i tipi per interfaccia (oggetto 4) non ci sono ancora, perché il collector per interfaccia non tiene la porta: è la prossima aggiunta al collector; la fascia dell'apprendimento nomina il collector della fonte, non l'apparato; «Rileggi ora» nel pannello dei comandi non c'è (si usa la copia della configurazione che c'è); i tre riquadri della tavola C sono le tre viste del riquadro che esisteva già (fra reti, per host, per coppia), non riquadri nuovi. **Resta**: tipi per interfaccia nel collector, incrocio con la sicurezza accessi (esportatori nel gruppo «Ricezione dati»), manuale della pagina.
 
 - **Prima la proposta a Riccardo, oggetto per oggetto** (tavola grafica): in `/traffico`, scheda dei collector, l'elenco «Apparati che mandano i flussi» (apparato, collector, protocollo, ultimo pacchetto, campionamento, stato, «Da fare» coi comandi); nella scheda dell'apparato il traffico per interfaccia; nelle coppie la fonte già presente (`fonti`).
 - Alla sessione «Sicurezza di IPAM: accessi e honeypot»: come far entrare gli esportatori dichiarati in «Ricezione dati» quando il collector sta sull'appliance. Nessuna modifica ai loro file da questo piano.

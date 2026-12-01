@@ -106,7 +106,7 @@ export function TrafficoClient({ iniziale, admin }: { iniziale: Dati; admin: boo
         <StatoCollector collector={q.collector} />
       )}
 
-      {q.apprendimento.length > 0 && (
+      {(q.apprendimento.length > 0 || q.fonti_in_apprendimento.length > 0) && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-[#C9A800] bg-card px-4 py-2.5 text-sm" role="status">
           <span className="font-semibold" title="Nei primi 14 giorni di una rete si impara chi parla con chi: collegamenti e porte nuove non vengono segnalati. Il resto sì.">
             In apprendimento
@@ -116,6 +116,12 @@ export function TrafficoClient({ iniziale, admin }: { iniziale: Dati; admin: boo
               <Etichetta tono="ruolo" mono={false}>{r.nome}</Etichetta>
               {r.cidr && <span className="font-mono text-[13px]">{r.cidr}</span>}
               <span className="text-[13px] text-muted-foreground">fino al {giornoBreve(r.fino_al)}</span>
+            </span>
+          ))}
+          {q.fonti_in_apprendimento.map((f) => (
+            <span key={`${f.collector}|${f.fonte}`} className="flex items-center gap-1.5" title="Una fonte di flussi appena arrivata ha 14 giorni suoi: le sue righe entrano nelle abitudini e non fanno avvisi, tranne «host non censito».">
+              <span className="rounded-md border border-[#0D2537] bg-[#0D2537] px-1.5 py-0.5 text-[13px] font-semibold whitespace-nowrap text-white">⇄ Flussi di {f.collector}</span>
+              <span className="text-[13px] text-muted-foreground">fino al {giornoBreve(f.fino_al)}</span>
             </span>
           ))}
         </div>

@@ -31,6 +31,11 @@ export interface ApparatoFlussi {
   tace: boolean;
   /** Byte degli ultimi 7 giorni, sommati sulle interfacce d'ingresso. */
   byte_7g: number;
+  /** Marca e tipo dall'inventario (`mikrotik`, `router`); null se non è in inventario. */
+  marca: string | null;
+  tipo_apparato: string | null;
+  /** Fino a quando questa fonte non fa avvisi (14 giorni dal primo flusso); null = apprendimento chiuso. */
+  apprendimento_fino_al: string | null;
 }
 
 export function elencoApparati(): ApparatoFlussi[] {
@@ -38,23 +43,34 @@ export function elencoApparati(): ApparatoFlussi[] {
   const righe = d.prepare(`
     SELECT a.collector_id, c.nome AS collector, a.indirizzo, a.fonte, a.primo_visto, a.ultimo_visto, a.versione, a.campionamento,
            a.ultimo_visto < datetime('now', ?) AS tace,
+           (SELECT datetime(f.prima_vista, '+14 days') FROM traffico_fonti f
+            WHERE f.collector_id = a.collector_id AND f.fonte = a.fonte AND datetime(f.prima_vista, '+14 days') > datetime('now')) AS apprendimento_fino_al,
            COALESCE((SELECT SUM(p.byte) FROM traffico_apparati_porte p
                      WHERE p.collector_id = a.collector_id AND p.indirizzo = a.indirizzo AND p.fonte = a.fonte AND p.giorno >= date('now', '-7 days')), 0) AS byte_7g
     FROM traffico_apparati a JOIN traffico_collector c ON c.id = a.collector_id
     ORDER BY c.nome, a.indirizzo, a.fonte LIMIT ?`).all(`-${TACE_DOPO_MINUTI} minutes`, MAX_APPARATI) as
-    (Omit<ApparatoFlussi, "device_id" | "device_nome" | "in_inventario" | "tace"> & { tace: number })[];
+    (Omit<ApparatoFlussi, "device_id" | "device_nome" | "in_inventario" | "tace" | "marca" | "tipo_apparato"> & { tace: number })[];
   // Un giro solo sull'inventario, poi per indirizzo.
   const perIndirizzo = new Map(getNetworkDevices().map((n) => [n.host, n]));
   return righe.map((r) => {
     const dev = perIndirizzo.get(r.indirizzo);
-    return { ...r, tace: r.tace === 1, device_id: dev?.id ?? null, device_nome: dev?.name ?? null, in_inventario: dev !== undefined };
+    return { ...r, tace: r.tace === 1, device_id: dev?.id ?? null, device_nome: dev?.name ?? null, in_inventario: dev !== undefined, marca: dev?.vendor ?? null, tipo_apparato: dev?.device_type ?? null };
   });
+}
+
+/** I MikroTik in inventario: per loro IPAM sa leggere Traffic Flow e proporre i comandi. */
+export function mikrotikInInventario(): { id: number; nome: string; indirizzo: string }[] {
+  return getNetworkDevices().filter((n) => n.vendor === "mikrotik").map((n) => ({ id: n.id, nome: n.name || n.host, indirizzo: n.host }))
+    .sort((x, y) => x.nome.localeCompare(y.nome, "it"));
 }
 
 export interface PortaApparato {
   /** ifIndex SNMP; 0 = il router stesso (traffico che parte da lui o arriva a lui). */
   if_in: number;
   if_out: number;
+  /** Nome dell'interfaccia dalle porte già lette dell'apparato; null = resta il numero. */
+  nome_in: string | null;
+  nome_out: string | null;
   byte: number;
   pacchetti: number;
   flussi: number;
@@ -62,8 +78,20 @@ export interface PortaApparato {
 
 /** Quanto è passato da ogni coppia di interfacce di un apparato negli ultimi `giorni`. */
 export function porteApparato(collectorId: number, indirizzo: string, giorni = 7): PortaApparato[] {
-  return dbTraffico().prepare(`
+  const d = dbTraffico();
+  const righe = d.prepare(`
     SELECT if_in, if_out, SUM(byte) AS byte, SUM(pacchetti) AS pacchetti, SUM(flussi) AS flussi
     FROM traffico_apparati_porte WHERE collector_id = ? AND indirizzo = ? AND giorno >= date('now', ?)
-    GROUP BY if_in, if_out ORDER BY byte DESC LIMIT ?`).all(collectorId, indirizzo, `-${Math.max(1, Math.floor(giorni))} days`, MAX_PORTE) as PortaApparato[];
+    GROUP BY if_in, if_out ORDER BY byte DESC LIMIT ?`).all(collectorId, indirizzo, `-${Math.max(0, Math.floor(giorni) - 1)} days`, MAX_PORTE) as Omit<PortaApparato, "nome_in" | "nome_out">[];
+  // I nomi: dalle porte già lette di quell'apparato (`mappa_porte_fonti`, indice = ifIndex). Se la tabella o l'apparato mancano, resta il numero.
+  const nomi = new Map<number, string>();
+  const dev = getNetworkDevices().find((n) => n.host === indirizzo);
+  if (dev) {
+    try {
+      for (const p of d.prepare("SELECT port_index, port_name FROM mappa_porte_fonti WHERE device_id = ? ORDER BY letto_il").all(dev.id) as { port_index: number; port_name: string }[]) {
+        if (p.port_name) nomi.set(p.port_index, p.port_name);
+      }
+    } catch { /* installazione senza la mappa delle porte: si mostrano i numeri */ }
+  }
+  return righe.map((r) => ({ ...r, nome_in: nomi.get(r.if_in) ?? null, nome_out: nomi.get(r.if_out) ?? null }));
 }

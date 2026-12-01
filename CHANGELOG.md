@@ -9,6 +9,13 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 ### Cambiato
 - **Menu: «Protezione» sta in fondo, accanto a Impostazioni e Config; sotto Sicurezza resta «Esche e tentativi»** (Riccardo, 01/12/2026: «riguarda più la protezione di IPAM, quindi nelle impostazioni, anche se è importante; al limite le esche e i risultati sono sotto sicurezza»). Stato della protezione, Porte presentate, Chi può collegarsi, Utenti, Sistemi remoti, Moduli e container parlano dell'installazione; Esche e Tentativi e blocchi dicono chi prova a entrare. Gli indirizzi delle pagine non cambiano.
 
+## Non rilasciato — Traffico: tipi di traffico e apparati che mandano i flussi, a schermo (01/12/2026)
+
+### Aggiunto
+- **Tipi di traffico** nella scheda «Chi parla con chi»: una barra e tredici tasselli (File e condivisioni, Backup, Web, Accesso, Controllo remoto, Database, Voce e video, Posta, Nomi e rete, Impianti, Gestione, VPN, Altro) che filtrano reti, host e coppie; fra reti la barra dei tipi e «Il più grosso» al posto dei tre servizi a testo; nelle coppie le colonne «Tipo» e «Visto da» (copia o flussi) col filtro. Perché: Riccardo vuole vedere che cosa passa da una rete all'altra, non solo quanto. Il tipo viene da protocollo e porta: è una stima, e ciò che non si riconosce resta visibile come «Altro». Quattro colori per daltonici per tre trame, sempre col nome accanto.
+- Scheda «Collector e controlli»: colonna «Flussi dagli apparati» per collector, riquadro «Apparati che mandano i flussi» (stato, protocollo, campionamento, ultimo flusso, fine dell'apprendimento), le interfacce dell'apparato scelto e il pannello «Far mandare i flussi a un collector» coi comandi da copiare per i MikroTik. IPAM non scrive sull'apparato.
+- Nella fascia «In apprendimento» compaiono anche le fonti di flussi ancora nei loro 14 giorni.
+
 ## Non rilasciato — Flussi dagli apparati: Traffic Flow dei MikroTik letto e comandi proposti (01/12/2026)
 
 ### Aggiunto

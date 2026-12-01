@@ -114,6 +114,8 @@ export interface NomeCollector {
 
 /** Un collector come lo vede l'interfaccia: senza gettone, nemmeno cifrato. */
 export interface CollectorTraffico {
+  /** Righe di flussi che il collector ha scartato perché arrivate da un apparato non dichiarato; null = collector di prima. */
+  flussi_rifiutati: number | null;
   id: number;
   nome: string;
   sede: string;
@@ -148,7 +150,7 @@ export function dbTraffico(): Database.Database {
   return d;
 }
 
-const CAMPI = "id, nome, sede, url, impronta, attivo, cursore_coppie, ultimo_contatto, ultimo_errore, ultimo_buco, copertura, creato, profilo, motore, versione_motore, freno";
+const CAMPI = "id, nome, sede, url, impronta, attivo, cursore_coppie, ultimo_contatto, ultimo_errore, ultimo_buco, copertura, creato, profilo, motore, versione_motore, freno, flussi_rifiutati";
 /** Un testo corto che viene da /v1/stato: solo lettere, cifre, punti e trattini, mai altro. */
 function testoStato(v: unknown): string | null {
   return typeof v === "string" && /^[a-z0-9.\-]{1,32}$/i.test(v) ? v : null;

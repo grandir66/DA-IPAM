@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { requireAuth, isAuthError } from "@/lib/api-auth";
 import { withTenantFromSession } from "@/lib/api-tenant";
 import { NO_STORE } from "@/lib/controllers/route-helpers";
-import { elencoApparati, porteApparato } from "@/lib/traffico/apparati";
+import { elencoApparati, mikrotikInInventario, porteApparato } from "@/lib/traffico/apparati";
 
 const PERIODI = [1, 7, 30];
 
@@ -18,7 +18,7 @@ export async function GET(req: Request) {
     const q = new URL(req.url).searchParams;
     try {
       const indirizzo = q.get("indirizzo");
-      if (indirizzo === null) return NextResponse.json({ apparati: elencoApparati() }, { headers: NO_STORE });
+      if (indirizzo === null) return NextResponse.json({ apparati: elencoApparati(), mikrotik: mikrotikInInventario() }, { headers: NO_STORE });
       const collector = Number(q.get("collector"));
       const giorni = Number(q.get("giorni") ?? 7);
       if (!Number.isInteger(collector) || collector <= 0 || isIP(indirizzo) === 0 || !PERIODI.includes(giorni)) {

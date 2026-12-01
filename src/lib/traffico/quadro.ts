@@ -22,9 +22,12 @@ export interface CollectorQuadro {
   freno: number | null;
 }
 export interface ReteInApprendimento { network_id: number; nome: string; cidr: string; fino_al: string }
+/** Una fonte di flussi (netflow, sflow) di un collector ancora nei suoi 14 giorni: le sue righe non fanno avvisi. */
+export interface FonteInApprendimento { collector: string; fonte: string; fino_al: string }
 export interface QuadroTraffico {
   collector: CollectorQuadro[];
   apprendimento: ReteInApprendimento[];
+  fonti_in_apprendimento: FonteInApprendimento[];
   /** Anomalie ancora «nuove», per gravità. */
   nuove: { alta: number; media: number; bassa: number };
 }
@@ -56,6 +59,10 @@ export function quadroTraffico(): QuadroTraffico {
         cidr: r.network_id === RETE_NESSUNA ? "" : reti.get(r.network_id)!.cidr,
         fino_al: r.fino_al,
       })),
+    fonti_in_apprendimento: d.prepare(`
+      SELECT c.nome AS collector, f.fonte, datetime(f.prima_vista, '+${GIORNI_APPRENDIMENTO} days') AS fino_al
+      FROM traffico_fonti f JOIN traffico_collector c ON c.id = f.collector_id
+      WHERE datetime(f.prima_vista, '+${GIORNI_APPRENDIMENTO} days') > datetime('now') ORDER BY fino_al`).all() as FonteInApprendimento[],
     nuove,
   };
 }

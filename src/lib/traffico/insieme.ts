@@ -11,6 +11,7 @@ import { DIFFUSIONE, ESTERNO } from "./anomalie";
 import { dbTraffico, GIORNI_TENUTI } from "./lettura";
 import { nomiDegliIp, type NomeDiIp } from "./quadro";
 import { creaCercatore, elencoOggetti, PREFISSO_CHIAVE_OGGETTO } from "./oggetti";
+import { sommaPerTipo, tipoDi, type QuotaTipo } from "./tipi-traffico";
 
 export const VISTE = ["reti", "host", "coppie"] as const;
 export type Vista = (typeof VISTE)[number];
@@ -27,9 +28,9 @@ export const RETE_ESTERNO = "esterno";
 export const RETE_DIFFUSIONE = "diffusione";
 export const RETE_NON_CENSITA = "nessuna";
 
-export interface RigaCoppia { client: string; server: string; proto: number; porta: number; byte: number; pacchetti: number; flussi: number; esterni: number; ultima_vista: string }
+export interface RigaCoppia { client: string; server: string; proto: number; porta: number; byte: number; pacchetti: number; flussi: number; esterni: number; ultima_vista: string; /** Le fonti che l'hanno vista, separate da virgola: `mirror`, `netflow`, `sflow`. */ fonti?: string }
 export interface Servizio { proto: number; porta: number; byte: number }
-export interface RigaReti { da: string; a: string; host: number; coppie: number; byte: number; pacchetti: number; flussi: number; servizi: Servizio[] }
+export interface RigaReti { da: string; a: string; host: number; coppie: number; byte: number; pacchetti: number; flussi: number; servizi: Servizio[]; /** I byte divisi per tipo di traffico, dal più grosso. */ tipi: QuotaTipo[] }
 export interface RigaHost {
   ip: string; contatta: number; contattato_da: number; byte_client: number; byte_server: number; pacchetti: number; flussi: number;
   /** Indirizzi esterni diversi contattati: il collector li conta per servizio e per finestra, qui c'è il più alto (sono almeno tanti). */
@@ -45,8 +46,17 @@ export interface FiltroInsieme {
   da?: string;
   a?: string;
   cerca?: string;
+  /** Un tipo di traffico (`tipi-traffico.ts`). */
+  tipo?: string;
+  /** Chi l'ha visto: la copia del traffico o i flussi mandati dagli apparati. */
+  fonte?: FonteVista;
 }
+export const FONTI_VISTA = ["copia", "flussi"] as const;
+export type FonteVista = (typeof FONTI_VISTA)[number];
+
 export interface Insieme {
+  /** I tipi di traffico del periodo coi filtri scelti, tranne quello per tipo: così l'elenco serve a cambiare scelta. */
+  tipi: QuotaTipo[];
   tessere: { host: number; coppie: number; byte: number; byte_esterno: number; pacchetti: number; flussi: number };
   totale: number;
   pagina: number;
@@ -81,7 +91,13 @@ export function calcolaInsieme(
   const cerca = (filtro.cerca ?? "").trim().toLowerCase();
   const porta = /^\d{1,5}$/.test(cerca) ? Number(cerca) : null;
   const corrisponde = (ip: string): boolean => ip.includes(cerca) || (nomeDi(ip) ?? "").toLowerCase().includes(cerca);
-  const tenute = righe.filter((r) => {
+  const vistaDa = (r: RigaCoppia): boolean => {
+    if (!filtro.fonte) return true;
+    const fonti = (r.fonti ?? "mirror").split(",");
+    return filtro.fonte === "copia" ? fonti.includes("mirror") : fonti.some((f) => f !== "mirror");
+  };
+  const senzaTipo = righe.filter((r) => {
+    if (!vistaDa(r)) return false;
     const rc = reteDi(r.client);
     const rs = reteDi(r.server);
     if (filtro.rete && rc !== filtro.rete && rs !== filtro.rete) return false;
@@ -90,6 +106,7 @@ export function calcolaInsieme(
     if (porta !== null) return r.porta === porta;
     return !cerca || corrisponde(r.client) || corrisponde(r.server);
   });
+  const tenute = filtro.tipo ? senzaTipo.filter((r) => tipoDi(r.proto, r.porta) === filtro.tipo) : senzaTipo;
 
   const host = new Set<string>();
   const coppie = new Set<string>();
@@ -110,17 +127,19 @@ export function calcolaInsieme(
   const taglio = <T,>(tutte: T[]): T[] => tutte.slice((pagina - 1) * PER_PAGINA, pagina * PER_PAGINA);
   const esito: Insieme = {
     tessere: { host: host.size, coppie: coppie.size, byte, byte_esterno: byteEsterno, pacchetti, flussi },
+    tipi: sommaPerTipo(senzaTipo),
     totale: 0, pagina, perPagina: PER_PAGINA, reti: [], host: [], coppie: [],
   };
 
   if (filtro.vista === "reti") {
-    const gruppi = new Map<string, { da: string; a: string; host: Set<string>; coppie: Set<string>; byte: number; pacchetti: number; flussi: number; servizi: Map<string, Servizio> }>();
+    const gruppi = new Map<string, { da: string; a: string; host: Set<string>; coppie: Set<string>; byte: number; pacchetti: number; flussi: number; servizi: Map<string, Servizio>; righe: RigaCoppia[] }>();
     for (const r of tenute) {
       const da = reteDi(r.client);
       const a = reteDi(r.server);
       const k = `${da}>${a}`;
       let g = gruppi.get(k);
-      if (!g) { g = { da, a, host: new Set(), coppie: new Set(), byte: 0, pacchetti: 0, flussi: 0, servizi: new Map() }; gruppi.set(k, g); }
+      if (!g) { g = { da, a, host: new Set(), coppie: new Set(), byte: 0, pacchetti: 0, flussi: 0, servizi: new Map(), righe: [] }; gruppi.set(k, g); }
+      g.righe.push(r);
       if (interno(r.client)) g.host.add(r.client);
       if (interno(r.server)) g.host.add(r.server);
       g.coppie.add(`${r.client}>${r.server}`);
@@ -130,7 +149,7 @@ export function calcolaInsieme(
       sommaServizio(g.servizi, r);
     }
     const tutte = [...gruppi.values()].sort((x, y) => y.byte - x.byte)
-      .map((g) => ({ da: g.da, a: g.a, host: g.host.size, coppie: g.coppie.size, byte: g.byte, pacchetti: g.pacchetti, flussi: g.flussi, servizi: serviziPrincipali(g.servizi) }));
+      .map((g) => ({ da: g.da, a: g.a, host: g.host.size, coppie: g.coppie.size, byte: g.byte, pacchetti: g.pacchetti, flussi: g.flussi, servizi: serviziPrincipali(g.servizi), tipi: sommaPerTipo(g.righe) }));
     esito.totale = tutte.length;
     esito.reti = taglio(tutte);
   } else if (filtro.vista === "host") {
@@ -213,7 +232,7 @@ export function insiemeTraffico(filtro: FiltroInsieme & { giorni?: number }): In
   const dalle = giorni === 0 ? inizioOra(new Date(), -1) : null;
   const righe = (dalle
     ? d.prepare(`
-      SELECT client, server, proto, porta, MAX(byte) AS byte, MAX(pacchetti) AS pacchetti, MAX(flussi) AS flussi, MAX(esterni) AS esterni, MAX(ultima_vista) AS ultima_vista
+      SELECT client, server, proto, porta, MAX(byte) AS byte, MAX(pacchetti) AS pacchetti, MAX(flussi) AS flussi, MAX(esterni) AS esterni, MAX(ultima_vista) AS ultima_vista, GROUP_CONCAT(DISTINCT fonte) AS fonti
       FROM (
         SELECT collector_id, fonte, client, server, proto, porta, SUM(byte) AS byte, SUM(pacchetti) AS pacchetti, SUM(flussi) AS flussi,
                MAX(esterni) AS esterni, MAX(ora) AS ultima_vista
@@ -221,7 +240,7 @@ export function insiemeTraffico(filtro: FiltroInsieme & { giorni?: number }): In
         GROUP BY collector_id, fonte, client, server, proto, porta)
       GROUP BY client, server, proto, porta ORDER BY byte DESC LIMIT ${MASSIMO_COPPIE + 1}`).all(dalle)
     : d.prepare(`
-      SELECT client, server, proto, porta, MAX(byte) AS byte, MAX(pacchetti) AS pacchetti, MAX(flussi) AS flussi, MAX(esterni) AS esterni, MAX(ultima_vista) AS ultima_vista
+      SELECT client, server, proto, porta, MAX(byte) AS byte, MAX(pacchetti) AS pacchetti, MAX(flussi) AS flussi, MAX(esterni) AS esterni, MAX(ultima_vista) AS ultima_vista, GROUP_CONCAT(DISTINCT fonte) AS fonti
       FROM (
         SELECT collector_id, fonte, client, server, proto, porta, SUM(byte) AS byte, SUM(pacchetti) AS pacchetti, SUM(flussi) AS flussi,
                MAX(esterni) AS esterni, MAX(ultima_vista) AS ultima_vista

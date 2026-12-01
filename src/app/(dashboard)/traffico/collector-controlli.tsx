@@ -18,6 +18,8 @@ import type { TipoControllo } from "@/lib/traffico/anomalie";
 import { fraseAnomalia, NOME_TIPO } from "@/lib/traffico/frasi";
 import type { CollectorTraffico } from "@/lib/traffico/lettura";
 import { InterruttoreAccessi } from "./accessi";
+import type { ApparatoFlussi } from "@/lib/traffico/apparati";
+import { ApparatiFlussi, protocollo, type MikrotikInventario } from "./apparati-flussi";
 
 interface Controlli {
   tipi: TipoControllo[];
@@ -27,6 +29,24 @@ interface Controlli {
 const VUOTO = { nome: "", sede: "", url: "", gettone: "", impronta: "" };
 const JSON_TESTA = { "Content-Type": "application/json" };
 
+/** Colonna «Flussi dagli apparati» di un collector: accesi (con chi manda), spenti, o righe arrivate da chi non è dichiarato. */
+function FlussiDelCollector({ collector, apparati }: { collector: CollectorTraffico; apparati: ApparatoFlussi[] }) {
+  const suoi = apparati.filter((a) => a.collector_id === collector.id);
+  const scartate = collector.flussi_rifiutati ?? 0;
+  const segno = "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[13px] font-semibold whitespace-nowrap";
+  return (
+    <span className="flex flex-wrap items-center gap-1.5">
+      {suoi.length > 0
+        ? <><span className={`${segno} border-[#1F7A4D] bg-[#1F7A4D] text-white`}>✓ Accesi</span>
+          <span className="text-[13px] text-muted-foreground">{[...new Set(suoi.map(protocollo))].join(", ")} · {suoi.length === 1 ? "1 apparato" : `${suoi.length} apparati`}</span></>
+        : <span className={`${segno} border-dashed bg-card font-normal`}>● Spenti</span>}
+      {scartate > 0 && (
+        <span className={`${segno} border-[#C9A800] bg-[#FFD400] text-[#0D2537]`} title="Righe di flussi arrivate al collector da un apparato che non è nel suo elenco ESPORTATORI: scartate.">▲ {scartate.toLocaleString("it-IT")} righe da chi non è dichiarato</span>
+      )}
+    </span>
+  );
+}
+
 export function CollectorEControlli({ onCambio }: { onCambio: () => void }) {
   const [collector, setCollector] = useState<CollectorTraffico[] | null>(null);
   const [controlli, setControlli] = useState<Controlli | null>(null);
@@ -35,6 +55,7 @@ export function CollectorEControlli({ onCambio }: { onCambio: () => void }) {
   const [aperto, setAperto] = useState(false);
   const [inInvio, setInInvio] = useState(false);
   const [rete, setRete] = useState<string>("");
+  const [flussi, setFlussi] = useState<{ apparati: ApparatoFlussi[]; mikrotik: MikrotikInventario[] }>({ apparati: [], mikrotik: [] });
 
   const carica = useCallback(async () => {
     const [c, k] = await Promise.all([
@@ -46,6 +67,9 @@ export function CollectorEControlli({ onCambio }: { onCambio: () => void }) {
     setCollector(c.data.collector);
     setControlli(k.data);
     setErrore(null);
+    // Gli apparati che mandano flussi: se la lettura fallisce la scheda resta in piedi, coi collector e i controlli.
+    const f = await fetchJson<{ apparati: ApparatoFlussi[]; mikrotik: MikrotikInventario[] }>("/api/traffico/apparati", { cache: "no-store" });
+    if (f.ok) setFlussi(f.data);
     setRete((r) => r || (k.data.reti[0] ? String(k.data.reti[0].id) : ""));
   }, []);
 
@@ -131,7 +155,7 @@ export function CollectorEControlli({ onCambio }: { onCambio: () => void }) {
             <TableHeader>
               <TableRow>
                 <TableHead>Nome</TableHead><TableHead>Sede</TableHead><TableHead>Indirizzo</TableHead>
-                <TableHead>Ultimo contatto</TableHead><TableHead>Copertura</TableHead><TableHead>Motore</TableHead><TableHead>Ultimo errore</TableHead>
+                <TableHead>Ultimo contatto</TableHead><TableHead>Copertura</TableHead><TableHead>Motore</TableHead><TableHead>Flussi dagli apparati</TableHead><TableHead>Ultimo errore</TableHead>
                 <TableHead>Acceso</TableHead><TableHead className="text-right">Azioni</TableHead>
               </TableRow>
             </TableHeader>
@@ -147,6 +171,7 @@ export function CollectorEControlli({ onCambio }: { onCambio: () => void }) {
                     {c.motore ? `${c.motore === "zeek" ? "Zeek" : "pmacct"}${c.versione_motore ? ` ${c.versione_motore}` : ""}` : "—"}
                     {c.freno === 1 && <span className="block text-[13px]">▲ fermo per il disco pieno</span>}
                   </TableCell>
+                  <TableCell className="whitespace-normal"><FlussiDelCollector collector={c} apparati={flussi.apparati} /></TableCell>
                   <TableCell className="max-w-sm whitespace-normal">{c.ultimo_errore ?? "—"}</TableCell>
                   <TableCell><Switch checked={c.attivo} aria-label={`Collector ${c.nome} acceso`} onCheckedChange={(v) => void accendi(c, v)} /></TableCell>
                   <TableCell className="text-right"><Button size="sm" variant="destructive" onClick={() => void togli(c)}>Togli</Button></TableCell>
@@ -157,8 +182,10 @@ export function CollectorEControlli({ onCambio }: { onCambio: () => void }) {
         )}
       </Pannello>
 
+      <ApparatiFlussi apparati={flussi.apparati} mikrotik={flussi.mikrotik} collector={collector} />
+
       <Pannello
-        numero={2}
+        numero={3}
         titolo="Controlli sul contenuto"
         conteggio={controlli.tipi.length}
         sottotitolo="Accesi di serie. Si spengono per una rete dove quel traffico è voluto. Del contenuto si salva il fatto, mai il valore."

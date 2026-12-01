@@ -233,8 +233,13 @@ Indirizzi di esempio. `<collector>` è questo collector, `<router>` l'indirizzo 
   circa 6.300 coppie dopo la piega; carico del router invariato aggiungendo la destinazione. Modello IPFIX con
   indirizzi, porte, byte, pacchetti, interfacce, MAC, bit TCP, tempi e indirizzi dopo il NAT.
 
-**Non ancora provato**: `nfacctd` vero con questa aggregazione su un apparato vero (finora file di esempio e una
-cattura decifrata a parte); NAT su un router d'uscita; FastTrack; campionamento; Stormshield (IPFIX, UDP, da
+- Con `nfacctd` 1.7.7 vero e lo stesso router (01/12): 60.000-77.000 flussi a finestra, circa 100 Mbit/s, 540-560 coppie
+  dopo la piega; `nfacctd` occupa 98 MB, il servizio Python 62 MB di picco. Il collector deve stare **nella stessa sede**
+  dell'apparato, non dietro una VPN.
+- **In IPAM una fonte nuova fa nascere avvisi** (`volume`, `vlan_chiuse`): il router vede traffico fra le VLAN che la
+  copia non vede. Finché IPAM non ha l'apprendimento per fonte, si accende sapendolo.
+
+**Non ancora provato**: NAT su un router d'uscita; FastTrack; campionamento; Stormshield (IPFIX, UDP, da
 puntare alla 2055); sFlow da uno switch.
 
 ## Su un nodo Proxmox: copia dell'uplink (DA-PX-04, 20/11/2026)

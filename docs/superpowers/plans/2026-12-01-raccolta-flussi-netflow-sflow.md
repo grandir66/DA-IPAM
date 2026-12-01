@@ -13,7 +13,7 @@
 
 **Stima:** 3-4 sessioni di lavoro, più un'ora per la prova sul router di core (Task 0) (tappe 1-4 circa mezza giornata l'una, tappa 5 due ore più l'apparato, tappa 6 una giornata con la proposta dell'interfaccia).
 
-**Stato:** approvato da Riccardo il 01/12 («Sì, parti»). Task 0 fatto in parte, Task 1 chiuso; prossimo il Task 2 (collector vero con un apparato vero) · **Ultimo aggiornamento:** 2026-12-01
+**Stato:** approvato da Riccardo il 01/12 («Sì, parti»). Task 0 fatto in parte, Task 1 e Task 2 chiusi; prossimo il Task 3. Ricevitore spento sul collector di prova in attesa della decisione sugli avvisi · **Ultimo aggiornamento:** 2026-12-01
 
 ---
 
@@ -228,17 +228,26 @@ Verifica (01/12): `python3 -m unittest discover -s collector-traffico/tests -t c
 
 **Verifica:** prove `unittest` verdi, comprese: due apparati con lo stesso flusso → una riga col massimo; apparato non ammesso → nessuna riga; `ESPORTATORI` vuoto → `installa.sh` rifiuta di accendere. Le 21 e più prove esistenti restano verdi senza toccarle.
 
-### [ ] Task 2 — Banco con un MikroTik virtuale (CHR) e misura
+### [x] Task 2 — Collector vero con un apparato vero (in sede, non al banco)
 
-**Dipende da:** Task 1 e dalla risposta 8 (se dopo il Task 0 non serve più, si annulla con `[-]` e le misure fatte sul router di core vanno nel README).
+Riccardo, 01/12: «non ha molto senso puntare un collector su una sede collegata in vpn» e «vediamo di lavorare localmente». Il banco su PX-NAS (altra sede, dietro VPN) è stato scartato: la prova si è fatta su un collector di Domarc nella stessa sede del router di core. Snapshot della VM prima (`pre-flussi-20261201`).
 
-- MikroTik del banco che instrada fra due reti di prova ed esporta verso `collector-banco`.
-- Si misurano e si scrivono in `collector-traffico/README.md`: v5, v9 e IPFIX letti tutti; flusso lungo con timeout 30m e 1m; FastTrack acceso e spento; NAT nei due versi; `interfaces=all` conta una volta; campionamento 1 su N riportato al totale; CPU del router; byte contati contro byte mandati con `iperf3`.
-- I comandi veri per accendere e spegnere, nel README (chiude il «manca» del vecchio Task 7).
+Verifica (01/12, notte):
+- `installa.sh` rilanciato sul collector col codice pubblicato: servizi su, filtro caricato, `nfacctd` in ascolto sulla 2055.
+- Router di core → collector, una destinazione IPFIX aggiunta una volta sola. Tre finestre intere lette da `nfacctd` 1.7.7 vero: 60.000-77.000 flussi a finestra, circa 100 Mbit/s medi, 62 coppie di interfacce, 540-560 coppie dopo la piega; protocollo 10 (IPFIX), campionamento 0.
+- `GET /v1/stato` (versione 0.2.0, un apparato, 0 rifiutati) e `GET /v1/apparati` rispondono; un pacchetto UDP alla 2055 da un indirizzo non dichiarato è stato scartato dal filtro (contatore `drop` da 0 a 1).
+- Memoria: `nfacctd` 98 MB, servizio Python 62 MB di picco, VM da 2 GB con Zeek acceso. Carico del router invariato (2-9%).
+- IPAM ha letto da solo le coppie con `fonte = netflow` (644 nella prima mezz'ora) col giro che già aveva.
 
-**Verifica:** le coppie del banco compaiono su `GET /v1/coppie` con `fonte = netflow` e su `GET /v1/apparati` con le interfacce; scarto fra byte contati e mandati scritto nel README. Se lo scarto supera il 10% ci si ferma e lo si dice a Riccardo.
+Difetti trovati e corretti (commit su `dev`): `nfacctd` ucciso per memoria (la tabella a 65537 voci chiede 265 MB: ora 16411 e limite a 256 MB); il nome del file coi secondi spezzava una finestra in due (secondi fissi a 00).
+
+**Effetto non previsto, da decidere prima di riaccendere.** In 18 minuti i flussi del router di core hanno fatto nascere in IPAM **10 avvisi** (5 `vlan_chiuse`, 5 `volume`), contro zero nell'ora prima: il router vede il traffico fra le VLAN che la copia sui nodi non vede, e le abitudini non hanno ancora imparato questa fonte. Per non riempire la pagina di notte il ricevitore sul collector è stato **spento** (`FLUSSI=no`, `nfacctd-collector` disabilitato); gli avvisi nati non sono stati toccati. Sul router la destinazione è rimasta (non si disattiva: vedi la trappola). Si riaccende con `FLUSSI=netflow` e `installa.sh`. → Entra nel Task 3: una fonte nuova ha il suo periodo di apprendimento e non fa avvisi prima.
+
+**Non fatto**: confronto dei byte coi contatori delle interfacce del router; NAT (questo router non ne fa), FastTrack, campionamento; le finestre dei flussi non cadono sui minuti 0 e 5 come quelle della copia (partono dall'avvio di `nfacctd`): a IPAM, che somma per ora e per giorno, non cambia. Nota: anche `pmacctd.conf` (profilo leggero) ha i secondi nel nome del file, non toccato.
 
 ### [ ] Task 3 — IPAM legge apparati e interfacce
+
+**Prima cosa (dal Task 2):** una fonte nuova su un collector (`netflow`, `sflow`) apre il suo periodo di apprendimento e non genera avvisi `volume` né `vlan_chiuse` finché non è chiuso; gli avvisi su flussi piccoli non partono mai da una fonte campionata.
 
 **File:** `src/lib/traffico/schema.ts`, `lettura.ts`, `collector-client.ts`, `job.ts`, nuovo `src/lib/traffico/apparati.ts` e `__tests__/apparati.test.ts`; rotta nuova `src/app/api/traffico/apparati/route.ts`.
 

@@ -13,7 +13,9 @@ Piano e analisi: `docs/superpowers/plans/2026-12-01-raccolta-flussi-netflow-sflo
 - [ ] A lavoro chiuso: togliere dal router il file `prima-traffic-flow-20261201` e da IPAM la cattura in `/root/flussi-prova/` (14 MB).
 - [ ] Riccardo sa cos'è l'altro collector che già riceve i flussi del router di core? Se è suo e serve, non si tocca; se è un residuo, si toglie.
 - [x] Task 1 — Collector: apparato come dimensione, elenco chiuso degli esportatori, forma «solo flussi» (01/12, Riccardo: «Sì, parti»). Verifica: 131 prove verdi, `bash -n installa.sh`, regole accettate da `nft -c`. Non provato su una VM: lo fa il Task 2.
-- [ ] Task 2 — Banco con un MikroTik e misura.
+- [x] Task 2 — fatto in sede e non al banco (Riccardo, 01/12: «non ha molto senso puntare un collector su una sede collegata in vpn», «vediamo di lavorare localmente»). Collector di Domarc sul DA-PX-04 col codice nuovo, router di core che gli manda IPFIX. Verifica: tre finestre vere (60-77.000 flussi, ~100 Mbit/s, 62 coppie di interfacce), API nuove, intruso scartato dal filtro, IPAM ha letto 644 coppie `netflow`. Corretti due difetti (memoria di `nfacctd`, finestra spezzata).
+- [ ] **Decide Riccardo**: i flussi del router di core hanno fatto nascere 10 avvisi in 18 minuti (5 `vlan_chiuse`, 5 `volume`). Ricevitore **spento** sul collector del DA-PX-04 (`FLUSSI=no`) finché non si decide: riaccendere subito e guardare gli avvisi, o prima l'apprendimento per fonte (Task 3). Gli avvisi nati non sono stati toccati.
+- [ ] Da togliere a lavoro chiuso: snapshot `pre-flussi-20261201` della VM 113 su DA-PX-04; `collector.env.bak-20261201-flussi` e `/root/nuovo`, `/root/collector-0.2.0*.tgz` sul collector. Sul router di core restano due destinazioni di Traffic Flow: quella verso il collector (voluta) e quella vecchia verso l'altra sede.
 - [ ] Task 3 — IPAM legge apparati e interfacce.
 - [ ] Task 4 — MikroTik: stato letto e comandi proposti.
 - [ ] Task 5 — Stormshield (IPFIX; ripiego: log «Connection»).

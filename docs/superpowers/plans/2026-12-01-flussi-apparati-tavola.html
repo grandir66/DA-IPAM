@@ -37,6 +37,21 @@ tr.scelta td{background:#E3F5FC}tr.scelta td:first-child{box-shadow:inset 4px 0 
 .titolo{font-size:13px;letter-spacing:.1em;font-weight:700;color:#3c4d58;margin:22px 0 8px;display:flex;align-items:center;gap:10px}
 .titolo:after{content:"";flex:1;border-top:2px solid #0D2537;opacity:.25}
 .legenda{margin-top:14px;padding:10px 14px;font-size:13.5px;display:flex;gap:22px;flex-wrap:wrap;align-items:center}
+
+/* Tipi di traffico: 4 colori distinguibili per luminanza (navy, azzurro, arancio, grigio) x 3 trame (pieno, righe, punti). Mai il solo colore: nome sempre accanto. */
+.t{display:inline-block;width:16px;height:16px;border:1px solid #0D2537;border-radius:3px;vertical-align:-3px}
+.pila{display:inline-flex;height:16px;border:1px solid #0D2537;border-radius:3px;overflow:hidden;vertical-align:-3px}.pila i{display:block;height:100%}
+.pila.grande{height:34px;display:flex;border-radius:6px}
+.pila.grande i{display:flex;align-items:center;padding-left:8px;font-style:normal;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden}
+.c1{background-color:#0D2537;color:#fff}.c2{background-color:#56B4E9;color:#0D2537}.c3{background-color:#E69F00;color:#0D2537}.c4{background-color:#9AA8B2;color:#0D2537}
+.r{background-image:repeating-linear-gradient(45deg,transparent 0 4px,#fff 4px 6px)}
+.c2.r,.c3.r,.c4.r{background-image:repeating-linear-gradient(45deg,transparent 0 4px,#0D2537 4px 5.5px)}
+.p{background-image:radial-gradient(#fff 1.4px,transparent 1.6px);background-size:6px 6px}
+.c2.p,.c3.p,.c4.p{background-image:radial-gradient(#0D2537 1.3px,transparent 1.5px);background-size:6px 6px}
+.c0{background:#fff;background-image:repeating-linear-gradient(90deg,transparent 0 3px,#9AA8B2 3px 4px)}
+.tipo{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid #b9c5cd;border-radius:7px;padding:4px 10px;background:#fff;font-size:13.5px}
+.chip.acceso{border:2px solid #0D2537;background:#E3F5FC;font-weight:600}
 .due{display:grid;grid-template-columns:1fr;gap:12px}
 </style></head><body>
 <div class="lato"><div style="font-size:18px;color:#fff;font-weight:700">DA-IPAM</div>
@@ -80,18 +95,18 @@ tr.scelta td{background:#E3F5FC}tr.scelta td:first-child{box-shadow:inset 4px 0 
 </div>
 
 <!-- 4: interfacce dell'apparato scelto -->
-<div class="pannello" style="width:1100px">
+<div class="pannello" style="width:1500px">
   <div class="testa"><span class="n">4</span><h3>INTERFACCE DI RT-CORE</h3><span class="conta">62</span><span class="frase">Da dove a dove è passato il traffico.</span><span style="flex:1"></span>
     <span class="btn">Oggi</span><span class="btn pieno">7 giorni</span><span class="btn">30 giorni</span></div>
-  <table><tr><th>Entra da</th><th>Esce da</th><th class="d">Byte</th><th>Quota</th><th class="d">Pacchetti</th><th class="d">Flussi</th></tr>
-  <tr><td>VL_4_SERVER <span class="tenue mono">20</span></td><td>VL_10_UFFICI <span class="tenue mono">27</span></td><td class="d mono">231 GB</td><td><span class="barra" style="width:120px"></span> 28%</td><td class="d mono">412 M</td><td class="d mono">3,1 M</td></tr>
-  <tr><td>VL_10_UFFICI <span class="tenue mono">27</span></td><td>VL_4_SERVER <span class="tenue mono">20</span></td><td class="d mono">198 GB</td><td><span class="barra" style="width:103px"></span> 24%</td><td class="d mono">377 M</td><td class="d mono">3,0 M</td></tr>
-  <tr><td>VL_16_STORAGE <span class="tenue mono">26</span></td><td>sfp-uscita <span class="tenue mono">34</span></td><td class="d mono">117 GB</td><td><span class="barra" style="width:60px"></span> 14%</td><td class="d mono">96 M</td><td class="d mono">1,2 M</td></tr>
-  <tr><td>sfp-uscita <span class="tenue mono">34</span></td><td>VL_16_STORAGE <span class="tenue mono">26</span></td><td class="d mono">88 GB</td><td><span class="barra" style="width:47px"></span> 11%</td><td class="d mono">71 M</td><td class="d mono">0,9 M</td></tr>
-  <tr><td>VL_4_SERVER <span class="tenue mono">20</span></td><td>il router stesso <span class="tenue mono">0</span></td><td class="d mono">3 GB</td><td><span class="barra" style="width:3px"></span> &lt;1%</td><td class="d mono">2 M</td><td class="d mono">41 k</td></tr>
-  <tr><td class="tenue" colspan="6">… altre 57 coppie · pagina 1 di 13</td></tr>
+  <table><tr><th>Entra da</th><th>Esce da</th><th class="d">Byte</th><th>Quota</th><th>Tipi di traffico</th><th>Il più grosso</th><th class="d">Pacchetti</th><th class="d">Flussi</th></tr>
+  <tr><td>VL_4_SERVER <span class="tenue mono">20</span></td><td>VL_10_UFFICI <span class="tenue mono">27</span></td><td class="d mono">231 GB</td><td><span class="barra" style="width:120px"></span> 28%</td><td><span class="pila" style="width:170px"><i class="c1 r" style="width:58%" title="File"></i><i class="c2" style="width:22%" title="Web"></i><i class="c3" style="width:12%" title="Accesso"></i><i class="c0" style="width:8%" title="Altro"></i></span></td><td><span class="tipo"><span class="t c1 r"></span>File e condivisioni</span></td><td class="d mono">412 M</td><td class="d mono">3,1 M</td></tr>
+  <tr><td>VL_10_UFFICI <span class="tenue mono">27</span></td><td>VL_4_SERVER <span class="tenue mono">20</span></td><td class="d mono">198 GB</td><td><span class="barra" style="width:103px"></span> 24%</td><td><span class="pila" style="width:170px"><i class="c1 r" style="width:61%" title="File"></i><i class="c2" style="width:20%" title="Web"></i><i class="c3" style="width:11%" title="Accesso"></i><i class="c0" style="width:8%" title="Altro"></i></span></td><td><span class="tipo"><span class="t c1 r"></span>File e condivisioni</span></td><td class="d mono">377 M</td><td class="d mono">3,0 M</td></tr>
+  <tr><td>VL_16_STORAGE <span class="tenue mono">26</span></td><td>sfp-uscita <span class="tenue mono">34</span></td><td class="d mono">117 GB</td><td><span class="barra" style="width:60px"></span> 14%</td><td><span class="pila" style="width:170px"><i class="c4 r" style="width:88%" title="Backup"></i><i class="c1 r" style="width:9%" title="File"></i><i class="c0" style="width:3%" title="Altro"></i></span></td><td><span class="tipo"><span class="t c4 r"></span>Backup e copie</span></td><td class="d mono">96 M</td><td class="d mono">1,2 M</td></tr>
+  <tr><td>sfp-uscita <span class="tenue mono">34</span></td><td>VL_16_STORAGE <span class="tenue mono">26</span></td><td class="d mono">88 GB</td><td><span class="barra" style="width:47px"></span> 11%</td><td><span class="pila" style="width:170px"><i class="c4 r" style="width:90%" title="Backup"></i><i class="c0" style="width:10%" title="Altro"></i></span></td><td><span class="tipo"><span class="t c4 r"></span>Backup e copie</span></td><td class="d mono">71 M</td><td class="d mono">0,9 M</td></tr>
+  <tr><td>VL_4_SERVER <span class="tenue mono">20</span></td><td>il router stesso <span class="tenue mono">0</span></td><td class="d mono">3 GB</td><td><span class="barra" style="width:3px"></span> &lt;1%</td><td><span class="pila" style="width:170px"><i class="c4" style="width:70%" title="Gestione"></i><i class="c2 r" style="width:30%" title="Nomi"></i></span></td><td><span class="tipo"><span class="t c4"></span>Gestione e monitoraggio</span></td><td class="d mono">2 M</td><td class="d mono">41 k</td></tr>
+  <tr><td class="tenue" colspan="8">… altre 57 coppie · pagina 1 di 13</td></tr>
   </table>
-  <div style="padding:8px 14px" class="tenue">Il nome viene dalle interfacce già lette dell'apparato; se manca resta il numero. Il traffico commutato in hardware dal router non compare.</div>
+  <div style="padding:8px 14px" class="tenue">Il nome viene dalle interfacce già lette dell'apparato; se manca resta il numero. I tipi per interfaccia chiedono al collector di tenere anche la porta: è un'aggiunta al collector. Il traffico commutato in hardware dal router non compare.</div>
 </div>
 </div>
 
@@ -121,21 +136,43 @@ ESPORTATORI=10.20.4.254,10.20.4.1,10.20.4.253</div>
   </div>
 </div>
 
-<div class="titolo">C · SCHEDA «CHI PARLA CON CHI»: DUE RITOCCHI</div>
+<div class="titolo">C · SCHEDA «CHI PARLA CON CHI»: I TIPI DI TRAFFICO, E DUE RITOCCHI</div>
 <div class="pannello" style="margin-bottom:10px;padding:8px 14px;border-color:#C9A800">
   <div class="riga"><span class="n">6</span><b>In apprendimento</b> <span class="f">Server</span><span class="mono">10.20.4.0/24</span><span class="tenue">fino al 04/12</span>
   <span style="width:14px"></span><span class="f pi">⇄ Flussi di RT-CORE</span><span class="tenue">fino al 14/12</span></div>
 </div>
-<div class="pannello">
-  <div class="testa"><h3>COPPIE</h3><span class="conta">1.284</span><span class="frase">Chi ha parlato con chi negli ultimi 7 giorni.</span><span style="flex:1"></span>
-    <span class="n">7</span><span class="sel">Visto da: tutto</span></div>
-  <table><tr><th>Chi</th><th>Verso chi</th><th>Porta</th><th class="d">Byte</th><th class="d">Flussi</th><th>Visto da</th><th>Ultima volta</th></tr>
-  <tr><td>PC-CONTAB-03 <span class="tenue mono">10.20.10.41</span></td><td>SRV-FILE <span class="tenue mono">10.20.4.20</span></td><td class="mono">445/tcp</td><td class="d mono">41 GB</td><td class="d mono">18 k</td><td><span class="f">▣ Copia</span> <span class="f pi">⇄ Flussi</span></td><td>3 min fa</td></tr>
-  <tr><td>PLC-LINEA2 <span class="tenue mono">10.20.50.12</span></td><td>SRV-SCADA <span class="tenue mono">10.20.4.60</span></td><td class="mono">502/tcp</td><td class="d mono">2 GB</td><td class="d mono">310 k</td><td><span class="f pi">⇄ Flussi</span></td><td>1 min fa</td></tr>
-  <tr><td>SRV-BACKUP <span class="tenue mono">10.20.4.70</span></td><td>NAS-01 <span class="tenue mono">10.20.16.5</span></td><td class="mono">2049/tcp</td><td class="d mono">512 GB</td><td class="d mono">9 k</td><td><span class="f">▣ Copia</span></td><td>12 min fa</td></tr>
+
+<!-- 8: tipi di traffico -->
+<div class="pannello" style="margin-bottom:12px">
+  <div class="testa"><span class="n">8</span><h3>TIPI DI TRAFFICO</h3><span class="conta">13</span><span class="frase">Che cosa è passato, non solo quanto: riconosciuto da protocollo e porta.</span><span style="flex:1"></span>
+    <span class="btn">Oggi</span><span class="btn pieno">7 giorni</span><span class="btn">30 giorni</span></div>
+  <div style="padding:12px 14px">
+    <div class="pila grande"><i class="c1 r" style="width:34%"><b style="background:#fff;color:#0D2537;padding:0 6px;border-radius:3px;border:1px solid #0D2537;font-weight:600">File e condivisioni</b></i><i class="c4 r" style="width:23%"><b style="background:#fff;color:#0D2537;padding:0 6px;border-radius:3px;border:1px solid #0D2537;font-weight:600">Backup e copie</b></i><i class="c2" style="width:17%"><b style="background:#fff;color:#0D2537;padding:0 6px;border-radius:3px;border:1px solid #0D2537;font-weight:600">Web</b></i><i class="c3" style="width:7%"><b style="background:#fff;color:#0D2537;padding:0 6px;border-radius:3px;border:1px solid #0D2537;font-weight:600">Accesso</b></i><i class="c1" style="width:5%"></i><i class="c3 r" style="width:4%"></i><i class="c2 p" style="width:3%"></i><i class="c0" style="width:7%"><b style="background:#fff;color:#0D2537;padding:0 6px;border-radius:3px;border:1px solid #0D2537;font-weight:600">Altro</b></i></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><span class="chip acceso"><span class="t c1 r"></span>File e condivisioni <b class="mono">612 GB</b> <span class="tenue">34%</span></span><span class="chip"><span class="t c4 r"></span>Backup e copie <b class="mono">418 GB</b> <span class="tenue">23%</span></span><span class="chip"><span class="t c2"></span>Web <b class="mono">301 GB</b> <span class="tenue">17%</span></span><span class="chip"><span class="t c3"></span>Accesso e directory <b class="mono">122 GB</b> <span class="tenue">7%</span></span><span class="chip"><span class="t c1"></span>Controllo remoto <b class="mono">88 GB</b> <span class="tenue">5%</span></span><span class="chip"><span class="t c3 r"></span>Database <b class="mono">71 GB</b> <span class="tenue">4%</span></span><span class="chip"><span class="t c2 p"></span>Voce e video <b class="mono">54 GB</b> <span class="tenue">3%</span></span><span class="chip"><span class="t c0"></span>Altro e non riconosciuto <b class="mono">126 GB</b> <span class="tenue">7%</span></span><span class="chip">+ 5 tipi sotto l'1% ▸</span></div>
+    <div class="tenue" style="margin-top:8px">Un clic su un tipo filtra tutto quello che c'è sotto (reti e coppie). Qui è scelto «File e condivisioni».</div>
+  </div>
+</div>
+
+<!-- 9: fra reti -->
+<div class="pannello" style="margin-bottom:12px">
+  <div class="testa"><span class="n">9</span><h3>FRA RETI</h3><span class="conta">38</span><span class="frase">Da quale rete a quale, e con che tipi di traffico.</span></div>
+  <table><tr><th>Da</th><th>Verso</th><th class="d">Host</th><th class="d">Coppie</th><th class="d">Volume</th><th>Tipi di traffico</th><th>Il più grosso</th><th class="d">Dettaglio</th></tr>
+  <tr><td>Uffici <span class='tenue mono'>10.20.10.0/24</span></td><td>Server <span class='tenue mono'>10.20.4.0/24</span></td><td class="d mono">84</td><td class="d mono">412</td><td class="d mono">429 GB</td><td><span class="pila" style="width:220px"><i class="c1 r" style="width:56%" title="File"></i><i class="c2" style="width:21%" title="Web"></i><i class="c3" style="width:12%" title="Accesso"></i><i class="c1" style="width:6%" title="Controllo remoto"></i><i class="c0" style="width:5%" title="Altro"></i></span></td><td><span class="tipo"><span class="t c1 r"></span>File e condivisioni</span></td><td class="d"><span class="btn">Coppie ▸</span></td></tr><tr><td>Server <span class='tenue mono'>10.20.4.0/24</span></td><td>Storage <span class='tenue mono'>10.20.16.0/24</span></td><td class="d mono">12</td><td class="d mono">31</td><td class="d mono">418 GB</td><td><span class="pila" style="width:220px"><i class="c4 r" style="width:93%" title="Backup"></i><i class="c1 r" style="width:5%" title="File"></i><i class="c0" style="width:2%" title="Altro"></i></span></td><td><span class="tipo"><span class="t c4 r"></span>Backup e copie</span></td><td class="d"><span class="btn">Coppie ▸</span></td></tr><tr><td>Uffici <span class='tenue mono'>10.20.10.0/24</span></td><td>esterno</td><td class="d mono">79</td><td class="d mono">79</td><td class="d mono">212 GB</td><td><span class="pila" style="width:220px"><i class="c2" style="width:78%" title="Web"></i><i class="c2 p" style="width:14%" title="Voce e video"></i><i class="c1 p" style="width:5%" title="Posta"></i><i class="c0" style="width:3%" title="Altro"></i></span></td><td><span class="tipo"><span class="t c2"></span>Web</span></td><td class="d"><span class="btn">Coppie ▸</span></td></tr><tr><td>Produzione <span class='tenue mono'>10.20.50.0/24</span></td><td>Server <span class='tenue mono'>10.20.4.0/24</span></td><td class="d mono">23</td><td class="d mono">40</td><td class="d mono">9 GB</td><td><span class="pila" style="width:220px"><i class="c3 p" style="width:71%" title="Impianti"></i><i class="c3 r" style="width:20%" title="Database"></i><i class="c0" style="width:9%" title="Altro"></i></span></td><td><span class="tipo"><span class="t c3 p"></span>Impianti</span></td><td class="d"><span class="btn">Coppie ▸</span></td></tr>
   </table>
 </div>
 
+<div class="pannello">
+  <div class="testa"><h3>COPPIE</h3><span class="conta">1.284</span><span class="frase">Chi ha parlato con chi negli ultimi 7 giorni.</span><span style="flex:1"></span>
+    <span class="n">7</span><span class="sel">Tipo: tutti</span><span class="sel">Visto da: tutto</span></div>
+  <table><tr><th>Chi</th><th>Verso chi</th><th>Porta</th><th>Tipo</th><th class="d">Byte</th><th class="d">Flussi</th><th>Visto da</th><th>Ultima volta</th></tr>
+  <tr><td>PC-CONTAB-03 <span class="tenue mono">10.20.10.41</span></td><td>SRV-FILE <span class="tenue mono">10.20.4.20</span></td><td class="mono">445/tcp</td><td><span class="tipo"><span class="t c1 r"></span>File e condivisioni</span></td><td class="d mono">41 GB</td><td class="d mono">18 k</td><td><span class="f">▣ Copia</span> <span class="f pi">⇄ Flussi</span></td><td>3 min fa</td></tr>
+  <tr><td>PLC-LINEA2 <span class="tenue mono">10.20.50.12</span></td><td>SRV-SCADA <span class="tenue mono">10.20.4.60</span></td><td class="mono">502/tcp</td><td><span class="tipo"><span class="t c3 p"></span>Impianti</span></td><td class="d mono">2 GB</td><td class="d mono">310 k</td><td><span class="f pi">⇄ Flussi</span></td><td>1 min fa</td></tr>
+  <tr><td>SRV-BACKUP <span class="tenue mono">10.20.4.70</span></td><td>NAS-01 <span class="tenue mono">10.20.16.5</span></td><td class="mono">2049/tcp</td><td><span class="tipo"><span class="t c4 r"></span>Backup e copie</span></td><td class="d mono">512 GB</td><td class="d mono">9 k</td><td><span class="f">▣ Copia</span></td><td>12 min fa</td></tr>
+  <tr><td>PC-UFF-11 <span class="tenue mono">10.20.10.57</span></td><td>SRV-APP <span class="tenue mono">10.20.4.44</span></td><td class="mono">porte alte</td><td><span class="tipo"><span class="t c0"></span>Non riconosciuto</span></td><td class="d mono">6 GB</td><td class="d mono">2 k</td><td><span class="f pi">⇄ Flussi</span></td><td>9 min fa</td></tr>
+  </table>
+</div>
+
+<div class="pannello legenda"><b>Tipi di traffico</b><span class="tipo"><span class="t c1 r"></span>File e condivisioni</span><span class="tipo"><span class="t c4 r"></span>Backup e copie</span><span class="tipo"><span class="t c2"></span>Web</span><span class="tipo"><span class="t c3"></span>Accesso e directory</span><span class="tipo"><span class="t c1"></span>Controllo remoto</span><span class="tipo"><span class="t c3 r"></span>Database</span><span class="tipo"><span class="t c2 p"></span>Voce e video</span><span class="tipo"><span class="t c1 p"></span>Posta</span><span class="tipo"><span class="t c2 r"></span>Nomi e rete (DNS, DHCP, NTP)</span><span class="tipo"><span class="t c3 p"></span>Impianti</span><span class="tipo"><span class="t c4"></span>Gestione e monitoraggio</span><span class="tipo"><span class="t c4 p"></span>VPN e tunnel</span><span class="tipo"><span class="t c0"></span>Altro e non riconosciuto</span><span class="tenue">Quattro colori scelti per luminanza, per tre trame (pieno, righe, punti). Accanto c'è sempre il nome.</span></div>
 <div class="pannello legenda"><b>Legenda</b>
   <span><span class="b ok">✓</span> manda / accesi</span><span><span class="b at">▲</span> da guardare</span><span><span class="b er">✕</span> non in inventario</span>
   <span><span class="b ne">●</span> in apprendimento</span><span><span class="b vuoto">●</span> spento</span>

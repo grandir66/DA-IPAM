@@ -113,6 +113,20 @@ export function assicuraTabelleTraffico(db: Database.Database): void {
       dominio TEXT NOT NULL DEFAULT '', esito TEXT NOT NULL, collector_id INTEGER NOT NULL,
       volte INTEGER NOT NULL, prima_vista TEXT NOT NULL, ultima_vista TEXT NOT NULL,
       PRIMARY KEY (giorno, client, server, protocollo, utente, dominio, esito, collector_id)) WITHOUT ROWID;
+    -- Flussi dagli apparati (01/12): da quando una fonte (netflow, sflow) arriva da un collector. Serve all'apprendimento per fonte.
+    CREATE TABLE IF NOT EXISTS traffico_fonti (
+      collector_id INTEGER NOT NULL, fonte TEXT NOT NULL, prima_vista TEXT NOT NULL,
+      PRIMARY KEY (collector_id, fonte)) WITHOUT ROWID;
+    -- Gli apparati che mandano flussi a un collector, come li dichiara lui in /v1/stato.
+    CREATE TABLE IF NOT EXISTS traffico_apparati (
+      collector_id INTEGER NOT NULL, indirizzo TEXT NOT NULL, fonte TEXT NOT NULL,
+      primo_visto TEXT NOT NULL, ultimo_visto TEXT NOT NULL, versione INTEGER NOT NULL DEFAULT 0, campionamento INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (collector_id, indirizzo, fonte)) WITHOUT ROWID;
+    -- Byte per apparato e coppia di interfacce (ifIndex), per giorno. 90 giorni come le coppie.
+    CREATE TABLE IF NOT EXISTS traffico_apparati_porte (
+      giorno TEXT NOT NULL, collector_id INTEGER NOT NULL, indirizzo TEXT NOT NULL, fonte TEXT NOT NULL,
+      if_in INTEGER NOT NULL, if_out INTEGER NOT NULL, byte INTEGER NOT NULL, pacchetti INTEGER NOT NULL, flussi INTEGER NOT NULL,
+      PRIMARY KEY (giorno, collector_id, indirizzo, fonte, if_in, if_out)) WITHOUT ROWID;
     CREATE INDEX IF NOT EXISTS idx_traffico_coppie_client ON traffico_coppie (client, giorno);
     CREATE INDEX IF NOT EXISTS idx_traffico_coppie_server ON traffico_coppie (server, giorno);
   `);
@@ -124,6 +138,9 @@ export function assicuraTabelleTraffico(db: Database.Database): void {
   if (!colonne.includes("cursore_nomi_ip")) db.exec("ALTER TABLE traffico_collector ADD COLUMN cursore_nomi_ip INTEGER NOT NULL DEFAULT 0");
   if (!colonne.includes("cursore_connessioni")) db.exec("ALTER TABLE traffico_collector ADD COLUMN cursore_connessioni INTEGER NOT NULL DEFAULT 0");
   if (!colonne.includes("cursore_accessi")) db.exec("ALTER TABLE traffico_collector ADD COLUMN cursore_accessi INTEGER NOT NULL DEFAULT 0");
+  // Flussi dagli apparati (01/12): cursore di /v1/apparati e righe che il collector ha rifiutato (apparati non dichiarati).
+  if (!colonne.includes("cursore_apparati")) db.exec("ALTER TABLE traffico_collector ADD COLUMN cursore_apparati INTEGER NOT NULL DEFAULT 0");
+  if (!colonne.includes("flussi_rifiutati")) db.exec("ALTER TABLE traffico_collector ADD COLUMN flussi_rifiutati INTEGER");
   // Sonda avanzata (Zeek, 23/11): chi conta su quel collector, da /v1/stato. NULL = collector di prima, che non lo dice.
   if (!colonne.includes("profilo")) db.exec("ALTER TABLE traffico_collector ADD COLUMN profilo TEXT");
   if (!colonne.includes("motore")) db.exec("ALTER TABLE traffico_collector ADD COLUMN motore TEXT");

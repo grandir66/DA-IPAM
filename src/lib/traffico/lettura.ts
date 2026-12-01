@@ -8,12 +8,13 @@
  * - lo stesso flusso visto da due collector non si somma: la lettura per host prende
  *   il massimo fra i collector (caso 4 del piano).
  */
+import { isIP } from "node:net";
 import type Database from "better-sqlite3";
 import { getCurrentTenantCode, getTenantDb, getTenantSetting, setTenantSetting } from "@/lib/db-tenant";
 import { encrypt, safeDecrypt } from "@/lib/crypto";
 import { assicuraTabelleTraffico } from "./schema";
 import { collectorGet, CollectorErrore, type CollectorAccesso } from "./collector-client";
-import { calcolaVolumi, creaRegistratore, creaRegistratoreEsterni, creaRegistratoreFatti, creaRegistratoreIdentita } from "./anomalie";
+import { calcolaVolumi, fontiInApprendimento, creaRegistratore, creaRegistratoreEsterni, creaRegistratoreFatti, creaRegistratoreIdentita } from "./anomalie";
 import { GIORNI_IDENTITA, identitaValida, type IdentitaCollector } from "./identita";
 import { registraNomiIp, sfoltisciEsterni, type EsternoCollector, type NomeIpCollector } from "./esterno";
 import { registraConnessioni, sfoltisciConnessioni, type ConnessioneCollector } from "./connessioni";
@@ -61,6 +62,29 @@ export interface StatoCollector {
   scartati?: number;
   /** Ultima finestra in cui il collector ha tolto dettaglio per il tetto sulle righe (24/11); "" = mai. */
   finestra_tagliata?: string;
+  /** Flussi dagli apparati (01/12): chi manda, e quante righe sono arrivate da chi non è dichiarato. Un collector di prima non li manda. */
+  apparati?: ApparatoCollector[];
+  flussi_rifiutati?: number;
+}
+export interface ApparatoCollector {
+  indirizzo: string;
+  fonte: string;
+  primo_visto: string;
+  ultimo_visto: string;
+  versione: number;
+  campionamento: number;
+}
+/** Una riga di `/v1/apparati`: byte di una finestra per apparato e coppia di interfacce (ifIndex). */
+export interface PortaApparatoCollector {
+  seq: number;
+  inizio: string;
+  apparato: string;
+  fonte: string;
+  if_in: number;
+  if_out: number;
+  byte: number;
+  pacchetti: number;
+  flussi: number;
 }
 interface Pagina<T> {
   righe: T[];
@@ -116,7 +140,7 @@ interface RigaCollectorDb extends Omit<CollectorTraffico, "attivo"> {
 
 export type Lettore = <T>(c: CollectorAccesso, percorso: string) => Promise<T>;
 /** Chiamata dopo ogni finestra scritta, dentro la stessa transazione. Di serie: `creaRegistratore` (abitudini e anomalie). */
-export type DopoFinestra = (db: Database.Database, inizio: string, righe: RigaCollector[]) => void;
+export type DopoFinestra = (db: Database.Database, inizio: string, righe: RigaCollector[], fontiNuove?: Set<string>) => void;
 
 export function dbTraffico(): Database.Database {
   const d = getTenantDb(getCurrentTenantCode() ?? "DEFAULT");
@@ -172,6 +196,9 @@ export function eliminaCollector(id: number): boolean {
     d.prepare("DELETE FROM traffico_esterni WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_connessioni WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_accessi WHERE collector_id = ?").run(id);
+    d.prepare("DELETE FROM traffico_apparati WHERE collector_id = ?").run(id);
+    d.prepare("DELETE FROM traffico_apparati_porte WHERE collector_id = ?").run(id);
+    d.prepare("DELETE FROM traffico_fonti WHERE collector_id = ?").run(id);
     return d.prepare("DELETE FROM traffico_collector WHERE id = ?").run(id).changes > 0;
   })();
 }
@@ -187,6 +214,8 @@ export function accessoCollector(id: number): CollectorAccesso | null {
 }
 
 const DATA = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
+/** Un indirizzo IPv4 o IPv6 scritto per esteso: l'apparato arriva dal collector, non lo si prende per buono. */
+const indirizzoValido = (v: unknown): v is string => typeof v === "string" && isIP(v) !== 0;
 /** Tipi di nome accettati dal collector. `software` (sonda avanzata e tappa 7, 23/11): versione dichiarata in rete;
  *  la scheda dell'host la mostra a parte, sotto «Programmi dichiarati» (`nomiDiHost`), non fra i nomi chiesti. */
 const TIPI_NOME = new Set(["dns", "sni", "software"]);
@@ -246,7 +275,12 @@ function scriviPagina(d: Database.Database, collectorId: number, p: PaginaCoppie
       if (f) f.push(r);
       else finestre.set(r.inizio, [r]);
     }
-    if (dopoFinestra) for (const [inizio, righe] of finestre) dopoFinestra(d, inizio, righe);
+    if (dopoFinestra) {
+      for (const [inizio, righe] of finestre) {
+        const nuove = fontiInApprendimento(d, collectorId, inizio, new Set(righe.map((r) => (FONTI.has(r.fonte ?? "") ? r.fonte! : "mirror"))));
+        dopoFinestra(d, inizio, righe, nuove);
+      }
+    }
     d.prepare("UPDATE traffico_collector SET cursore_coppie = ?, ultimo_buco = CASE WHEN ? = 1 THEN datetime('now') ELSE ultimo_buco END WHERE id = ?")
       .run(p.ultimo_seq, p.buco ? 1 : 0, collectorId);
     return buone.length;
@@ -258,7 +292,7 @@ function scriviPagina(d: Database.Database, collectorId: number, p: PaginaCoppie
  * senza l'ascolto (versione vecchia) risponde 404: non è un errore, non c'è niente da leggere.
  */
 async function leggiFattiENomi(
-  d: Database.Database, leggi: Lettore, accesso: CollectorAccesso, c: { id: number; cursore_fatti: number; cursore_nomi: number; cursore_identita: number; cursore_esterni: number; cursore_nomi_ip: number; cursore_connessioni: number; cursore_accessi: number },
+  d: Database.Database, leggi: Lettore, accesso: CollectorAccesso, c: { id: number; cursore_fatti: number; cursore_nomi: number; cursore_identita: number; cursore_esterni: number; cursore_nomi_ip: number; cursore_connessioni: number; cursore_accessi: number; cursore_apparati: number },
   registraFatti: (d: Database.Database, fatti: FattoCollector[]) => void,
   registraIdentita: (d: Database.Database, collectorId: number, righe: IdentitaCollector[]) => void,
   registraEsterni: (d: Database.Database, collectorId: number, righe: EsternoCollector[]) => void,
@@ -317,6 +351,21 @@ async function leggiFattiENomi(
     registraConnessioni(d, c.id, p.righe, sonde);
     d.prepare("UPDATE traffico_collector SET cursore_connessioni = ? WHERE id = ?").run(p.ultimo_seq, c.id);
   });
+  // Flussi dagli apparati (01/12): byte per apparato e coppia di interfacce. Un collector di prima risponde 404, come sopra.
+  const insPorta = d.prepare(`
+    INSERT INTO traffico_apparati_porte (giorno, collector_id, indirizzo, fonte, if_in, if_out, byte, pacchetti, flussi) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(giorno, collector_id, indirizzo, fonte, if_in, if_out) DO UPDATE SET
+      byte = traffico_apparati_porte.byte + excluded.byte,
+      pacchetti = traffico_apparati_porte.pacchetti + excluded.pacchetti,
+      flussi = traffico_apparati_porte.flussi + excluded.flussi`);
+  await aPagine<PortaApparatoCollector>("/v1/apparati", c.cursore_apparati, (p) => {
+    for (const r of p.righe) {
+      if (!DATA.test(r.inizio ?? "") || !indirizzoValido(r.apparato) || !FONTI.has(r.fonte) || r.fonte === "mirror") continue;
+      if (![r.if_in, r.if_out, r.byte, r.pacchetti, r.flussi].every((n) => Number.isInteger(n) && n >= 0)) continue;
+      insPorta.run(r.inizio.slice(0, 10), c.id, r.apparato, r.fonte, r.if_in, r.if_out, r.byte, r.pacchetti, r.flussi);
+    }
+    d.prepare("UPDATE traffico_collector SET cursore_apparati = ? WHERE id = ?").run(p.ultimo_seq, c.id);
+  });
   // ZONA ROSSA (tappa 7): i nomi utente si leggono solo se l'installazione ha l'interruttore acceso (Riccardo lo accende).
   if (accessiAccesi()) {
     await aPagine<AccessoCollector>("/v1/accessi", c.cursore_accessi, (p) => {
@@ -326,12 +375,32 @@ async function leggiFattiENomi(
   }
 }
 
+/** Gli apparati che mandano flussi, come li dichiara il collector in `/v1/stato`. Chi sparisce da lì resta, con l'ultima volta che si è visto. */
+function registraApparati(d: Database.Database, collectorId: number, stato: StatoCollector | undefined): void {
+  if (typeof stato?.flussi_rifiutati === "number" && Number.isInteger(stato.flussi_rifiutati)) {
+    d.prepare("UPDATE traffico_collector SET flussi_rifiutati = ? WHERE id = ?").run(stato.flussi_rifiutati, collectorId);
+  }
+  if (!Array.isArray(stato?.apparati)) return;
+  const ins = d.prepare(`
+    INSERT INTO traffico_apparati (collector_id, indirizzo, fonte, primo_visto, ultimo_visto, versione, campionamento) VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(collector_id, indirizzo, fonte) DO UPDATE SET
+      ultimo_visto = MAX(traffico_apparati.ultimo_visto, excluded.ultimo_visto), versione = excluded.versione, campionamento = excluded.campionamento`);
+  d.transaction(() => {
+    for (const a of stato.apparati!.slice(0, 500)) {
+      if (!indirizzoValido(a?.indirizzo) || !FONTI.has(a.fonte) || !DATA.test(a.primo_visto ?? "") || !DATA.test(a.ultimo_visto ?? "")) continue;
+      ins.run(collectorId, a.indirizzo, a.fonte, a.primo_visto, a.ultimo_visto, Number.isInteger(a.versione) ? a.versione : 0, Number.isInteger(a.campionamento) ? a.campionamento : 0);
+    }
+  })();
+}
+
 function sfoltisciUnaVoltaAlGiorno(d: Database.Database): void {
   const oggi = new Date().toISOString().slice(0, 10);
   if (getTenantSetting("traffico_ultima_pulizia") === oggi) return;
   d.prepare("DELETE FROM traffico_coppie WHERE giorno < date('now', ?)").run(`-${GIORNI_TENUTI} days`);
   d.prepare("DELETE FROM traffico_nomi WHERE giorno < date('now', ?)").run(`-${GIORNI_TENUTI} days`);
   d.prepare("DELETE FROM traffico_ore WHERE ora < datetime('now', ?)").run(`-${GIORNI_ORE} days`);
+  d.prepare("DELETE FROM traffico_apparati_porte WHERE giorno < date('now', ?)").run(`-${GIORNI_TENUTI} days`);
+  d.prepare("DELETE FROM traffico_apparati WHERE ultimo_visto < datetime('now', ?)").run(`-${GIORNI_TENUTI} days`);
   d.prepare("DELETE FROM traffico_identita WHERE ultima_vista < datetime('now', ?)").run(`-${GIORNI_IDENTITA} days`);
   sfoltisciEsterni(d);
   sfoltisciConnessioni(d);
@@ -355,8 +424,8 @@ export async function sincronizzaTraffico(
 ): Promise<{ collector: number; righe: number; errori: number }> {
   const d = dbTraffico();
   ripulisciRumore(d, sonde);
-  const attivi = d.prepare("SELECT id, url, gettone_enc, impronta, cursore_coppie, cursore_fatti, cursore_nomi, cursore_identita, cursore_esterni, cursore_nomi_ip, cursore_connessioni, cursore_accessi FROM traffico_collector WHERE attivo = 1 ORDER BY id").all() as
-    { id: number; url: string; gettone_enc: string; impronta: string; cursore_coppie: number; cursore_fatti: number; cursore_nomi: number; cursore_identita: number; cursore_esterni: number; cursore_nomi_ip: number; cursore_connessioni: number; cursore_accessi: number }[];
+  const attivi = d.prepare("SELECT id, url, gettone_enc, impronta, cursore_coppie, cursore_fatti, cursore_nomi, cursore_identita, cursore_esterni, cursore_nomi_ip, cursore_connessioni, cursore_accessi, cursore_apparati FROM traffico_collector WHERE attivo = 1 ORDER BY id").all() as
+    { id: number; cursore_apparati: number; url: string; gettone_enc: string; impronta: string; cursore_coppie: number; cursore_fatti: number; cursore_nomi: number; cursore_identita: number; cursore_esterni: number; cursore_nomi_ip: number; cursore_connessioni: number; cursore_accessi: number }[];
   const esito = { collector: attivi.length, righe: 0, errori: 0 };
   if (attivi.length === 0) return esito;
   // Abitudini e anomalie: reti, host e matrice si leggono una volta per giro.
@@ -379,6 +448,7 @@ export async function sincronizzaTraffico(
         if (!p.altri) break;
       }
       await leggiFattiENomi(d, leggi, accesso, c, registraFatti, registraIdentita, registraEsterni, sonde);
+      registraApparati(d, c.id, stato);
       const tagliata = stato?.finestra_tagliata;
       if (typeof tagliata === "string" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(tagliata)) {
         d.prepare("UPDATE traffico_collector SET ultimo_buco = ? WHERE id = ? AND (ultimo_buco IS NULL OR ultimo_buco < ?)").run(tagliata, c.id, tagliata);

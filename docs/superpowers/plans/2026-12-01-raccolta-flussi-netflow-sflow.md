@@ -13,7 +13,7 @@
 
 **Stima:** 3-4 sessioni di lavoro, più un'ora per la prova sul router di core (Task 0) (tappe 1-4 circa mezza giornata l'una, tappa 5 due ore più l'apparato, tappa 6 una giornata con la proposta dell'interfaccia).
 
-**Stato:** approvato da Riccardo il 01/12 («Sì, parti»). Task 0 fatto in parte, Task 1 e Task 2 chiusi; prossimo il Task 3. Ricevitore spento sul collector di prova in attesa della decisione sugli avvisi · **Ultimo aggiornamento:** 2026-12-01
+**Stato:** approvato da Riccardo il 01/12 («Sì, parti»). Task 0 fatto in parte, Task 1, 2 e 3 chiusi; prossimo il Task 4. Ricevitore spento sul collector di prova in attesa della decisione sugli avvisi · **Ultimo aggiornamento:** 2026-12-01
 
 ---
 
@@ -245,7 +245,9 @@ Difetti trovati e corretti (commit su `dev`): `nfacctd` ucciso per memoria (la t
 
 **Non fatto**: confronto dei byte coi contatori delle interfacce del router; NAT (questo router non ne fa), FastTrack, campionamento; le finestre dei flussi non cadono sui minuti 0 e 5 come quelle della copia (partono dall'avvio di `nfacctd`): a IPAM, che somma per ora e per giorno, non cambia. Nota: anche `pmacctd.conf` (profilo leggero) ha i secondi nel nome del file, non toccato.
 
-### [ ] Task 3 — IPAM legge apparati e interfacce
+### [x] Task 3 — IPAM legge apparati e interfacce
+
+Verifica (01/12): `node --import tsx --test "src/lib/traffico/**/*.test.ts"` → 70 prove, 0 fallite (5 nuove in `__tests__/flussi-apparati.test.ts`); `npx tsc --noEmit` senza errori in `src/`. **Scostamenti**: l'apprendimento per fonte vale per `netflow` e `sflow` e non per `mirror` (la copia ha già quello della rete: applicarlo anche a lei avrebbe zittito avvisi che oggi escono); da una fonte in apprendimento resta `non_censito`, che è un fatto; il legame con l'inventario si fa alla lettura, per indirizzo (`network_devices.host`), senza salvare `device_id` (non invecchia); il nome delle interfacce dall'`ifIndex` è rimandato al Task 6, dove serve a schermo. Tabella in più: `traffico_fonti`. **Da sapere**: chiusi i 14 giorni, `vlan_chiuse` torna a uscire anche per quei flussi (non guarda le abitudini): è voluto, sono fatti. **Non verificato**: la rotta con una sessione vera sul dev.
 
 **Prima cosa (dal Task 2):** una fonte nuova su un collector (`netflow`, `sflow`) apre il suo periodo di apprendimento e non genera avvisi `volume` né `vlan_chiuse` finché non è chiuso; gli avvisi su flussi piccoli non partono mai da una fonte campionata.
 

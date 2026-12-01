@@ -9,6 +9,12 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 ### Cambiato
 - **Menu: «Protezione» sta in fondo, accanto a Impostazioni e Config; sotto Sicurezza resta «Esche e tentativi»** (Riccardo, 01/12/2026: «riguarda più la protezione di IPAM, quindi nelle impostazioni, anche se è importante; al limite le esche e i risultati sono sotto sicurezza»). Stato della protezione, Porte presentate, Chi può collegarsi, Utenti, Sistemi remoti, Moduli e container parlano dell'installazione; Esche e Tentativi e blocchi dicono chi prova a entrare. Gli indirizzi delle pagine non cambiano.
 
+## Non rilasciato — Flussi dagli apparati: apprendimento per fonte e lettura in IPAM (01/12/2026)
+
+### Aggiunto
+- Una fonte di flussi (NetFlow/IPFIX, sFlow) appena arrivata da un collector ha **14 giorni di apprendimento suoi**: le sue righe entrano nelle abitudini ma l'unico avviso che fanno è «host non censito», e non entrano nel giudizio sul volume. Perché: il 01/12 i flussi del router di core di Domarc hanno fatto nascere 10 avvisi in 18 minuti (`vlan_chiuse`, `volume`), perché il router vede traffico che la copia sui nodi non vede. La copia (`mirror`) resta com'era.
+- IPAM legge dal collector gli apparati che mandano flussi e i byte per coppia di interfacce (`traffico_apparati`, `traffico_apparati_porte`, 90 giorni), li lega all'inventario per indirizzo e li espone su `GET /api/traffico/apparati`. Chi non è in inventario resta in elenco; un collector di prima (senza la rotta) non è un errore.
+
 ## Non rilasciato — Flussi dagli apparati nel collector di traffico (01/12/2026)
 
 ### Aggiunto

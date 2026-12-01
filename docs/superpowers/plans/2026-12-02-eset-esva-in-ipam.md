@@ -20,7 +20,7 @@ moduli che si presentano se acquistati».
 **Livello di controllo:** leggero (proposto). Tocca l'interfaccia hub ↔ appliance (zona gialla) e la
 divisione dei dati per cliente (Link: zona rossa per l'API delle appliance, ADR-0007): lì la prova che i
 dati di un cliente non arrivano a un altro c'è già e si allarga.
-**Stato:** bozza, in attesa del via · **Ultimo aggiornamento:** 2026-12-02
+**Stato:** approvato, livello leggero (Riccardo, 02/12: «Sì, parti da E1»); in corso · **Ultimo aggiornamento:** 2026-12-02
 
 ## Decisioni prese (02/12)
 
@@ -53,7 +53,7 @@ dati di un cliente non arrivano a un altro c'è già e si allarga.
 
 ## ESET
 
-### [ ] Task E1 — Link: contratto `versione 2` per le appliance
+### [x] Task E1 — Link: contratto `versione 2` per le appliance
 
 **File:** `DA-Link/dalink/eset_viste.py` (`per_appliance`), `DA-Link/dalink/api/eset_appliance.py`, prova
 `DA-Link/tests/test_api_eset_appliance.py`.
@@ -69,6 +69,18 @@ Vulnerability & Patch Management (almeno una scansione).
 Verifica: la prova esistente sulla divisione per cliente estesa ai campi nuovi (dati di A mai a B);
 `?versione=2` dà i campi nuovi, senza parametro la risposta resta identica alla 1. Peso della risposta
 misurato sul live per il cliente più grande (oggi 6 MB con la 1; tetto di IPAM 96 MB).
+
+Verifica (02/12): `pytest tests/test_api_eset_appliance.py` → 8 passate (3 nuove: la 2 porta il
+pannello e solo il suo cliente, anche coi parametri; la 1 resta identica campo per campo; versione
+ignota → 400); cancello completo di DA-Link 3366 passate exit 0; rilascio `9a5099c` verde dal di fuori
+(snapshot `pre-eset-contratto-v2-20261202`, VM 109 su DA-PX-02). Peso misurato sul live, sola lettura,
+sui tre clienti con più macchine: 25,0 / 33,2 / 32,7 MB con la 2 (12,9 / 19,0 / 7,2 MB con la 1), sotto il
+tetto di 96 MB di IPAM.
+
+Scostamenti: i rilevamenti degli ultimi 90 giorni hanno un tetto di **5.000 per cliente**
+(`MAX_RILEVAMENTI_APPLIANCE`), i più recenti; due dei tre clienti lo toccano (contano anche le regole
+del firewall). Le macchine ferme entrano dalla 2 con `ferma: true`. In testa ci sono anche `raccolta`
+(ultimo giro di patch e gestione) e `vulnerability_patch_management`.
 
 ### [ ] Task E2 — IPAM: modulo `eset` nel catalogo e copia allargata
 
@@ -153,6 +165,7 @@ Stima: ESET 2-3 giorni di lavoro; ESVA 2 giorni più la tavola. Da ricalcolare d
 risposta) e V1.
 
 ## Registro
+- 2026-12-02 Task E1 → [x] (verifica: 8 prove del contratto, cancello 3366 passate, rilascio `9a5099c` verde; peso 25-33 MB).
 
 ## Consuntivo
 ### Fatto

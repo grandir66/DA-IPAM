@@ -13,7 +13,7 @@
 
 **Stima:** 3-4 sessioni di lavoro, più un'ora per la prova sul router di core (Task 0) (tappe 1-4 circa mezza giornata l'una, tappa 5 due ore più l'apparato, tappa 6 una giornata con la proposta dell'interfaccia).
 
-**Stato:** approvato da Riccardo il 01/12 («Sì, parti»). Task 0 fatto in parte, Task 1, 2 e 3 chiusi; prossimo il Task 4. Ricevitore spento sul collector di prova in attesa della decisione sugli avvisi · **Ultimo aggiornamento:** 2026-12-01
+**Stato:** approvato da Riccardo il 01/12 («Sì, parti»). Task 0 fatto in parte, Task 1, 2 e 3 chiusi; prossimo il Task 4. Flussi accesi dal router di core al collector di prova · **Ultimo aggiornamento:** 2026-12-01
 
 ---
 
@@ -248,6 +248,8 @@ Difetti trovati e corretti (commit su `dev`): `nfacctd` ucciso per memoria (la t
 ### [x] Task 3 — IPAM legge apparati e interfacce
 
 Verifica (01/12): `node --import tsx --test "src/lib/traffico/**/*.test.ts"` → 70 prove, 0 fallite (5 nuove in `__tests__/flussi-apparati.test.ts`); `npx tsc --noEmit` senza errori in `src/`. **Scostamenti**: l'apprendimento per fonte vale per `netflow` e `sflow` e non per `mirror` (la copia ha già quello della rete: applicarlo anche a lei avrebbe zittito avvisi che oggi escono); da una fonte in apprendimento resta `non_censito`, che è un fatto; il legame con l'inventario si fa alla lettura, per indirizzo (`network_devices.host`), senza salvare `device_id` (non invecchia); il nome delle interfacce dall'`ifIndex` è rimandato al Task 6, dove serve a schermo. Tabella in più: `traffico_fonti`. **Da sapere**: chiusi i 14 giorni, `vlan_chiuse` torna a uscire anche per quei flussi (non guarda le abitudini): è voluto, sono fatti. **Non verificato**: la rotta con una sessione vera sul dev.
+
+Sul vivo (01/12, IPAM di Domarc a v0.9.1408, flussi riaccesi sul collector di prova): in 18 minuti 545 coppie `netflow`, l'apparato e 129 righe di interfacce in `traffico_apparati_porte`, `traffico_fonti` con l'inizio vero della fonte, **nessun avviso nato**.
 
 **Prima cosa (dal Task 2):** una fonte nuova su un collector (`netflow`, `sflow`) apre il suo periodo di apprendimento e non genera avvisi `volume` né `vlan_chiuse` finché non è chiuso; gli avvisi su flussi piccoli non partono mai da una fonte campionata.
 

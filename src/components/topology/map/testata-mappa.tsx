@@ -6,18 +6,20 @@
 import Link from "next/link";
 import { COLLEGAMENTO_TESTATA, RiquadroTestata, SEGNO_ATTENZIONE, SEGNO_OK, conta } from "@/components/shared/riquadro-testata";
 import type { ModelCounts } from "@/lib/topology/model-types";
+import type { ReteNellaMappa } from "@/lib/topology/testata-mappa";
 
-export function TestataMappa({ counts: c, staleDays }: { counts: ModelCounts; staleDays: number }) {
-  const collegati = c.devices - c.isolatedDevices;
+/** `rete`: solo router, firewall, switch e access point (`reteNellaMappa`): un PC senza collegamento è normale. */
+export function TestataMappa({ counts: c, staleDays, rete }: { counts: ModelCounts; staleDays: number; rete: ReteNellaMappa }) {
+  const collegati = rete.totale - rete.isolati;
   return (
     <div className="grid gap-2.5 border-b border-border bg-muted/40 p-2.5 xl:grid-cols-3">
-      <RiquadroTestata titolo="Apparati nella mappa" grande={`${collegati.toLocaleString("it-IT")} di ${c.devices.toLocaleString("it-IT")} collegati`}>
-        {c.isolatedDevices === 0 ? (
-          <span className={SEGNO_OK}>✓ Nessuno isolato</span>
+      <RiquadroTestata titolo="Apparati di rete nella mappa" grande={`${collegati.toLocaleString("it-IT")} di ${rete.totale.toLocaleString("it-IT")} collegati`}>
+        {rete.isolati === 0 ? (
+          <span className={SEGNO_OK}>✓ Router, switch e access point hanno tutti un collegamento</span>
         ) : (
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className={SEGNO_ATTENZIONE}>▲ {conta(c.isolatedDevices, "isolato", "isolati")}</span>
-            <span className="text-muted-foreground">non so a cosa {c.isolatedDevices === 1 ? "è attaccato" : "sono attaccati"}</span>
+            <span className={SEGNO_ATTENZIONE}>▲ {conta(rete.isolati, "isolato", "isolati")}</span>
+            <span className="text-muted-foreground">non so a cosa {rete.isolati === 1 ? "è attaccato" : "sono attaccati"}</span>
             <Link href="/topology/dati#isolati" className={COLLEGAMENTO_TESTATA}>Quali ▸</Link>
           </span>
         )}

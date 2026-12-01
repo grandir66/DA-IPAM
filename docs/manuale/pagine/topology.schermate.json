@@ -1,8 +1,8 @@
 [
   { "file": "testata", "percorso": "/topology", "attesa": 4000, "larghezza": 1920,
-    "ritaglio": ["main :text('Apparati nella mappa')", "main button:has-text('Elenco')"], "margine": 12,
+    "ritaglio": ["main :text('Apparati di rete nella mappa')", "main button:has-text('Elenco')"], "margine": 12,
     "segni": [
-      { "n": 1, "cerca": "main :text('Apparati nella mappa')" },
+      { "n": 1, "cerca": "main :text('Apparati di rete nella mappa')" },
       { "n": 2, "cerca": "main :text('Non visti da più di')" },
       { "n": 3, "cerca": "main :text('Vicini annunciati che non riconosco')" }
     ] },

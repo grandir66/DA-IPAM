@@ -22,9 +22,10 @@ tutte le pagine: vedi le [parti comuni dell'interfaccia](../INTERFACCIA.md).
 
 Dicono a parole come sta la mappa. Il primo c'è sempre, gli altri due solo se hanno qualcosa da dire.
 
-1. **Apparati nella mappa**: quanti apparati sono collegati a qualcosa, sul totale. Se ce ne sono di **isolati** (in
-   archivio, ma nessun collegamento li tocca) lo dice il segno giallo ▲; **Quali ▸** apre l'elenco in
-   [Dati della mappa](pagine/topology-dati.md).
+1. **Apparati di rete nella mappa**: quanti router, firewall, switch e access point sono collegati a qualcosa, sul
+   totale. Se ce ne sono di **isolati** (in archivio, ma nessun collegamento li tocca) lo dice il segno giallo ▲;
+   **Quali ▸** apre l'elenco in [Dati della mappa](pagine/topology-dati.md), dove compaiono anche PC, server e NAS
+   senza collegamenti: quelli qui non si contano, perché per loro è normale.
 2. **Non visti da più di N giorni**: i collegamenti che c'erano e che le ultime letture non hanno più trovato. In
    mappa restano, tratteggiati. La soglia dei giorni si cambia in «Dati della mappa».
 3. **Vicini annunciati che non riconosco**: un apparato dice di avere un vicino su una porta, ma non corrisponde a

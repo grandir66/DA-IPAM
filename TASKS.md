@@ -9,7 +9,7 @@ Riccardo: «dovrei ridisegnare la pagina Subnet… una rappresentazione network 
 - [x] Guida `docs/manuale/pagine/networks.md`
 - [ ] Rifare le schermate della guida Subnet (`networks.schermate.json`: barra, tabella, proposte sono della pagina vecchia)
 - [ ] Il titolo di una zona /24 apre la pagina della rete intera: manca il filtro per zona nella pagina della rete (non ha una ricerca per indirizzo da aprire via URL)
-- [ ] «Scansiona tutte» NON fatto: lanciare il giro di scoperta su tutte le reti insieme può riempire conntrack sull'IPAM (vedi Domarc/CONTEXT.md, 23/11). Da decidere con Riccardo se serve, e allora in coda una rete alla volta
+- [-] «Scansiona tutte»: annullato. Riccardo, 01/12: «No, va bene così». Lanciare la scoperta su tutte le reti insieme può riempire conntrack sull'IPAM (Domarc/CONTEXT.md, 23/11): non riproporlo
 
 ## 2026-12-01 — Menu: «Protezione» accanto alle Impostazioni
 

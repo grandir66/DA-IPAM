@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><title>Tavola — Chi ha raccolto ogni coppia e traduzioni NAT (proposta 01/12/2026)</title>
+<style>
+/* Tavola di proposta, non codice dell'app. Dati finti (reti 10.20.x, nomi inventati). Larghezza di riferimento 1920. */
+*{box-sizing:border-box}body{margin:0;width:1920px;font:14px/1.35 Signika,"Segoe UI",system-ui,sans-serif;color:#0D2537;background:#EDEDED}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.lato{position:absolute;left:0;top:0;bottom:0;width:210px;background:#0D2537;color:#c9d6df;padding:18px 16px}
+.lato b{color:#fff;display:block;margin:16px 0 6px;font-size:13px;letter-spacing:.08em}
+.lato div{padding:5px 8px;border-radius:6px}.lato .qui{background:#00A7E7;color:#0D2537;font-weight:600}
+main{margin-left:210px;padding:14px 20px 24px;position:relative}
+.riga{display:flex;align-items:center;gap:8px}
+.btn{border:1px solid #9fb0bb;background:#fff;border-radius:7px;padding:5px 11px;font:inherit;font-size:13.5px;white-space:nowrap;display:inline-block}
+.btn.pieno{background:#00A7E7;border-color:#0087bd;color:#0D2537;font-weight:600}
+.btn.scheda{padding:7px 14px;font-size:14.5px}.btn.scheda.qui{background:#0D2537;color:#fff;border-color:#0D2537;font-weight:600}
+.pannello{background:#fff;border:1px solid #cfd8de;border-radius:10px}
+.testa{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #dfe5e9}
+.testa h3{margin:0;font-size:14px;letter-spacing:.06em;font-weight:700}
+.testa .conta{background:#0D2537;color:#fff;border-radius:6px;padding:0 8px;font-weight:600;font-size:13px}
+.testa .frase{color:#4A6070;font-size:13.5px}
+.n{width:26px;height:26px;border-radius:50%;background:#FFD400;border:2px solid #0D2537;color:#0D2537;font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+table{border-collapse:collapse;width:100%}th{font-size:13px;text-align:left;color:#3c4d58;font-weight:600;padding:7px 10px;border-bottom:2px solid #cfd8de;white-space:nowrap}
+td{padding:7px 10px;border-bottom:1px solid #e3e8ec;white-space:nowrap;font-size:13.5px}
+td.d,th.d{text-align:right}
+tr.scelta td{background:#E3F5FC}tr.scelta td:first-child{box-shadow:inset 4px 0 0 #0D2537}
+.b{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:1px 8px;font-size:13px;border:1px solid #0D2537;font-weight:600}
+.b.ok{background:#1F7A4D;color:#fff;border-color:#1F7A4D}.b.at{background:#FFD400}.b.er{background:#8E1B20;color:#fff;border-color:#8E1B20}.b.ne{background:#5B6B77;color:#fff;border-color:#5B6B77}
+.b.vuoto{background:#fff;border-style:dashed;font-weight:400}
+.f{display:inline-flex;align-items:center;gap:4px;border:1px solid #0D2537;border-radius:5px;padding:0 6px;font-size:13px;background:#fff}
+.f.pi{background:#0D2537;color:#fff}
+.tenue{color:#4A6070}.link{color:#006C96;text-decoration:underline}
+.barra{height:10px;background:#0D2537;border-radius:2px;display:inline-block;vertical-align:middle}
+.codice{background:#0D2537;color:#fff;border-radius:8px;padding:10px 12px;font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-all}
+.avv{border:2px dashed #0D2537;background:#FFF6BF;border-radius:8px;padding:8px 12px;font-size:13.5px}
+.dato{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #eef1f3;font-size:13.5px}
+.sel{border:1px solid #9fb0bb;background:#fff;border-radius:7px;padding:5px 26px 5px 10px;font-size:13.5px;position:relative;white-space:nowrap;display:inline-block}
+.sel:after{content:"▾";position:absolute;right:8px;top:4px;color:#51626d}
+.titolo{font-size:13px;letter-spacing:.1em;font-weight:700;color:#3c4d58;margin:22px 0 8px;display:flex;align-items:center;gap:10px}
+.titolo:after{content:"";flex:1;border-top:2px solid #0D2537;opacity:.25}
+.legenda{margin-top:14px;padding:10px 14px;font-size:13.5px;display:flex;gap:22px;flex-wrap:wrap;align-items:center}
+
+/* Tipi di traffico: 4 colori distinguibili per luminanza (navy, azzurro, arancio, grigio) x 3 trame (pieno, righe, punti). Mai il solo colore: nome sempre accanto. */
+.t{display:inline-block;width:16px;height:16px;border:1px solid #0D2537;border-radius:3px;vertical-align:-3px}
+.pila{display:inline-flex;height:16px;border:1px solid #0D2537;border-radius:3px;overflow:hidden;vertical-align:-3px}.pila i{display:block;height:100%}
+.pila.grande{height:34px;display:flex;border-radius:6px}
+.pila.grande i{display:flex;align-items:center;padding-left:8px;font-style:normal;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden}
+.c1{background-color:#0D2537;color:#fff}.c2{background-color:#56B4E9;color:#0D2537}.c3{background-color:#E69F00;color:#0D2537}.c4{background-color:#9AA8B2;color:#0D2537}
+.r{background-image:repeating-linear-gradient(45deg,transparent 0 4px,#fff 4px 6px)}
+.c2.r,.c3.r,.c4.r{background-image:repeating-linear-gradient(45deg,transparent 0 4px,#0D2537 4px 5.5px)}
+.p{background-image:radial-gradient(#fff 1.4px,transparent 1.6px);background-size:6px 6px}
+.c2.p,.c3.p,.c4.p{background-image:radial-gradient(#0D2537 1.3px,transparent 1.5px);background-size:6px 6px}
+.c0{background:#fff;background-image:repeating-linear-gradient(90deg,transparent 0 3px,#9AA8B2 3px 4px)}
+.tipo{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid #b9c5cd;border-radius:7px;padding:4px 10px;background:#fff;font-size:13.5px}
+.chip.acceso{border:2px solid #0D2537;background:#E3F5FC;font-weight:600}
+.due{display:grid;grid-template-columns:1fr;gap:12px}
+</style></head><body>
+<div class="lato"><div style="font-size:18px;color:#fff;font-weight:700">DA-IPAM</div>
+<b>NETWORK</b><div>Subnet</div><div>Apparati</div><div>Topologia</div><div class="qui">Traffico</div><b>SICUREZZA</b><div>Findings</div><div>Esposizione</div>
+<b>SISTEMA</b><div>Impostazioni</div></div>
+<main>
+<div class="avv" style="margin-bottom:10px"><b>Tavola di proposta, non l'app.</b> Dati finti. Quattro oggetti numerati: dimmi sì, no o cosa cambiare per ognuno. Nei dati c'è già tutto (collector 0.4.0, IPAM v0.9.1435): qui si decide solo come si vede.</div>
+
+<div class="titolo">A · TRAFFICO › INSIEME — CHI HA RACCOLTO OGNI COPPIA</div>
+<div class="pannello">
+ <div class="testa"><h3>CHI PARLA CON CHI</h3><span class="conta">1.284</span><span class="frase">Ultimi 7 giorni</span>
+  <span style="flex:1"></span>
+  <span class="n">1</span><span class="sel">Raccolto da: tutti</span>
+  <span class="tenue" style="font-size:13px">▾ si apre così →</span>
+  <span class="pannello" style="padding:6px 10px;font-size:13.5px;line-height:1.7">
+   <b>Tutti</b><br>
+   <span class="f">▣ Copia</span> PX-01-collector<br>
+   <span class="f">▣ Copia</span> PX-04-collector<br>
+   <span class="f pi">⇄ Flussi</span> MK-RTR-CORE <span class="tenue">(via PX-04-collector)</span><br>
+   <span class="f pi">⇄ Flussi</span> SNS EVA2 <span class="tenue">(via PX-04-collector)</span>
+  </span>
+ </div>
+ <table>
+  <tr><th>Client</th><th>Server</th><th>Servizio</th><th>Tipo</th><th class="d">Volume</th><th><span class="n">2</span> Raccolto da</th><th>Ultima volta</th></tr>
+  <tr><td>pc-amministrazione-04 <span class="mono tenue">10.20.10.34</span></td><td>srv-file-01 <span class="mono tenue">10.20.1.12</span></td><td class="mono">445/tcp</td><td><span class="tipo"><span class="t c1 r"></span>File e condivisioni</span></td><td class="d mono">18,4 GB</td>
+   <td><span class="f">▣ PX-01-collector</span> <span class="f pi">⇄ MK-RTR-CORE</span></td><td>2 min fa</td></tr>
+  <tr><td>pc-tecnico-11 <span class="mono tenue">10.20.20.51</span></td><td>internet <span class="tenue">(38 indirizzi)</span></td><td class="mono">443/tcp</td><td><span class="tipo"><span class="t c2"></span>Web</span></td><td class="d mono">6,1 GB</td>
+   <td><span class="f pi">⇄ MK-RTR-CORE</span> <span class="f pi">⇄ SNS EVA2</span></td><td>adesso</td></tr>
+  <tr><td>srv-backup-01 <span class="mono tenue">10.20.1.40</span></td><td>nas-02 <span class="mono tenue">10.20.2.8</span></td><td class="mono">873/tcp</td><td><span class="tipo"><span class="t c4 r"></span>Backup e copie</span></td><td class="d mono">4,9 GB</td>
+   <td><span class="f">▣ PX-04-collector</span></td><td>3 ore fa</td></tr>
+  <tr><td>internet <span class="tenue">(212 indirizzi)</span></td><td>srv-web-01 <span class="mono tenue">10.20.5.10</span></td><td class="mono">443/tcp</td><td><span class="tipo"><span class="t c2"></span>Web</span></td><td class="d mono">1,2 GB</td>
+   <td><span class="f pi">⇄ SNS EVA2</span></td><td>adesso</td></tr>
+ </table>
+ <div class="legenda tenue"><span><span class="f">▣ nome</span> fondo chiaro = copia del traffico, col nome del collector che ascolta</span><span><span class="f pi">⇄ nome</span> fondo pieno = raccontato da un apparato, col suo nome (da inventario)</span><span>Oggi la colonna dice solo «▣ Copia» o «⇄ Flussi», senza nomi.</span></div>
+</div>
+
+<div class="titolo">B · TRAFFICO › VERSO INTERNET — LE TRADUZIONI (NAT) RACCONTATE DAL FIREWALL</div>
+<div style="display:grid;grid-template-columns:1fr 1.25fr;gap:14px">
+<div class="pannello">
+ <div class="testa"><span class="n">3</span><h3>CON CHE INDIRIZZO SI ESCE</h3><span class="conta">5</span><span class="frase">Raccontato da SNS EVA2 · ultimi 7 giorni</span></div>
+ <table>
+  <tr><th>Indirizzo pubblico d'uscita</th><th class="d">Macchine interne</th><th class="d">Volume</th><th>Quota</th></tr>
+  <tr class="scelta"><td class="mono">203.0.113.10</td><td class="d mono">184</td><td class="d mono">212 GB</td><td><span class="barra" style="width:120px"></span> <span class="mono">87%</span></td></tr>
+  <tr><td class="mono">203.0.113.11</td><td class="d mono">12</td><td class="d mono">24 GB</td><td><span class="barra" style="width:14px"></span> <span class="mono">10%</span></td></tr>
+  <tr><td class="mono">203.0.113.14</td><td class="d mono">2</td><td class="d mono">6,3 GB</td><td><span class="barra" style="width:4px"></span> <span class="mono">3%</span></td></tr>
+ </table>
+ <div style="padding:8px 14px;border-top:1px solid #dfe5e9;font-size:13.5px"><b>Escono dal 203.0.113.10</b> <span class="tenue">(un clic sulla riga apre l'elenco)</span>: pc-amministrazione-04 <span class="mono tenue">38 GB</span> · pc-tecnico-11 <span class="mono tenue">21 GB</span> · srv-posta-01 <span class="mono tenue">9 GB</span> · altre 181…</div>
+</div>
+<div class="pannello">
+ <div class="testa"><span class="n">4</span><h3>PUBBLICAZIONI USATE DAVVERO</h3><span class="conta">11</span><span class="frase">Chi da internet è arrivato a un server interno · ultimi 7 giorni</span></div>
+ <table>
+  <tr><th>Da fuori si chiama</th><th></th><th>Arriva a</th><th>Tipo</th><th class="d">Connessioni</th><th class="d">Volume</th><th>In Esposizione</th></tr>
+  <tr><td class="mono">203.0.113.10 : 443/tcp</td><td>→</td><td>srv-web-01 <span class="mono tenue">10.20.5.10 : 443</span></td><td><span class="tipo"><span class="t c2"></span>Web</span></td><td class="d mono">48.210</td><td class="d mono">1,2 GB</td><td><span class="b ok">✓ Dichiarata</span></td></tr>
+  <tr><td class="mono">203.0.113.10 : 8443/tcp</td><td>→</td><td>srv-gestionale <span class="mono tenue">10.20.5.22 : 443</span></td><td><span class="tipo"><span class="t c2"></span>Web</span></td><td class="d mono">1.904</td><td class="d mono">310 MB</td><td><span class="b ok">✓ Dichiarata</span></td></tr>
+  <tr><td class="mono">203.0.113.11 : 3389/tcp</td><td>→</td><td>pc-direzione-02 <span class="mono tenue">10.20.10.7 : 3389</span></td><td><span class="tipo"><span class="t c1"></span>Controllo remoto</span></td><td class="d mono">37</td><td class="d mono">88 MB</td><td><span class="b at">▲ Non trovata nelle regole lette</span></td></tr>
+ </table>
+ <div class="legenda tenue"><span>«Dichiarata» = c'è una regola di pubblicazione nella copia della configurazione letta da Sicurezza › Esposizione.</span><span>La stessa informazione compare là al contrario: accanto a ogni pubblicazione, «usata: 48.210 connessioni» oppure «mai vista in 7 giorni».</span></div>
+</div>
+</div>
+
+<div class="pannello" style="margin-top:16px;padding:10px 14px;font-size:13.5px"><b>Cosa NON c'è, per scelta:</b> il nome dell'utente (non si salva) e il nome dell'applicazione (lo Stormshield manda solo «tcp» o «udp»). Le porte d'uscita non si tengono: sono casuali.</div>
+</main></body></html>

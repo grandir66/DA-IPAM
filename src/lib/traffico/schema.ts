@@ -127,6 +127,12 @@ export function assicuraTabelleTraffico(db: Database.Database): void {
       giorno TEXT NOT NULL, collector_id INTEGER NOT NULL, indirizzo TEXT NOT NULL, fonte TEXT NOT NULL,
       if_in INTEGER NOT NULL, if_out INTEGER NOT NULL, byte INTEGER NOT NULL, pacchetti INTEGER NOT NULL, flussi INTEGER NOT NULL,
       PRIMARY KEY (giorno, collector_id, indirizzo, fonte, if_in, if_out)) WITHOUT ROWID;
+    -- Che traffico è passato da una coppia di interfacce (01/12): il tipo si ricava alla lettura da protocollo e porta
+    -- del servizio che il collector manda dalla 0.3.0. La porta non si salva: al più 13 righe per coppia e giorno.
+    CREATE TABLE IF NOT EXISTS traffico_apparati_tipi (
+      giorno TEXT NOT NULL, collector_id INTEGER NOT NULL, indirizzo TEXT NOT NULL, fonte TEXT NOT NULL,
+      if_in INTEGER NOT NULL, if_out INTEGER NOT NULL, tipo TEXT NOT NULL, byte INTEGER NOT NULL,
+      PRIMARY KEY (giorno, collector_id, indirizzo, fonte, if_in, if_out, tipo)) WITHOUT ROWID;
     CREATE INDEX IF NOT EXISTS idx_traffico_coppie_client ON traffico_coppie (client, giorno);
     CREATE INDEX IF NOT EXISTS idx_traffico_coppie_server ON traffico_coppie (server, giorno);
   `);

@@ -59,14 +59,15 @@ CREATE_APPARATI = """
 CREATE TABLE IF NOT EXISTS apparato_flussi (
   seq INTEGER PRIMARY KEY AUTOINCREMENT, inizio TEXT NOT NULL, durata_s INTEGER NOT NULL, apparato TEXT NOT NULL,
   fonte TEXT NOT NULL, if_in INTEGER NOT NULL, if_out INTEGER NOT NULL,
-  byte INTEGER NOT NULL, pacchetti INTEGER NOT NULL, flussi INTEGER NOT NULL);
+  byte INTEGER NOT NULL, pacchetti INTEGER NOT NULL, flussi INTEGER NOT NULL,
+  proto INTEGER NOT NULL DEFAULT 0, porta INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS idx_apparato_flussi_inizio ON apparato_flussi (inizio);
 CREATE TABLE IF NOT EXISTS apparato (
   indirizzo TEXT NOT NULL, fonte TEXT NOT NULL, primo_visto TEXT NOT NULL, ultimo_visto TEXT NOT NULL,
   versione INTEGER NOT NULL DEFAULT 0, campionamento INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (indirizzo, fonte));
 """
-COLONNE_APPARATO = ("seq", "inizio", "durata_s", "apparato", "fonte", "if_in", "if_out", "byte", "pacchetti", "flussi")
+COLONNE_APPARATO = ("seq", "inizio", "durata_s", "apparato", "fonte", "if_in", "if_out", "proto", "porta", "byte", "pacchetti", "flussi")
 COLONNE_ACCESSO = ("seq", "inizio", "client", "server", "protocollo", "utente", "dominio", "esito", "volte")
 # ZONA ROSSA (nomi utente): sul collector restano 2 giorni, quanto basta perché IPAM li legga anche dopo un fermo.
 GIORNI_ACCESSI = 2
@@ -105,6 +106,11 @@ def apri(percorso: str) -> sqlite3.Connection:
     for colonna in ("byte_ritorno", "risposta"):
         if colonna not in gia:
             db.execute(f"ALTER TABLE coppia ADD COLUMN {colonna} INTEGER")
+    # Archivio nato prima dei tipi di traffico per interfaccia (01/12): protocollo e porta del servizio, 0 = non distinti.
+    gia = [c[1] for c in db.execute("PRAGMA table_info(apparato_flussi)")]
+    for colonna in ("proto", "porta"):
+        if colonna not in gia:
+            db.execute(f"ALTER TABLE apparato_flussi ADD COLUMN {colonna} INTEGER NOT NULL DEFAULT 0")
     db.commit()
     return db
 
@@ -275,11 +281,13 @@ def leggi_accessi(db: sqlite3.Connection, dopo: int, limite: int):
 
 def scrivi_apparati(db: sqlite3.Connection, inizio: str, fonte: str, porte: list[dict], visti: list[dict] | None = None,
                     durata_s: int = FINESTRA_S) -> int:
-    """La finestra vista dagli apparati: byte per coppia di interfacce, e chi ha mandato (con l'ora della finestra)."""
+    """La finestra vista dagli apparati: byte per coppia di interfacce e servizio, e chi ha mandato (con l'ora della finestra)."""
     with transazione(db):
         db.executemany(
-            "INSERT INTO apparato_flussi (inizio, durata_s, apparato, fonte, if_in, if_out, byte, pacchetti, flussi) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            [(inizio, durata_s, p["apparato"], fonte, p["if_in"], p["if_out"], p["byte"], p["pacchetti"], p["flussi"]) for p in porte],
+            "INSERT INTO apparato_flussi (inizio, durata_s, apparato, fonte, if_in, if_out, proto, porta, byte, pacchetti, flussi)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [(inizio, durata_s, p["apparato"], fonte, p["if_in"], p["if_out"], p.get("proto", 0), p.get("porta", 0),
+              p["byte"], p["pacchetti"], p["flussi"]) for p in porte],
         )
         db.executemany(
             "INSERT INTO apparato (indirizzo, fonte, primo_visto, ultimo_visto, versione, campionamento) VALUES (?, ?, ?, ?, ?, ?)"

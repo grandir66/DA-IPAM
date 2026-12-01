@@ -111,3 +111,23 @@ test("un collector vecchio senza /v1/apparati non è un errore", async () => {
     assert.equal(esito.errori, 0);
   });
 });
+
+test("tipi di traffico per interfaccia: dal collector 0.3.0 (protocollo e porta), niente tipi da un collector di prima", async () => {
+  await withTenant(T, async () => {
+    const R2 = "198.51.100.2";
+    const b = { inizio: adesso, durata_s: 300, apparato: R2, fonte: "netflow", pacchetti: 1, flussi: 1 };
+    const apparati = [
+      { seq: 101, ...b, if_in: 3, if_out: 7, proto: 6, porta: 443, byte: 5000 },
+      { seq: 102, ...b, if_in: 3, if_out: 7, proto: 6, porta: 445, byte: 9000 },
+      { seq: 103, ...b, if_in: 3, if_out: 7, proto: 6, porta: 8443, byte: 500 },
+      { seq: 104, ...b, if_in: 3, if_out: 7, proto: 0, porta: 0, byte: 100 },
+      // collector di prima: nessun protocollo, nessuna porta
+      { seq: 105, ...b, if_in: 9, if_out: 7, byte: 700 },
+    ];
+    await sincronizzaTraffico(finto([], apparati), () => {});
+    const porte = porteApparato(1, R2, 7);
+    assert.deepEqual(porte.map((p) => [p.if_in, p.byte]), [[3, 14600], [9, 700]]);
+    assert.deepEqual(porte[0].tipi, [{ tipo: "file", byte: 9000 }, { tipo: "web", byte: 5500 }, { tipo: "altro", byte: 100 }]);
+    assert.deepEqual(porte[1].tipi, []);
+  });
+});

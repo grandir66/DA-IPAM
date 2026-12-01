@@ -203,7 +203,11 @@ interfacce d'ingresso e d'uscita (ifIndex SNMP):
 
 - le coppie si piegano apparato per apparato e fra gli apparati vale **il massimo, non la somma** (due router sulla
   stessa strada vedono lo stesso flusso); fra mirror e flussi dello stesso tratto il massimo lo prende IPAM;
-- `GET /v1/apparati?dopo=` dà, per finestra, apparato e coppia di interfacce: byte, pacchetti, flussi;
+- `GET /v1/apparati?dopo=` dà, per finestra, apparato, coppia di interfacce e **servizio** (`proto`, `porta`: la
+  porta del servizio come nelle coppie, 0 sopra la 32768): byte, pacchetti, flussi. Dalla 0.3.0; serve a IPAM per
+  dire che tipo di traffico passa da un'interfaccia. Per ogni coppia di interfacce restano i 12 servizi più grossi
+  della finestra, il resto si somma in una riga con `proto` e `porta` a 0: il totale della coppia non cambia. Un
+  archivio di prima prende le due colonne da solo (le righe vecchie restano a 0);
 - `/v1/stato` elenca gli apparati visti (`apparati`: indirizzo, fonte, prima e ultima finestra, versione del
   protocollo, campionamento dichiarato). Un apparato dichiarato che tace si riconosce da `ultimo_visto`.
 
@@ -213,6 +217,22 @@ Col profilo avanzato la copia la conta Zeek e dalla cartella di pmacct si prendo
 **Collector «solo flussi».** Dove la copia del traffico non c'è (il router fa da uscita internet e basta):
 `bash /opt/collector-traffico/installa.sh --solo-flussi [nome]`. Nessuna scheda in mirror, niente Zeek, niente
 ascolto: restano archivio, API e i ricevitori.
+
+### Stormshield (SNS)
+
+Dal manuale SNS 4.8.10 (modulo **Notifiche → Log - Syslog - IPFIX**, scheda IPFIX). **Non ancora provato su un
+firewall vero**: i passi vengono dal manuale e dalla copia della configurazione, i campi del modello sono da leggere.
+
+1. Oggetti: un oggetto host per il collector; un oggetto servizio UDP 2055 (di serie c'è solo `ipfix` = 4739).
+2. Notifiche → Log - Syslog - IPFIX → IPFIX: acceso, collector = l'oggetto host, protocollo **UDP**, porta =
+   l'oggetto a 2055. Un solo collector (in TCP anche uno di riserva, che qui non serve).
+3. Sul collector: l'indirizzo con cui il firewall esce verso il collector in `ESPORTATORI`, `FLUSSI=netflow`,
+   poi `installa.sh`.
+
+Nella copia della configurazione è la sezione `[Ipfix]` di `Communication/config` (`State`, `Collector`, `Port`,
+`Refresh` = ogni quanti secondi rimanda il modello, 300 di serie: dopo un riavvio del collector i primi minuti si
+perdono). Da leggere alla prima prova: se il modello porta le interfacce, i byte nei due versi e gli indirizzi
+dopo il NAT, e se `nfacctd` lo decodifica tutto. Ripiego se è povero: i log «Connection» via syslog (non fatto).
 
 ### MikroTik (RouterOS)
 

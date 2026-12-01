@@ -273,7 +273,16 @@ Verifica (01/12): `node --import tsx --test "src/lib/traffico/**/*.test.ts"` →
 
 **Verifica:** prove sul testo catturato al banco (Task 2); un MikroTik spento e uno acceso letti giusti.
 
-### [ ] Task 5 — Stormshield
+### [!] Task 5 — Stormshield
+
+**Bloccato (01/12 sera): serve il sì di Riccardo per toccare lo Stormshield di Domarc** (chi imposta l'IPFIX, lui dalla pagina del firewall o la sessione, e verso quale collector). Senza quel sì non si è toccato niente.
+
+Fatto senza toccare il firewall (01/12 sera):
+- Letta in sola lettura l'ultima copia della configurazione che IPAM ha già (del 30/11, 49.107 righe): l'IPFIX è **spento** (`[Ipfix]` in `Communication/config`: `State=0`, `Collector=` vuoto, `Port=ipfix`, `Refresh=300`); fra gli oggetti servizio non ce n'è uno a 2055 (c'è `ipfix` = 4739): va creato. La versione del firmware non sta nella copia né in inventario (`firmware` vuoto): la dice Riccardo o si legge alla prima prova.
+- Passi dell'interfaccia del firewall scritti in `collector-traffico/README.md` («Stormshield (SNS)»), dal manuale: da confermare alla prova.
+- Lo stesso firewall in Sicurezza › Esposizione risulta con l'amministrazione aperta a «Any» (fatto noto da altre sessioni): non c'entra con l'IPFIX, ma chi entra a impostarlo lo vede.
+
+Proposta per la prova, da approvare: destinazione il collector del DA-PX-04 (stessa sede, già riceve dal router di core); sul collector si aggiunge l'indirizzo del firewall a `ESPORTATORI` e si rilancia `installa.sh`; 15 minuti di lettura; in IPAM la fonte `netflow` di quel collector è già in apprendimento, quindi niente avvisi. Per tornare indietro: IPFIX spento dalla stessa pagina.
 
 **Dipende da:** risposta 4.
 
@@ -283,6 +292,11 @@ Verifica (01/12): `node --import tsx --test "src/lib/traffico/**/*.test.ts"` →
 **Verifica:** coppie dello Stormshield su `GET /v1/coppie`, oppure il rapporto scritto di cosa manca.
 
 ### [~] Task 6 — Interfaccia e incrocio con la sicurezza accessi
+
+**01/12 sera — chiusi i due resti di codice** (resta il manuale della pagina e la schermata a 1920):
+
+- [x] **Tipi di traffico per interfaccia.** Collector 0.3.0: `apparato_flussi` e `/v1/apparati` portano `proto` e `porta` del servizio (come nelle coppie), i 12 servizi più grossi per coppia di interfacce e il resto in una riga a 0; colonne aggiunte da sole a un archivio di prima. IPAM: tabella `traffico_apparati_tipi` (per giorno, il tipo ricavato alla lettura: la porta non si salva), colonna «Tipi di traffico» nella tabella delle interfacce (barra e nome del tipo più grosso). Un collector di prima non manda le due colonne: la cella resta vuota, non «Altro». Verifica: `python3 -m unittest discover -s collector-traffico/tests -t collector-traffico` → 134, OK (3 nuove, le 131 di prima non toccate); `node --import tsx --test "src/lib/traffico/**/*.test.ts"` → 88, 0 fallite; `npx tsc --noEmit` ed `eslint` puliti. **Non verificato**: a schermo, e col collector vero (quello del DA-PX-04 è ancora alla 0.2.0: finché non si rilancia `installa.sh` col codice nuovo la colonna resta vuota).
+- [x] **Esportatori in «Ricezione dati».** `src/lib/traffico/esportatori-locali.ts`: gli apparati visti da un collector che sta su questa appliance (indirizzo del collector uguale a uno della macchina, senza DNS), in tutti i tenant. `GET /api/protezione/accessi` li aggiunge alla risposta (`esportatori`) e la pagina «Chi può collegarsi», nel gruppo «Ricezione dati», mostra un riquadro «Da fare» con chi manca e il pulsante «Ammetti in Ricezione dati», che lo mette nella bozza. **Niente entra nel filtro da solo**: valgono gli stessi gesti di prima (osservazione, prova, conferma). In `src/lib/protezione/` non è cambiato niente; toccati la rotta e la pagina degli accessi, una riga e un riquadro. La sessione della sicurezza accessi non aveva lavoro aperto su quei file (worktree pulito e già in `dev`). Verifica: `src/lib/traffico/__tests__/esportatori-locali.test.ts` (2 prove), 36 prove di `src/lib/protezione` verdi senza toccarle, `tsc` ed `eslint` puliti. **Non verificato**: a schermo; e su un'appliance col collector accanto (oggi non ce n'è una: sull'IPAM di Domarc i collector stanno su altre macchine, quindi il riquadro non compare, ed è giusto). **Limite**: si propone chi il collector ha già visto; un apparato che il filtro acceso scarta prima compare, come ogni altro, in «Chi ci ha provato» con la porta 2055 e lo stesso pulsante.
 
 Fatto il 01/12 (Riccardo: «Sì, scrivila», sulla tavola `2026-12-01-flussi-apparati-tavola.html` con la sua aggiunta dei tipi di traffico): oggetti 1-9 scritti in `src/app/(dashboard)/traffico/` (`tipi.tsx`, `apparati-flussi.tsx`, `insieme.tsx`, `collector-controlli.tsx`, `traffico-client.tsx`) e `src/lib/traffico/tipi-traffico.ts`. Verifica: 85 prove del traffico verdi (6 nuove sui tipi), `tsc` ed `eslint` puliti sui file toccati. **Non verificato: la pagina resa a schermo** (serve una sessione su un'installazione coi dati: da guardare a 1920 prima del live). **Scostamenti dalla tavola**: i tipi per interfaccia (oggetto 4) non ci sono ancora, perché il collector per interfaccia non tiene la porta: è la prossima aggiunta al collector; la fascia dell'apprendimento nomina il collector della fonte, non l'apparato; «Rileggi ora» nel pannello dei comandi non c'è (si usa la copia della configurazione che c'è); i tre riquadri della tavola C sono le tre viste del riquadro che esisteva già (fra reti, per host, per coppia), non riquadri nuovi. **Resta**: tipi per interfaccia nel collector, incrocio con la sicurezza accessi (esportatori nel gruppo «Ricezione dati»), manuale della pagina.
 

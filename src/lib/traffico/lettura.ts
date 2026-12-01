@@ -8,6 +8,7 @@
  * - lo stesso flusso visto da due collector non si somma: la lettura per host prende
  *   il massimo fra i collector (caso 4 del piano).
  */
+import { tipoDi } from "./tipi-traffico";
 import { isIP } from "node:net";
 import type Database from "better-sqlite3";
 import { getCurrentTenantCode, getTenantDb, getTenantSetting, setTenantSetting } from "@/lib/db-tenant";
@@ -82,6 +83,9 @@ export interface PortaApparatoCollector {
   fonte: string;
   if_in: number;
   if_out: number;
+  /** Dal collector 0.3.0: protocollo e porta del servizio (0 e 0 = non distinti). Un collector di prima non li manda. */
+  proto?: number;
+  porta?: number;
   byte: number;
   pacchetti: number;
   flussi: number;
@@ -200,6 +204,7 @@ export function eliminaCollector(id: number): boolean {
     d.prepare("DELETE FROM traffico_accessi WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_apparati WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_apparati_porte WHERE collector_id = ?").run(id);
+    d.prepare("DELETE FROM traffico_apparati_tipi WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_fonti WHERE collector_id = ?").run(id);
     return d.prepare("DELETE FROM traffico_collector WHERE id = ?").run(id).changes > 0;
   })();
@@ -360,11 +365,19 @@ async function leggiFattiENomi(
       byte = traffico_apparati_porte.byte + excluded.byte,
       pacchetti = traffico_apparati_porte.pacchetti + excluded.pacchetti,
       flussi = traffico_apparati_porte.flussi + excluded.flussi`);
+  const insTipo = d.prepare(`
+    INSERT INTO traffico_apparati_tipi (giorno, collector_id, indirizzo, fonte, if_in, if_out, tipo, byte) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(giorno, collector_id, indirizzo, fonte, if_in, if_out, tipo) DO UPDATE SET byte = traffico_apparati_tipi.byte + excluded.byte`);
   await aPagine<PortaApparatoCollector>("/v1/apparati", c.cursore_apparati, (p) => {
     for (const r of p.righe) {
       if (!DATA.test(r.inizio ?? "") || !indirizzoValido(r.apparato) || !FONTI.has(r.fonte) || r.fonte === "mirror") continue;
       if (![r.if_in, r.if_out, r.byte, r.pacchetti, r.flussi].every((n) => Number.isInteger(n) && n >= 0)) continue;
       insPorta.run(r.inizio.slice(0, 10), c.id, r.apparato, r.fonte, r.if_in, r.if_out, r.byte, r.pacchetti, r.flussi);
+      // Il tipo di traffico solo se il collector manda protocollo e porta: senza, la coppia resta senza tipi (non «Altro»).
+      const { proto, porta } = r;
+      if (proto !== undefined && porta !== undefined && Number.isInteger(proto) && Number.isInteger(porta) && proto >= 0 && porta >= 0 && r.byte > 0) {
+        insTipo.run(r.inizio.slice(0, 10), c.id, r.apparato, r.fonte, r.if_in, r.if_out, tipoDi(proto, porta), r.byte);
+      }
     }
     d.prepare("UPDATE traffico_collector SET cursore_apparati = ? WHERE id = ?").run(p.ultimo_seq, c.id);
   });
@@ -402,6 +415,7 @@ function sfoltisciUnaVoltaAlGiorno(d: Database.Database): void {
   d.prepare("DELETE FROM traffico_nomi WHERE giorno < date('now', ?)").run(`-${GIORNI_TENUTI} days`);
   d.prepare("DELETE FROM traffico_ore WHERE ora < datetime('now', ?)").run(`-${GIORNI_ORE} days`);
   d.prepare("DELETE FROM traffico_apparati_porte WHERE giorno < date('now', ?)").run(`-${GIORNI_TENUTI} days`);
+  d.prepare("DELETE FROM traffico_apparati_tipi WHERE giorno < date('now', ?)").run(`-${GIORNI_TENUTI} days`);
   d.prepare("DELETE FROM traffico_apparati WHERE ultimo_visto < datetime('now', ?)").run(`-${GIORNI_TENUTI} days`);
   d.prepare("DELETE FROM traffico_identita WHERE ultima_vista < datetime('now', ?)").run(`-${GIORNI_IDENTITA} days`);
   sfoltisciEsterni(d);

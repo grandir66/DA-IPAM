@@ -13,14 +13,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Segno } from "@/components/protezione/pezzi";
-import type { Anteprima, Visto } from "@/lib/protezione/anteprima";
+import { inElenco, type Anteprima, type Visto } from "@/lib/protezione/anteprima";
 import type { StatoFiltro } from "@/lib/protezione/esecutore";
+import type { EsportatoreLocale } from "@/lib/traffico/esportatori-locali";
 import { GRUPPI, NOME_GRUPPO, PORTE_GRUPPO, tipoIndirizzo, type GruppoAccessi, type Politica } from "@/lib/protezione/politica";
 
 interface Quadro {
   stato: StatoFiltro;
   politica: Politica;
   visti: Visto[];
+  /** Apparati che mandano i flussi a un collector su questa appliance; manca su un server non aggiornato. */
+  esportatori?: EsportatoreLocale[];
   tuoIndirizzo: string | null;
   secondiProva: number;
 }
@@ -145,6 +148,10 @@ export function ChiPuoCollegarsi() {
     return !(bozza.sempre.includes(v.indirizzo) || (g && (bozza.gruppi[g].aperto || bozza.gruppi[g].indirizzi.includes(v.indirizzo))));
   });
 
+  // Flussi dagli apparati (01/12): chi manda a un collector su questa appliance e la bozza non ammette in «Ricezione dati».
+  const ammessoInDati = (i: string) => bozza.gruppi.dati.aperto || inElenco(i, bozza.sempre) || inElenco(i, bozza.gruppi.dati.indirizzi);
+  const esportatoriFuori = [...new Map((quadro.esportatori ?? []).filter((x) => !ammessoInDati(x.indirizzo)).map((x) => [x.indirizzo, x])).values()];
+
   return (
     <>
       <BarraStato
@@ -248,6 +255,22 @@ export function ChiPuoCollegarsi() {
                     <Button type="button" size="sm" variant="outline" disabled={inProva} onClick={() => aggiungi(e, quadro.tuoIndirizzo ?? "")} title="Se passi da NetBird, una VPN o un NAT è l'indirizzo dell'instradatore: vale per tutti quelli che passano di lì.">Aggiungi quello da cui arrivo ({quadro.tuoIndirizzo})</Button>
                   )}
                 </form>
+                {e === "dati" && esportatoriFuori.length > 0 && (
+                  <div className="mt-3 rounded-md border-2 border-foreground/60 p-2">
+                    <p className="text-sm font-semibold">▲ Da fare: {esportatoriFuori.length === 1 ? "un apparato manda" : `${esportatoriFuori.length} apparati mandano`} i flussi a questa appliance e non {esportatoriFuori.length === 1 ? "è" : "sono"} in elenco</p>
+                    <p className="text-[13px] text-muted-foreground">A filtro acceso i loro flussi (NetFlow, IPFIX, sFlow) verrebbero scartati. Entrano solo se li ammetti tu.</p>
+                    <ul className="mt-2 flex flex-col gap-1.5">
+                      {esportatoriFuori.slice(0, 50).map((x) => (
+                        <li key={x.indirizzo} className="flex flex-wrap items-center gap-2 text-sm">
+                          <span className="font-mono text-[13px]">{x.indirizzo}</span>
+                          <span>{x.nome ?? "non in inventario"}</span>
+                          <span className="text-[13px] text-muted-foreground">{x.porta}/udp · collector {x.collector}</span>
+                          <Button size="sm" variant="outline" disabled={inProva} onClick={() => aggiungi("dati", x.indirizzo)}>Ammetti in {NOME_GRUPPO.dati}</Button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </section>
             ))}
           </div>

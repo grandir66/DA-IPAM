@@ -8,6 +8,7 @@
  */
 import { getNetworkDevices } from "@/lib/db-tenant";
 import { dbTraffico } from "./lettura";
+import type { QuotaTipo } from "./tipi-traffico";
 
 /** Un apparato dichiarato che non manda da più di così «tace»: è un fatto da mostrare, non zero traffico. */
 export const TACE_DOPO_MINUTI = 15;
@@ -74,15 +75,26 @@ export interface PortaApparato {
   byte: number;
   pacchetti: number;
   flussi: number;
+  /** Che traffico è passato, dal più grosso. Vuoto = il collector non manda ancora protocollo e porta (prima della 0.3.0). */
+  tipi: QuotaTipo[];
 }
 
 /** Quanto è passato da ogni coppia di interfacce di un apparato negli ultimi `giorni`. */
 export function porteApparato(collectorId: number, indirizzo: string, giorni = 7): PortaApparato[] {
   const d = dbTraffico();
+  const da = `-${Math.max(0, Math.floor(giorni) - 1)} days`;
   const righe = d.prepare(`
     SELECT if_in, if_out, SUM(byte) AS byte, SUM(pacchetti) AS pacchetti, SUM(flussi) AS flussi
     FROM traffico_apparati_porte WHERE collector_id = ? AND indirizzo = ? AND giorno >= date('now', ?)
-    GROUP BY if_in, if_out ORDER BY byte DESC LIMIT ?`).all(collectorId, indirizzo, `-${Math.max(0, Math.floor(giorni) - 1)} days`, MAX_PORTE) as Omit<PortaApparato, "nome_in" | "nome_out">[];
+    GROUP BY if_in, if_out ORDER BY byte DESC LIMIT ?`).all(collectorId, indirizzo, da, MAX_PORTE) as Omit<PortaApparato, "nome_in" | "nome_out" | "tipi">[];
+  const tipi = new Map<string, QuotaTipo[]>();
+  for (const t of d.prepare(`
+    SELECT if_in, if_out, tipo, SUM(byte) AS byte FROM traffico_apparati_tipi
+    WHERE collector_id = ? AND indirizzo = ? AND giorno >= date('now', ?)
+    GROUP BY if_in, if_out, tipo ORDER BY byte DESC`).all(collectorId, indirizzo, da) as { if_in: number; if_out: number; tipo: string; byte: number }[]) {
+    const k = `${t.if_in}>${t.if_out}`;
+    tipi.set(k, [...(tipi.get(k) ?? []), { tipo: t.tipo, byte: t.byte }]);
+  }
   // I nomi: dalle porte già lette di quell'apparato (`mappa_porte_fonti`, indice = ifIndex). Se la tabella o l'apparato mancano, resta il numero.
   const nomi = new Map<number, string>();
   const dev = getNetworkDevices().find((n) => n.host === indirizzo);
@@ -93,5 +105,5 @@ export function porteApparato(collectorId: number, indirizzo: string, giorni = 7
       }
     } catch { /* installazione senza la mappa delle porte: si mostrano i numeri */ }
   }
-  return righe.map((r) => ({ ...r, nome_in: nomi.get(r.if_in) ?? null, nome_out: nomi.get(r.if_out) ?? null }));
+  return righe.map((r) => ({ ...r, nome_in: nomi.get(r.if_in) ?? null, nome_out: nomi.get(r.if_out) ?? null, tipi: tipi.get(`${r.if_in}>${r.if_out}`) ?? [] }));
 }

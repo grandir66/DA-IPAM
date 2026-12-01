@@ -19,6 +19,8 @@ from . import piega
 
 PORTE = {"netflow": 2055, "sflow": 6343}
 MAX_ESPORTATORI = 200
+# Quanti servizi (protocollo e porta) si tengono distinti per ogni coppia di interfacce in una finestra.
+SERVIZI_PER_INTERFACCE = 12
 
 
 def ammessi(testo: str) -> frozenset[str]:
@@ -61,16 +63,35 @@ def coppie_massimo(righe: list[dict], reti: list[str]) -> list[dict]:
     return list(migliori.values())
 
 
-def porte(righe: list[dict]) -> list[dict]:
-    """Per apparato e coppia di interfacce: byte, pacchetti e righe (flussi) della finestra."""
-    conti: dict[tuple[str, int, int], list[int]] = {}
+def porte(righe: list[dict], tetto: int = SERVIZI_PER_INTERFACCE) -> list[dict]:
+    """Per apparato, coppia di interfacce e servizio (protocollo e porta del servizio, come in `piega`): byte,
+    pacchetti e righe (flussi) della finestra. La porta serve a IPAM per dire CHE traffico passa da un'interfaccia.
+    Per ogni coppia di interfacce restano i `tetto` servizi più grossi; il resto si somma in una riga sola con
+    protocollo e porta 0 (in IPAM: «Altro»), così il totale della coppia non cambia e le righe non esplodono
+    quando qualcuno prova mille porte. `tetto` 0 = nessun dettaglio, una riga per coppia come prima."""
+    conti: dict[tuple[str, int, int], dict[tuple[int, int], list[int]]] = {}
     for r in righe:
-        c = conti.setdefault((r.get("apparato", ""), int(r.get("if_in", 0)), int(r.get("if_out", 0))), [0, 0, 0])
+        _c, _s, _cp, proto, porta = piega._estremi(r)
+        servizi = conti.setdefault((r.get("apparato", ""), int(r.get("if_in", 0)), int(r.get("if_out", 0))), {})
+        c = servizi.setdefault((proto, porta), [0, 0, 0])
         c[0] += r["byte"]
         c[1] += r["pacchetti"]
         c[2] += 1
-    return [{"apparato": k[0], "if_in": k[1], "if_out": k[2], "byte": v[0], "pacchetti": v[1], "flussi": v[2]}
-            for k, v in sorted(conti.items())]
+    uscite: list[dict] = []
+    for k, servizi in sorted(conti.items()):
+        ordinati = sorted(servizi.items(), key=lambda v: (-v[1][0], v[0]))
+        tenuti = dict(ordinati[:max(0, tetto)])
+        resto = ordinati[max(0, tetto):]
+        if resto:
+            altro = tenuti.setdefault((0, 0), [0, 0, 0])
+            for _servizio, v in resto:
+                altro[0] += v[0]
+                altro[1] += v[1]
+                altro[2] += v[2]
+        for (proto, porta), v in sorted(tenuti.items()):
+            uscite.append({"apparato": k[0], "if_in": k[1], "if_out": k[2], "proto": proto, "porta": porta,
+                           "byte": v[0], "pacchetti": v[1], "flussi": v[2]})
+    return uscite
 
 
 def visti(righe: list[dict]) -> list[dict]:

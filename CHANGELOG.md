@@ -4,6 +4,15 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Flussi dagli apparati: tipi di traffico per interfaccia, esportatori in «Ricezione dati» (01/12/2026)
+
+### Aggiunto
+- **Traffico › interfacce di un apparato**: la colonna «Tipi di traffico» dice che cosa è passato da ogni coppia di interfacce (barra per tipo e nome del più grosso). Perché: Riccardo, 01/12, voleva i flussi «separati per tipologia», e per interfaccia mancava perché il collector non teneva la porta. Serve il collector 0.3.0 (`proto` e `porta` in `/v1/apparati`); con uno di prima la cella resta vuota.
+- **Protezione › Chi può collegarsi**: nel gruppo «Ricezione dati» un riquadro «Da fare» propone gli apparati che mandano i flussi (NetFlow, IPFIX, sFlow) a un collector su questa appliance e non sono in elenco. Perché: a filtro acceso i loro flussi verrebbero scartati senza che nessuno lo sappia. Entrano solo col pulsante, poi valgono osservazione, prova e conferma come per ogni altro indirizzo.
+
+### Modificato
+- Collector di traffico **0.3.0**: per ogni coppia di interfacce tiene i 12 servizi più grossi della finestra, il resto in una riga sola; i totali non cambiano. README coi passi per lo Stormshield (dal manuale, non ancora provati).
+
 ## Non rilasciato — Menu Network: Cambiamenti e Classificazione a menu, tre blocchi (01/12/2026)
 
 ### Modificato

@@ -18,6 +18,7 @@ import { fetchJson } from "@/lib/fetch-json";
 import { cn } from "@/lib/utils";
 import { formattaByte } from "@/lib/traffico/frasi";
 import type { ApparatoFlussi, PortaApparato } from "@/lib/traffico/apparati";
+import { BarraTipi, NomeTipo } from "./tipi";
 import type { CollectorTraffico } from "@/lib/traffico/lettura";
 import type { PropostaApparato } from "@/lib/traffico/proposta-apparato";
 import type { GiudizioFlussi } from "@/lib/traffico/traffic-flow-mikrotik";
@@ -187,7 +188,7 @@ function Interfacce({ apparato }: { apparato: ApparatoFlussi }) {
       sottotitolo="Da dove a dove è passato il traffico. Il traffico commutato in hardware dall'apparato non compare."
       corpoClassName="p-0"
       azioni={PERIODI.map((p) => <Button key={p.giorni} size="sm" variant={giorni === p.giorni ? "default" : "outline"} onClick={() => setGiorni(p.giorni)}>{p.testo}</Button>)}
-      piede="Il nome viene dalle porte già lette dell'apparato; dove manca resta il numero (ifIndex). I tipi di traffico per interfaccia arrivano con l'aggiornamento del collector."
+      piede="Il nome viene dalle porte già lette dell'apparato; dove manca resta il numero (ifIndex). I tipi di traffico sono una stima da protocollo e porta: li manda il collector dalla versione 0.3.0, prima la colonna resta vuota."
     >
       {errore !== null ? (
         <div className="p-3"><LoadError what="le interfacce" message={errore} onRetry={() => void carica()} /></div>
@@ -200,7 +201,7 @@ function Interfacce({ apparato }: { apparato: ApparatoFlussi }) {
           <TableHeader>
             <TableRow>
               <TableHead>Entra da</TableHead><TableHead>Esce da</TableHead><TableHead className="text-right">Byte</TableHead>
-              <TableHead>Quota</TableHead><TableHead className="text-right">Pacchetti</TableHead><TableHead className="text-right">Flussi</TableHead>
+              <TableHead>Quota</TableHead><TableHead>Tipi di traffico</TableHead><TableHead className="text-right">Pacchetti</TableHead><TableHead className="text-right">Flussi</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -215,6 +216,12 @@ function Interfacce({ apparato }: { apparato: ApparatoFlussi }) {
                     <span className="inline-flex items-center gap-2">
                       <span aria-hidden className="inline-block h-2.5 rounded-sm bg-foreground" style={{ width: `${Math.max(2, q * 1.6)}px` }} />
                       <span className="font-mono text-[13px]">{q > 0 && q < 1 ? "<1%" : `${Math.round(q)}%`}</span>
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <span className="inline-flex items-center gap-2">
+                      <BarraTipi tipi={p.tipi} />
+                      {p.tipi.length > 0 && <NomeTipo id={p.tipi[0].tipo} className="text-[13px]" />}
                     </span>
                   </TableCell>
                   <TableCell className="text-right font-mono tabular-nums">{numero(p.pacchetti)}</TableCell>

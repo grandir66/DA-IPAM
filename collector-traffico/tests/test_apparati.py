@@ -147,5 +147,42 @@ class Giro(unittest.TestCase):
         self.assertEqual(archivio.leggi_apparati(self.db, 0, 100)[0], [])
 
 
+class TipiPerInterfaccia(unittest.TestCase):
+    """01/12/2026: per dire CHE traffico passa da un'interfaccia serve la porta del servizio accanto alle interfacce."""
+
+    def test_la_porta_del_servizio_distingue_le_righe(self):
+        righe = piega.da_pmacct("\n".join([
+            riga(R1, "10.0.0.5", "10.0.1.9", 40000, 443, 5000, 3, 7), riga(R1, "10.0.0.6", "10.0.1.9", 40001, 445, 1000, 3, 7),
+            riga(R1, "10.0.1.9", "10.0.0.5", 443, 40000, 9000, 7, 3)]))
+        porte = {(p["if_in"], p["if_out"], p["proto"], p["porta"]): p["byte"] for p in apparati.porte(righe)}
+        # la risposta (porta 443 sorgente) è lo stesso servizio 443, sull'altra coppia di interfacce
+        self.assertEqual(porte, {(3, 7, 6, 443): 5000, (3, 7, 6, 445): 1000, (7, 3, 6, 443): 9000})
+
+    def test_oltre_il_tetto_il_resto_va_in_altro_e_il_totale_non_cambia(self):
+        righe = piega.da_pmacct("\n".join(riga(R1, "10.0.0.5", "10.0.1.9", 40000, 1000 + n, 100 + n, 3, 7) for n in range(40)))
+        porte = apparati.porte(righe, tetto=5)
+        self.assertEqual(len(porte), 6)
+        self.assertEqual(sum(p["byte"] for p in porte), sum(100 + n for n in range(40)))
+        altro = [p for p in porte if (p["proto"], p["porta"]) == (0, 0)][0]
+        self.assertEqual((altro["flussi"], altro["byte"]), (35, sum(100 + n for n in range(35))))
+
+    def test_archivio_vecchio_prende_le_colonne_e_le_righe_restano(self):
+        with tempfile.TemporaryDirectory() as d:
+            percorso = os.path.join(d, "a.db")
+            db = archivio.apri(percorso)
+            db.execute("ALTER TABLE apparato_flussi DROP COLUMN proto")
+            db.execute("ALTER TABLE apparato_flussi DROP COLUMN porta")
+            db.execute("INSERT INTO apparato_flussi (inizio, durata_s, apparato, fonte, if_in, if_out, byte, pacchetti, flussi)"
+                       " VALUES ('2099-01-01 00:00:00', 300, ?, 'netflow', 1, 2, 10, 1, 1)", (R1,))
+            db.commit()
+            db.close()
+            db = archivio.apri(percorso)
+            archivio.scrivi_apparati(db, "2099-01-01 00:05:00", "netflow",
+                                     [{"apparato": R1, "if_in": 1, "if_out": 2, "proto": 6, "porta": 443, "byte": 7, "pacchetti": 1, "flussi": 1}])
+            righe = archivio.leggi_apparati(db, 0, 100)[0]
+            self.assertEqual([(r["proto"], r["porta"], r["byte"]) for r in righe], [(0, 0, 10), (6, 443, 7)])
+            db.close()
+
+
 if __name__ == "__main__":
     unittest.main()

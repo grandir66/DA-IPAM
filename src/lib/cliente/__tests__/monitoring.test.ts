@@ -90,7 +90,8 @@ test("non so è uno stato a sé: lettura vecchia, proxy fermo, nessun segno di v
   });
   const stati = Object.fromEntries(m.famiglie.flatMap((f) => f.oggetti.map((o) => [o.nome, o.stato])));
   assert.deepEqual(stati, { "sw-sede": "non_so", "solo-ping": "funziona", muto: "non_so" });
-  assert.equal(m.frase, "1 apparato funziona, di 2 non so");
+  // Dal 01/12/2026 la frase non conta più i «non so» (Riccardo: nel Cruscotto portano a domande).
+  assert.equal(m.frase, "1 apparato funziona");
   // Un «sì» dietro un proxy fermo non diventa mai un «funziona».
   assert.equal(statoOggetto(famiglie([oggetto("9", "x", "rete", { dati_affidabili: false, ping: "si" })]).host[0]!, [], false).stato, "non_so");
 });

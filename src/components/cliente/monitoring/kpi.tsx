@@ -107,7 +107,8 @@ const TONO: Record<StatoOggetto, "ok" | "attenzione" | "guasto" | "da_verificare
 const NOME_STATO: Record<StatoOggetto, string> = { funziona: "funzionano", attenzione: "da tenere d'occhio", fermo: "fermi", non_so: "non so" };
 
 export function ApparatiPerStato({ m }: { m: Monitoring }) {
-  const ordine: StatoOggetto[] = ["funziona", "attenzione", "fermo", "non_so"];
+  // Senza i «non so» (Riccardo, 01/12/2026): nel Cruscotto portano a domande, si guardano in DatIA Mon › Apparati.
+  const ordine: StatoOggetto[] = ["funziona", "attenzione", "fermo"];
   const tot = ordine.reduce((s, k) => s + m.totali[k], 0);
   if (tot === 0) return null;
   return (

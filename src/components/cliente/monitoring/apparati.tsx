@@ -159,8 +159,7 @@ export function Apparati({ famiglie }: { famiglie: FamigliaMostrata[] }) {
             {funzionano + nonSo > 0 && (
               <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-[13px]">
                 {funzionano > 0 && <Stato stato="funziona" testo={`${funzionano} funzionano`} />}
-                {nonSo > 0 && <Stato stato="non_so" testo={`di ${nonSo} non so`} />}
-                <span className="text-muted-foreground">non elencati qui</span>
+                <span className="text-muted-foreground">{funzionano > 0 ? "non elencati qui" : "Gli altri apparati non sono elencati qui"}</span>
                 <button type="button" onClick={() => setScheda(TUTTI)} className="ml-auto font-medium text-cian-testo hover:underline">
                   Mostra tutti i {tutte.length}
                 </button>

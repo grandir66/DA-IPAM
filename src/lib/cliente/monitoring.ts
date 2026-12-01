@@ -454,11 +454,12 @@ export function componiMonitoring(i: IngressoMonitoring): Monitoring {
     frase = pezzi.join(", ");
     const resto: string[] = [];
     if (totali.funziona > 0) resto.push(quanti(totali.funziona, "funziona", "funzionano"));
-    if (totali.non_so > 0) resto.push(`di ${totali.non_so} non so`);
     sottofrase = resto.length ? `Gli altri: ${resto.join(", ")}` : null;
   } else if (totali.non_so > 0) {
-    stato = "non_so";
-    frase = `${quanti(totali.funziona, "apparato funziona", "apparati funzionano")}, di ${totali.non_so} non so`;
+    // «Non so» non si conta nella frase (Riccardo, 01/12/2026: nel Cruscotto «porta a domande»; chi gestisce lo
+    // vede in DatIA Mon › Apparati). Resta uno stato a sé dei singoli apparati, e della pagina se nessuno risponde.
+    stato = totali.funziona > 0 ? "funziona" : "non_so";
+    frase = totali.funziona > 0 ? quanti(totali.funziona, "apparato funziona", "apparati funzionano") : "Nessun dato recente dagli apparati";
   } else {
     stato = "funziona";
     frase = tutti === 1 ? "Tutto funziona: 1 apparato sotto controllo" : `Tutto funziona: ${tutti} apparati sotto controllo`;

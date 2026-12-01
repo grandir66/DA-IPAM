@@ -18,7 +18,7 @@ export const CHIAVE_MONITORING = "cliente.monitoring.2";
 
 export const RIQUADRI_MONITORING: readonly RiquadroCasa[] = [
   { id: "fascia", titolo: "Stato e numeri del mese", cosa: "Quanti apparati sono fermi o da tenere d'occhio, e i numeri degli ultimi 30 giorni", l: 12, a: 1, inTesta: true },
-  { id: "famiglie", titolo: "Famiglie", cosa: "Un riquadro per famiglia di apparati, con le sue misure e i suoi 30 giorni", l: 12, a: 2 },
+  { id: "famiglie", titolo: "Famiglie", cosa: "Un riquadro per famiglia di apparati, con le sue misure e i suoi 30 giorni", l: 12, a: 3 },
   { id: "apparati", titolo: "Apparati", cosa: "Fermi e da tenere d'occhio; le linguette aprono una famiglia alla volta", l: 8, a: 6 },
   { id: "problemi", titolo: "Problemi aperti", cosa: "Quelli che contano, con chi ci sta lavorando", l: 4, a: 6 },
   { id: "grafico-disponibilita", titolo: "Disponibilità per giorno", cosa: "Gli ultimi 30 giorni, in percentuale", l: 3, a: 2 },

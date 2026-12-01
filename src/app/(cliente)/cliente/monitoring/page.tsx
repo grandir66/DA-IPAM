@@ -72,20 +72,20 @@ const MINUTI_GIORNO = 1440;
 function RiquadroFamiglia({ f, giorni }: { f: FamigliaMostrata; giorni: string[] }) {
   const conto = contoFamiglia(f);
   return (
-    <a href={`#famiglia-${f.codice}`} title={`Apri ${f.etichetta} in «Apparati»`} className="flex min-w-0 flex-col gap-1.5 rounded-xl border bg-card px-3 py-2.5 hover:border-[var(--vc-cian)]">
+    <a href={`#famiglia-${f.codice}`} title={`Apri ${f.etichetta} in «Apparati»`} className="flex min-w-0 flex-col gap-1.5 rounded-xl border bg-card px-3 py-2 hover:border-[var(--vc-cian)]">
       <p className="truncate text-sm font-bold">{f.etichetta}</p>
       <div className="min-w-0"><Stato stato={conto.stato} testo={conto.testo} /></div>
       <dl className="space-y-0.5 text-[13px]">
         {f.sintesi.slice(0, 2).map((r) => (
           <div key={r.etichetta} className="flex justify-between gap-2">
-            <dt className="max-w-[55%] shrink-0 truncate text-muted-foreground" title={r.etichetta}>{r.etichetta}</dt>
+            <dt className="max-w-[60%] shrink-0 truncate text-muted-foreground" title={r.etichetta}>{r.etichetta}</dt>
             <dd className="truncate font-mono" title={r.valore}>{r.valore}</dd>
           </div>
         ))}
       </dl>
       {f.fermoPerGiorno && (
-        <div className="mt-auto">
-          <div className="flex h-2 gap-px">
+        <div className="mt-auto flex items-center gap-2" title="Ultimi 30 giorni: un segmento per giorno, scuro quando c'è stato un fermo">
+          <div className="flex h-2 flex-1 gap-px">
             {f.fermoPerGiorno.map((minuti, i) => (
               // Luminanza: chiaro = nessun fermo, scuro pieno = fermo. Sotto 5 minuti resta chiaro.
               <span
@@ -95,10 +95,7 @@ function RiquadroFamiglia({ f, giorni }: { f: FamigliaMostrata; giorni: string[]
               />
             ))}
           </div>
-          <p className="mt-0.5 flex justify-between text-[12px] text-muted-foreground">
-            <span>30 giorni</span>
-            <span className="font-mono">{f.disponibilita30 === null ? "–" : `${String(f.disponibilita30).replace(".", ",")}%`}</span>
-          </p>
+          <span className="shrink-0 font-mono text-[13px] text-muted-foreground">{f.disponibilita30 === null ? "–" : `${String(f.disponibilita30).replace(".", ",")}%`}</span>
         </div>
       )}
     </a>
@@ -165,7 +162,8 @@ function SchedaFamiglia({ f }: { f: FamigliaMostrata }) {
 function Famiglie({ m }: { m: Monitoring }) {
   if (m.famiglie.length === 0) return null;
   return (
-    <div className="grid h-full gap-2 overflow-x-auto" style={{ gridAutoFlow: "column", gridAutoColumns: "minmax(6.5rem, 1fr)" }}>
+    // Due righe di riquadri larghi (Riccardo, 01/12/2026: su una riga sola «non si legge nulla»); fino a 7 famiglie, una.
+    <div className="grid h-full auto-rows-fr gap-2 overflow-auto" style={{ gridTemplateColumns: `repeat(${m.famiglie.length > 7 ? Math.ceil(m.famiglie.length / 2) : m.famiglie.length}, minmax(9rem, 1fr))` }}>
       {m.famiglie.map((f) => <RiquadroFamiglia key={f.codice} f={f} giorni={m.giorni} />)}
     </div>
   );

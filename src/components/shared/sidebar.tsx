@@ -116,7 +116,7 @@ const networkSubItems: readonly SubItem[] = [
   { href: "/software", label: "Software", icon: Package },
   { href: "/active-directory", label: "Active Directory", icon: FolderTree },
   { href: "/topology", label: "Topologia", icon: Workflow, divider: "Com'è collegata" },
-  // Erano schede di Topologia fino al 02/12/2026: hanno un dato loro (quale oggetto su quale porta, quale MAC con quale
+  // Erano schede di Topologia fino al 01/12/2026: hanno un dato loro (quale oggetto su quale porta, quale MAC con quale
   // indirizzo). «Porte degli switch» e non «Porte»: sotto c'è già «Porte e servizi», che sono le porte TCP.
   { href: "/port-map", label: "Porte degli switch", icon: EthernetPort },
   { href: "/arp-table", label: "Indirizzi e MAC", icon: ListOrdered },
@@ -127,8 +127,8 @@ const networkSubItems: readonly SubItem[] = [
   { href: "/servizi-rete", label: "Porte e servizi", icon: Plug },
   { href: "/traffico", label: "Traffico", icon: ArrowLeftRight },
   { href: "/arp-table/trunk", label: "Rete rilevata", icon: Radio },
-  // Riccardo, 02/12/2026: «credenziali e controller di rete possono tornare dentro network perché sono parte di
-  // network». Dal 30/11 Credenziali era una voce di primo livello; i controller erano una sua scheda fino al 02/12.
+  // Riccardo, 01/12/2026: «credenziali e controller di rete possono tornare dentro network perché sono parte di
+  // network». Dal 30/11 Credenziali era una voce di primo livello; i controller erano una sua scheda fino al 01/12.
   { href: "/credentials", label: "Credenziali", icon: Key, divider: "Con cosa si legge" },
   { href: "/controllers", label: "Controller di rete", icon: Router },
 ];
@@ -686,7 +686,7 @@ export function Sidebar() {
 
         {/* Sicurezza (Riccardo, 19/10 sera): Vulnerabilità, Alert sicurezza, Health AD */}
         <NavGroup icon={ShieldHalf} label="Sicurezza" items={sicurezzaItems} open={sicurezzaOpen} setOpen={setSicurezzaOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
-        {/* L'archivio delle password è un prodotto a sé (Riccardo, 02/12/2026: «potrebbe stare completamente fuori come VA
+        {/* L'archivio delle password è un prodotto a sé (Riccardo, 01/12/2026: «potrebbe stare completamente fuori come VA
             e altri moduli»): voce di primo livello. Credenziali e Controller di rete sono tornati dentro Network. */}
         <NavItem href="/archivio" icon={LockKeyhole} label="Password manager" active={isActive("/archivio")} collapsed={collapsed} onNavigate={closeMobile} />
         {/* DATIA MON: monitoraggio (Zabbix), pagina del cliente, aggiunta apparati e configurazione. */}

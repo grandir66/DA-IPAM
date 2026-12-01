@@ -254,7 +254,7 @@ const ORDINE_ROTTE: Record<string, readonly string[]> = {
 
 export interface FiltriOggetti {
   q?: string; deviceId?: number; vlan?: number; confidenza?: string; tipoPorta?: string; senzaHost?: boolean; spostati?: boolean; recenti?: boolean; pagina: number; ordine?: Ordine;
-  /** Solo gli oggetti con una porta precisa (vista «Per apparato», 02/12/2026). */
+  /** Solo gli oggetti con una porta precisa (vista «Per apparato», 01/12/2026). */
   conPorta?: boolean;
   /** Filtri dal tasto destro («Mostra solo questo valore» / «Nascondi questo valore»): colonne dalla lista chiusa `COLONNE_FILTRO`. */
   valori?: ReadonlyArray<{ colonna: string; valore: string; escludi: boolean }>;

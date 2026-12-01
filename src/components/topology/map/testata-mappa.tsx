@@ -1,5 +1,5 @@
 /**
- * La testata della Mappa (Riccardo, 02/12/2026, tavola `docs/superpowers/plans/2026-12-02-topologia-tavola.html`): tre
+ * La testata della Mappa (Riccardo, 01/12/2026, tavola `docs/superpowers/plans/2026-12-01-topologia-tavola.html`): tre
  * riquadri a parole coi numeri che prima stavano solo in «Dati della mappa», una riga fra venti. Il primo c'è sempre;
  * gli altri due solo se hanno qualcosa da dire. Ogni riquadro porta all'elenco di «Dati della mappa» che lo spiega.
  */

@@ -2,7 +2,7 @@
 percorso: /topology
 titolo: Topologia — la mappa di come sono collegati gli apparati
 versione: 0.9.1367
-aggiornata: 2026-12-02
+aggiornata: 2026-12-01
 ---
 
 ## A cosa serve
@@ -14,7 +14,7 @@ apparato, cosa si ferma se cade uno switch, dove manca un cavo di riserva.
 
 Si arriva da **Network › Topologia**. In cima ci sono tre schede: **Mappa** (questa pagina),
 [Tavola di cablaggio](pagine/topology-tavola.md) e, staccata, [Dati della mappa](pagine/topology-dati.md). Fino al
-02/12/2026 qui c'erano anche «Porte» e «Tabella ARP»: ora sono due voci del menu, subito sotto Topologia,
+01/12/2026 qui c'erano anche «Porte» e «Tabella ARP»: ora sono due voci del menu, subito sotto Topologia,
 [Porte degli switch](pagine/port-map.md) e [Indirizzi e MAC](pagine/arp-table.md). Menu e schede funzionano come in
 tutte le pagine: vedi le [parti comuni dell'interfaccia](../INTERFACCIA.md).
 

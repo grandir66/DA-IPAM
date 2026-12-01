@@ -177,7 +177,7 @@ export function DatiClient({ isAdmin }: { isAdmin: boolean }) {
         </Card>
       ))}
 
-      {/* I due elenchi dietro i riquadri della testata della Mappa (02/12/2026): prima c'era solo il numero. */}
+      {/* I due elenchi dietro i riquadri della testata della Mappa (01/12/2026): prima c'era solo il numero. */}
       <Card id="isolati" className="scroll-mt-4">
         <CardHeader><CardTitle>Apparati isolati</CardTitle></CardHeader>
         <CardContent>

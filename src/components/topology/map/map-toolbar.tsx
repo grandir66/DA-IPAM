@@ -3,7 +3,7 @@
 /**
  * La barra sopra la mappa: «Tutto automatico» / «Passo passo» (il segmento
  * attivo ha il fondo pieno E il «●»: doppio segnale), la scelta della mappa o
- * la testa, e a destra tre menu (dal 02/12/2026, per stare su una riga): «Mostra» (ridondanze, spec §12.5: per chi
+ * la testa, e a destra tre menu (dal 01/12/2026, per stare su una riga): «Mostra» (ridondanze, spec §12.5: per chi
  * guarda; tutti gli attaccati; hypervisor come riquadri; «Riordina»), l'orientamento (spec §12.2: lo cambia un admin,
  * vale per tutti) ed «Esporta» («Stampa» in una scheda nuova, spec §12.3, e draw.io); poi zoom, «Adatta» (in verticale
  * adatta la larghezza e porta in cima) e
@@ -158,7 +158,7 @@ export function MapToolbar(p: Props) {
           <button type="button" onClick={p.onRetry} className="underline underline-offset-2 hover:no-underline">Riprova</button>
         </span>
       )}
-      {/* Una riga sola (Riccardo, 02/12/2026, tavola di Topologia): le tre caselle e «Riordina» sotto «Mostra»,
+      {/* Una riga sola (Riccardo, 01/12/2026, tavola di Topologia): le tre caselle e «Riordina» sotto «Mostra»,
           l'orientamento in un menu, «Stampa» e «draw.io» sotto «Esporta». Prima la barra andava su due righe. */}
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button size="sm" className="text-[13px]" variant="outline" />}>Mostra ▾</DropdownMenuTrigger>

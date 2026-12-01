@@ -2,7 +2,7 @@
 percorso: /arp-table
 titolo: Indirizzi e MAC — quale MAC ha quale indirizzo
 versione: 0.9.1367
-aggiornata: 2026-12-02
+aggiornata: 2026-12-01
 ---
 
 ## A cosa serve
@@ -12,7 +12,7 @@ ha, in quale rete, con che nome e da quale fonte lo si sa. Si aggiorna da sola q
 ricorda l'indirizzo di prima. Serve per trovare un apparato partendo dal MAC (scritto sull'etichetta o letto dallo
 switch) o per capire chi aveva un indirizzo ieri.
 
-Si arriva da **Network › Indirizzi e MAC**, nel blocco «Com'è collegata» (fino al 02/12/2026 era la scheda
+Si arriva da **Network › Indirizzi e MAC**, nel blocco «Com'è collegata» (fino al 01/12/2026 era la scheda
 «Tabella ARP» di Topologia). Menu e tabelle funzionano come in tutte le pagine: vedi le
 [parti comuni dell'interfaccia](../INTERFACCIA.md).
 

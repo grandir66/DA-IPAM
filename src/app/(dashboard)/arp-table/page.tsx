@@ -178,9 +178,9 @@ export default function ArpTablePage() {
 
   return (
     <div className="space-y-6">
-      {/* Il nome lo dice già il menu («Indirizzi e MAC», dal 02/12/2026; prima «Tabella ARP», scheda di Topologia). */}
+      {/* Il nome lo dice già il menu («Indirizzi e MAC», dal 01/12/2026; prima «Tabella ARP», scheda di Topologia). */}
       <h1 className="sr-only">Indirizzi e MAC</h1>
-      {/* Testata a parole (Riccardo, 02/12/2026, tavola di Topologia): prima c'erano solo titolo e una riga di
+      {/* Testata a parole (Riccardo, 01/12/2026, tavola di Topologia): prima c'erano solo titolo e una riga di
           descrizione, e niente diceva se la lettura funziona. */}
       <div className="grid gap-3 xl:grid-cols-2">
         <RiquadroTestata

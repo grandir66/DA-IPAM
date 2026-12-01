@@ -173,6 +173,7 @@ const SEGNO_VUOTO = "inline-flex items-center rounded-md border border-dashed bo
 /** Il tipo di una porta con più cose sopra, a parole. */
 const TIPO_A_PAROLE: Partial<Record<PortaSwitch["tipo"], string>> = { passaggio: "collegamento", condivisa: "da capire", wifi: "Wi-Fi", hypervisor: "hypervisor", telefono_pc: "telefono + PC" };
 const E_SWITCH = new Set(["switch", "access_point"]);
+const giornoDi = (s: string | null | undefined): string => (s ? parseDbDate(s).toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit" }) : "—");
 /** Il tipo a parole, come nel resto del programma; qualche sigla della Mappa porte non ha un'etichetta sua. */
 const TIPI_QUI: Record<string, string> = { vm: "Macchina virtuale", rete_ot: "Rete OT", voip: "Telefono", iot: "IoT" };
 const tipoAParole = (t: string | null): string => (!t ? "Non classificato" : TIPI_QUI[t] ?? getClassificationLabel(t));
@@ -190,9 +191,9 @@ function velocitaBreve(v: string): string {
 type Riepilogo = RiepilogoPorte & { calcolo: StatoCalcolo | null };
 
 /**
- * «Porte degli switch» in due viste (Riccardo, 02/12/2026: «mi aspetterei un sistema che mi mostra gli apparati e la porta
+ * «Porte degli switch» in due viste (Riccardo, 01/12/2026: «mi aspetterei un sistema che mi mostra gli apparati e la porta
  * dello switch a cui sono collegati, o gli switch e che device sono collegati»). Tavola:
- * `docs/superpowers/plans/2026-12-02-porte-switch-tavola.html`. Prima: un elenco di 851 «oggetti» (509 non più in rete) con
+ * `docs/superpowers/plans/2026-12-01-porte-switch-tavola.html`. Prima: un elenco di 851 «oggetti» (509 non più in rete) con
  * le sigle Certa / Spiegata / Da capire / Non so, e una scheda «Porte» col solo numero dei MAC.
  */
 export function MappaPorteClient() {
@@ -227,22 +228,25 @@ export function MappaPorteClient() {
   if (errore) return <LoadError what="le porte degli switch" message={errore} onRetry={() => void carica()} />;
   const sw = riepilogo?.switch ?? [];
   const senzaDati = sw.filter((x) => x.senzaDati);
+  // Letti tempo fa: le loro porte mostrano com'era allora. Chi non ha nessun dato sta già nel conto sopra.
+  const vecchi = sw.filter((x) => x.letturaVecchia && !x.senzaDati);
+  const daGuardare = [...vecchi, ...senzaDati];
 
   return (
     <div className="space-y-4">
       {/* Il nome lo dice già il menu: il titolo resta per i lettori di schermo. */}
       <h1 className="sr-only">Porte degli switch</h1>
       <div className="grid gap-3 xl:grid-cols-3">
-        <RiquadroTestata titolo="Apparati con le porte lette" grande={riepilogo ? `${sw.length - senzaDati.length} di ${sw.length}` : "—"}>
+        <RiquadroTestata titolo="Apparati con le porte lette di recente" grande={riepilogo ? `${sw.length - daGuardare.length} di ${sw.length}` : "—"}>
           {!riepilogo ? null : riepilogo.calcolo === null ? (
             <span className={SEGNO_ATTENZIONE}>▲ Il calcolo non è ancora girato</span>
-          ) : senzaDati.length === 0 ? (
-            <span className={SEGNO_OK}>✓ Tutti danno dati</span>
+          ) : daGuardare.length === 0 ? (
+            <span className={SEGNO_OK}>✓ Tutti letti di recente</span>
           ) : (
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className={SEGNO_ATTENZIONE} title={senzaDati.map((x) => x.nome).join(", ")}>▲ {senzaDati.length} senza nessun dato</span>
-              <span className="text-muted-foreground">non letti, o davvero vuoti</span>
-              <button type="button" className={COLLEGAMENTO_TESTATA} onClick={() => { cambiaVista("switch"); setSwitchScelto(senzaDati[0].id); }}>Quali ▸</button>
+              {vecchi.length > 0 && <span className={SEGNO_ATTENZIONE} title={vecchi.map((x) => `${x.nome}: ${quando(x.ultimaLettura)}`).join("\n")}>▲ {vecchi.length} con dati vecchi</span>}
+              {senzaDati.length > 0 && <span className={SEGNO_ATTENZIONE} title={senzaDati.map((x) => x.nome).join(", ")}>▲ {senzaDati.length} senza nessun dato</span>}
+              <button type="button" className={COLLEGAMENTO_TESTATA} onClick={() => { cambiaVista("switch"); setSwitchScelto(daGuardare[0].id); }}>Quali ▸</button>
             </span>
           )}
         </RiquadroTestata>
@@ -287,6 +291,7 @@ function VoceElenco({ s, scelto, onScegli }: { s: VoceSwitch; scelto: boolean; o
     >
       <span className="min-w-0 truncate" title={s.nome}>{s.nome}</span>
       {s.senzaDati ? <span className={SEGNO_ATTENZIONE}>▲ nessun dato</span>
+        : s.letturaVecchia ? <span className={SEGNO_ATTENZIONE} title={`Ultima tabella dei MAC: ${quando(s.ultimaLettura)}`}>▲ letto il {giornoDi(s.ultimaLettura)}</span>
         : <span className="text-[13px] font-normal whitespace-nowrap text-muted-foreground">{s.tipo === "access_point" ? `${s.attaccati} attaccati` : `${s.occupate} di ${s.porte} porte`}</span>}
     </button>
   );
@@ -332,7 +337,7 @@ function VistaSwitch({ elenco, scelto, onScegli, onDettaglio }: { elenco: VoceSw
       </div>
       <Pannello
         titolo={voce?.nome ?? "Scegli uno switch"}
-        sottotitolo={voce ? `${voce.porte} porte · ${voce.occupate} con qualcosa attaccato` : undefined}
+        sottotitolo={voce ? `${voce.porte} porte · ${voce.occupate} con qualcosa attaccato · ${voce.ultimaLettura ? `tabella dei MAC letta ${quando(voce.ultimaLettura)}` : "tabella dei MAC mai letta"}` : undefined}
         corpoClassName="p-0"
         azioni={voce && (
           <>
@@ -350,12 +355,20 @@ function VistaSwitch({ elenco, scelto, onScegli, onDettaglio }: { elenco: VoceSw
           : voce.senzaDati ? <Vuoto titolo="Nessun dato da questo apparato" testo="Nessuna porta ha un MAC o un apparato attaccato. O non c'è davvero niente, o manca la lettura: serve una credenziale che funzioni (SNMP, SSH o il controller) e un giro di lettura. Apri la scheda dell'apparato per vedere cosa è stato letto." />
           : righe.length === 0 ? <Vuoto titolo="Nessuna porta occupata" testo="Spunta «Anche le porte vuote» per vederle tutte." />
           : (
+            <>
+            {voce.letturaVecchia && (
+              <p className="flex flex-wrap items-center gap-2 border-b px-3 py-2 text-sm">
+                <span className={SEGNO_ATTENZIONE}>▲ Dati vecchi</span>
+                L&apos;ultima tabella dei MAC di questo apparato è del {quando(voce.ultimaLettura)}: da allora la lettura non arriva. Quello che vedi sulle porte è com&apos;era quel giorno.
+              </p>
+            )}
             <Table>
               <TableHeader>
                 <TableRow><TableHead>Porta</TableHead><TableHead>Stato</TableHead><TableHead>Cosa c&apos;è attaccato</TableHead><TableHead>Tipo</TableHead><TableHead>IP</TableHead><TableHead>VLAN</TableHead><TableHead>Visto</TableHead></TableRow>
               </TableHeader>
               <TableBody>{righe.map((p) => <RigaPorta key={p.chiave} p={p} onScegli={onScegli} onDettaglio={onDettaglio} />)}</TableBody>
             </Table>
+            </>
           )}
       </Pannello>
     </div>
@@ -424,11 +437,11 @@ function VistaApparato({ elenco, senzaPorta, nonPiuInRete, soloSenzaPorta, onSol
   const [ancheSenza, setAncheSenza] = useState(false);
   const [ancheVecchi, setAncheVecchi] = useState(false);
   const [pagina, setPagina] = useState(0);
-  // Si apre ordinata per tipo: gli apparati dello stesso tipo stanno insieme (Riccardo, 02/12/2026: «servirebbe più chiaro il tipo»).
+  // Si apre ordinata per tipo: gli apparati dello stesso tipo stanno insieme (Riccardo, 01/12/2026: «servirebbe più chiaro il tipo»).
   const [ordinaPer, setOrdinaPer] = useState<string | null>("tipo");
   const [verso, setVerso] = useState<SortDirection>("asc");
   const [dati, setDati] = useState<(Risposta<OggettoMappa> & { tipi?: Array<{ tipo: string; quanti: number }> }) | null>(null);
-  // Filtri dal tasto destro, come in Apparati (Riccardo, 02/12/2026: «l'uso del tasto destro per i filtri»): qui li applica
+  // Filtri dal tasto destro, come in Apparati (Riccardo, 01/12/2026: «l'uso del tasto destro per i filtri»): qui li applica
   // il server, perché l'elenco è a pagine. La tendina «Tutti i tipi» è lo stesso filtro, scelto da un elenco.
   const [filtri, setFiltri] = useState<FiltroValore[]>([]);
   const bersaglioRef = useRef<Bersaglio | null>(null);

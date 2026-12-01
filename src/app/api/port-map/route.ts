@@ -10,7 +10,7 @@ import {
 
 const numero = z.coerce.number().int().min(0).optional();
 const Parametri = z.object({
-  // «riepilogo» e «switch» sono le viste della pagina dal 02/12/2026: l'elenco degli switch coi numeri della testata, e le
+  // «riepilogo» e «switch» sono le viste della pagina dal 01/12/2026: l'elenco degli switch coi numeri della testata, e le
   // porte di uno switch con chi c'è attaccato (vuole `apparato`).
   vista: z.enum(["oggetti", "porte", "rotte", "riepilogo", "switch"]).default("oggetti"),
   q: z.string().trim().max(100).optional(),

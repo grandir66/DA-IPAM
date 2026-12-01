@@ -2,7 +2,7 @@
 percorso: /topology/dati
 titolo: Dati della mappa — da cosa è fatta la topologia
 versione: 0.9.1367
-aggiornata: 2026-12-02
+aggiornata: 2026-12-01
 ---
 
 ## A cosa serve

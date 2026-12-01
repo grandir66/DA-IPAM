@@ -2,7 +2,7 @@
 percorso: /port-map
 titolo: Porte degli switch — cosa c'è in rete e su quale porta sta
 versione: 0.9.1367
-aggiornata: 2026-12-02
+aggiornata: 2026-12-01
 ---
 
 ## A cosa serve
@@ -12,7 +12,7 @@ sta, con quanta certezza, e da quali prove lo si sa. Mostra anche ogni porta deg
 rotte dei router. Serve per trovare un PC sul patch panel, per capire cosa c'è dietro una porta, per accorgersi di uno
 switch non gestito nascosto sotto una scrivania.
 
-Si arriva da **Network › Porte degli switch**, nel blocco «Com'è collegata» (fino al 02/12/2026 era la scheda
+Si arriva da **Network › Porte degli switch**, nel blocco «Com'è collegata» (fino al 01/12/2026 era la scheda
 «Porte» di Topologia, e la pagina si chiamava «Mappa porte»). Menu e tabelle funzionano come in tutte le pagine: vedi
 le [parti comuni dell'interfaccia](../INTERFACCIA.md). La pagina è tutta in lettura.
 

@@ -1,5 +1,5 @@
 /**
- * Perché di un oggetto non si sa la porta, in parole per la pagina «Porte degli switch» (Riccardo, 02/12/2026: «la pagina
+ * Perché di un oggetto non si sa la porta, in parole per la pagina «Porte degli switch» (Riccardo, 01/12/2026: «la pagina
  * fornisce dati assolutamente non comprensibili»). La regola scrive in `ramo` dove si ferma quello che sa («A valle di …»,
  * «Solo su porte di passaggio (3)», «Lease DHCP di …»): qui diventa un motivo breve e un gruppo per contarli. Modulo puro.
  */

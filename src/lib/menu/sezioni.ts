@@ -32,8 +32,8 @@ export const SEZIONI: readonly Sezione[] = [
   { nome: "Cambiamenti", schede: [
     { href: "/network-changes", etichetta: "Cambiamenti", anche: ["/analytics"] },
   ] },
-  // Topologia tiene solo i due modi di guardare i collegamenti e la pagina dei controlli (Riccardo, 02/12/2026, tavola
-  // `docs/superpowers/plans/2026-12-02-topologia-tavola.html`). «Porte degli switch» (`/port-map`) e «Indirizzi e MAC»
+  // Topologia tiene solo i due modi di guardare i collegamenti e la pagina dei controlli (Riccardo, 01/12/2026, tavola
+  // `docs/superpowers/plans/2026-12-01-topologia-tavola.html`). «Porte degli switch» (`/port-map`) e «Indirizzi e MAC»
   // (`/arp-table`) hanno un dato loro e sono voci di Network: non stanno più in questa fila.
   { nome: "Topologia", schede: [
     { href: "/topology", etichetta: "Mappa" },
@@ -51,7 +51,7 @@ export const SEZIONI: readonly Sezione[] = [
     { href: "/cliente/monitoring", etichetta: "Per il cliente" },
     { href: "/zabbix/centro", etichetta: "Centro e proxy", per: "admin" },
   ] },
-  // «Credenziali» non ha più schede (Riccardo, 02/12/2026). «Controller di rete» (`/controllers`) ha un dato suo ed è una
+  // «Credenziali» non ha più schede (Riccardo, 01/12/2026). «Controller di rete» (`/controllers`) ha un dato suo ed è una
   // voce del menu, sotto Credenziali. L'archivio delle password (`/archivio`, ADR 0043) è la voce «Password manager», di
   // primo livello accanto a VA: «è una cosa completamente separata… un prodotto che vive di vita propria, e potrebbe
   // stare completamente fuori come VA e altri moduli». Supera la scelta del 30/11 (Archivio scheda di Credenziali).

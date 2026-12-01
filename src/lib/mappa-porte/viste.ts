@@ -1,11 +1,12 @@
 /**
- * Le due viste della pagina «Porte degli switch» (Riccardo, 02/12/2026: «mi aspetterei un sistema che mi mostra gli
+ * Le due viste della pagina «Porte degli switch» (Riccardo, 01/12/2026: «mi aspetterei un sistema che mi mostra gli
  * apparati e la porta dello switch a cui sono collegati, o gli switch e che device sono collegati»). Tavola:
- * `docs/superpowers/plans/2026-12-02-porte-switch-tavola.html`. Legge solo le tabelle `mappa_porte_*` già calcolate;
+ * `docs/superpowers/plans/2026-12-01-porte-switch-tavola.html`. Legge solo le tabelle `mappa_porte_*` già calcolate;
  * va chiamata dentro `withTenant`.
  */
 import type Database from "better-sqlite3";
 import { getCurrentTenantCode, getTenantDb } from "@/lib/db-tenant";
+import { getLinkStaleDays } from "@/lib/topology/settings";
 import { FRASE_GRUPPO, motivoSenzaPorta, type GruppoMotivo } from "@/lib/mappa-porte/motivo";
 import type { TipoPorta } from "@/lib/mappa-porte/tipi";
 
@@ -30,6 +31,14 @@ export interface VoceSwitch {
   attaccati: number;
   /** Nessun MAC e nessun apparato su nessuna porta: non letto, oppure davvero vuoto. */
   senzaDati: boolean;
+  /**
+   * L'ultima volta che un MAC è stato visto su una sua porta (dal giro sugli switch, dal controller o dal parser), in UTC come
+   * la scrive il database; `null` = mai. Riccardo, 01/12/2026: «ci sono dati vecchi, la scansione degli switch non ha
+   * girato probabilmente»: la pagina deve dirlo apparato per apparato.
+   */
+  ultimaLettura: string | null;
+  /** La tabella c'è ma è più vecchia della soglia «non visto»: quello che si legge sulle sue porte è di allora. */
+  letturaVecchia: boolean;
 }
 
 export interface RiepilogoPorte {
@@ -61,6 +70,22 @@ export function riepilogoPorte(): RiepilogoPorte {
   const conta = d.prepare(`SELECT SUM(CASE WHEN vecchio = 0 AND device_id IS NOT NULL THEN 1 ELSE 0 END) AS con,
     SUM(CASE WHEN vecchio = 0 AND device_id IS NULL THEN 1 ELSE 0 END) AS senza, SUM(vecchio) AS vecchi FROM mappa_porte_oggetti`)
     .get() as { con: number | null; senza: number | null; vecchi: number | null };
+  // L'ultima tabella dei MAC di ogni apparato, dalle due strade per cui arriva. Le date hanno due forme («T» o spazio):
+  // si confrontano dopo averle rese uguali, perché «T» è maggiore dello spazio.
+  const letture = new Map<number, string>();
+  const segna = (righe: Array<{ id: number; il: string | null }>) => {
+    for (const r of righe) {
+      const il = r.il?.slice(0, 19).replace("T", " ");
+      if (il && il > (letture.get(r.id) ?? "")) letture.set(r.id, il);
+    }
+  };
+  segna(d.prepare("SELECT device_id AS id, MAX(replace(substr(timestamp, 1, 19), 'T', ' ')) AS il FROM mac_port_entries GROUP BY device_id").all() as Array<{ id: number; il: string | null }>);
+  // Anche dall'ultimo calcolo: l'ultima volta che un MAC è stato visto su una sua porta, da qualunque fonte (controller,
+  // parser, LibreNMS). Non dalle acquisizioni: una lettura riuscita senza la tabella dei MAC non porta niente qui.
+  if (esiste(d, "mappa_porte_avvistamenti")) {
+    segna(d.prepare("SELECT device_id AS id, MAX(replace(substr(visto, 1, 19), 'T', ' ')) AS il FROM mappa_porte_avvistamenti GROUP BY device_id").all() as Array<{ id: number; il: string | null }>);
+  }
+  const soglia = new Date(Date.now() - getLinkStaleDays() * 24 * 3600 * 1000).toISOString().slice(0, 19).replace("T", " ");
   const gruppi = new Map<GruppoMotivo, number>();
   for (const r of d.prepare("SELECT ramo FROM mappa_porte_oggetti WHERE vecchio = 0 AND device_id IS NULL").all() as Array<{ ramo: string | null }>) {
     const g = motivoSenzaPorta(r.ramo).gruppo;
@@ -73,6 +98,8 @@ export function riepilogoPorte(): RiepilogoPorte {
       occupate: Math.min(r.porte, (freschi.get(r.id)?.porte ?? 0) + r.passaggi),
       attaccati: freschi.get(r.id)?.attaccati ?? 0,
       senzaDati: r.mac === 0 && !perSwitch.has(r.id) && r.passaggi === 0,
+      ultimaLettura: letture.get(r.id) ?? null,
+      letturaVecchia: letture.has(r.id) && (letture.get(r.id) as string) < soglia,
     })),
     conPorta: conta.con ?? 0, senzaPorta: conta.senza ?? 0, nonPiuInRete: conta.vecchi ?? 0,
     motivoPrincipale: primo ? { quanti: primo[1], frase: primo[1] === 1 ? FRASE_GRUPPO[primo[0]].uno : FRASE_GRUPPO[primo[0]].tanti } : null,

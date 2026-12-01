@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SEZIONI, nomeSezione, sezioneDelPercorso, voceAccesaDallaSezione } from "../sezioni";
 
-test("«Reti dal trunk» è della sezione «Rete rilevata»; «Indirizzi e MAC» e «Porte degli switch» sono voci loro (dal 02/12/2026)", () => {
+test("«Reti dal trunk» è della sezione «Rete rilevata»; «Indirizzi e MAC» e «Porte degli switch» sono voci loro (dal 01/12/2026)", () => {
   assert.equal(sezioneDelPercorso("/arp-table/trunk")?.sezione.nome, "Rete rilevata");
   assert.equal(sezioneDelPercorso("/arp-table"), null);
   assert.equal(sezioneDelPercorso("/port-map"), null);

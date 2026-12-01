@@ -8,7 +8,7 @@
 - [x] Tavola della proposta (fuori dal repo: `~/Progetti/Domarc/tavole/cruscotto-monitoraggio-20261201.html`), approvata da Riccardo il 01/12 («Sì, scrivilo»).
 - [x] 01/12: scritto e su `dev` (0.9.1423 e 0.9.1424): fascia unica coi numeri del mese; famiglie in una riga coi 30 giorni dentro; riquadro «Apparati» con linguette (`components/cliente/monitoring/apparati.tsx`) al posto delle tabelle per famiglia, che restano solo in stampa (`.solo-stampa`); problemi su un terzo; grafici alti due righe. Chiave della disposizione `cliente.monitoring.2`: chi aveva composto la pagina riparte da quella di serie. Verifica: tipi, lint, prove di `casa` e `monitoring` verdi; guardata sull'hub coi dati veri (161 apparati) a 1568 di larghezza, la pagina sta in una schermata e mezza.
 - [ ] Non guardato: una finestra davvero larga 1920, il tema scuro, la stampa, la modalità «Componi questa pagina».
-- [ ] Da rifinire se Riccardo lo chiede: con 13 famiglie e la pagina larga 1280 i riquadri delle famiglie sono stretti (segni e numeri troncati, col testo intero nel suggerimento); le barre di «Incidenti per settimana» sono basse nel riquadro alto due righe.
+- [x] 01/12 (Riccardo: «usa due righe più larghe, altrimenti non si legge nulla»): famiglie su due righe di riquadri larghi (oltre 7 famiglie), riquadro alto tre righe, i 30 giorni e la percentuale sulla stessa riga (0.9.1426, poi spaziature strette). Guardato sull'hub: nomi, segni e numeri si leggono interi. Resta: le barre di «Incidenti per settimana» sono basse.
 
 ## 2026-12-02 — Porte degli switch: rifatta in due viste
 

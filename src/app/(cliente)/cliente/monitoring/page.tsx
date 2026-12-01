@@ -72,10 +72,10 @@ const MINUTI_GIORNO = 1440;
 function RiquadroFamiglia({ f, giorni }: { f: FamigliaMostrata; giorni: string[] }) {
   const conto = contoFamiglia(f);
   return (
-    <a href={`#famiglia-${f.codice}`} title={`Apri ${f.etichetta} in «Apparati»`} className="flex min-w-0 flex-col gap-1.5 rounded-xl border bg-card px-3 py-2 hover:border-[var(--vc-cian)]">
-      <p className="truncate text-sm font-bold">{f.etichetta}</p>
+    <a href={`#famiglia-${f.codice}`} title={`Apri ${f.etichetta} in «Apparati»`} className="flex min-w-0 flex-col gap-1 overflow-hidden rounded-xl border bg-card px-3 py-1.5 hover:border-[var(--vc-cian)]">
+      <p className="truncate text-sm font-bold leading-tight">{f.etichetta}</p>
       <div className="min-w-0"><Stato stato={conto.stato} testo={conto.testo} /></div>
-      <dl className="space-y-0.5 text-[13px]">
+      <dl className="text-[13px] leading-snug">
         {f.sintesi.slice(0, 2).map((r) => (
           <div key={r.etichetta} className="flex justify-between gap-2">
             <dt className="max-w-[60%] shrink-0 truncate text-muted-foreground" title={r.etichetta}>{r.etichetta}</dt>

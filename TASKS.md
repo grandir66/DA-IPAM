@@ -1,5 +1,16 @@
 # TASKS — DA-IPAM
 
+## 2026-12-01 — Subnet: vista «Mappa», una casella per indirizzo
+
+Riccardo: «dovrei ridisegnare la pagina Subnet… una rappresentazione network per network». Tavola approvata il 01/12.
+
+- [x] Modulo puro `src/lib/networks/mappa-reti.ts` (zone /24, intervalli vuoti, ordine, ricerca) con la sua prova
+- [x] Vista Mappa (`networks/mappa-reti.tsx`), barra in cima su una riga, «Da confermare» come pulsante, colonna «Occupazione» nell'Elenco
+- [x] Guida `docs/manuale/pagine/networks.md`
+- [ ] Rifare le schermate della guida Subnet (`networks.schermate.json`: barra, tabella, proposte sono della pagina vecchia)
+- [ ] Il titolo di una zona /24 apre la pagina della rete intera: manca il filtro per zona nella pagina della rete (non ha una ricerca per indirizzo da aprire via URL)
+- [ ] «Scansiona tutte» NON fatto: lanciare il giro di scoperta su tutte le reti insieme può riempire conntrack sull'IPAM (vedi Domarc/CONTEXT.md, 23/11). Da decidere con Riccardo se serve, e allora in coda una rete alla volta
+
 ## 2026-12-01 — Menu: «Protezione» accanto alle Impostazioni
 
 - [x] **Menu: «Protezione» va nelle Impostazioni** (Riccardo, 01/12/2026: «riguarda più la protezione di DA-IPAM quindi nelle impostazioni, anche se è importante; al limite le esche e i risultati sono sotto sicurezza»). Stato della protezione, Porte presentate, Utenti, Chi può collegarsi, Sistemi remoti, Moduli e container → Impostazioni; Esche e «Tentativi e blocchi» restano sotto Sicurezza. Fatto in v0.9.1406 (35050ab9 su `dev`, 01/12): voce «Protezione» in fondo al menu accanto a Impostazioni e Config, «Esche e tentativi» sotto Sicurezza; prova `menu/__tests__/sezioni.test.ts` verde. Non guardato a schermo.

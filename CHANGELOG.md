@@ -4,6 +4,17 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Subnet: la mappa delle reti, una casella per indirizzo (01/12/2026)
+
+### Aggiunto
+- **Pagina Subnet, vista «Mappa»** (Riccardo, 01/12/2026: «una rappresentazione network per network… se una rete sarà maggiore di /24 verrà spezzata nelle zone /24 popolate, nascondendo le altre»). Un blocco per rete, due per riga a schermo largo: nome, VLAN, CIDR, gateway col suo stato, conteggi, ultima scansione, «Scansiona» e il menu «⋯» (apri e modifica, assegna credenziali, esporta CSV, elimina). Sotto, una casella per indirizzo, 64 per riga: così si vede **dove** sono gli host, non solo quanti, e ogni casella occupata apre il suo host. Si è scartata la riga unica (256 caselle da 5 px: le righe dell'offline non si leggono) e la casella da 4 indirizzi del trunk (mescola quattro host). Le reti più grandi di /24 mostrano una griglia per ogni zona /24 con host e contano le vuote, che «Mostra le zone vuote» elenca come intervalli; le reti più piccole hanno solo le caselle che esistono. Stati per forma e luminanza (Riccardo è daltonico): pieno = online, a righe = offline, grigio col bordo = sconosciuto, giallo col bordo scuro = gateway, vuoto = libero.
+- Vista «Elenco»: colonna **Occupazione** con la barra a tratti della Dashboard, e la sua legenda.
+
+### Cambiato
+- **Barra in cima alla pagina Subnet su una riga sola**: schede Mappa | Elenco, i numeri dell'istanza, ricerca (nella Mappa anche per indirizzo IP), ordinamento e «Solo con offline», a destra le azioni. Niente più titolo e sottotitolo visibili: lo spazio in alto serve alle reti.
+- **«Reti viste, da confermare» si apre dal pulsante giallo «Da confermare N»** in cima, non più da un riquadro in fondo alla pagina: sotto la mappa non lo trovava nessuno.
+- Guida della pagina (`docs/manuale/pagine/networks.md`) riscritta sulle due viste; le sue schermate vecchie (barra, tabella, proposte) non sono più citate e vanno rifatte.
+
 ## Non rilasciato — Protezione accanto alle Impostazioni (01/12/2026)
 
 ### Cambiato

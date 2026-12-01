@@ -5,8 +5,10 @@
 
 - Riccardo, 01/12: «il cruscotto ha aree molto belle ma la pagina è troppo lunga e dispersiva; alcune tabelle occupano inutilmente spazio orizzontale quando hanno solo poche colonne; dovremmo rivedere l'estetica».
 - [x] 01/12: voce di menu «Pagina del cliente» → «Cruscotto», tolta «Configurazione» (0.9.1419).
-- [~] Tavola della proposta a 1920, cinque oggetti numerati (fuori dal repo: `~/Progetti/Domarc/tavole/cruscotto-monitoraggio-20261201.html` e `.png`): fascia unica con i quattro numeri; famiglie in una riga coi 30 giorni dentro; un solo riquadro «Apparati» che si apre su «Da guardare» al posto delle tabelle per famiglia; problemi a fianco; grafici più bassi. **In attesa del parere di Riccardo: niente codice finché non approva.**
-- [ ] Da decidere con lui: la griglia componibile («Componi questa pagina») resta com'è o la disposizione nuova diventa quella di serie.
+- [x] Tavola della proposta (fuori dal repo: `~/Progetti/Domarc/tavole/cruscotto-monitoraggio-20261201.html`), approvata da Riccardo il 01/12 («Sì, scrivilo»).
+- [x] 01/12: scritto e su `dev` (0.9.1423 e 0.9.1424): fascia unica coi numeri del mese; famiglie in una riga coi 30 giorni dentro; riquadro «Apparati» con linguette (`components/cliente/monitoring/apparati.tsx`) al posto delle tabelle per famiglia, che restano solo in stampa (`.solo-stampa`); problemi su un terzo; grafici alti due righe. Chiave della disposizione `cliente.monitoring.2`: chi aveva composto la pagina riparte da quella di serie. Verifica: tipi, lint, prove di `casa` e `monitoring` verdi; guardata sull'hub coi dati veri (161 apparati) a 1568 di larghezza, la pagina sta in una schermata e mezza.
+- [ ] Non guardato: una finestra davvero larga 1920, il tema scuro, la stampa, la modalità «Componi questa pagina».
+- [ ] Da rifinire se Riccardo lo chiede: con 13 famiglie e la pagina larga 1280 i riquadri delle famiglie sono stretti (segni e numeri troncati, col testo intero nel suggerimento); le barre di «Incidenti per settimana» sono basse nel riquadro alto due righe.
 
 ## 2026-12-02 — Porte degli switch: rifatta in due viste
 

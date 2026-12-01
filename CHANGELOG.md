@@ -4,6 +4,11 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — DatIA Mon: «Cruscotto», tolta «Configurazione» (01/12/2026)
+
+### Modificato
+- Nel menu **DatIA Mon** la voce «Pagina del cliente» si chiama **«Cruscotto»** (Riccardo: «non si può né vedere né raccontare»). La voce «Configurazione» non c'è più quando il monitoraggio è acceso: portava alle impostazioni dei moduli, non a una configurazione del monitoraggio; ci si arriva ancora da Impostazioni › Moduli e dal pulsante nel pannello tecnico. A monitoraggio spento l'amministratore vede una voce sola, «Attiva nei moduli».
+
 ## Non rilasciato — Menu: «Rete» in tre voci sotto Network, «Honeypot» (01/12/2026)
 
 ### Modificato

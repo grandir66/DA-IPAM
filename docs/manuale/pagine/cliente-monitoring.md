@@ -11,7 +11,7 @@ Ti racconta **come stanno gli apparati controllati di continuo**: quanti funzion
 disponibilità degli ultimi 30 giorni, gli incidenti, quanto si impiega a risolverli, i problemi aperti. I dati sono
 riassunti per famiglia (Switch, Router, Wi-Fi, Storage e NAS, Host di virtualizzazione, Macchine virtuali, Server
 Windows…). È una pagina della [vista cliente](pagine/cliente.md), in sola lettura. Si apre dal riquadro **DATIA
-MONITORING** della pagina iniziale; il personale tecnico la apre anche da **DatIA Mon › Pagina del cliente** nel menu o
+MONITORING** della pagina iniziale; il personale tecnico la apre anche da **DatIA Mon › Cruscotto** nel menu o
 dal pulsante **DATIA MONITORING** della pagina [Zabbix](pagine/zabbix.md). C'è solo se il monitoraggio è acceso per te.
 
 In cima, **← La tua rete** torna alla [pagina iniziale](pagine/cliente.md); accanto al titolo, quanti apparati sono sotto

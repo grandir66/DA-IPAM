@@ -69,12 +69,14 @@ export function vociApplicativi(moduli: readonly ModuloPerMenu[], pannelloZabbix
  * così il monitoraggio si trova anche prima di averlo acceso.
  */
 export function vociDatiaMon(pannelloZabbix: boolean, amministratore: boolean): VoceApplicativo[] {
-  const configurazione: VoceApplicativo = { href: "/settings?tab=moduli#module-zabbix", label: "Configurazione", icona: "Settings" };
-  if (!pannelloZabbix) return amministratore ? [configurazione] : [];
+  // 01/12/2026 (Riccardo): «Pagina del cliente» diventa «Cruscotto»; con il pannello acceso la voce «Configurazione»
+  // è tolta («non ha senso, porta alle configurazioni dei moduli»). Spento, resta una voce sola che dice dove si accende.
+  const attiva: VoceApplicativo = { href: "/settings?tab=moduli#module-zabbix", label: "Attiva nei moduli", icona: "Settings" };
+  if (!pannelloZabbix) return amministratore ? [attiva] : [];
   // Dal 13/11/2026 (sera) una pagina sola «Apparati» per chi gestisce: in monitoraggio e da aggiungere, con modelli e
   // agente. Il pannello tecnico di prima (/zabbix) resta raggiungibile da lì; chi non gestisce vede quello.
-  const v: VoceApplicativo[] = [{ href: "/cliente/monitoring", label: "Pagina del cliente", icona: "LayoutDashboard" }];
-  if (amministratore) v.push({ href: "/zabbix/apparati", label: "Apparati", icona: "Activity" }, configurazione);
+  const v: VoceApplicativo[] = [{ href: "/cliente/monitoring", label: "Cruscotto", icona: "LayoutDashboard" }];
+  if (amministratore) v.push({ href: "/zabbix/apparati", label: "Apparati", icona: "Activity" });
   else v.push({ href: "/zabbix", label: "Apparati monitorati", icona: "Activity" });
   return v;
 }

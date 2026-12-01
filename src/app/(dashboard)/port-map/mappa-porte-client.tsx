@@ -226,7 +226,10 @@ export function MappaPorteClient() {
   };
 
   if (errore) return <LoadError what="le porte degli switch" message={errore} onRetry={() => void carica()} />;
-  const sw = riepilogo?.switch ?? [];
+  const tutti = riepilogo?.switch ?? [];
+  // Chi non si legge da più di una settimana è fuori dai conti: di solito è un apparato tolto dalla rete (gruppo «Non più letti»).
+  const sw = tutti.filter((x) => !x.nonPiuLetto);
+  const tolti = tutti.length - sw.length;
   const senzaDati = sw.filter((x) => x.senzaDati);
   // Letti tempo fa: le loro porte mostrano com'era allora. Chi non ha nessun dato sta già nel conto sopra.
   const vecchi = sw.filter((x) => x.letturaVecchia && !x.senzaDati);
@@ -241,12 +244,16 @@ export function MappaPorteClient() {
           {!riepilogo ? null : riepilogo.calcolo === null ? (
             <span className={SEGNO_ATTENZIONE}>▲ Il calcolo non è ancora girato</span>
           ) : daGuardare.length === 0 ? (
-            <span className={SEGNO_OK}>✓ Tutti letti di recente</span>
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className={SEGNO_OK}>✓ Tutti letti di recente</span>
+              {tolti > 0 && <span className="text-muted-foreground">più {conta(tolti, "non più letto", "non più letti")}</span>}
+            </span>
           ) : (
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
               {vecchi.length > 0 && <span className={SEGNO_ATTENZIONE} title={vecchi.map((x) => `${x.nome}: ${quando(x.ultimaLettura)}`).join("\n")}>▲ {vecchi.length} con dati vecchi</span>}
               {senzaDati.length > 0 && <span className={SEGNO_ATTENZIONE} title={senzaDati.map((x) => x.nome).join(", ")}>▲ {senzaDati.length} senza nessun dato</span>}
               <button type="button" className={COLLEGAMENTO_TESTATA} onClick={() => { cambiaVista("switch"); setSwitchScelto(daGuardare[0].id); }}>Quali ▸</button>
+              {tolti > 0 && <span className="text-muted-foreground">più {conta(tolti, "non più letto", "non più letti")}</span>}
             </span>
           )}
         </RiquadroTestata>
@@ -274,7 +281,7 @@ export function MappaPorteClient() {
       </div>
 
       {!riepilogo ? <SkeletonTable rows={8} columns={6} />
-        : vista === "switch" ? <VistaSwitch elenco={sw} scelto={switchScelto} onScegli={setSwitchScelto} onDettaglio={setScelto} />
+        : vista === "switch" ? <VistaSwitch elenco={tutti} scelto={switchScelto} onScegli={setSwitchScelto} onDettaglio={setScelto} />
         : <VistaApparato onApriSwitch={(id) => { setSwitchScelto(id); cambiaVista("switch"); }} elenco={sw} nonPiuInRete={riepilogo.nonPiuInRete} senzaPorta={riepilogo.senzaPorta} soloSenzaPorta={soloSenzaPorta} onSoloSenzaPorta={setSoloSenzaPorta} onDettaglio={setScelto} />}
       <Dettaglio chiave={scelto} onChiudi={() => setScelto(null)} />
     </div>
@@ -316,8 +323,9 @@ function VistaSwitch({ elenco, scelto, onScegli, onDettaglio }: { elenco: VoceSw
     })();
   }, [scelto, nextSignal]);
 
-  const switchVeri = elenco.filter((s) => E_SWITCH.has(s.tipo ?? ""));
-  const altri = elenco.filter((s) => !E_SWITCH.has(s.tipo ?? ""));
+  const switchVeri = elenco.filter((s) => !s.nonPiuLetto && E_SWITCH.has(s.tipo ?? ""));
+  const altri = elenco.filter((s) => !s.nonPiuLetto && !E_SWITCH.has(s.tipo ?? ""));
+  const tolti = elenco.filter((s) => s.nonPiuLetto);
   const voce = elenco.find((s) => s.id === scelto) ?? null;
   const pronto = dati && dati.id === scelto ? dati : null;
   const righe = pronto ? pronto.porte.filter((p) => vuote || !p.vuota) : [];
@@ -332,6 +340,12 @@ function VistaSwitch({ elenco, scelto, onScegli, onDettaglio }: { elenco: VoceSw
         {altri.length > 0 && (
           <Pannello titolo="Altri apparati con porte" sottotitolo="Router, firewall, hypervisor" conteggio={altri.length} corpoClassName="p-0">
             {altri.map((s) => <VoceElenco key={s.id} s={s} scelto={s.id === scelto} onScegli={onScegli} />)}
+          </Pannello>
+        )}
+        {tolti.length > 0 && (
+          // In fondo e a parte: restano consultabili (le porte com'erano l'ultimo giorno), ma non si mescolano con quelli vivi.
+          <Pannello titolo="Non più letti" sottotitolo="Da più di una settimana: tolti dalla rete? Si cancellano da Apparati" conteggio={tolti.length} corpoClassName="p-0">
+            {tolti.map((s) => <VoceElenco key={s.id} s={s} scelto={s.id === scelto} onScegli={onScegli} />)}
           </Pannello>
         )}
       </div>
@@ -360,6 +374,7 @@ function VistaSwitch({ elenco, scelto, onScegli, onDettaglio }: { elenco: VoceSw
               <p className="flex flex-wrap items-center gap-2 border-b px-3 py-2 text-sm">
                 <span className={SEGNO_ATTENZIONE}>▲ Dati vecchi</span>
                 L&apos;ultima tabella dei MAC di questo apparato è del {quando(voce.ultimaLettura)}: da allora la lettura non arriva. Quello che vedi sulle porte è com&apos;era quel giorno.
+                {voce.nonPiuLetto && " Se l'apparato non c'è più, cancellalo da Apparati: sparisce da qui, dalla Mappa e dalla Tavola di cablaggio."}
               </p>
             )}
             <Table>

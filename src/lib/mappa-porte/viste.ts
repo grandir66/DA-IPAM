@@ -39,7 +39,14 @@ export interface VoceSwitch {
   ultimaLettura: string | null;
   /** La tabella c'è ma è più vecchia della soglia «non visto»: quello che si legge sulle sue porte è di allora. */
   letturaVecchia: boolean;
+  /**
+   * Non letto da più di `GIORNI_NON_PIU_LETTO`: di solito un apparato tolto dalla rete e non ancora cancellato dall'archivio
+   * (Riccardo, 01/12/2026: «i due switch non sono più nella configurazione»). Sta in un gruppo a parte e fuori dai conti.
+   */
+  nonPiuLetto: boolean;
 }
+/** Oltre questi giorni senza una lettura un apparato è «non più letto»; prima è solo «con dati vecchi» (uno spento per poco). */
+export const GIORNI_NON_PIU_LETTO = 7;
 
 export interface RiepilogoPorte {
   switch: VoceSwitch[];
@@ -86,6 +93,7 @@ export function riepilogoPorte(): RiepilogoPorte {
     segna(d.prepare("SELECT device_id AS id, MAX(replace(substr(visto, 1, 19), 'T', ' ')) AS il FROM mappa_porte_avvistamenti GROUP BY device_id").all() as Array<{ id: number; il: string | null }>);
   }
   const soglia = new Date(Date.now() - getLinkStaleDays() * 24 * 3600 * 1000).toISOString().slice(0, 19).replace("T", " ");
+  const sogliaTolto = new Date(Date.now() - GIORNI_NON_PIU_LETTO * 24 * 3600 * 1000).toISOString().slice(0, 19).replace("T", " ");
   const gruppi = new Map<GruppoMotivo, number>();
   for (const r of d.prepare("SELECT ramo FROM mappa_porte_oggetti WHERE vecchio = 0 AND device_id IS NULL").all() as Array<{ ramo: string | null }>) {
     const g = motivoSenzaPorta(r.ramo).gruppo;
@@ -100,6 +108,7 @@ export function riepilogoPorte(): RiepilogoPorte {
       senzaDati: r.mac === 0 && !perSwitch.has(r.id) && r.passaggi === 0,
       ultimaLettura: letture.get(r.id) ?? null,
       letturaVecchia: letture.has(r.id) && (letture.get(r.id) as string) < soglia,
+      nonPiuLetto: letture.has(r.id) && (letture.get(r.id) as string) < sogliaTolto,
     })),
     conPorta: conta.con ?? 0, senzaPorta: conta.senza ?? 0, nonPiuInRete: conta.vecchi ?? 0,
     motivoPrincipale: primo ? { quanti: primo[1], frase: primo[1] === 1 ? FRASE_GRUPPO[primo[0]].uno : FRASE_GRUPPO[primo[0]].tanti } : null,

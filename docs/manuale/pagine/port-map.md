@@ -20,9 +20,10 @@ le [parti comuni dell'interfaccia](../INTERFACCIA.md). La pagina è tutta in let
 
 ![I riquadri in cima](/manuale/port-map/calcolo.png)
 
-1. **Apparati con le porte lette**: quanti apparati (switch, access point, router, hypervisor) danno dati sulle loro
-   porte, sul totale. Il segno giallo ▲ dice quanti non ne danno nessuno: o non c'è davvero niente attaccato, o manca
-   la lettura. **Quali ▸** apre il primo.
+1. **Apparati con le porte lette di recente**: quanti apparati (switch, access point, router, hypervisor) hanno dato
+   la tabella dei MAC entro la soglia dei giorni, sul totale. Il segno giallo ▲ dice quanti hanno **dati vecchi** (per
+   esempio un apparato spento da qualche giorno) e quanti **nessun dato**. **Quali ▸** apre il primo. «più N non più
+   letti» sono quelli fermi da oltre una settimana, contati a parte.
 2. **In rete adesso, so la porta**: gli apparati visti di recente su una porta precisa.
 3. **In rete adesso, non so la porta**: quelli visti di recente ma senza una porta, col motivo più frequente in
    parole. **Vedi ▸** li mostra da soli nella vista «Per apparato».
@@ -37,7 +38,9 @@ Sotto i riquadri si sceglie la vista: **Per switch** (quella che si apre) o **Pe
 ![La vista Per switch](/manuale/port-map/porte.png)
 
 A sinistra l'elenco: prima **Switch e access point**, poi **Altri apparati con porte** (router, firewall,
-hypervisor). Accanto a ognuno, quante porte hanno qualcosa attaccato, oppure ▲ **nessun dato**. Un clic sceglie
+hypervisor). In fondo, **Non più letti**: gli apparati la cui tabella non arriva da più di una settimana, di solito
+perché sono stati tolti dalla rete. Non entrano nei conti in cima; se non ci sono più, si cancellano da
+[Apparati](pagine/discovery.md). Accanto a ognuno, quante porte hanno qualcosa attaccato, oppure ▲ **letto il** giorno dell'ultima lettura se è vecchia, oppure ▲ **nessun dato**. Un clic sceglie
 l'apparato; a destra compaiono le sue porte, in ordine.
 
 | Colonna | Che cosa dice |

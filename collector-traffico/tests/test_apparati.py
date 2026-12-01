@@ -219,6 +219,13 @@ class ChiHaVistoENat(unittest.TestCase):
         self.assertEqual([(n["verso"], n["pubblico"], n["porta"], n["interno"], n["porta_interna"], n["byte"], n["flussi"]) for n in apparati.nat(righe)],
                          [("entrata", "198.51.100.200", 8443, "10.0.1.9", 443, 5000, 2)])
 
+    def test_pubblicazione_raccontata_al_contrario_l_interno_e_quello_privato(self):
+        # Visto il 01/12 su uno Stormshield vero: la destinazione del flusso è già il server interno e la porta interna,
+        # nei campi «dopo il NAT» ci sono indirizzo e porta pubblici. La riga deve uscire uguale a quella «di norma».
+        righe = piega.da_pmacct(riga_nat(R1, "203.0.113.50", "10.0.1.9", 51000, 22, 3000, nat_dst="198.51.100.200", nat_dport=11122))
+        self.assertEqual([(n["verso"], n["pubblico"], n["porta"], n["interno"], n["porta_interna"]) for n in apparati.nat(righe)],
+                         [("entrata", "198.51.100.200", 11122, "10.0.1.9", 22)])
+
     def test_un_apparato_che_non_manda_i_campi_del_nat_non_produce_righe(self):
         righe = piega.da_pmacct(riga(R1, "10.0.0.5", "10.0.1.9", 40000, 443, 5000))
         self.assertEqual(apparati.nat(righe), [])

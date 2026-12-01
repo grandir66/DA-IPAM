@@ -213,7 +213,9 @@ interfacce d'ingresso e d'uscita (ifIndex SNMP):
 - dalla 0.4.0 `GET /v1/nat?dopo=` dà le traduzioni raccontate da chi fa NAT (campi «dopo il NAT» del suo modello):
   `uscita` = macchina interna → indirizzo pubblico con cui esce (una riga per coppia, senza porte);
   `entrata` = pubblicazione usata davvero, indirizzo e porta pubblici → server e porta interni. Si conta solo il
-  verso di chi apre la connessione; al più 3.000 righe per finestra, le più grosse;
+  verso di chi apre la connessione; al più 3.000 righe per finestra, le più grosse. Lo Stormshield racconta le
+  pubblicazioni al contrario (destinazione = server interno, «dopo il NAT» = pubblico): dei due indirizzi quello di
+  rete privata è l'interno (0.4.1);
 - `/v1/stato` elenca gli apparati visti (`apparati`: indirizzo, fonte, prima e ultima finestra, versione del
   protocollo, campionamento dichiarato). Un apparato dichiarato che tace si riconosce da `ultimo_visto`.
 

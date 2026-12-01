@@ -12,6 +12,7 @@ stampa le fonti da accendere (una per riga), niente se non c'è niente da accend
 """
 from __future__ import annotations
 
+import functools
 import ipaddress
 import sys
 
@@ -73,6 +74,19 @@ def coppie_massimo(righe: list[dict], reti: list[str]) -> list[dict]:
     return [{**c, "apparati": ",".join(sorted(chi.get(k, ()))[:MAX_APPARATI_PER_COPPIA])} for k, c in migliori.items()]
 
 
+_RETI_PRIVATE = tuple(ipaddress.ip_network(r) for r in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "fc00::/7"))
+
+
+@functools.lru_cache(maxsize=4096)
+def _privato(indirizzo: str) -> bool:
+    """Indirizzo di rete privata (RFC 1918, CGNAT, ULA): quello che in una traduzione sta dal lato interno."""
+    try:
+        ip = ipaddress.ip_address(indirizzo)
+    except ValueError:
+        return False
+    return any(ip.version == r.version and ip in r for r in _RETI_PRIVATE)
+
+
 def nat(righe: list[dict], tetto: int = MAX_NAT) -> list[dict]:
     """Le traduzioni viste da un apparato che fa NAT (i campi «dopo il NAT» del suo modello IPFIX).
     - `uscita`: una macchina interna che esce con un indirizzo pubblico. Una riga per (interna, pubblico): le porte
@@ -89,7 +103,13 @@ def nat(righe: list[dict], tetto: int = MAX_NAT) -> list[dict]:
             continue  # risposta: il servizio sta sul mittente
         apparato = r.get("apparato", "")
         if r["nat_dst"] not in _NON_TRADOTTO and porta != 0 and (r["nat_dst"] != server or (r["nat_dport"] and r["nat_dport"] != porta)):
-            chiave = (apparato, "entrata", r["nat_dst"], server, proto, porta, r["nat_dport"] or porta)
+            # Di norma la destinazione del flusso è quella pubblica e «dopo il NAT» c'è il server interno. Visto il
+            # 01/12 su uno Stormshield il contrario: destinazione = server interno, «dopo il NAT» = indirizzo pubblico.
+            # Decide l'indirizzo: se dei due uno solo è privato, quello è l'interno, e la porta segue il suo indirizzo.
+            interno, porta_interna, pubblico, porta_pubblica = r["nat_dst"], r["nat_dport"] or porta, server, porta
+            if _privato(pubblico) and not _privato(interno):
+                interno, porta_interna, pubblico, porta_pubblica = pubblico, porta_pubblica, interno, porta_interna
+            chiave = (apparato, "entrata", interno, pubblico, proto, porta_pubblica, porta_interna)
         elif r["nat_src"] not in _NON_TRADOTTO and r["nat_src"] != client:
             chiave = (apparato, "uscita", client, r["nat_src"], 0, 0, 0)
         else:

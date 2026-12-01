@@ -9,7 +9,7 @@ export interface MotivoSenzaPorta { gruppo: GruppoMotivo; testo: string }
 
 /** Il nome del gruppo quando è il più frequente, per la testata: «28 stanno dietro uno switch che non leggo». */
 export const FRASE_GRUPPO: Record<GruppoMotivo, { uno: string; tanti: string }> = {
-  dietro_switch: { uno: "sta dietro uno switch che non leggo", tanti: "stanno dietro uno switch che non leggo" },
+  dietro_switch: { uno: "passa da una porta nota, ma oltre non lo trovo", tanti: "passano da una porta nota, ma oltre non li trovo" },
   solo_passaggio: { uno: "è visto solo sui collegamenti fra switch", tanti: "sono visti solo sui collegamenti fra switch" },
   solo_router: { uno: "è visto solo da un router", tanti: "sono visti solo da un router" },
   solo_indirizzo: { uno: "ha solo un indirizzo, nessuno switch lo vede", tanti: "hanno solo un indirizzo, nessuno switch li vede" },
@@ -19,7 +19,7 @@ export const FRASE_GRUPPO: Record<GruppoMotivo, { uno: string; tanti: string }> 
 
 export function motivoSenzaPorta(ramo: string | null): MotivoSenzaPorta {
   const r = (ramo ?? "").trim();
-  if (r.startsWith("A valle di ")) return { gruppo: "dietro_switch", testo: `è dietro ${r.slice("A valle di ".length).replace(" · ", ", porta ")}: lì c'è uno switch che non leggo` };
+  if (r.startsWith("A valle di ")) return { gruppo: "dietro_switch", testo: `è oltre ${r.slice("A valle di ".length).replace(" · ", ", porta ")}: da lì in poi nessuno switch lo riporta` };
   if (r.startsWith("Solo su porte di passaggio")) return { gruppo: "solo_passaggio", testo: "visto solo sui collegamenti fra switch: manca la lettura dello switch a cui è attaccato" };
   if (r.startsWith("Solo sul router ") || r.startsWith("Visto da ")) {
     const chi = r.startsWith("Visto da ") ? r.slice("Visto da ".length).split(" · ")[0] : r.slice("Solo sul router ".length);

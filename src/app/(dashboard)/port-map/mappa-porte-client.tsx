@@ -168,6 +168,13 @@ const SEGNO_VUOTO = "inline-flex items-center rounded-md border border-dashed bo
 /** Il tipo di una porta con più cose sopra, a parole. */
 const TIPO_A_PAROLE: Partial<Record<PortaSwitch["tipo"], string>> = { passaggio: "collegamento", condivisa: "da capire", wifi: "Wi-Fi", hypervisor: "hypervisor", telefono_pc: "telefono + PC" };
 const E_SWITCH = new Set(["switch", "access_point"]);
+/** «10000 Mbps» → «10G», «2500 Mbps» → «2,5G», «100 Mbps» → «100M»; un testo che non è in Mbps resta com'è. */
+function velocitaBreve(v: string): string {
+  const m = /^(\d+)\s*(?:mbps)?$/i.exec(v.trim());
+  if (!m) return v;
+  const n = Number(m[1]);
+  return n >= 1000 ? `${(n / 1000).toLocaleString("it-IT", { maximumFractionDigits: 1 })}G` : `${n}M`;
+}
 
 type Riepilogo = RiepilogoPorte & { calcolo: StatoCalcolo | null };
 
@@ -194,8 +201,12 @@ export function MappaPorteClient() {
     setSwitchScelto((prima) => prima ?? [...r.data.switch].sort((a, b) => b.attaccati - a.attaccati)[0]?.id ?? null);
   }, []);
   useEffect(() => {
-    if (window.location.hash === "#apparato") setVista("apparato");
+    // La vista sta nell'àncora, anche quando cambia a pagina già aperta (un collegamento da un'altra pagina, «indietro»).
+    const leggi = () => setVista(window.location.hash === "#apparato" ? "apparato" : "switch");
+    leggi();
+    window.addEventListener("hashchange", leggi);
     void carica();
+    return () => window.removeEventListener("hashchange", leggi);
   }, [carica]);
   const cambiaVista = (v: Vista) => {
     setVista(v);
@@ -347,7 +358,9 @@ function Nome({ o, onDettaglio }: { o: PortaSwitch["attaccati"][number]; onDetta
 function RigaPorta({ p, onScegli, onDettaglio }: { p: PortaSwitch; onScegli: (id: number) => void; onDettaglio: (chiave: string) => void }) {
   const uno = p.totale === 1 ? p.attaccati[0] : null;
   const altri = p.totale - p.attaccati.length;
-  const nomi = p.attaccati.map((o, i) => (
+  // Su una porta che va a un altro apparato, quell'apparato è già scritto dopo la freccia: non lo si ripete sotto.
+  const vicino = p.tipo === "passaggio" ? p.vicino?.toLowerCase() ?? null : null;
+  const nomi = p.attaccati.filter((o) => !vicino || nomeDi(o).toLowerCase() !== vicino).map((o, i) => (
     <span key={o.chiave}>{i > 0 && (p.tipo === "telefono_pc" ? <span className="text-muted-foreground"> e dietro </span> : ", ")}<Nome o={o} onDettaglio={onDettaglio} /></span>
   ));
   const su = p.stato === "up";
@@ -360,7 +373,7 @@ function RigaPorta({ p, onScegli, onDettaglio }: { p: PortaSwitch; onScegli: (id
       </TableCell>
       <TableCell>
         {p.vuota && !su ? <span className={SEGNO_VUOTO}>vuota</span>
-          : su ? <span className={SEGNO_OK}>✓ su{p.velocita ? ` · ${p.velocita}` : ""}</span>
+          : su ? <span className={SEGNO_OK}>✓ su{p.velocita ? ` · ${velocitaBreve(p.velocita)}` : ""}</span>
           : p.stato ? <span className={SEGNO_GRIGIO}>● {p.stato === "down" ? "giù" : p.stato}</span>
           : <span className="text-[13px] text-muted-foreground">non letto</span>}
       </TableCell>

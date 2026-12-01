@@ -5,7 +5,7 @@ import { motivoSenzaPorta } from "../motivo";
 
 test("ogni ramo della regola ha il suo gruppo", () => {
   assert.equal(motivoSenzaPorta("A valle di SW-A · Port 5").gruppo, "dietro_switch");
-  assert.equal(motivoSenzaPorta("A valle di SW-A · Port 5").testo, "è dietro SW-A, porta Port 5: lì c'è uno switch che non leggo");
+  assert.equal(motivoSenzaPorta("A valle di SW-A · Port 5").testo, "è oltre SW-A, porta Port 5: da lì in poi nessuno switch lo riporta");
   assert.equal(motivoSenzaPorta("Solo su porte di passaggio (3)").gruppo, "solo_passaggio");
   assert.equal(motivoSenzaPorta("Visto da ROUTER · if21").testo, "lo vede solo ROUTER, nessuno switch");
   assert.equal(motivoSenzaPorta("Solo sul router ROUTER").gruppo, "solo_router");

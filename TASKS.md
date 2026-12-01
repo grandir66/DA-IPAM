@@ -20,7 +20,8 @@ Riccardo, 02/12, sulla tavola `docs/superpowers/plans/2026-12-02-topologia-tavol
 - [ ] «Hanno cambiato indirizzo» in Indirizzi e MAC può solo crescere (336 su 854 sull'IPAM): per contare gli ultimi 7 giorni serve una colonna con la data del cambio. Proposto a Riccardo il 02/12, in attesa.
 - [ ] Schermate delle guide da rifare con `scripts/manuale/schermate.cjs topology port-map arp-table` (serve l'utenza di prova: la lancia Riccardo o chi può usarla). Le voci `testata` sono già nei `.schermate.json`; dopo lo scatto vanno rimesse nelle guide le due righe `![…](/manuale/topology/testata.png)` e `![…](/manuale/arp-table/testata.png)`, tolte perché la prova di copertura vuole il file.
 - [ ] Visto in passaggio, non toccato: l'avviso «Nuova versione disponibile» in cima copre la fila delle schede sulla Mappa.
-- [ ] Prossima sezione: DatIA Mon (6 schede).
+- [-] DatIA Mon: fuori da questa revisione. Riccardo, 02/12: «no datia mon la sta seguendo un altro sistema». Non toccare menu e testate di `/zabbix/*` da qui.
+- [ ] Prossima sezione: da scegliere con Riccardo fra Credenziali (3 schede), Patch Management (3), DHCP (2), Honeypot (2), Protezione (6, la segue la sessione della sicurezza: coordinarsi).
 
 ## 2026-12-01 — Testate delle pagine: da rivedere modulo per modulo, insieme a Riccardo
 

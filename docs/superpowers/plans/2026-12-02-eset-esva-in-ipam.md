@@ -178,13 +178,50 @@ Fatti dei dati, non difetti: ESET segna tutte le 337 patch come aggiornamento no
 
 ## ESVA
 
-### [ ] Task V1 — Censimento: cosa legge Radar e per quale cliente
+### [x] Task V1 — Censimento: cosa legge Radar e per quale cliente
 
 **File:** solo lettura di `DA-Policy/app/moduli/esva/*`, `DA-Policy/migrations/028_esva.sql`, `038_esva_messaggi.sql`.
 
 Elenco dei dati per dominio (traffico giornaliero per risultato, caselle, traffico per dominio, quarantena
 con i mittenti, messaggi), del ritmo (ogni 30 minuti), dell'associazione dominio → cliente e delle chiamate
 all'API Libraesva. Esito scritto in questo piano prima del Task V2.
+
+**Esito (02/12/2026)**, dal codice di Radar (`app/moduli/esva/*`, migrazioni 028 e 038) e dal suo database
+(conti in sola lettura, nessun nome qui: il repo è pubblico).
+
+*L'appliance e l'API.* Una sola appliance Libraesva, API v2 (`/api/v2`). Accesso `POST /login`, che dà un
+gettone nell'intestazione `X-ESG-Auth-Token`; poi solo letture: `GET /version`, `GET /relay` (domini),
+`GET /report/<nome>?search=<id>` (ricerca salvata «All» = 9, «ultimo mese» = 7; con `all` testuale i dati
+sono parziali) e `GET /message` a pagine (al più 150 per pagina, misurato; ~7.000 messaggi al giorno).
+Credenziali nelle voci `esva/utente` ed `esva/password` dello store KDBX di Radar. Certificato sempre verificato.
+
+*Il ritmo.* Timer `daradar-esva-sync` ogni 30 minuti, acceso; negli ultimi 2 giorni 96 giri, tutti riusciti.
+Un giro legge tutto e solo dopo scrive; un elenco che non si legge non ferma gli altri.
+
+*Cosa c'è, e se si divide per cliente:*
+
+| Dato | Da dove | Per dominio? | Tenuto |
+|---|---|---|---|
+| Domini gestiti: relay, antispoofing, RBL | `/relay` | sì | finché ci sono (50 attivi) |
+| Caselle: account, indirizzi, alias, funzionali | report `licensing_recipient_records` | sì | ultimo giro (30 domini su 50 ne hanno) |
+| Traffico per dominio: messaggi, byte | report `top_recipient_domains_by_quantity`, ultimo mese | sì, ma è il **totale del mese**, non per giorno | ultimo giro |
+| Traffico per giorno ed esito | report `summary` | **no**: è di tutta l'appliance | dal 20/09, 74 giorni |
+| Messaggi: esito, gruppo, domini destinatari, mittente solo se in quarantena | `/message` | sì (elenco dei domini) | 8 giorni (57.393 messaggi, 14 MB) |
+| Quarantena per dominio coi mittenti | ricavata dai messaggi trattenuti dei 7 giorni | sì | ultimo giro (28 domini, 4.599 messaggi) |
+
+*Dominio → cliente.* Tabella `esva.mapping`, oggi copiata dal Manager (`esva_domain_mapping`, tutte le 47
+righe hanno origine `manager`): 47 domini abilitati su 16 clienti, al più 11 domini per un cliente, Domarc 3.
+Tre domini attivi non hanno cliente.
+
+*Cosa cambia per V2-V4.*
+1. **La serie giornaliera per cliente non esiste già pronta**: il traffico per giorno è di tutta l'appliance.
+   Va contata da Link dai messaggi (per dominio, giorno ed esito) e tenuta lui come conto giornaliero:
+   i messaggi restano solo 8 giorni. Un messaggio a due domini (2.023 su 57.393) conta per ciascuno.
+2. Il traffico per dominio del report è un totale mensile: nel pannello va detto così, mai come «oggi».
+3. Il mittente esiste solo per i messaggi in quarantena, e resta così: niente indirizzi delle mail pulite.
+4. **Da decidere con Riccardo prima di V2: chi tiene il mapping dominio → cliente per Link.** Oggi la
+   fonte è il Manager, Radar ne ha una copia e potrà diventarne il titolare (`DARADAR_ESVA_SCRITTURA`).
+5. Le credenziali per Link vanno in `domarc.kdbx` su DA-Link (voci nuove solo lì), lette da Link come le altre.
 
 ### [ ] Task V2 — Link raccoglie ESVA
 

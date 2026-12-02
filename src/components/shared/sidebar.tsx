@@ -699,6 +699,11 @@ export function Sidebar() {
 
         {/* Sicurezza (Riccardo, 19/10 sera): Vulnerabilità, Alert sicurezza, Health AD */}
         <NavGroup icon={ShieldHalf} label="Sicurezza" items={sicurezzaItems} open={sicurezzaOpen} setOpen={setSicurezzaOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
+        {/* VA (Riccardo, 30/11/2026): pacchetto separato, voce a sé allo stesso livello di Network e Sicurezza; grigia senza
+            Edge. Tolta per errore il 01/12 spostando Credenziali, rimessa il 02/12. */}
+        {motivoBlocco("scansioni_va", presenze)
+          ? <VoceBloccata label="VA" icon={Bug} motivo={motivoBlocco("scansioni_va", presenze) ?? ""} />
+          : <NavItem href="/vulnerabilities/scansioni/rapporto" icon={Bug} label="VA" active={isActive("/vulnerabilities/scansioni")} collapsed={collapsed} onNavigate={closeMobile} />}
         {/* ESET: solo col modulo acceso per il cliente (i moduli si vedono se acquistati, Riccardo 01/12/2026). */}
         {enabledModules.has("eset") && (
           <NavGroup icon={ShieldPlus} label="ESET" items={esetSubItems} open={esetOpen} setOpen={setEsetOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />

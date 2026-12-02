@@ -4,6 +4,11 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Menu: torna la voce «VA» (02/12/2026)
+
+### Corretto
+- **La voce «VA» (scansioni dell'Edge) era sparita dal menu** dal rilascio 0.9.1428 del 01/12: spostando «Credenziali» e «Controller di rete» dentro Network è stata tolta anche la riga accanto, senza che nessuno l'avesse chiesto. La pagina c'era sempre, solo non ci si arrivava. Rimessa dov'era, fra Sicurezza ed ESET, grigia senza Edge. (Riccardo, 02/12: «è scomparsa la voce VA».)
+
 ## Non rilasciato — Findings: i kernel non avviati si contano macchina per macchina (02/12/2026)
 
 ### Corretto

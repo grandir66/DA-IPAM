@@ -229,6 +229,8 @@ Piano e analisi: `docs/superpowers/plans/2026-12-01-raccolta-flussi-netflow-sflo
 - [~] Task 6, proposta dell'interfaccia portata a Riccardo il 01/12 (Riccardo: «Sì, la proposta»): tavola a 1920 con 7 oggetti numerati in `docs/superpowers/plans/2026-12-01-flussi-apparati-tavola.html` (+ `.png`). In attesa del suo sì oggetto per oggetto; nessun codice d'interfaccia scritto.
 - [ ] Task 6 — Interfaccia (prima la proposta oggetto per oggetto) e incrocio con la sicurezza accessi: gli esportatori dichiarati nel gruppo «Ricezione dati».
 - [ ] **Flussi anche da UniFi** (Riccardo, 02/12: «la parte relativa a netflow ipflow... potremmo estenderla anche a unifi, visto che l'opzione credo sia presente»). Da verificare su un gateway UniFi vero quale esportazione offre (NetFlow/IPFIX dal gateway; switch e AP da accertare) e con quale modello di campi; poi è un apparato in più per `nfacctd`, come MikroTik e Stormshield. Niente codice finché non c'è la prova su un apparato.
+  - [x] Accertato il 02/12 (documentazione Ubiquiti e IPAM di Domarc): esportano **solo i gateway** (UDM, UXG, Cloud Gateway), in IPFIX campionato, da Settings → CyberSecure → Traffic Logging → «NetFlow (IPFIX)»; switch e AP no. A Domarc il gateway c'è (un UDM); il client UniFi di IPAM non legge né scrive le impostazioni (`rest/setting` è vietato apposta), quindi l'opzione la accende una persona dal controller.
+  - [ ] Prova (Riccardo, 02/12: «Quello di Domarc»): lui accende l'esportazione verso il collector del DA-PX-04, porta 2055; poi si guarda con `tcpdump` da quale indirizzo esce il gateway, lo si aggiunge a `ESPORTATORI` (snapshot prima, `installa.sh` con gli stessi argomenti di oggi) e si legge il modello dei campi.
 
 ## 2026-11-30 — Analisi delle API di ESET
 

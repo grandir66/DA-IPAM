@@ -12,6 +12,9 @@ export const dynamic = "force-dynamic";
 // pagina server fa fallire la build (02/12/2026: tre aggiornamenti dell'IPAM di Domarc tornati indietro).
 const PULSANTE =
   "inline-flex items-center gap-1.5 self-center rounded-md border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground shadow-sm hover:bg-muted [&_svg]:size-4";
+// Quello scelto: pieno, navy su ciano (si distingue anche per luminanza, non solo per tinta).
+const PULSANTE_SCELTO =
+  "inline-flex items-center gap-1.5 self-center rounded-md border border-primary bg-primary px-3 py-1.5 text-sm font-bold text-[#0D2537] shadow-sm [&_svg]:size-4";
 
 /**
  * La Dashboard: dal 02/12/2026 è la casa a riquadri che stava in «Vista cliente» (Riccardo: «inutile tenerne
@@ -57,10 +60,10 @@ export default async function DashboardPage({
       {c.amministratore && componi && (
         <div className="nascosto-stampa flex flex-wrap items-center gap-2">
           <span className="text-sm font-semibold">Sto componendo:</span>
-          <Link href="/?componi=1" className={buttonVariants({ variant: vetrina ? "outline" : "default", size: "sm" })} aria-current={vetrina ? undefined : "page"}>
+          <Link href="/?componi=1" className={vetrina ? PULSANTE : PULSANTE_SCELTO} aria-current={vetrina ? undefined : "page"}>
             Dashboard di tutti
           </Link>
-          <Link href="/?componi=1&vetrina=1" className={buttonVariants({ variant: vetrina ? "default" : "outline", size: "sm" })} aria-current={vetrina ? "page" : undefined}>
+          <Link href="/?componi=1&vetrina=1" className={vetrina ? PULSANTE_SCELTO : PULSANTE} aria-current={vetrina ? "page" : undefined}>
             Dashboard senza accesso
           </Link>
         </div>

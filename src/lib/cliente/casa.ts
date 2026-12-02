@@ -66,8 +66,8 @@ export const RIQUADRI_CASA: readonly RiquadroCasa[] = [
   { id: "sicurezza", gruppo: "sicurezza", senzaAccesso: true, titolo: "Sicurezza", cosa: "Critiche e alte da sistemare, accessi e alert, Health AD", l: 12, a: 1, inTesta: true },
   // Un riquadro per modulo (Riccardo, 02/12/2026: «moduli installabili in base alle esigenze»): pochi numeri e «Apri →».
   // I numeri vengono dalle funzioni che già alimentano la panoramica di ogni modulo (`lib/dashboard/moduli.ts`).
-  { id: "mod-eset", gruppo: "moduli", senzaAccesso: true, modulo: "eset", titolo: "ESET", cosa: "Macchine protette, incidenti aperti, vulnerabilità alte", l: 3, a: 2 },
-  { id: "mod-esva", gruppo: "moduli", senzaAccesso: true, modulo: "esva", titolo: "ESVA", cosa: "Messaggi in 14 giorni, fermati, in quarantena", l: 3, a: 2 },
+  { id: "mod-eset", gruppo: "moduli", senzaAccesso: true, modulo: "eset", titolo: "Endpoint Security", cosa: "Macchine protette, incidenti aperti, vulnerabilità alte", l: 3, a: 2 },
+  { id: "mod-esva", gruppo: "moduli", senzaAccesso: true, modulo: "esva", titolo: "Mail Security", cosa: "Messaggi in 14 giorni, fermati, in quarantena", l: 3, a: 2 },
   { id: "mod-aggiornamenti", gruppo: "moduli", senzaAccesso: true, modulo: "patch_management", titolo: "Aggiornamenti", cosa: "Computer seguiti, senza accesso, operazioni fallite in 7 giorni", l: 3, a: 2 },
   { id: "mod-va", gruppo: "moduli", senzaAccesso: true, modulo: "edge", titolo: "VA", cosa: "Ultima scansione, vulnerabilità critiche e alte trovate dall'Edge", l: 3, a: 2 },
   { id: "mod-dhcp", gruppo: "moduli", senzaAccesso: true, modulo: "network_services", titolo: "DHCP", cosa: "Ambiti, indirizzi assegnati, prenotazioni", l: 3, a: 2 },

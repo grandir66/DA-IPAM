@@ -107,7 +107,7 @@ function Testata({ t, azioni }: { t: DatiTestata; azioni?: ReactNode }) {
   const dettagli = [`${num(t.domini)} ${t.domini === 1 ? "dominio" : "domini"} del cliente`, t.letturaEsva ? `ESVA letto da DA-Link il ${quando(t.letturaEsva)}` : "ESVA mai letto da DA-Link"];
   return (
     <div className="space-y-2">
-      <BarraStato acceso={!!t.ultimoOk && !vecchi} titolo="ESVA" stato={stato} dettagli={dettagli} azioni={azioni} />
+      <BarraStato acceso={!!t.ultimoOk && !vecchi} titolo="Mail Security" stato={stato} dettagli={dettagli} azioni={azioni} />
       {t.ultimoErrore && <p className="rounded-lg border border-[#C9A800] bg-[#FFD400]/25 px-3 py-1.5 text-[13px]">▲ L&apos;ultima lettura non è riuscita: {t.ultimoErrore}. I numeri sono quelli della lettura precedente.</p>}
       {t.avvisoLink && <p className="rounded-lg border border-[#C9A800] bg-[#FFD400]/25 px-3 py-1.5 text-[13px]">▲ L&apos;ultimo giro di DA-Link sull&apos;ESVA non è riuscito del tutto: {t.avvisoLink}</p>}
       {t.ultimoOk && t.domini === 0 && <p className="rounded-lg border bg-card px-3 py-1.5 text-[13px]">Sull&apos;ESVA non c&apos;è un dominio legato a questo cliente: i domini si legano al cliente in DA-Link.</p>}

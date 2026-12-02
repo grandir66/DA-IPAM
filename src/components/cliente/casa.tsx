@@ -47,8 +47,8 @@ const APRI: Record<string, Record<Dove, { href: string; testo: string }>> = {
  * vede i numeri senza collegamento, tranne il cruscotto di DatIA Mon che sta in /cliente.
  */
 const MODULI: ReadonlyArray<{ id: string; titolo: string; href: string; inCliente?: string }> = [
-  { id: "mod-eset", titolo: "ESET", href: "/eset" },
-  { id: "mod-esva", titolo: "ESVA", href: "/esva" },
+  { id: "mod-eset", titolo: "Endpoint Security", href: "/eset" },
+  { id: "mod-esva", titolo: "Mail Security", href: "/esva" },
   { id: "mod-aggiornamenti", titolo: "Aggiornamenti", href: "/patch-management" },
   { id: "mod-va", titolo: "VA", href: "/vulnerabilities/scansioni/rapporto" },
   { id: "mod-dhcp", titolo: "DHCP", href: "/dhcp" },

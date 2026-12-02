@@ -45,8 +45,8 @@ export interface FontiVetrina {
 const ELENCO: Readonly<Record<string, { titolo: string; etichette: readonly string[] }>> = {
   indicatori: { titolo: "Numeri della rete", etichette: ["health", "subnet", "host", "offline", "assenti", "monitorati online"] },
   sicurezza: { titolo: "Sicurezza", etichette: ["critiche da sistemare", "alte da sistemare", "accessi falliti 24 h", "account bloccati 30 g", "alert da gestire"] },
-  "mod-eset": { titolo: "ESET", etichette: ["macchine", "incidenti aperti", "vulnerabilità alte"] },
-  "mod-esva": { titolo: "ESVA", etichette: ["messaggi 14 gg", "fermati", "in quarantena"] },
+  "mod-eset": { titolo: "Endpoint Security", etichette: ["macchine", "incidenti aperti", "vulnerabilità alte"] },
+  "mod-esva": { titolo: "Mail Security", etichette: ["messaggi 14 gg", "fermati", "in quarantena"] },
   "mod-aggiornamenti": { titolo: "Aggiornamenti", etichette: ["computer seguiti", "senza accesso", "fallite 7 gg"] },
   "mod-va": { titolo: "VA", etichette: ["ultima scansione", "critiche", "alte"] },
   "mod-dhcp": { titolo: "DHCP", etichette: ["ambiti", "indirizzi assegnati", "prenotazioni"] },

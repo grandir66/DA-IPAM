@@ -259,7 +259,7 @@ export const MODULE_DESCRIPTORS: ReadonlyArray<ModuleDescriptor> = [
     // interruttore `eset.da_dalink` del cliente; la voce di menu «ESET» c'è solo col modulo acceso.
     key: "eset",
     offerta: OFFERTA_MODULO.eset,
-    label: "ESET",
+    label: "Endpoint Security",
     category: "endpoint",
     description: "Postazioni, vulnerabilità, patch, incidenti e rilevamenti di ESET, letti da DA-Link, con lo storico del cliente.",
     icon: "ShieldCheck",
@@ -272,7 +272,7 @@ export const MODULE_DESCRIPTORS: ReadonlyArray<ModuleDescriptor> = [
     // Interruttore `esva.da_dalink`; si accende dalla pagina `/esva`, dove porta «Configura».
     key: "esva",
     offerta: OFFERTA_MODULO.esva,
-    label: "ESVA",
+    label: "Mail Security",
     category: "endpoint",
     description: "Posta filtrata dall'ESVA per i domini del cliente: messaggi fermati, quarantena e protezioni dei domini, letti da DA-Link, con lo storico.",
     icon: "ShieldCheck",

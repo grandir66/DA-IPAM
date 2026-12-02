@@ -4,6 +4,10 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## 2026-12-02 — Menu: «Endpoint Security» e «Mail Security»
+
+- **Cambiato** — Le voci «ESET» ed «ESVA» si chiamano «Endpoint Security» e «Mail Security» (menu, Moduli, riquadri della Dashboard, titoli delle pagine): i nomi di prodotto legavano il menu alle nostre installazioni, quelli generici lasciano posto ad altri programmi. Indirizzi e chiavi dei moduli non cambiano.
+
 ## 2026-12-02 — Dashboard: quattro difetti visti a schermo
 
 - **Corretto** — «Accessi falliti · ultime 24 ore» mostrava il totale e l'asse ma nessuna barra: le barre erano alte una percentuale di una colonna senza altezza. Ora il grafico è un disegno che prende l'altezza dalla sua casella.

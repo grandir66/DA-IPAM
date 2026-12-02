@@ -38,7 +38,7 @@ export function PanoramicaEset() {
   return (
     <div className="space-y-4">
       <h1 className="sr-only">ESET — Panoramica</h1>
-      <TestataEset t={dati.testata} titolo="ESET" />
+      <TestataEset t={dati.testata} titolo="Endpoint Security" />
 
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-5">
         <Riquadro numero={3} titolo="Copertura" href="/eset/macchine"

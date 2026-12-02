@@ -742,11 +742,11 @@ export function Sidebar() {
           : <NavGroup icon={Bug} label="VA" items={isAdmin ? vaSubItems : vaSubItems.filter((i) => i.href !== VA_CONFIGURAZIONE)} open={vaOpen} setOpen={setVaOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />}
         {/* ESET: solo col modulo acceso per il cliente (i moduli si vedono se acquistati, Riccardo 01/12/2026). */}
         {enabledModules.has("eset") && (
-          <NavGroup icon={ShieldPlus} label="ESET" items={esetSubItems} open={esetOpen} setOpen={setEsetOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
+          <NavGroup icon={ShieldPlus} label="Endpoint Security" items={esetSubItems} open={esetOpen} setOpen={setEsetOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
         )}
         {/* ESVA: come ESET, solo col modulo acceso per il cliente (02/12/2026). */}
         {enabledModules.has("esva") && (
-          <NavGroup icon={MailCheck} label="ESVA" items={esvaSubItems} open={esvaOpen} setOpen={setEsvaOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
+          <NavGroup icon={MailCheck} label="Mail Security" items={esvaSubItems} open={esvaOpen} setOpen={setEsvaOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
         )}
         {/* Aggiornamenti: fuori da «Applicativi» dal 02/12/2026 (Riccardo), voce di primo livello col modulo installato. */}
         {enabledModules.has("patch_management") && (

@@ -89,7 +89,11 @@ macchina: dove una CVE sta **solo** su kernel installati ma non avviati, quella 
 **Togli i kernel Linux vecchi**, in fondo al software, e non in «Aggiorna il kernel Linux in uso». La stessa CVE può
 quindi stare in tutte e due le righe, con macchine diverse. Una CVE che non tocca un kernel avviato su nessuna macchina
 resta fuori dai numeri in cima. La regola vale solo dove c'è l'agente Wazuh, che dice quale kernel gira: senza quel
-dato la macchina resta in «Aggiorna il kernel Linux in uso».
+dato la macchina resta in «Aggiorna il kernel Linux in uso». Si chiudono togliendo i pacchetti.
+
+In fondo all'elenco ci sono due righe che non sono un aggiornamento: **Vulnerabilità senza un pacchetto indicato**
+(viste dall'Edge, senza un programma da aggiornare) e **Senza un aggiornamento da fare** (certificati, servizi,
+allarmi). Si rivedono da «Per CVE».
 
 ## Per host e per rete
 

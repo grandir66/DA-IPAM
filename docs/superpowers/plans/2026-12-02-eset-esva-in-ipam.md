@@ -158,10 +158,23 @@ Scostamenti: una rotta sola, `GET /api/eset/pannello?vista=…`, al posto di cin
 scaricabile della testata resta per dopo, come deciso. «Host senza ESET» = host classificati postazione, portatile,
 server o VM senza macchina ESET agganciata. «Entrate e chiuse» negli ultimi 7 giorni (la tavola diceva «da lunedì»).
 
-### [ ] Task E5 — Rilascio
+### [x] Task E5 — Rilascio
 
 Link: cancello, snapshot della VM 109, `deploy.sh --applica`. IPAM: `dev` → sonda 533 (`npm run build`),
 modulo `eset` acceso sull'IPAM di Domarc, un giro a mano, schermate. `main` resta a Riccardo.
+
+**Fatto il 02/12/2026.** Link: niente da pubblicare, il contratto v2 era già sul live (snapshot
+`pre-eset-contratto-v2-20261202` su DA-PX-02, VM 109). IPAM: il timer `da-ipam-update` dell'IPAM 192.168.4.8 ha
+portato da sé `dev` con E4 (un push su `dev` è un deploy); il modulo `eset` era già acceso sul cliente Domarc, giro
+riuscito delle 11:57 UTC in versione 2 (93 macchine, 25.898 vulnerabilità, 337 patch, 430 incidenti, 5.000
+rilevamenti, prima riga di storico). Le cinque pagine aperte da Chrome coi dati veri: la finestra arriva a 1268 px,
+non a 1920 (limite dello schermo), quindi i riquadri stanno su due colonne invece di cinque. **Non visto a 1920.**
+
+Difetti visti e corretti (commit `9f42ed8a`): in «Patch» il programma era l'editore (ESET con la patch di
+un'applicazione manda solo quello; il nome ora si ricava dalle vulnerabilità che la patch chiude); host agganciato
+con nome vuoto scritto «—»; «firewall rule», «attention required», «regular update» tradotti; «1 alti».
+Fatti dei dati, non difetti: ESET segna tutte le 337 patch come aggiornamento normale (quindi «0 di sicurezza»);
+132 host IPAM di tipo postazione, server o VM senza ESET; 64 delle 93 macchine sono ferme da oltre 30 giorni.
 
 ## ESVA
 

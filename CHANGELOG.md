@@ -19,6 +19,9 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 - **Voce «ESET» nel menu con cinque pagine**, solo per i clienti col modulo acceso: Panoramica (copertura, protezione, vulnerabilità, patch mancanti, incidenti aperti; andamento nel tempo a 30/90/365 giorni o dall'inizio, col clic sul giorno per vedere cosa è entrato e uscito; incidenti recenti e vulnerabilità più diffuse con la patch che le chiude), Incidenti e rilevamenti (un elenco solo, siti bloccati compresi, dettaglio al clic), Vulnerabilità per programma, Patch mancanti e fallite, Macchine con l'host agganciato e gli host senza ESET. Perché: Riccardo, 01/12, «un pannello specifico dentro IPAM per tutti i rilievi di ESET… e registrare nel tempo per il singolo cliente». Senza il patch management di ESET le pagine lo dicono, non mostrano zero.
 
+### Corretto
+- Pannello ESET, visto coi dati veri: in «Patch» il nome del programma si ricava dalle vulnerabilità che la patch chiude (ESET manda solo l'editore); host agganciato senza nome scritto con l'indirizzo; parole di ESET tradotte.
+
 ### Cambiato
 - Le macchine che ESET non sente da più di 30 giorni arrivano segnate come ferme: contano nel pannello ma non portano rilievi, quindi Findings, Software e «Macchine ESET da abbinare» restano come prima.
 

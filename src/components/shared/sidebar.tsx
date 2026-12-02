@@ -57,7 +57,7 @@ import {
   Tags,
   ArrowLeftRight,
   Radio,
-  PlusCircle, Settings as IconaImpostazioni, Footprints,
+  PlusCircle, Settings as IconaImpostazioni, Footprints, ShieldPlus, PackageCheck, Laptop,
 } from "lucide-react";
 import { nomeSezione, voceAccesaDallaSezione } from "@/lib/menu/sezioni";
 import { Suspense, useState, useEffect, useMemo, useRef } from "react";
@@ -151,6 +151,16 @@ const sicurezzaSubItems: readonly SubItem[] = [
   // Endpoint (Wazuh): grigia senza il modulo che la alimenta (`condizione`).
   { href: "/security-alerts", label: "Alert sicurezza", icon: Siren, condizione: "alert_sicurezza" },
   { href: "/sicurezza-dominio", label: "Sicurezza del dominio", icon: KeyRound },
+];
+
+// ESET (02/12/2026, piano 2026-12-02-eset-esva-in-ipam, Task E4; tavola del 01/12, oggetto 1): un gruppo con cinque
+// voci, perché ognuna ha un dato suo (le schede nascondono). C'è solo col modulo `eset` acceso per il cliente.
+const esetSubItems: readonly SubItem[] = [
+  { href: "/eset", label: "Panoramica", icon: LayoutDashboard },
+  { href: "/eset/incidenti", label: "Incidenti e rilevamenti", icon: Siren },
+  { href: "/eset/vulnerabilita", label: "Vulnerabilità", icon: Bug },
+  { href: "/eset/patch", label: "Patch", icon: PackageCheck },
+  { href: "/eset/macchine", label: "Macchine", icon: Laptop },
 ];
 
 const networkServicesSubItems: readonly SubItem[] = [
@@ -498,6 +508,7 @@ export function Sidebar() {
   const [sicurezzaOpen, setSicurezzaOpen] = useState(() =>
     ["/vulnerabilities", "/security-alerts", "/sicurezza-dominio", "/scans", "/protezione/esche", "/protezione/tentativi", "/esposizione"].some((h) => pathname.startsWith(h))
   );
+  const [esetOpen, setEsetOpen] = useState(() => pathname.startsWith("/eset"));
   const [inventoryOpen, setInventoryOpen] = useState(() =>
     inventorySubItems.some((d) => pathname.startsWith(d.href))
   );
@@ -596,6 +607,8 @@ export function Sidebar() {
     // Dentro una sezione (lib/menu/sezioni.ts) si accende solo la sua prima pagina: su «Tabella ARP», Topologia.
     const dallaSezione = voceAccesaDallaSezione(pathname, href);
     if (dallaSezione !== null) return dallaSezione;
+    // «Panoramica» di ESET è la radice del gruppo: si accende solo su sé stessa.
+    if (href === "/eset") return pathname === "/eset";
     // Su Scansioni VA non si accende anche «Vulnerabilità».
     if (href === "/vulnerabilities" && pathname.startsWith("/vulnerabilities/scansioni")) return false;
     // Sulle Reti dal trunk non si accende anche «Tabella ARP».
@@ -686,6 +699,10 @@ export function Sidebar() {
 
         {/* Sicurezza (Riccardo, 19/10 sera): Vulnerabilità, Alert sicurezza, Health AD */}
         <NavGroup icon={ShieldHalf} label="Sicurezza" items={sicurezzaItems} open={sicurezzaOpen} setOpen={setSicurezzaOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
+        {/* ESET: solo col modulo acceso per il cliente (i moduli si vedono se acquistati, Riccardo 01/12/2026). */}
+        {enabledModules.has("eset") && (
+          <NavGroup icon={ShieldPlus} label="ESET" items={esetSubItems} open={esetOpen} setOpen={setEsetOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
+        )}
         {/* L'archivio delle password è un prodotto a sé (Riccardo, 01/12/2026: «potrebbe stare completamente fuori come VA
             e altri moduli»): voce di primo livello. Credenziali e Controller di rete sono tornati dentro Network. */}
         <NavItem href="/archivio" icon={LockKeyhole} label="Password manager" active={isActive("/archivio")} collapsed={collapsed} onNavigate={closeMobile} />

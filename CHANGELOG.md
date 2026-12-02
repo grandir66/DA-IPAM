@@ -7,10 +7,12 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 ## Non rilasciato — ESET come modulo opzionale, copia allargata dei dati di DA-Link (02/12/2026)
 
 ### Aggiunto
-- **Modulo «ESET» nel catalogo**, offerta «opzione» (Riccardo, 02/12: «sono tutti moduli che si presentano se acquistati»). Acceso col solito interruttore del cliente; oggi i suoi dati stanno in Findings, le pagine «ESET» arrivano col Task E4 del piano `2026-12-02-eset-esva-in-ipam`.
+- **Modulo «ESET» nel catalogo**, offerta «opzione» (Riccardo, 02/12: «sono tutti moduli che si presentano se acquistati»). Acceso col solito interruttore del cliente, che sta in Findings con le macchine da abbinare; le pagine sono sotto la voce «ESET».
 - **La lettura da DA-Link chiede la versione 2 del contratto** e tiene anche stato e problemi delle macchine, componenti, isolamento, rischio e date delle vulnerabilità, patch mancanti e fallite, ultima scansione, incidenti con MITRE e rilevamenti degli ultimi 90 giorni (siti bloccati compresi). Perché: servono al pannello ESET e allo storico del cliente. La versione 1 resta accettata.
 
 - **Storico ESET del cliente** (Riccardo, 01/12: «registrare nel tempo per il singolo cliente»): ogni giorno una riga coi numeri (macchine, agganciate, con problemi, mute, vulnerabilità e alte, patch mancanti, di sicurezza e fallite, incidenti aperti, rilevamenti e siti bloccati del giorno), e per ogni vulnerabilità vista dall'agente il giorno in cui è comparsa e quello in cui è sparita. Si scrive solo dopo un giro riuscito, si tiene per sempre; una macchina ferma o sparita non chiude le sue vulnerabilità.
+
+- **Voce «ESET» nel menu con cinque pagine**, solo per i clienti col modulo acceso: Panoramica (copertura, protezione, vulnerabilità, patch mancanti, incidenti aperti; andamento nel tempo a 30/90/365 giorni o dall'inizio, col clic sul giorno per vedere cosa è entrato e uscito; incidenti recenti e vulnerabilità più diffuse con la patch che le chiude), Incidenti e rilevamenti (un elenco solo, siti bloccati compresi, dettaglio al clic), Vulnerabilità per programma, Patch mancanti e fallite, Macchine con l'host agganciato e gli host senza ESET. Perché: Riccardo, 01/12, «un pannello specifico dentro IPAM per tutti i rilievi di ESET… e registrare nel tempo per il singolo cliente». Senza il patch management di ESET le pagine lo dicono, non mostrano zero.
 
 ### Cambiato
 - Le macchine che ESET non sente da più di 30 giorni arrivano segnate come ferme: contano nel pannello ma non portano rilievi, quindi Findings, Software e «Macchine ESET da abbinare» restano come prima.

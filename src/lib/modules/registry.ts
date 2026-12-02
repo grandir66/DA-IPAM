@@ -259,7 +259,7 @@ export const MODULE_DESCRIPTORS: ReadonlyArray<ModuleDescriptor> = [
     description: "Postazioni, vulnerabilità, patch, incidenti e rilevamenti di ESET, letti da DA-Link, con lo storico del cliente.",
     icon: "ShieldCheck",
     access: "native",
-    // La sua card in Impostazioni arriva col Task E4; fino ad allora i dati si vedono in Findings.
+    // L'interruttore e le macchine da abbinare stanno in Findings (fonte ESET); le pagine sono sotto «ESET» (Task E4).
     configHref: "/vulnerabilities",
   },
   {
@@ -532,7 +532,7 @@ export async function resolveModules(tenantCode: string, ruolo: unknown): Promis
     });
   }
 
-  // ── eset: copia dei dati ESET del cliente da DA-Link (02/12/2026) — nativo /vulnerabilities ──
+  // ── eset: copia dei dati ESET del cliente da DA-Link (02/12/2026) — nativo /eset ──
   {
     let s: ReturnType<typeof statoModuloEset> = { acceso: false, macchine: 0, ultimoOk: null, ultimoErrore: null };
     let readError: string | null = null;
@@ -547,8 +547,8 @@ export async function resolveModules(tenantCode: string, ruolo: unknown): Promis
       installed: s.acceso || s.macchine > 0,
       configured,
       enabled: s.acceso && configured,
-      // Le pagine «ESET» arrivano col Task E4: fino ad allora i rilievi ESET stanno in Findings.
-      uiUrl: "/vulnerabilities",
+      // Le cinque pagine «ESET» (Task E4); Findings tiene la fonte ESET accanto alle altre.
+      uiUrl: "/eset",
       uiIsInternal: true,
       note: readError
         ? `Dati ESET non leggibili dal database: ${readError}`

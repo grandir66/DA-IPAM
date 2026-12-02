@@ -131,7 +131,7 @@ c'è e non è ferma. «Mute» = ferma oppure non sentita da 7 giorni. I rilevame
 data UTC di ESET contro il giorno italiano: a cavallo della mezzanotte può spostarsene qualcuno, accettato
 per un grafico giornaliero. Nome del file: `src/lib/integrations/eset-storico.ts`.
 
-### [ ] Task E4 — IPAM: voce «ESET» e le cinque pagine
+### [x] Task E4 — IPAM: voce «ESET» e le cinque pagine
 
 **File:** `src/components/shared/sidebar.tsx` (gruppo «ESET» visibile solo col modulo attivo),
 `src/app/(dashboard)/eset/{page,incidenti,vulnerabilita,patch,macchine}/…`, rotte `src/app/api/eset/…`
@@ -143,6 +143,20 @@ dettaglio al clic. Findings e Software tengono la fonte ESET come oggi.
 
 Verifica: prove delle rotte (tenant, autenticazione, cliente senza modulo → voce assente e 404 ordinato);
 una schermata a 1920 per pagina sull'IPAM della sonda 533.
+
+**Fatto il 02/12/2026.** Verifica: `node --import tsx --test` su `eset-pannello.test.ts` (5 nuove: numeri dei
+riquadri, cliente senza patch management → `null` e non zero, vulnerabilità per programma con la patch che le
+chiude, patch raggruppate e fallite, macchine mute e host senza ESET, incidente col nome della macchina, clic sul
+giorno) più le altre ESET e `offerta`: 38 passate. `tsc` ed `eslint` puliti sui file toccati. Le guardie
+(`api-auth-guards`, `rotte-censite`) accettano la rotta nuova; resta rosso `POST /api/devices/dns`, di un'altra
+sessione, non toccato qui. **Non verificato: la resa a 1920** — si fa in E5 sull'IPAM della sonda 533 coi dati veri
+(in locale non ci sono dati ESET).
+
+Scostamenti: una rotta sola, `GET /api/eset/pannello?vista=…`, al posto di cinque (i dati stanno in
+`src/lib/integrations/eset-pannello.ts`, le parole italiane dei codici ESET in `eset-parole.ts`, i componenti in
+`src/components/eset/`). La guardia del modulo è l'interruttore del cliente: spento → 404 col motivo. Il rapporto
+scaricabile della testata resta per dopo, come deciso. «Host senza ESET» = host classificati postazione, portatile,
+server o VM senza macchina ESET agganciata. «Entrate e chiuse» negli ultimi 7 giorni (la tavola diceva «da lunedì»).
 
 ### [ ] Task E5 — Rilascio
 

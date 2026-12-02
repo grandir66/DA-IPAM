@@ -4,6 +4,10 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Menu: VA è un gruppo, una voce per pagina (02/12/2026)
+
+### Cambiato
+- **Le schede di VA sono diventate voci del menu** (Riccardo: «la visualizzazione dei dati e la gestione delle scansioni… sono due cose completamente diverse»). Sotto «VA» ora ci sono «Rapporto» (i dati), «Nuova scansione», «Pianificate e ultime», «Registro impianti» e, per gli amministratori, «Configurazione» (la pagina del modulo Edge). In cima alla pagina resta una fila sola, i due modi di lanciare una scansione. Gli indirizzi non cambiano.
 ## Non rilasciato — ESVA: voce nuova con quattro pagine (02/12/2026)
 
 ### Aggiunto

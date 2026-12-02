@@ -12,7 +12,11 @@ test("«Reti dal trunk» è della sezione «Rete rilevata»; «Indirizzi e MAC»
 
 test("«Sorgenti» e «VA dall'Edge» non si confondono con la pagina che le contiene", () => {
   assert.equal(sezioneDelPercorso("/dhcp/sources")?.scheda.etichetta, "Sorgenti");
-  assert.equal(sezioneDelPercorso("/vulnerabilities/scansioni")?.sezione.nome, "VA");
+  assert.equal(sezioneDelPercorso("/vulnerabilities/scansioni/rapporto")?.sezione.nome, "VA");
+  // Dal 02/12/2026 le schede di VA sono voci del menu: ogni pagina ha la sua sezione, in fila restano solo i due modi di lanciare.
+  assert.equal(sezioneDelPercorso("/vulnerabilities/scansioni")?.sezione.nome, "Nuova scansione VA");
+  assert.equal(sezioneDelPercorso("/vulnerabilities/scansioni", null, "piano")?.sezione.schede.length, 1);
+  assert.equal(sezioneDelPercorso("/vulnerabilities/scansioni", null, "registro")?.sezione.nome, "Registro impianti VA");
   assert.equal(sezioneDelPercorso("/vulnerabilities"), null);
 });
 
@@ -26,7 +30,8 @@ test("nel menu si accende la prima pagina della sezione, non le altre voci", () 
   assert.equal(nomeSezione("/excluded-ips"), "Config");
   assert.equal(voceAccesaDallaSezione("/vulnerabilities/scansioni", "/vulnerabilities"), false);
   assert.equal(voceAccesaDallaSezione("/vulnerabilities/scansioni", "/scans"), false);
-  assert.equal(voceAccesaDallaSezione("/vulnerabilities/scansioni", "/vulnerabilities/scansioni/rapporto"), true);
+  assert.equal(voceAccesaDallaSezione("/vulnerabilities/scansioni", "/vulnerabilities/scansioni/rapporto"), false);
+  assert.equal(voceAccesaDallaSezione("/vulnerabilities/scansioni/rapporto", "/vulnerabilities/scansioni/rapporto"), true);
   assert.equal(sezioneDelPercorso("/vulnerabilities/scansioni", null, "profilo")?.scheda.etichetta, "Un profilo su più reti");
   assert.equal(sezioneDelPercorso("/vulnerabilities/scansioni")?.scheda.etichetta, "Per tipo di apparato");
   assert.equal(voceAccesaDallaSezione("/networks/3", "/networks"), null);

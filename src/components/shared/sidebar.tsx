@@ -61,7 +61,7 @@ import {
   Tags,
   ArrowLeftRight,
   Radio,
-  PlusCircle, Settings as IconaImpostazioni, Footprints, ShieldPlus, PackageCheck, Laptop,
+  PlusCircle, Settings as IconaImpostazioni, Footprints, ShieldPlus, PackageCheck, Laptop, FileText, Play, CalendarClock, SlidersHorizontal,
 } from "lucide-react";
 import { nomeSezione, voceAccesaDallaSezione } from "@/lib/menu/sezioni";
 import { Suspense, useState, useEffect, useMemo, useRef } from "react";
@@ -174,6 +174,18 @@ const esetSubItems: readonly SubItem[] = [
   { href: "/eset/vulnerabilita", label: "Vulnerabilità", icon: Bug },
   { href: "/eset/patch", label: "Patch", icon: PackageCheck },
   { href: "/eset/macchine", label: "Macchine", icon: Laptop },
+];
+
+// VA (Riccardo, 02/12/2026: le schede diventano voci): i dati, la gestione delle scansioni e la configurazione sono
+// cose diverse e stanno ognuna in una voce. Le tre voci di gestione sono la stessa pagina col suo `?tab=`.
+const VA_SCANSIONI = "/vulnerabilities/scansioni";
+const VA_CONFIGURAZIONE = "/settings/moduli/edge";
+const vaSubItems: readonly SubItem[] = [
+  { href: `${VA_SCANSIONI}/rapporto`, label: "Rapporto", icon: FileText },
+  { href: `${VA_SCANSIONI}?tab=device`, label: "Nuova scansione", icon: Play },
+  { href: `${VA_SCANSIONI}?tab=piano`, label: "Pianificate e ultime", icon: CalendarClock },
+  { href: `${VA_SCANSIONI}?tab=registro`, label: "Registro impianti", icon: ClipboardList },
+  { href: VA_CONFIGURAZIONE, label: "Configurazione", icon: SlidersHorizontal },
 ];
 
 const networkServicesSubItems: readonly SubItem[] = [
@@ -521,6 +533,7 @@ export function Sidebar() {
   const [sicurezzaOpen, setSicurezzaOpen] = useState(() =>
     ["/vulnerabilities", "/security-alerts", "/sicurezza-dominio", "/scans", "/protezione/esche", "/protezione/tentativi", "/esposizione"].some((h) => pathname.startsWith(h))
   );
+  const [vaOpen, setVaOpen] = useState(() => pathname.startsWith(VA_SCANSIONI) || pathname === VA_CONFIGURAZIONE);
   const [esetOpen, setEsetOpen] = useState(() => pathname.startsWith("/eset"));
   const [esvaOpen, setEsvaOpen] = useState(() => pathname.startsWith("/esva"));
   const [inventoryOpen, setInventoryOpen] = useState(() =>
@@ -617,6 +630,14 @@ export function Sidebar() {
   };
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
+    // Le voci di VA: «Nuova scansione» vale per i suoi due modi (e per la pagina senza `tab`), le altre per la loro scheda.
+    if (href.startsWith(`${VA_SCANSIONI}?`)) {
+      if (pathname !== VA_SCANSIONI) return false;
+      const aperta = searchParams.get("tab");
+      const voce = new URLSearchParams(href.split("?")[1]).get("tab");
+      return voce === (aperta === "piano" || aperta === "registro" ? aperta : "device");
+    }
+    if (href === VA_CONFIGURAZIONE) return pathname === VA_CONFIGURAZIONE;
     if (href.includes("?")) return attivaConQuery(href);
     // Dentro una sezione (lib/menu/sezioni.ts) si accende solo la sua prima pagina: su «Tabella ARP», Topologia.
     const dallaSezione = voceAccesaDallaSezione(pathname, href);
@@ -718,7 +739,7 @@ export function Sidebar() {
             Edge. Tolta per errore il 01/12 spostando Credenziali, rimessa il 02/12. */}
         {motivoBlocco("scansioni_va", presenze)
           ? <VoceBloccata label="VA" icon={Bug} motivo={motivoBlocco("scansioni_va", presenze) ?? ""} />
-          : <NavItem href="/vulnerabilities/scansioni/rapporto" icon={Bug} label="VA" active={isActive("/vulnerabilities/scansioni")} collapsed={collapsed} onNavigate={closeMobile} />}
+          : <NavGroup icon={Bug} label="VA" items={isAdmin ? vaSubItems : vaSubItems.filter((i) => i.href !== VA_CONFIGURAZIONE)} open={vaOpen} setOpen={setVaOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />}
         {/* ESET: solo col modulo acceso per il cliente (i moduli si vedono se acquistati, Riccardo 01/12/2026). */}
         {enabledModules.has("eset") && (
           <NavGroup icon={ShieldPlus} label="ESET" items={esetSubItems} open={esetOpen} setOpen={setEsetOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />

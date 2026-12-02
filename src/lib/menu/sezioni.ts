@@ -75,11 +75,21 @@ export const SEZIONI: readonly Sezione[] = [
   // sola (le scansioni interne) e non ha più schede. Qui arriveranno il rapporto dedicato e le pianificate.
   // Le schede sono quelle della tavola approvata il 30/11: il rapporto di ciò che ha trovato il VA, poi i modi di
   // lanciarlo, che prima erano una seconda fila dentro la pagina (`?tab=`; senza parametro si apre la prima).
+  // Dal 02/12/2026 (Riccardo: «ha molti tab che dovrebbero essere separati in voci di menu. Quantomeno la visualizzazione
+  // dei dati e la gestione delle scansioni… sono due cose completamente diverse») VA è un gruppo del menu con una voce
+  // per pagina: il rapporto (i dati), la nuova scansione, le pianificate, il registro degli impianti, la configurazione
+  // di Edge. In cima resta una fila sola, i due modi di lanciare una scansione. Gli indirizzi non cambiano.
   { nome: "VA", schede: [
     { href: "/vulnerabilities/scansioni/rapporto", etichetta: "Rapporto" },
-    { href: "/vulnerabilities/scansioni", etichetta: "Per tipo di apparato", tab: "device", gruppo: "Nuova scansione", stacco: true },
+  ] },
+  { nome: "Nuova scansione VA", schede: [
+    { href: "/vulnerabilities/scansioni", etichetta: "Per tipo di apparato", tab: "device" },
     { href: "/vulnerabilities/scansioni", etichetta: "Un profilo su più reti", tab: "profilo" },
-    { href: "/vulnerabilities/scansioni", etichetta: "Pianificate e ultime", tab: "piano", stacco: true },
+  ] },
+  { nome: "Scansioni VA pianificate", schede: [
+    { href: "/vulnerabilities/scansioni", etichetta: "Pianificate e ultime", tab: "piano" },
+  ] },
+  { nome: "Registro impianti VA", schede: [
     { href: "/vulnerabilities/scansioni", etichetta: "Registro impianti", tab: "registro" },
   ] },
 // «Rete» non c'è più (Riccardo, 01/12/2026: «si potrebbe separare in voci dedicate… Porte e servizi, Traffico e

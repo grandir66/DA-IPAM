@@ -131,9 +131,11 @@ function Tipo({ gruppo }: { gruppo: string }) {
 
 function Protezioni({ d }: { d: RigaDominio }) {
   if (!d.sull_esva) return <span className="text-muted-foreground">non è sull&apos;ESVA</span>;
-  const spente = [d.antispoofing === false ? "antispoofing" : null, d.rbl === false ? "RBL" : null].filter(Boolean);
-  if (spente.length === 0) return <span className="inline-flex items-center gap-1 rounded-md bg-[#1F7A4D] px-1.5 py-0.5 text-[13px] font-semibold leading-none text-white">✓ complete</span>;
-  return <span className="inline-flex items-center gap-1 rounded-md border border-[#C9A800] bg-[#FFD400] px-1.5 py-0.5 text-[13px] font-semibold leading-none text-[#0D2537]">▲ senza {spente.join(" e ")}</span>;
+  // Avvisa solo la RBL spenta: l'opzione «antispoofing» del dominio è spenta quasi ovunque sull'ESVA e non è un difetto
+  // (02/12/2026, Riccardo: «No, controlla»). Il suo valore resta nella colonna della pagina Domini.
+  if (d.rbl === false) return <span className="inline-flex items-center gap-1 rounded-md border border-[#C9A800] bg-[#FFD400] px-1.5 py-0.5 text-[13px] font-semibold leading-none text-[#0D2537]">▲ RBL spenta</span>;
+  if (d.rbl === null) return <span className="text-muted-foreground">—</span>;
+  return <span className="inline-flex items-center gap-1 rounded-md bg-[#1F7A4D] px-1.5 py-0.5 text-[13px] font-semibold leading-none text-white">✓ RBL accesa</span>;
 }
 
 // ─────────────────────────── Panoramica (oggetti 2-9) ───────────────────────────
@@ -203,7 +205,7 @@ function TabellaDomini({ righe, completa }: { righe: RigaDominio[]; completa: bo
         <TableRow>
           <TableHead>Dominio</TableHead>
           {completa && <TableHead>Consegna a</TableHead>}
-          {completa && <TableHead>Antispoofing</TableHead>}
+          {completa && <TableHead title="Opzione del dominio sull'ESVA: spenta non vuol dire senza protezione, l'ESVA ferma comunque i messaggi falsificati.">Opzione antispoofing</TableHead>}
           {completa && <TableHead>RBL</TableHead>}
           <TableHead className="text-right">Caselle</TableHead>
           {completa && <TableHead className="text-right">Indirizzi</TableHead>}
@@ -219,7 +221,7 @@ function TabellaDomini({ righe, completa }: { righe: RigaDominio[]; completa: bo
           <TableRow key={d.dominio}>
             <TableCell className="font-mono text-[13px] font-semibold">{d.dominio}</TableCell>
             {completa && <TableCell className="font-mono text-[13px]">{d.relay_a ?? "—"}</TableCell>}
-            {completa && <TableCell>{d.antispoofing === null ? "—" : d.antispoofing ? "✓ sì" : "✕ no"}</TableCell>}
+            {completa && <TableCell>{d.antispoofing === null ? "—" : d.antispoofing ? "accesa" : "spenta"}</TableCell>}
             {completa && <TableCell>{d.rbl === null ? "—" : d.rbl ? "✓ sì" : "✕ no"}</TableCell>}
             <TableCell className="text-right tabular-nums">{n(d.account)}</TableCell>
             {completa && <TableCell className="text-right tabular-nums">{n(d.indirizzi)}</TableCell>}
@@ -251,7 +253,7 @@ export function PanoramicaEsva() {
         <Riquadro titolo="Virus" href="/esva/fermati?gruppo=virus" grande={num(dati.virus)} sotto="messaggi con un allegato infetto" avviso={dati.virus > 0 ? <>✕ {num(dati.virus)} da guardare ▸</> : undefined} />
         <Riquadro titolo="In quarantena" href="/esva/quarantena" grande={num(dati.inQuarantena)} sotto="trattenuti negli ultimi 31 giorni" avviso={dati.inQuarantena > 0 ? <>Apri ▸</> : undefined} />
         <Riquadro titolo="Domini" href="/esva/domini" grande={num(dati.domini.length)} sotto={dati.caselle === null ? "caselle non lette" : `${num(dati.caselle)} caselle in tutto`}
-          avviso={dati.senzaProtezione > 0 ? <>▲ {num(dati.senzaProtezione)} con una protezione spenta</> : undefined} />
+          avviso={dati.senzaProtezione > 0 ? <>▲ {num(dati.senzaProtezione)} con la RBL spenta</> : undefined} />
       </div>
       <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-2">
         <Pannello titolo="Andamento, giorno per giorno" sottotitolo="Tenuto in IPAM da quando il modulo è acceso. Un giorno senza dati resta vuoto, non vale zero.">

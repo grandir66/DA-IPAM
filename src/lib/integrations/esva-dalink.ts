@@ -337,7 +337,9 @@ export function panoramicaEsva(db: Database.Database, ora: Date, giorni: number)
     virus,
     inQuarantena: (db.prepare("SELECT COALESCE(SUM(in_quarantena), 0) AS n FROM esva_quarantena").get() as { n: number }).n,
     caselle: conCaselle.length ? conCaselle.reduce((s, d) => s + (d.account ?? 0), 0) : null,
-    senzaProtezione: domini.filter((d) => d.sull_esva && (d.antispoofing === false || d.rbl === false)).length,
+    // Solo la RBL fa avviso. L'opzione «antispoofing» del dominio è spenta su 49 domini su 50 dell'ESVA (letto il
+    // 02/12/2026) e l'ESVA ferma comunque i messaggi con esito «Spoofing»: è un'opzione in più, non la protezione.
+    senzaProtezione: domini.filter((d) => d.sull_esva && d.rbl === false).length,
     andamento: [...perGiorno.values()],
     domini,
   };

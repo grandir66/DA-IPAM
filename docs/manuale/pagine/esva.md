@@ -33,7 +33,7 @@ Cinque riquadri, ognuno porta alla sua pagina:
 - **Fermati**: spam, spam grave, virus e bloccati insieme, con la percentuale sulla posta in entrata.
 - **Virus**: i messaggi con un allegato infetto. Sono i soli da guardare uno per uno.
 - **In quarantena**: i messaggi trattenuti negli ultimi 31 giorni.
-- **Domini**: quanti sono e quante caselle hanno, con l'avviso se una protezione è spenta.
+- **Domini**: quanti sono e quante caselle hanno, con l'avviso se la RBL è spenta. L'opzione antispoofing del dominio non fa avviso: spenta non vuol dire senza protezione, l'ESVA ferma comunque i messaggi falsificati.
 
 Sotto, l'**andamento giorno per giorno**: una colonna per giorno in tre fasce, pulite (chiare), spam (a righe) e
 virus e bloccate (scure). Passando sopra una colonna si leggono i numeri.
@@ -60,7 +60,7 @@ spesso. Se un messaggio è stato poi rilasciato, qui resta contato: l'ESVA non l
 
 ## Domini {#domini}
 
-Una riga per dominio del cliente: a chi viene consegnata la posta, se antispoofing e RBL sono accesi, quante caselle,
+Una riga per dominio del cliente: a chi viene consegnata la posta, se la RBL è accesa, l'opzione antispoofing del dominio, quante caselle,
 indirizzi e alias, e i messaggi degli ultimi 31 giorni. «Non è sull'ESVA» vuol dire che il dominio è legato al cliente
 ma l'ESVA non lo gestisce più.
 

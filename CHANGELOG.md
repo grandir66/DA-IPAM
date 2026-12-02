@@ -4,6 +4,11 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — ESVA: l'antispoofing spento non è più un avviso (02/12/2026)
+
+### Corretto
+- **«▲ senza antispoofing» usciva su tutti i domini**: letto dall'ESVA, l'opzione è spenta su 49 domini su 50 e l'ESVA ferma lo stesso i messaggi con esito «Spoofing». Era rumore (Riccardo, 02/12: «No, controlla»). Ora avvisa solo la RBL spenta; il valore dell'opzione resta nella pagina Domini, come dato.
+
 ## Non rilasciato — Menu: VA è un gruppo, una voce per pagina (02/12/2026)
 
 ### Cambiato

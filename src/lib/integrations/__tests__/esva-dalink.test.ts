@@ -66,7 +66,7 @@ test("la copia si scrive e le viste la leggono", async () => {
   assert.equal(p.virus, 1);
   assert.equal(p.inQuarantena, 2);
   assert.equal(p.caselle, 10);
-  assert.equal(p.senzaProtezione, 1); // alfa.test senza RBL; il dominio non sull'ESVA non conta
+  assert.equal(p.senzaProtezione, 1); // alfa.test senza RBL; il dominio non sull'ESVA non conta, l'antispoofing spento nemmeno
   assert.deepEqual(p.andamento, [{ giorno: "2026-12-01", pulite: 20, spam: 4, gravi: 0 }, { giorno: "2026-12-02", pulite: 15, spam: 0, gravi: 1 }]);
   assert.equal(dominiEsva(db)[0].dominio, "alfa.test");
   assert.equal(quarantenaEsva(db)[0].mittenti[0].messaggi, 2);

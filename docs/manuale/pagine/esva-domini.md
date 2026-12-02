@@ -7,7 +7,7 @@ aggiornata: 2026-12-02
 
 ## A cosa serve
 
-Una riga per dominio del cliente: a chi viene consegnata la posta, se antispoofing e RBL sono accesi, quante caselle,
+Una riga per dominio del cliente: a chi viene consegnata la posta, se la RBL è accesa, l'opzione antispoofing del dominio, quante caselle,
 indirizzi e alias, e i messaggi degli ultimi 31 giorni. «Non è sull'ESVA» vuol dire che il dominio è legato al cliente
 ma l'ESVA non lo gestisce più.
 

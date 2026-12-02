@@ -7,6 +7,7 @@
  * Lo stato (fin dove si è letto, chi è già stato avvisato) sta in un file, così un riavvio non rimanda gli avvisi
  * né rilegge una settimana di journal. Sola lettura sul sistema: `journalctl` e `nft list`.
  */
+import { nostriDalleSchede, type IndirizziNostri } from "./nostri";
 import { execFile } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -98,9 +99,9 @@ export function leggiEventiEsche(letti: Record<string, number>, dir = DIR_EVENTI
   return esito;
 }
 
-/** Gli indirizzi di questa macchina: i tentativi che partono da qui (lo Scanner-Edge) non sono intrusi. */
-export function indirizziNostri(): Set<string> {
-  return new Set(Object.values(os.networkInterfaces()).flatMap((x) => (x ?? []).map((a) => a.address)));
+/** Gli indirizzi di questa macchina e dei suoi container (`nostri.ts`): i tentativi che partono da lì (lo Scanner-Edge) non sono intrusi. */
+export function indirizziNostri(): IndirizziNostri {
+  return nostriDalleSchede(os.networkInterfaces());
 }
 
 export interface EsitoGiroTentativi {

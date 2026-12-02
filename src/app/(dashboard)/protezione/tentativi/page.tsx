@@ -45,8 +45,12 @@ export default async function TentativiPage() {
   const notifiche = getNotificationConfig();
   const canali = notifiche.enabled ? [notifiche.smtpEnabled ? "email" : null, notifiche.webhookEnabled ? "webhook" : null].filter(Boolean).join(" + ") : "";
   const oggi = adesso.toISOString().slice(0, 10);
-  const diOggi = tentativi.filter((t) => t.il.startsWith(oggi)).length;
-  const tutteLeRighe = aggrega(tentativi);
+  // I numeri in testata contano solo chi non è nostro: la macchina e i suoi container (lo Scanner-Edge che scansiona anche
+  // l'IPAM) restano nell'elenco, segnati, ma non sono tentativi di qualcuno.
+  const altrui = tentativi.filter((t) => !(t.indirizzo && nostri.has(t.indirizzo)));
+  const deiNostri = tentativi.length - altrui.length;
+  const diOggi = altrui.filter((t) => t.il.startsWith(oggi)).length;
+  const tutteLeRighe = aggrega(altrui);
   const indirizzi = new Set(tutteLeRighe.map((r) => r.indirizzo ?? "")).size;
   const primo = [...tutteLeRighe].sort((x, y) => y.quanti - x.quanti)[0];
   const esche = escheInVigore();
@@ -62,9 +66,10 @@ export default async function TentativiPage() {
       {/* Tre riquadri a parole (Riccardo, 02/12/2026, tavola di Honeypot e Protezione): prima quattro etichette con numeri, e le
           esche accese si vedevano solo nell'altra scheda. */}
       <div className="grid gap-3 xl:grid-cols-3">
-        <RiquadroTestata titolo="Tentativi negli ultimi 7 giorni" grande={`${tentativi.length.toLocaleString("it-IT")}, oggi ${diOggi === 0 ? "nessuno" : diOggi.toLocaleString("it-IT")}`}>
+        <RiquadroTestata titolo="Tentativi negli ultimi 7 giorni" grande={`${altrui.length.toLocaleString("it-IT")}, oggi ${diOggi === 0 ? "nessuno" : diOggi.toLocaleString("it-IT")}`}>
           <span className="text-muted-foreground">
-            {tentativi.length === 0 ? "Nessuno ha provato a entrare." : `Da ${conta(indirizzi, "indirizzo", "indirizzi")}${primo && primo.quanti * 2 > tentativi.length ? `: più della metà da ${primo.indirizzo ?? "uno non noto"}` : ""}.`}
+            {altrui.length === 0 ? "Nessuno da fuori ha provato a entrare." : `Da ${conta(indirizzi, "indirizzo", "indirizzi")}${primo && primo.quanti * 2 > altrui.length ? `: più della metà da ${primo.indirizzo ?? "uno non noto"}` : ""}.`}
+            {deiNostri > 0 && ` Più ${deiNostri.toLocaleString("it-IT")} nostri, che non contano: questa macchina e i suoi container.`}
           </span>
         </RiquadroTestata>
         <RiquadroTestata titolo="Bloccati adesso" grande={bloccatiOra.length === 0 ? "Nessuno" : conta(bloccatiOra.length, "indirizzo", "indirizzi")}>
@@ -137,7 +142,7 @@ export default async function TentativiPage() {
                 return (
                   <TableRow key={`${r.fonte}|${r.indirizzo ?? ""}`}>
                     <TableCell className="font-mono">{r.indirizzo ?? <span className="font-sans text-muted-foreground">non noto</span>}</TableCell>
-                    <TableCell>{nostro ? "questa macchina" : nome !== undefined ? nome ?? "sì, senza nome" : <span className="text-muted-foreground">sconosciuto</span>}</TableCell>
+                    <TableCell>{nostro ? (nostri.eContainer(r.indirizzo as string) ? "un container di questa macchina" : "questa macchina") : nome !== undefined ? nome ?? "sì, senza nome" : <span className="text-muted-foreground">sconosciuto</span>}</TableCell>
                     <TableCell>{NOME_FONTE[r.fonte]}</TableCell>
                     <TableCell className="font-mono font-semibold">{r.quanti}</TableCell>
                     <TableCell className="font-mono text-[13px]">{r.utenti.join(", ") || "—"}</TableCell>

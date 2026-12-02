@@ -19,6 +19,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 - **Corretto** — La pagina della Dashboard chiamava `buttonVariants()` da una pagina server: la build falliva («Failed to collect configuration for /») e l'aggiornamento dell'IPAM tornava ogni volta alla versione di prima, senza dire niente a schermo. Ora i pulsanti in testa usano una classe scritta, come prima. Perché è sfuggito: le tappe della dashboard unica sono uscite coi soli controlli veloci, senza build.
 
+## Non rilasciato — Honeypot: i container della macchina non sono intrusi (02/12/2026)
+
+### Corretto
+- In «Chi ha provato a entrare» un container della stessa macchina (lo Scanner-Edge che scansiona anche l'IPAM) compariva come «sconosciuto», si poteva bloccare e faceva partire gli avvisi: sull'IPAM di Domarc era in cima con 1.563 contatti all'esca. Ora la macchina e i suoi container sono «nostri»: restano nell'elenco, segnati, ma non contano nei numeri in cima, non avvisano e non si bloccano. Perché: erano riconosciuti come nostri solo gli indirizzi delle schede di rete, non quelli dei container sulle reti di Docker.
+
 ## Non rilasciato — Honeypot e Protezione: menu e testate (02/12/2026)
 
 ### Modificato

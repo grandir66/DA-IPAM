@@ -2,6 +2,7 @@
  * Elenco unico Findings: CVE + trunk + giri (TLS e controlli dalle sonde).
  * Niente tabella nuova: si legge quello che c'è già.
  */
+import { applicaTabella, righeTabella, TETTO_CSV, type RichiestaTabella, type TabellaRilievi } from "./tabella";
 import {
   classifyOsFamily,
   FONTE_ESET,
@@ -135,7 +136,8 @@ function daCve(
         .map(({ os: _os, ...o }) => {
           void _os;
           const sua = o.host_id != null ? v.host_gravita?.[o.host_id] : undefined;
-          return sua && sua !== v.severity ? { ...o, gravita: sua } : o;
+          const suoPacchetto = o.host_id != null ? v.host_pacchetto?.[o.host_id] : undefined;
+          return { ...o, ...(sua && sua !== v.severity ? { gravita: sua } : {}), ...(suoPacchetto ? { pacchetto: suoPacchetto } : {}) };
         }),
       // Stessa chiave di triage della scheda Vulnerabilità (per CVE = cve_key).
       chiaveTriage: v.key,
@@ -230,6 +232,8 @@ export interface FiltroRilievi {
   /** Ordinamento dell'elenco per rilievo; di base gravità, poi il più recente. */
   ordina?: OrdineRilievi;
   verso?: "asc" | "desc";
+  /** Aggiunge la «Tabella completa» (una riga per rilievo su una macchina), con la sua ricerca, i suoi filtri e le sue pagine. */
+  tabella?: RichiestaTabella;
   /** Gli exploit noti per CVE: la rotta passa l'archivio vero, le prove uno finto o niente. */
   exploitDi?: ExploitDi;
   /** Il punteggio proprio di ogni CVE (archivio NVD locale), per gli avvisi di pacchetto di Greenbone. */
@@ -422,9 +426,24 @@ export function elencoRilievi(filtro: FiltroRilievi = {}): ElencoRilievi {
     return { ...x, ip: suo.ip, nome_host: suo.nome, host_id: suo.host_id, network_id: suo.network_id, network_name: suo.network_name, gravita: suo.gravita ?? x.gravita };
   });
   const gruppi = filtro.raggruppa ? raggruppa(selezionati, filtro.raggruppa) : undefined;
+  let tabella: TabellaRilievi | undefined;
+  if (filtro.tabella) {
+    const tutte = righeTabella(selezionati);
+    const filtrate = applicaTabella(tutte, filtro.tabella);
+    const dimensione = Math.min(Math.max(filtro.tabella.pageSize ?? 100, 1), 500);
+    const pagina = Math.max(filtro.tabella.page ?? 1, 1);
+    tabella = {
+      righe: filtro.tabella.tutte ? filtrate.slice(0, TETTO_CSV) : filtrate.slice((pagina - 1) * dimensione, pagina * dimensione),
+      totale: filtrate.length,
+      totaleSenzaFiltri: tutte.length,
+      page: pagina,
+      pageSize: dimensione,
+    };
+  }
   return {
     data, total, page, pageSize, totalPages, rollup, perFonte, totaleGlobale, nonDisponibili, parziali, conteggiTriage,
     ...(kernel ? { kernel } : {}),
+    ...(tabella ? { tabella } : {}),
     ...(gruppi ? { gruppi } : {}),
     ...(numeri ? { indicatori: numeri } : {}),
     ...(perRete ? { perRete } : {}),

@@ -32,6 +32,7 @@ import { SEVERITIES, type Severity } from "@/lib/severity-style";
 import { EpssCell } from "@/components/shared/vuln-badges";
 import { SortableTableHead, type SortDirection } from "@/components/shared/sortable-table-head";
 import { CvePotenziali } from "./cve-potenziali";
+import { TabellaCompleta } from "./tabella-completa";
 import { StatoFeedExploit } from "./stato-feed-exploit";
 import { cn } from "@/lib/utils";
 import { BarraFiltri, PannelloFiltri, type FiltroAcceso } from "@/components/shared/barra-filtri";
@@ -41,7 +42,7 @@ import { FILA_SCHEDE, SCHEDA_ACCESA, SCHEDA_BASE, SCHEDA_SPENTA } from "@/compon
 const SEGNO_NEUTRO = "inline-flex items-center gap-1 rounded-md border border-[#5B6B77] bg-[#5B6B77] px-1.5 py-0.5 text-[13px] font-semibold whitespace-nowrap text-white";
 
 /** «potenziali» non è un raggruppamento: è la vista staccata delle CVE dedotte, non viste. */
-type Vista = "cve" | Raggruppamento | "potenziali";
+type Vista = "cve" | Raggruppamento | "tabella" | "potenziali";
 const eGruppo = (v: Vista): v is Raggruppamento => v === "software" || v === "host" || v === "rete";
 
 /**
@@ -51,7 +52,7 @@ const eGruppo = (v: Vista): v is Raggruppamento => v === "software" || v === "ho
 function vistaDaIndirizzo(): Vista {
   if (typeof window === "undefined") return "software";
   const v = new URLSearchParams(window.location.search).get("vista");
-  return v === "host" || v === "software" || v === "rete" || v === "cve" || v === "potenziali" ? v : "software";
+  return v === "host" || v === "software" || v === "rete" || v === "cve" || v === "tabella" || v === "potenziali" ? v : "software";
 }
 
 const PER_PAGINA = 50;
@@ -88,6 +89,8 @@ const VISTE: ReadonlyArray<readonly [Vista, string]> = [
   ["host", "Per host"],
   ["rete", "Per rete"],
   ["cve", "Per CVE"],
+  // Tutto, senza raggruppare: una riga per rilievo su una macchina (`tabella-completa.tsx`).
+  ["tabella", "Tabella completa"],
 ];
 const NOME_GRUPPO: Record<Raggruppamento, string> = { software: "Cosa fare", host: "Host", rete: "Rete" };
 const OS_FAMIGLIE = ["Windows", "Linux", "Apple", "Unknown"] as const;
@@ -373,6 +376,12 @@ function ElencoFindings({ vistaIniziale }: { vistaIniziale: Vista }) {
           </label>
           <CvePotenziali />
         </div>
+      ) : vista === "tabella" ? (
+        <TabellaCompleta
+          potenziali={potenziali}
+          onProgramma={(nome) => { setCerca(nome); setQ(nome); setPage(1); setVista("software"); }}
+          onCve={(codice) => { setCerca(codice); setQ(codice); setPage(1); setVista("cve"); }}
+        />
       ) : (
       <Pannello
         titolo={eGruppo(vista) ? VISTE.find(([v]) => v === vista)?.[1] ?? "Elenco" : "Rilievi"}

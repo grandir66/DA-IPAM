@@ -46,6 +46,8 @@ export interface OspiteRilievo {
   network_name: string | null;
   /** La gravità del rilievo su questo host, se diversa da quella della riga (che è la più alta). */
   gravita?: Severity;
+  /** Il pacchetto «nome versione» installato su QUESTO host, quando la fonte lo dice (la riga ne porta uno solo). */
+  pacchetto?: string;
 }
 
 export interface RilievoUnito {
@@ -112,6 +114,8 @@ export interface ElencoRilievi {
   conteggiTriage: Record<StatoTriage, number>;
   /** Quanto si sa dei kernel Linux (righe = una CVE su un host): dove la regola dei kernel non in uso può lavorare. */
   kernel?: { righe: number; conAvviatoNoto: number; nonAvviate: number };
+  /** La «Tabella completa»: una riga per rilievo su una macchina; presente solo se chiesta (`tabella`). */
+  tabella?: import("./tabella").TabellaRilievi;
   /** I rilievi raccolti per software, host o rete; presente solo se chiesto (`raggruppa=…`). */
   gruppi?: import("./gruppi").GruppoRilievi[];
   /** I numeri della fascia in testata, sugli stessi rilievi dell'elenco: seguono i filtri. */

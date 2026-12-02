@@ -22,12 +22,13 @@ ricorda la riga sotto l'elenco). Ricerca, filtri, tabelle e pagine funzionano co
 
 ## Le viste {#viste}
 
-In cima c'è una fila sola: quattro modi di guardare lo stesso dato e, staccata, una vista a parte.
+In cima c'è una fila sola: cinque modi di guardare lo stesso dato e, staccata, una vista a parte.
 
 - **Cosa aggiornare**: una riga per programma da aggiornare. È la vista da cui si lavora.
 - **Per host**: una riga per host, dal più esposto.
 - **Per rete**: una riga per rete, con sopra le barre delle cose da sistemare.
 - **Per CVE**: una riga per rilievo, com'era la pagina fino al 01/12/2026. Serve per guardare una CVE precisa.
+- **Tabella completa**: tutto, senza raggruppare: una riga per rilievo su una macchina (vedi [più sotto](#tabella)).
 - **Potenziali, da verificare**: le CVE dedotte, non viste (vedi [più sotto](#potenziali)).
 
 Ricerca e filtri restano gli stessi passando da una vista all'altra.
@@ -131,6 +132,25 @@ In «Per CVE» chi è amministratore vede una casella all'inizio di ogni riga. S
 testa, che prende tutta la pagina) compare la barra **N selezionati · imposta stato:** con un pulsante per ogni stato
 e **Deseleziona**. In «Cosa aggiornare» si lavora per riga, con **Prendi in carico**.
 
+## Tabella completa {#tabella}
+
+Tutti i rilievi in una tabella sola, **una riga per rilievo su una macchina**: una CVE su dieci macchine sono dieci
+righe, ognuna col nome della sua. Serve quando si cerca una cosa precisa o si vuole incrociare programma, macchina e
+gravità.
+
+- **Cerca un valore qualunque**: programma, versione, nome o indirizzo della macchina, rete, codice della CVE, fonte,
+  gravità. Cerca su tutte le righe, non sulla pagina caricata.
+- **Tasto destro su una cella**: **Mostra solo questo valore**, **Nascondi questo valore**, **Copia il valore**; sotto,
+  i collegamenti per aprire il programma in «Cosa aggiornare», la CVE in «Per CVE» o la scheda della macchina.
+- I filtri accesi stanno in cima, un'etichetta per filtro: un clic li toglie uno per uno, **Togli i filtri** tutti.
+- Un clic sulle intestazioni con `icona:arrow-up-down` ordina. Di serie: sfruttate attivamente in cima, poi per gravità.
+- **Scarica in CSV**: le righe filtrate, tutte le pagine, da aprire in Excel.
+
+Colonne: **Programma**, **Versione** (quella installata su quella macchina), **Macchina** (in un riquadro: un clic apre
+la scheda), **IP**, **Rete**, **CVE o rilievo**, **Gravità**, **Sfruttata** (▲ sfruttata, exploit pubblico, o il
+trattino), **Vista da**, **A che punto**, **Vista**. Accanto al titolo, quante righe ci sono; con un filtro acceso anche
+«di N», il totale. Valgono i rilievi critici, alti e medi degli ultimi 30 giorni, come nelle altre viste.
+
 ## Macchine ESET da abbinare {#eset}
 
 Se ESET conosce macchine che DA-IPAM non riesce ad agganciare a un host (nessun host con lo stesso MAC, seriale o
@@ -158,6 +178,8 @@ La vista staccata raccoglie in un posto solo le vulnerabilità **dedotte, non vi
   Un amministratore li assegna con **Prendi in carico**.
 - **Vedere le CVE serie di un programma**: apri la sua riga, **Vedi ▸** accanto a «Da guardare una per una».
 - **Vedere tutto di un server**: vista **Per host**, cerca il nome, **Vedi le CVE ▸**.
+- **Sapere quali macchine hanno una certa CVE**: **Tabella completa**, scrivi il codice in **Cerca**.
+- **Portare un elenco in riunione**: **Tabella completa**, tasto destro per filtrare, **Scarica in CSV**.
 - **Portare in riunione i critici di una rete**: vista **Per rete**, clic sulla rete, poi il bollino **Critica**.
 - **Chiudere un rilievo sistemato** (amministratore): in **Per CVE** apri la riga, ✓ **Rivisto**, scrivi cosa hai
   fatto e **Salva la nota**.

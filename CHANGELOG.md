@@ -31,6 +31,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 - `GET /api/credentials/esiti` chiede l'amministratore, come le altre rotte delle credenziali.
 
 ### Aggiunto
+- **Findings › Tabella completa**: una vista in più con una riga per rilievo su una macchina (programma, versione su quella macchina, macchina, rete, CVE, gravità, sfruttata, fonti). Ricerca su qualunque valore, tasto destro su una cella per «Mostra solo» / «Nascondi» / «Copia», ordine per colonna, «Scarica in CSV». Perché: Riccardo, 02/12, «una tabella aggiuntiva che mostra tutto quanto, con la possibilità di filtrare con il tasto destro… e con anche una ricerca completa per un valore qualunque».
 - **I kernel Linux installati ma non avviati stanno in una riga loro**, «Togli i kernel Linux vecchi», fuori dai numeri in cima. Perché: Riccardo, 02/12, «sono presenti senza essere stati rimossi e vengono visualizzati come se fossero un disastro». Vale dove l'agente Wazuh dice quale kernel gira; nel dubbio la CVE resta da sistemare. Rapporti e cruscotto non cambiano.
 
 ## Non rilasciato — Aggiornamenti (prima «Patch Management»): una fila di schede, testata a parole, italiano (01/12/2026)

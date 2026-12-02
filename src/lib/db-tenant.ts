@@ -10325,6 +10325,8 @@ export interface AggregatedVuln {
   host_ids?: number[];
   /** La gravità della CVE su ciascun host: la gravità della riga è la più alta fra tutti, e non vale per ognuno. */
   host_gravita?: Record<number, Severity>;
+  /** Il pacchetto «nome versione» della CVE su ciascun host, quando lo dice una fonte che conosce i programmi (non l'Edge). */
+  host_pacchetto?: Record<number, string>;
   /**
    * Vero se la CVE sta SOLO su kernel Linux installati ma non avviati (`rilievi/kernel.ts`): su nessun host tocca il
    * kernel che gira. Si chiude togliendo il pacchetto; Findings la tiene a parte e fuori dai numeri in cima.
@@ -10744,6 +10746,7 @@ export function getAggregatedVulnerabilities(opts: AggregatedVulnOpts): Aggregat
     _hostSev: Map<number, Severity>;
     _orphanCount: number;
     _firstHostHits: AggregatedVulnHostRef[];
+    _hostPkg: Map<number, string>;
     /** Finché resta vero, ogni riga vista è un kernel non avviato. */
     _soloKernelFermi: boolean;
   }
@@ -10774,6 +10777,7 @@ export function getAggregatedVulnerabilities(opts: AggregatedVulnOpts): Aggregat
         _hostSev: new Map(),
         _orphanCount: 0,
         _firstHostHits: [],
+        _hostPkg: new Map(),
         _soloKernelFermi: true,
       };
       map.set(r.key, entry);
@@ -10798,6 +10802,7 @@ export function getAggregatedVulnerabilities(opts: AggregatedVulnOpts): Aggregat
     if (!entry.cve_id && r.cve_id) entry.cve_id = r.cve_id;
     if (!entry.nvt_oid && r.nvt_oid) entry.nvt_oid = r.nvt_oid;
 
+    if (r.host_id != null && r.package_label && !String(r.source).startsWith("Edge") && !entry._hostPkg.has(r.host_id)) entry._hostPkg.set(r.host_id, r.package_label);
     if (r.host_id != null) {
       const prima = entry._hostSev.get(r.host_id);
       entry._hostSev.set(r.host_id, prima ? (maxSeverity(prima, sev) as Severity) : sev);
@@ -10926,10 +10931,10 @@ export function getAggregatedVulnerabilities(opts: AggregatedVulnOpts): Aggregat
     });
   }
 
-  const data = pageRows.map(({ _hostKeys: _a, _hostIds: _b, _hostSev: _s, _orphanCount: _c, _firstHostHits: _d, _soloKernelFermi: _k, ...rest }) => {
+  const data = pageRows.map(({ _hostKeys: _a, _hostIds: _b, _hostSev: _s, _orphanCount: _c, _firstHostHits: _d, _soloKernelFermi: _k, _hostPkg: _p, ...rest }) => {
     void _k;
     void _a; void _c; void _d;
-    return { ...rest, host_ids: [..._b], host_gravita: Object.fromEntries(_s) as Record<number, Severity> };
+    return { ...rest, host_ids: [..._b], host_gravita: Object.fromEntries(_s) as Record<number, Severity>, ...(_p.size > 0 ? { host_pacchetto: Object.fromEntries(_p) as Record<number, string> } : {}) };
   });
 
   return { data, total, severity_rollup, kernel };

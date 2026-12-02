@@ -1,6 +1,16 @@
 # TASKS — DA-IPAM
 
 
+## 2026-12-02 — Dashboard unica a riquadri, anche senza accesso (Riccardo)
+
+Riccardo (02/12): «dovremmo pensare ad uniformare la dashboard principale da quella che è per i clienti… inutile tenerne due» · «dovremmo generare dei moduli installabili in base alle esigenze per ogni lato applicativo che abbiamo» · «gestibili solo dagli admin ma visualizzabili da tutti e se necessario anche senza autenticazione» · «diciamo una dashboard senza autenticazione da gestire». Riprende l'idea dell'11/11 (sezione «Vista cliente: porte di rete in testa, e l'idea della dashboard unica»). **Niente codice finché non risponde alle domande.**
+
+- [ ] Una dashboard sola: la casa a riquadri di `/cliente` (`lib/cliente/casa.ts`, `RIQUADRI_CASA`, 16 riquadri) diventa la Dashboard di tutti; quella di oggi (`src/app/(dashboard)/page.tsx`) si spegne dopo aver portato i riquadri che mancano.
+- [ ] Un riquadro per ogni lato applicativo (ESET, ESVA, Aggiornamenti, VA, Findings, DHCP, DNS, Honeypot, DatIA Mon, Password manager…), che compare nella libreria solo col suo modulo acceso.
+- [ ] Solo gli amministratori compongono la dashboard (quali riquadri, dove); tutti gli altri la vedono.
+- [ ] Dashboard senza accesso: una seconda composizione, scelta dall'amministratore, raggiungibile da un indirizzo senza login. **Zona rossa (autenticazione)**: nasce spenta, livello completo. Da decidere con lui: indirizzo con chiave o libero in LAN, solo numeri o anche nomi.
+- [ ] L'allineamento dei conti CVE di report e dashboard (decisione 1 del 02/12) si fa dentro questo lavoro, sui riquadri che restano.
+
 ## 2026-12-01 — Cruscotto di monitoraggio (`/cliente/monitoring`): pagina più corta
 
 - Riccardo, 01/12: «il cruscotto ha aree molto belle ma la pagina è troppo lunga e dispersiva; alcune tabelle occupano inutilmente spazio orizzontale quando hanno solo poche colonne; dovremmo rivedere l'estetica».

@@ -1,13 +1,16 @@
 import { auth } from "@/lib/auth";
 import { getServerTenantCode } from "@/lib/api-tenant";
 import { withTenant, getNomiHostPerIp } from "@/lib/db-tenant";
-import { FilaNumeri, Pannello, TempoRelativo, Vuoto } from "@/components/shared/console";
+import Link from "next/link";
+import { Pannello, TempoRelativo, Vuoto } from "@/components/shared/console";
+import { COLLEGAMENTO_TESTATA, RiquadroTestata, SEGNO_ATTENZIONE, SEGNO_OK, conta } from "@/components/shared/riquadro-testata";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AzioniBlocco } from "@/components/protezione/azioni-blocco";
 import { Segno, SoloAdmin } from "@/components/protezione/pezzi";
 import { inElenco } from "@/lib/protezione/anteprima";
 import { DURATE_BLOCCO } from "@/lib/protezione/blocco";
-import { bloccati as leggiBloccatiOra } from "@/lib/protezione/esecutore";
+import { bloccati as leggiBloccatiOra, escheInVigore } from "@/lib/protezione/esecutore";
+import { ESCHE, NOMI_ESCHE } from "@/lib/protezione/esche-elenco";
 import { maiBloccati } from "@/lib/protezione/mai-bloccati";
 import { getNotificationConfig } from "@/lib/notifications/config";
 import { eAdmin } from "@/lib/permessi/ruolo";
@@ -42,6 +45,11 @@ export default async function TentativiPage() {
   const notifiche = getNotificationConfig();
   const canali = notifiche.enabled ? [notifiche.smtpEnabled ? "email" : null, notifiche.webhookEnabled ? "webhook" : null].filter(Boolean).join(" + ") : "";
   const oggi = adesso.toISOString().slice(0, 10);
+  const diOggi = tentativi.filter((t) => t.il.startsWith(oggi)).length;
+  const tutteLeRighe = aggrega(tentativi);
+  const indirizzi = new Set(tutteLeRighe.map((r) => r.indirizzo ?? "")).size;
+  const primo = [...tutteLeRighe].sort((x, y) => y.quanti - x.quanti)[0];
+  const esche = escheInVigore();
   const bloccatiOra = await leggiBloccatiOra();
   const bloccato = new Set(bloccatiOra.map((b) => b.indirizzo));
   const mai = maiBloccati();
@@ -51,14 +59,22 @@ export default async function TentativiPage() {
   return (
     <div className="space-y-3">
       <h1 className="sr-only">Tentativi di accesso</h1>
-      <FilaNumeri
-        voci={[
-          { titolo: "Tentativi (7 giorni)", valore: tentativi.length },
-          { titolo: "Oggi", valore: tentativi.filter((t) => t.il.startsWith(oggi)).length },
-          { titolo: "Bloccati adesso", valore: bloccatiOra.length },
-          { titolo: "Sopra soglia adesso", valore: caldi.size, aiuto: "Chi negli ultimi 10 minuti ha superato la soglia di avviso" },
-        ]}
-      />
+      {/* Tre riquadri a parole (Riccardo, 02/12/2026, tavola di Honeypot e Protezione): prima quattro etichette con numeri, e le
+          esche accese si vedevano solo nell'altra scheda. */}
+      <div className="grid gap-3 xl:grid-cols-3">
+        <RiquadroTestata titolo="Tentativi negli ultimi 7 giorni" grande={`${tentativi.length.toLocaleString("it-IT")}, oggi ${diOggi === 0 ? "nessuno" : diOggi.toLocaleString("it-IT")}`}>
+          <span className="text-muted-foreground">
+            {tentativi.length === 0 ? "Nessuno ha provato a entrare." : `Da ${conta(indirizzi, "indirizzo", "indirizzi")}${primo && primo.quanti * 2 > tentativi.length ? `: più della metà da ${primo.indirizzo ?? "uno non noto"}` : ""}.`}
+          </span>
+        </RiquadroTestata>
+        <RiquadroTestata titolo="Bloccati adesso" grande={bloccatiOra.length === 0 ? "Nessuno" : conta(bloccatiOra.length, "indirizzo", "indirizzi")}>
+          {caldi.size === 0 ? <span className={SEGNO_OK}>✓ nessuno sopra la soglia</span> : <span className={SEGNO_ATTENZIONE}>▲ {conta(caldi.size, "sopra la soglia", "sopra la soglia")} negli ultimi 10 minuti</span>}
+        </RiquadroTestata>
+        <RiquadroTestata titolo="Esche accese" grande={`${esche.accese.length} di ${NOMI_ESCHE.length}`}>
+          <span className="text-muted-foreground">{esche.accese.length === 0 ? "Nessun finto servizio è presentato alla rete." : `${esche.accese.map((n) => ESCHE[n].nome).slice(0, 3).join(", ")}${esche.accese.length > 3 ? "…" : ""}.`}</span>{" "}
+          <Link href="/protezione/esche" className={COLLEGAMENTO_TESTATA}>{esche.accese.length === NOMI_ESCHE.length ? "Vedi le esche ▸" : "Accendi le altre ▸"}</Link>
+        </RiquadroTestata>
+      </div>
       {(bloccatiOra.length > 0 || mai.length > 0) && (
         <div className="grid gap-3 xl:grid-cols-2">
           <Pannello titolo="Bloccati adesso" conteggio={bloccatiOra.length} sottotitolo="Tutto ciò che arriva da questi indirizzi viene scartato fino alla scadenza. Un riavvio della macchina li libera.">
@@ -103,8 +119,8 @@ export default async function TentativiPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Indirizzo</TableHead>
-                <TableHead>In inventario</TableHead>
-                <TableHead>Strada</TableHead>
+                <TableHead>Chi è</TableHead>
+                <TableHead>Da dove ha provato</TableHead>
                 <TableHead>Tentativi</TableHead>
                 <TableHead>Nomi provati</TableHead>
                 <TableHead>Porte</TableHead>

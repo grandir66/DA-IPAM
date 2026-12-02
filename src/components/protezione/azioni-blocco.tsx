@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 async function chiedi(corpo: object): Promise<{ ok: boolean; messaggio: string }> {
   try {
@@ -29,14 +30,17 @@ export function AzioniBlocco({ indirizzo, bloccato, mai, durate }: { indirizzo: 
   };
   if (mai) return <Button size="sm" variant="outline" disabled={inCorso} onClick={() => void fai({ azione: "togli_mai", indirizzo })}>Togli da «mai bloccati»</Button>;
   if (bloccato) return <Button size="sm" variant="outline" disabled={inCorso} onClick={() => void fai({ azione: "sblocca", indirizzo })}>Sblocca</Button>;
+  // Un menu solo (Riccardo, 02/12/2026, tavola di Honeypot): prima ogni riga aveva quattro pulsanti.
   return (
-    <span className="inline-flex flex-wrap items-center gap-1.5">
-      {durate.map((d, i) => (
-        <Button key={d} size="sm" variant={i === 0 ? "default" : "outline"} disabled={inCorso} onClick={() => void fai({ azione: "blocca", indirizzo, durata: d })}>
-          {i === 0 ? `Blocca ${d}` : d}
-        </Button>
-      ))}
-      <Button size="sm" variant="outline" disabled={inCorso} onClick={() => void fai({ azione: "mai", indirizzo })}>Non bloccare mai</Button>
-    </span>
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button size="sm" variant="outline" disabled={inCorso} />}>Blocca ▾</DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        {durate.map((d) => (
+          <DropdownMenuItem key={d} onClick={() => void fai({ azione: "blocca", indirizzo, durata: d })}>Blocca per {d}</DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => void fai({ azione: "mai", indirizzo })}>Non bloccare mai</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

@@ -37,7 +37,12 @@ export const LEGENDA_SEGNI = (
 );
 export { Legenda };
 
-/** La striscia uguale in ogni scheda: com'è il filtro, quando si è letto. */
+/** Lo stato del filtro a parole (Riccardo, 02/12/2026): prima era «osserva», ripetuto in cima a sei pagine. */
+export function filtroAParole(f: QuadroProtezione["filtro"]): string {
+  return f === null ? "Non letto" : f === "acceso" ? "Acceso: blocca chi non è ammesso" : f === "osserva" ? "In osservazione: non blocca" : "Non c'è ancora";
+}
+
+/** La striscia di prima, uguale in ogni scheda: dal 02/12/2026 ogni pagina ha i suoi riquadri e lo stato del filtro si dice solo in «Stato della protezione». */
 export function BarraProtezione({ quadro }: { quadro: QuadroProtezione }) {
   const stato = quadro.filtro === null ? "non letto" : quadro.filtro === "acceso" ? "acceso" : quadro.filtro === "osserva" ? "osserva" : "non c'è ancora";
   const aperte = quadro.porte?.filter((p) => p.raggiunge === "tutti").length;

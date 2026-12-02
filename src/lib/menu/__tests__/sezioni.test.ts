@@ -79,14 +79,13 @@ test("le pagine sotto Impostazioni senza una scheda loro accendono quella da cui
   assert.equal(sezioneDelPercorso("/settings/updates")?.sezione.nome, "Impostazioni");
 });
 
-test("Protezione sta con le Impostazioni; le esche restano sotto Sicurezza, col nome «Honeypot» (Riccardo, 01/12/2026)", () => {
-  const nomi = (n: string) => SEZIONI.find((s) => s.nome === n)?.schede.map((x) => x.etichetta);
-  assert.deepEqual(nomi("Protezione"), ["Stato della protezione", "Porte presentate", "Chi può collegarsi", "Utenti", "Sistemi remoti", "Moduli e container"]);
-  assert.deepEqual(nomi("Honeypot"), ["Esche", "Tentativi e blocchi"]);
-  assert.equal(nomeSezione("/protezione"), "Protezione");
-  assert.equal(nomeSezione("/protezione/accessi"), "Protezione");
+test("Protezione è un gruppo del menu senza schede; Honeypot si apre su chi ha provato a entrare (Riccardo, 02/12/2026)", () => {
+  const nomi = (n: string) => SEZIONI.find((s) => s.nome === n)?.schede.map((s) => s.etichetta);
+  assert.equal(nomi("Protezione"), undefined);
+  assert.deepEqual(nomi("Honeypot"), ["Chi ha provato a entrare", "Esche"]);
+  assert.equal(sezioneDelPercorso("/protezione"), null);
+  assert.equal(sezioneDelPercorso("/protezione/accessi"), null);
   assert.equal(nomeSezione("/protezione/esche"), "Honeypot");
   assert.equal(nomeSezione("/protezione/tentativi"), "Honeypot");
-  assert.equal(voceAccesaDallaSezione("/protezione/tentativi", "/protezione/esche"), true);
-  assert.equal(voceAccesaDallaSezione("/protezione/tentativi", "/protezione"), false);
+  assert.equal(voceAccesaDallaSezione("/protezione/esche", "/protezione/tentativi"), true);
 });

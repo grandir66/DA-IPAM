@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { FilaNumeri, Pannello } from "@/components/shared/console";
+import { Pannello } from "@/components/shared/console";
+import { RiquadroTestata, SEGNO_ATTENZIONE, SEGNO_OK, conta } from "@/components/shared/riquadro-testata";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { BarraProtezione, NonLetto, Segno, SoloAdmin } from "@/components/protezione/pezzi";
+import { NonLetto, Segno, SoloAdmin } from "@/components/protezione/pezzi";
 import { leggiProtezione } from "../leggi";
 
 export const dynamic = "force-dynamic";
@@ -11,18 +12,18 @@ export default async function SistemiRemotiPage() {
   const quadro = await leggiProtezione();
   if (!quadro) return <SoloAdmin />;
   const s = quadro.sistemi;
+  const ignoti = s?.filter((x) => x.nome === null).length ?? 0;
   return (
     <div className="space-y-3">
       <h1 className="sr-only">Sistemi remoti</h1>
-      <BarraProtezione quadro={quadro} />
-      <FilaNumeri
-        voci={[
-          { titolo: "Collegati adesso", valore: s ? new Set(s.map((x) => x.indirizzo)).size : null },
-          { titolo: "Entrano", valore: s?.filter((x) => x.verso === "entra").length ?? null },
-          { titolo: "Escono", valore: s?.filter((x) => x.verso === "esce").length ?? null },
-          { titolo: "Non riconosciuti", valore: s?.filter((x) => x.nome === null).length ?? null, aiuto: "Indirizzi che non sono in inventario né su NetBird" },
-        ]}
-      />
+      <div className="grid gap-3 xl:grid-cols-2">
+        <RiquadroTestata titolo="Collegati adesso" grande={s ? conta(new Set(s.map((x) => x.indirizzo)).size, "sistema", "sistemi") : "Non letti"}>
+          {s && <span className="text-muted-foreground">{conta(s.filter((x) => x.verso === "entra").length, "connessione entra", "connessioni entrano")}, {conta(s.filter((x) => x.verso === "esce").length, "esce", "escono")}. È una fotografia di questo momento.</span>}
+        </RiquadroTestata>
+        <RiquadroTestata titolo="Non riconosciuti" grande={s ? conta(ignoti, "sistema", "sistemi") : "—"}>
+          {s && (ignoti === 0 ? <span className={SEGNO_OK}>✓ tutti in inventario o su NetBird</span> : <span className={SEGNO_ATTENZIONE}>▲ non sono in inventario né su NetBird</span>)}
+        </RiquadroTestata>
+      </div>
       <Pannello
         titolo="Chi ci parla e a chi parliamo"
         conteggio={s?.length}

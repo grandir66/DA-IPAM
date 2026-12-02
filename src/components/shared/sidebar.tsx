@@ -27,6 +27,7 @@ import {
   ChevronRight,
   Server,
   Package,
+  Users,
   User,
   Link2,
   FileKey,
@@ -160,7 +161,7 @@ const sicurezzaSubItems: readonly SubItem[] = [
   { href: "/esposizione", label: "Esposizione", icon: Earth },
   // «Honeypot» (Riccardo, 01/12/2026: «anche se è inglese è più chiaro»; prima «Esche e tentativi»): qui resta chi prova a entrare. Il resto di Protezione (ADR 0041) riguarda
   // l'installazione e sta in fondo al menu, accanto a Impostazioni e Config.
-  { href: "/protezione/esche", label: "Honeypot", icon: Footprints },
+  { href: "/protezione/tentativi", label: "Honeypot", icon: Footprints },
   // Endpoint (Wazuh): grigia senza il modulo che la alimenta (`condizione`).
   { href: "/security-alerts", label: "Alert sicurezza", icon: Siren, condizione: "alert_sicurezza" },
   { href: "/sicurezza-dominio", label: "Sicurezza del dominio", icon: KeyRound },
@@ -256,6 +257,25 @@ function NavItem({
  * Voce grigia (08/11, Riccardo): manca il modulo che la alimenta. Doppio segnale, testo spento e
  * lucchetto; non si clicca; il motivo nel suggerimento e per i lettori di schermo.
  */
+// Le sei pagine di Protezione, in tre blocchi (Riccardo, 02/12/2026): prima erano sei schede sotto una voce sola. Le
+// esche e chi ha provato a entrare stanno sotto Sicurezza («Honeypot»), con gli stessi indirizzi di `/protezione/…`.
+const protezioneSubItems: readonly SubItem[] = [
+  { href: "/protezione", label: "Stato della protezione", icon: ShieldCheck, divider: "Com'è messa" },
+  { href: "/protezione/accessi", label: "Chi può collegarsi", icon: KeyRound, divider: "Chi entra" },
+  { href: "/protezione/utenti", label: "Utenti e seconda verifica", icon: Users },
+  { href: "/protezione/porte", label: "Porte presentate", icon: Plug, divider: "Cosa espone" },
+  { href: "/protezione/moduli", label: "Moduli e container", icon: Package },
+  { href: "/protezione/sistemi", label: "Sistemi remoti", icon: Globe },
+];
+const E_DI_PROTEZIONE = (percorso: string): boolean => protezioneSubItems.some((v) => v.href === percorso);
+
+function GruppoProtezione({ pathname, collapsed, onNavigate }: { pathname: string; collapsed: boolean; onNavigate: () => void }) {
+  const [aperto, setAperto] = useState(() => E_DI_PROTEZIONE(pathname));
+  return (
+    <NavGroup icon={ShieldCheck} label="Protezione" items={protezioneSubItems} open={aperto || E_DI_PROTEZIONE(pathname)} setOpen={setAperto} collapsed={collapsed} isActive={(href) => pathname === href} onNavigate={onNavigate} />
+  );
+}
+
 interface PropVociImpostazioni { pathname: string; isAdmin: boolean; collapsed: boolean; onNavigate: () => void }
 
 function VociImpostazioni({ tab, pathname, isAdmin, collapsed, onNavigate }: PropVociImpostazioni & { tab: string | null }) {
@@ -269,9 +289,7 @@ function VociImpostazioni({ tab, pathname, isAdmin, collapsed, onNavigate }: Pro
         <NavItem href="/settings?tab=scansione" icon={ClipboardList} label="Config" active={sezione === "Config"} collapsed={collapsed} onNavigate={onNavigate} />
       )}
       {/* Protezione dell'installazione: qui dal 01/12/2026 (Riccardo), prima era sotto Sicurezza. Solo amministratori. */}
-      {isAdmin && (
-        <NavItem href="/protezione" icon={ShieldCheck} label="Protezione" active={nomeSezione(pathname) === "Protezione"} collapsed={collapsed} onNavigate={onNavigate} />
-      )}
+      {isAdmin && <GruppoProtezione pathname={pathname} collapsed={collapsed} onNavigate={onNavigate} />}
     </>
   );
 }

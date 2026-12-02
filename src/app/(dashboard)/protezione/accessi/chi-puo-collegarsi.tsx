@@ -8,7 +8,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { BarraStato, Pannello, Vuoto } from "@/components/shared/console";
+import { Pannello, Vuoto } from "@/components/shared/console";
+import { RiquadroTestata, SEGNO_ATTENZIONE, SEGNO_OK } from "@/components/shared/riquadro-testata";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -32,7 +33,7 @@ type Elenco = "sempre" | GruppoAccessi;
 const NOME_ELENCO: Record<Elenco, string> = { sempre: "Sempre ammessi", ...NOME_GRUPPO };
 const porteDi = (g: GruppoAccessi): string => [...PORTE_GRUPPO[g].tcp.map((p) => `${p}/tcp`), ...PORTE_GRUPPO[g].udp.map((p) => `${p}/udp`)].join(" ");
 const gruppoDi = (porta: number): GruppoAccessi | null => GRUPPI.find((g) => PORTE_GRUPPO[g].tcp.includes(porta) || PORTE_GRUPPO[g].udp.includes(porta)) ?? null;
-const PAROLA_STATO: Record<StatoFiltro["tabella"], string> = { assente: "spento", osserva: "osserva", acceso: "acceso", minima: "in emergenza" };
+const STATO_A_PAROLE: Record<StatoFiltro["tabella"], string> = { assente: "Spento", osserva: "In osservazione: non blocca", acceso: "Acceso: blocca chi non è ammesso", minima: "In emergenza: passano solo i sempre ammessi" };
 
 export function ChiPuoCollegarsi() {
   const [quadro, setQuadro] = useState<Quadro | null>(null);
@@ -154,18 +155,21 @@ export function ChiPuoCollegarsi() {
 
   return (
     <>
-      <BarraStato
-        acceso={stato.tabella === "acceso"}
-        titolo="Filtro degli accessi"
-        stato={inProva ? `in prova${restano !== null ? `, ${restano} s` : ""}` : PAROLA_STATO[stato.tabella]}
-        dettagli={[
-          stato.tabella === "acceso" && !inProva ? "installazione protetta" : inProva ? "senza conferma tornano le regole di prima" : "installazione NON protetta",
-          quadro.tuoIndirizzo ? `tu arrivi da ${quadro.tuoIndirizzo}` : "il tuo indirizzo non si legge",
-          // Hub, 26/11/2026: «il mio» era 192.168.30.10, l'instradatore di NetBird. Ammetterlo ha ammesso tutti quelli che passano di lì.
-          "se passi da NetBird, una VPN o un NAT quell'indirizzo è dell'instradatore, comune a tutti quelli che passano di lì",
-        ]}
-        azioni={
-          inProva ? (
+      {/* Due riquadri a parole e, sotto, i pulsanti del filtro (Riccardo, 02/12/2026): prima era una riga sola con lo stato
+          «osserva» e tre note in monospazio. */}
+      <div className="grid gap-3 xl:grid-cols-2">
+        <RiquadroTestata titolo="Filtro degli accessi" grande={inProva ? `In prova${restano !== null ? `: ancora ${restano} secondi` : ""}` : STATO_A_PAROLE[stato.tabella]}>
+          {inProva ? <span className={SEGNO_ATTENZIONE}>▲ senza la tua conferma tornano le regole di prima</span>
+            : stato.tabella === "acceso" ? <span className={SEGNO_OK}>✓ installazione protetta</span>
+            : <span className={SEGNO_ATTENZIONE}>▲ installazione non protetta: chi arriva dalla rete entra</span>}
+        </RiquadroTestata>
+        <RiquadroTestata titolo="Da dove arrivi tu" grande={quadro.tuoIndirizzo ?? "Non si legge"}>
+          {/* Hub, 26/11/2026: «il mio» era 192.168.30.10, l'instradatore di NetBird. Ammetterlo ha ammesso tutti quelli che passano di lì. */}
+          <span className="text-muted-foreground">Se passi da NetBird, da una VPN o da un NAT, questo indirizzo è dell&apos;instradatore: ammetterlo ammette tutti quelli che passano di lì.</span>
+        </RiquadroTestata>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {inProva ? (
             <>
               <Button onClick={() => void azione("conferma")} disabled={inCorso}>Conferma: tieni il filtro acceso</Button>
               <Button variant="outline" onClick={() => void azione("annulla")} disabled={inCorso}>Annulla ora</Button>
@@ -182,9 +186,8 @@ export function ChiPuoCollegarsi() {
                   <Button variant="outline" onClick={() => setSpegnere(true)} disabled={inCorso}>Spegni il filtro</Button>
                 ))}
             </>
-          )
-        }
-      />
+          )}
+      </div>
 
       {!stato.disponibile && <Vuoto titolo="Il filtro non si può caricare da questa macchina" testo={stato.motivo ?? ""} />}
       {stato.tabella === "minima" && (

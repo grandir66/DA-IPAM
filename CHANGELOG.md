@@ -19,6 +19,12 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 - **Corretto** — La pagina della Dashboard chiamava `buttonVariants()` da una pagina server: la build falliva («Failed to collect configuration for /») e l'aggiornamento dell'IPAM tornava ogni volta alla versione di prima, senza dire niente a schermo. Ora i pulsanti in testa usano una classe scritta, come prima. Perché è sfuggito: le tappe della dashboard unica sono uscite coi soli controlli veloci, senza build.
 
+## Non rilasciato — Honeypot e Protezione: menu e testate (02/12/2026)
+
+### Modificato
+- **Honeypot** si apre su «Chi ha provato a entrare» (prima sulle esche, che sono la configurazione); «Esche» è la seconda scheda, staccata. In cima tre riquadri a parole, fra cui quante esche sono accese; ogni riga ha un menu «Blocca ▾» al posto di quattro pulsanti.
+- **Protezione** è un gruppo del menu con sei voci in tre blocchi («Com'è messa», «Chi entra», «Cosa espone») al posto di una voce con sei schede. Lo stato del filtro degli accessi si dice una volta, in «Stato della protezione», e a parole («In osservazione: non blocca»); ogni altra pagina ha i suoi riquadri. Perché: Riccardo, 01/12: «nascondere le cose in un tab le rende ancora più difficili»; la stessa riga del filtro era ripetuta su sei pagine. Gli indirizzi non cambiano, e nemmeno cosa fanno filtro ed esche.
+
 ## Non rilasciato — Aggiornamento: una finestra con l'avanzamento, al posto della fascia (02/12/2026)
 
 ### Modificato

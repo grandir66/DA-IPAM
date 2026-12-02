@@ -2,7 +2,7 @@
 percorso: /protezione/sistemi
 titolo: Sistemi remoti — chi parla con la macchina adesso
 versione: 0.9.1367
-aggiornata: 2026-11-26
+aggiornata: 2026-12-02
 ---
 
 ## A cosa serve
@@ -10,12 +10,12 @@ aggiornata: 2026-11-26
 Mostra **i sistemi che in questo momento hanno una connessione aperta con la macchina** di DA-IPAM, nei due versi:
 chi ci chiama e chi chiamiamo noi. Serve a riconoscere un collegamento che non dovrebbe esserci.
 
-Si arriva dalla scheda **Sistemi remoti** di **Protezione** (in fondo al menu, accanto a Impostazioni) (le schede sono descritte in
+Si arriva da **Protezione › Sistemi remoti** (il gruppo in fondo al menu, solo per gli amministratori) (le schede sono descritte in
 [Stato della protezione](pagine/protezione.md)). Solo amministratori. Nessuna schermata nel manuale.
 
 ## Le voci della pagina
 
-In cima la riga **Filtro degli accessi** (vedi [Stato della protezione](pagine/protezione.md)) e quattro numeri:
+In cima ci sono i riquadri della pagina, scritti a parole (dal 02/12/2026; lo stato del filtro si legge solo in [Stato della protezione](pagine/protezione.md)). I numeri che riportano:
 **Collegati adesso**, **Entrano**, **Escono**, **Non riconosciuti** (indirizzi che non sono in inventario né arrivano
 da NetBird).
 

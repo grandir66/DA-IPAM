@@ -1,6 +1,7 @@
-import { Etichetta, FilaNumeri, Pannello } from "@/components/shared/console";
+import { Etichetta, Pannello } from "@/components/shared/console";
+import { RiquadroTestata, SEGNO_ATTENZIONE, SEGNO_OK, conta } from "@/components/shared/riquadro-testata";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { BarraProtezione, LEGENDA_SEGNI, NonLetto, Segno, SoloAdmin } from "@/components/protezione/pezzi";
+import { LEGENDA_SEGNI, NonLetto, Segno, SoloAdmin } from "@/components/protezione/pezzi";
 import type { PortaPresentata } from "@/lib/protezione/porte";
 import { leggiProtezione } from "../leggi";
 
@@ -17,18 +18,23 @@ export default async function PortePresentatePage() {
   const quadro = await leggiProtezione();
   if (!quadro) return <SoloAdmin />;
   const porte = quadro.porte;
+  const aTutti = porte?.filter((p) => p.raggiunge === "tutti").length ?? 0;
+  const inIpv6 = porte?.filter((p) => p.ipv6 && p.raggiunge === "tutti").length ?? 0;
+  const ignote = porte?.filter((p) => p.gruppo === "Non attribuita").length ?? 0;
   return (
     <div className="space-y-3">
       <h1 className="sr-only">Porte presentate</h1>
-      <BarraProtezione quadro={quadro} />
-      <FilaNumeri
-        voci={[
-          { titolo: "Porte presentate", valore: porte?.length ?? null },
-          { titolo: "Aperte a tutti", valore: porte?.filter((p) => p.raggiunge === "tutti").length ?? null },
-          { titolo: "Anche in IPv6", valore: porte?.filter((p) => p.ipv6 && p.raggiunge === "tutti").length ?? null },
-          { titolo: "Non attribuite", valore: porte?.filter((p) => p.gruppo === "Non attribuita").length ?? null, aiuto: "Porte in ascolto che DA-IPAM non sa di chi sono" },
-        ]}
-      />
+      <div className="grid gap-3 xl:grid-cols-3">
+        <RiquadroTestata titolo="Rispondono alla rete" grande={porte ? conta(porte.length, "porta", "porte") : "Non lette"}>
+          <span className="text-muted-foreground">Qui si guarda soltanto: chi le raggiunge si cambia in «Chi può collegarsi».</span>
+        </RiquadroTestata>
+        <RiquadroTestata titolo="Aperte a tutti" grande={porte ? conta(aTutti, "porta", "porte") : "—"}>
+          {porte && (aTutti === 0 ? <span className={SEGNO_OK}>✓ nessuna</span> : <span className={SEGNO_ATTENZIONE}>▲ {inIpv6} {inIpv6 === 1 ? "risponde" : "rispondono"} anche in IPv6</span>)}
+        </RiquadroTestata>
+        <RiquadroTestata titolo="Non so di chi sono" grande={porte ? conta(ignote, "porta", "porte") : "—"}>
+          {porte && (ignote === 0 ? <span className={SEGNO_OK}>✓ tutte attribuite</span> : <span className={SEGNO_ATTENZIONE}>▲ in ascolto senza un modulo noto</span>)}
+        </RiquadroTestata>
+      </div>
       <div className="grid gap-3 xl:grid-cols-[22rem_1fr]">
         <Pannello numero={1} titolo="Schede di rete" conteggio={quadro.schede.length} sottotitolo="Gli indirizzi con cui la macchina si presenta.">
           <ul className="space-y-2">

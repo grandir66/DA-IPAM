@@ -6,7 +6,8 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { BarraStato, Pannello, Vuoto } from "@/components/shared/console";
+import { Pannello, Vuoto } from "@/components/shared/console";
+import { RiquadroTestata, SEGNO_ATTENZIONE, SEGNO_OK } from "@/components/shared/riquadro-testata";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Segno } from "@/components/protezione/pezzi";
@@ -62,25 +63,29 @@ export function EscheClient({ contatti }: { contatti: Partial<Record<number, { q
 
   return (
     <>
-      <BarraStato
-        acceso={accese > 0 && quadro.attivo === true}
-        titolo="Esche"
-        stato={accese === 0 ? "spente" : quadro.attivo === false ? "accese, ma il servizio è fermo" : `accese · ${accese}`}
-        dettagli={[quadro.conf.lente ? "risposte lente" : "risposte normali", "servizio a parte, senza privilegi", "le password provate non si conservano mai"]}
-        azioni={
-          <>
-            <Button variant="outline" disabled={inCorso || !quadro.disponibile} onClick={() => setBozza({ ...bozza, lente: !bozza.lente })}>
-              {bozza.lente ? "Risposte lente: sì" : "Risposte lente: no"}
-            </Button>
-            <Button disabled={inCorso || !quadro.disponibile || !cambiata} onClick={() => void applica()}>Applica</Button>
-          </>
-        }
-      />
+      {/* Due riquadri a parole (Riccardo, 02/12/2026): prima una riga «Esche · accese · 1» con tre note in monospazio. */}
+      <div className="grid gap-3 xl:grid-cols-2">
+        <RiquadroTestata titolo="Finti servizi accesi" grande={`${accese} di ${NOMI_ESCHE.length}`}>
+          {accese === 0 ? <span className="text-muted-foreground">Nessuno: alla rete non è presentato nessun finto servizio.</span>
+            : quadro.attivo === false ? <span className={SEGNO_ATTENZIONE}>▲ accesi, ma il servizio delle esche è fermo</span>
+            : <span className={SEGNO_OK}>✓ il servizio delle esche risponde</span>}
+        </RiquadroTestata>
+        <RiquadroTestata titolo="Come rispondono" grande={quadro.conf.lente ? "Lente: fanno perdere tempo a chi prova" : "Normali"}>
+          <span className="text-muted-foreground">Girano in un servizio a parte, senza privilegi. Le password provate non si conservano mai.</span>
+        </RiquadroTestata>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" disabled={inCorso || !quadro.disponibile} onClick={() => setBozza({ ...bozza, lente: !bozza.lente })}>
+          {bozza.lente ? "Torna alle risposte normali" : "Passa alle risposte lente"}
+        </Button>
+        <Button disabled={inCorso || !quadro.disponibile || !cambiata} onClick={() => void applica()}>Applica</Button>
+        {cambiata && <span className={SEGNO_ATTENZIONE}>▲ scelte cambiate: premi «Applica»</span>}
+      </div>
       {!quadro.disponibile && <Vuoto titolo="Le esche non si possono accendere da questa macchina" testo={quadro.motivo ?? ""} />}
       <Pannello
         titolo="Finti servizi presentati alla rete"
         conteggio={NOMI_ESCHE.length}
-        sottotitolo="Nessuno ha un motivo buono per collegarsi a queste porte: chi lo fa compare in «Tentativi»."
+        sottotitolo="Nessuno ha un motivo buono per collegarsi a queste porte: chi lo fa compare in «Chi ha provato a entrare»."
         corpoClassName="p-0"
         piede={cambiata ? "▲ Le scelte sono cambiate: premi «Applica» per renderle vere." : "Un'esca non prende mai una porta già usata da un servizio vero: in quel caso «Applica» si rifiuta e dice quale."}
       >

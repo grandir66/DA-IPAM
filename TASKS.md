@@ -213,7 +213,8 @@ Riccardo, 30/11: «vorrei analizzare la api di eset per acquisire il maggior num
   - [x] DA-Link (ramo `claude/esva-raccolta`): raccolta dall'ESVA e `GET /api/v1/esva/appliance`; dettaglio nel suo `TASKS.md`.
   - [x] IPAM: `lib/integrations/esva-dalink.ts` (copia, storico `esva_storico_giorno`, viste), `esva-dalink-job.ts` (ogni ora), `/api/esva`, modulo `esva` nel catalogo, voce «ESVA» e le quattro pagine (`components/esva/pagine.tsx`), guida `docs/manuale/pagine/esva.md`. Prove `esva-dalink.test.ts` (5), il rifiuto della risposta di un altro cliente visto fallire togliendo il controllo.
   - [x] 02/12: DA-Link sul live con la raccolta ESVA accesa, 47 domini legati a 16 clienti (da Radar).
-  - [ ] Non visto a schermo coi dati veri: manca l'accesso all'ESVA nel Vault di DA-Link (lo crea Riccardo: «+ Nuova password», Domarc, sistema `esva`, servizio `api`). Poi: «Aggiorna» sull'IPAM, `https://da-ipam.domarc.it/esva`, «Accendi il modulo ESVA», uno sguardo a 1920 e confronto dei numeri con Radar.
+  - [x] 02/12: accesso all'ESVA copiato da Radar al Vault di DA-Link su richiesta di Riccardo; primo giro riuscito, numeri uguali a Radar.
+  - [ ] Non visto a schermo: l'IPAM di Domarc è alla 0.9.1446. Dopo «Aggiorna»: `https://da-ipam.domarc.it/esva`, «Accendi il modulo ESVA», uno sguardo a 1920.
   - [ ] Scostamenti dalla tavola: «In quarantena» conta i trattenuti negli ultimi 31 giorni, non «adesso» (l'ESVA non dice se sono stati rilasciati); la colonna «Verso» è in più; il verso è ricavato dal dominio del mittente; l'andamento non ha il clic sul giorno.
 - [ ] Idea rimandata (Riccardo, 30/11): applicare una patch ESET da IPAM. Non in questo lavoro; è una scrittura sulle macchine dei clienti (zona rossa).
 

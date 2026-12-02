@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Eraser, Pencil, Wand2 } from "lucide-react";
+import { Eraser, MonitorSmartphone, Pencil, Wand2 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Casa } from "@/components/cliente/casa";
+import { ComponiVetrina } from "@/components/vetrina/componi-vetrina";
 import { getUserCount } from "@/lib/db";
 import { contestoDashboard } from "@/lib/cliente/contesto";
 
@@ -22,8 +23,11 @@ export default async function DashboardPage({
 }) {
   // Senza utenti si va alla configurazione iniziale (hub, niente cliente).
   if (getUserCount() === 0) redirect("/setup");
-  const componi = (await searchParams).componi === "1";
+  const sp = await searchParams;
+  const componi = sp.componi === "1";
   const c = await contestoDashboard();
+  // In «Componi» si sceglie quale si sistema: quella di tutti o quella senza accesso (02/12/2026, tavola oggetto 6).
+  const vetrina = c.amministratore && componi && sp.vetrina === "1";
   return (
     <div className="space-y-3">
       {/* Riccardo, 14/11/2026: niente scritta «Dashboard» (la dice già il menu). */}
@@ -42,9 +46,24 @@ export default async function DashboardPage({
             <Pencil aria-hidden />
             Componi
           </Link>
+          <Link href="/?componi=1&vetrina=1" className={PULSANTE} title="La dashboard che si apre con un indirizzo, senza nome e password: solo numeri. Nasce spenta.">
+            <MonitorSmartphone aria-hidden />
+            Senza accesso
+          </Link>
         </div>
       )}
-      <Casa c={c} dove="dashboard" componi={componi} />
+      {c.amministratore && componi && (
+        <div className="nascosto-stampa flex flex-wrap items-center gap-2">
+          <span className="text-sm font-semibold">Sto componendo:</span>
+          <Link href="/?componi=1" className={buttonVariants({ variant: vetrina ? "outline" : "default", size: "sm" })} aria-current={vetrina ? undefined : "page"}>
+            Dashboard di tutti
+          </Link>
+          <Link href="/?componi=1&vetrina=1" className={buttonVariants({ variant: vetrina ? "default" : "outline", size: "sm" })} aria-current={vetrina ? "page" : undefined}>
+            Dashboard senza accesso
+          </Link>
+        </div>
+      )}
+      {vetrina ? <ComponiVetrina c={c} /> : <Casa c={c} dove="dashboard" componi={componi} />}
     </div>
   );
 }

@@ -4,6 +4,13 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Dashboard senza accesso, spenta di serie (02/12/2026)
+
+### Aggiunto
+- **Dashboard senza accesso** (`/vetrina/<chiave>`, ADR 0045): una seconda composizione, scelta dall'amministratore in «Componi › Dashboard senza accesso», che si apre con un indirizzo senza nome e password (Riccardo: «visualizzabili da tutti e se necessario anche senza autenticazione»). Solo numeri: un componente a parte riceve numeri ed etichette fisse da un elenco chiuso di riquadri (Numeri della rete, Sicurezza, i riquadri dei moduli; DatIA Mon con le sole anomalie), niente nomi, indirizzi, collegamenti o pulsanti. Si ricarica ogni 5 minuti.
+- Chiave di 32 byte casuali; nel database solo lo SHA-256, confronto a tempo costante. L'indirizzo intero si vede una volta, quando la chiave si crea o si cambia; «Cambia chiave» rende inutile quello di prima. Spenta, chiave sbagliata o vecchia: lo stesso 404. Dopo 10 chiavi sbagliate in 10 minuti dallo stesso indirizzo, 429 per 10 minuti. Accendere, spegnere, cambiare chiave e disposizione vanno nel registro `audit/vetrina-*.jsonl` (chi, quando, da dove; mai la chiave). `noindex`, niente cache condivisa.
+- **Nasce spenta e vuota**: nessuna installazione la mostra finché un amministratore non la accende. Si apre solo quella pagina: nessuna API nuova pubblica.
+
 ## Non rilasciato — Dashboard: un riquadro per modulo (02/12/2026)
 
 ### Aggiunto

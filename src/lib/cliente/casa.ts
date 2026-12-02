@@ -36,6 +36,11 @@ export interface RiquadroCasa {
    * (`lib/modules/registry.ts`) oppure `zabbix` (DatIA Mon, pannello acquistato) ed `esche` (Honeypot, esche accese).
    */
   modulo?: string;
+  /**
+   * Può stare nella dashboard senza accesso (tappa 3, 02/12/2026): solo i riquadri con una forma fatta di soli
+   * numeri. Lì si rendono con `RiquadriVetrina`, che riceve solo numeri ed etichette fisse (`lib/vetrina/riquadri.ts`).
+   */
+  senzaAccesso?: true;
   /** Dove si accende il modulo, se non in Impostazioni › Moduli. */
   accensione?: string;
   /**
@@ -57,8 +62,8 @@ export const ACCENSIONE_MODULI = "/settings/moduli";
 /** La libreria, nell'ordine predefinito. */
 export const RIQUADRI_CASA: readonly RiquadroCasa[] = [
   // I widget della Dashboard, gli stessi (Riccardo, 12/11/2026: «i widget completi, semplicemente filtrati»).
-  { id: "indicatori", gruppo: "rete", titolo: "Numeri della rete", cosa: "Health, subnet, host, offline, assenti e monitorati, come in testa alla Dashboard", l: 12, a: 1, inTesta: true },
-  { id: "sicurezza", gruppo: "sicurezza", titolo: "Sicurezza", cosa: "Critiche e alte da sistemare, accessi e alert, Health AD", l: 12, a: 1, inTesta: true },
+  { id: "indicatori", gruppo: "rete", senzaAccesso: true, titolo: "Numeri della rete", cosa: "Health, subnet, host, offline, assenti e monitorati, come in testa alla Dashboard", l: 12, a: 1, inTesta: true },
+  { id: "sicurezza", gruppo: "sicurezza", senzaAccesso: true, titolo: "Sicurezza", cosa: "Critiche e alte da sistemare, accessi e alert, Health AD", l: 12, a: 1, inTesta: true },
   { id: "indirizzi", gruppo: "rete", titolo: "Stato host nel tempo", cosa: "Online, offline e uptime nelle ultime 24 ore, 7 o 30 giorni", l: 12, a: 5 },
   { id: "accessi-andamento", gruppo: "sicurezza", titolo: "Accessi falliti nel tempo", cosa: "Una barra per ora nelle ultime 24 ore, con i blocchi di account", l: 6, a: 4 },
   { id: "accessi-utenti", gruppo: "sicurezza", titolo: "Accessi falliti per utente", cosa: "Gli account che sbagliano di più nelle ultime 24 ore", l: 3, a: 4 },
@@ -76,13 +81,13 @@ export const RIQUADRI_CASA: readonly RiquadroCasa[] = [
   { id: "certificati", gruppo: "sicurezza", titolo: "Certificati", cosa: "Quelli scaduti o che scadono entro 30 giorni", l: 6, a: 4 },
   // Un riquadro per modulo (Riccardo, 02/12/2026: «moduli installabili in base alle esigenze»): pochi numeri e «Apri →».
   // I numeri vengono dalle funzioni che già alimentano la panoramica di ogni modulo (`lib/dashboard/moduli.ts`).
-  { id: "mod-eset", gruppo: "moduli", modulo: "eset", titolo: "ESET", cosa: "Macchine protette, incidenti aperti, vulnerabilità alte", l: 3, a: 2 },
-  { id: "mod-esva", gruppo: "moduli", modulo: "esva", titolo: "ESVA", cosa: "Messaggi in 14 giorni, fermati, in quarantena", l: 3, a: 2 },
-  { id: "mod-aggiornamenti", gruppo: "moduli", modulo: "patch_management", titolo: "Aggiornamenti", cosa: "Computer seguiti, senza accesso, operazioni fallite in 7 giorni", l: 3, a: 2 },
-  { id: "mod-va", gruppo: "moduli", modulo: "edge", titolo: "VA", cosa: "Ultima scansione, vulnerabilità critiche e alte trovate dall'Edge", l: 3, a: 2 },
-  { id: "mod-dhcp", gruppo: "moduli", modulo: "network_services", titolo: "DHCP", cosa: "Ambiti, indirizzi assegnati, prenotazioni", l: 3, a: 2 },
+  { id: "mod-eset", gruppo: "moduli", senzaAccesso: true, modulo: "eset", titolo: "ESET", cosa: "Macchine protette, incidenti aperti, vulnerabilità alte", l: 3, a: 2 },
+  { id: "mod-esva", gruppo: "moduli", senzaAccesso: true, modulo: "esva", titolo: "ESVA", cosa: "Messaggi in 14 giorni, fermati, in quarantena", l: 3, a: 2 },
+  { id: "mod-aggiornamenti", gruppo: "moduli", senzaAccesso: true, modulo: "patch_management", titolo: "Aggiornamenti", cosa: "Computer seguiti, senza accesso, operazioni fallite in 7 giorni", l: 3, a: 2 },
+  { id: "mod-va", gruppo: "moduli", senzaAccesso: true, modulo: "edge", titolo: "VA", cosa: "Ultima scansione, vulnerabilità critiche e alte trovate dall'Edge", l: 3, a: 2 },
+  { id: "mod-dhcp", gruppo: "moduli", senzaAccesso: true, modulo: "network_services", titolo: "DHCP", cosa: "Ambiti, indirizzi assegnati, prenotazioni", l: 3, a: 2 },
   // Riccardo, 02/12/2026: DatIA Mon ha il suo cruscotto; qui «solo come indicazione sintetica delle anomalie».
-  { id: "mod-datiamon", gruppo: "moduli", modulo: "zabbix", accensione: "/zabbix", titolo: "DatIA Mon", cosa: "Le anomalie aperte e quante sono gravi; il resto nel cruscotto", l: 3, a: 2 },
+  { id: "mod-datiamon", gruppo: "moduli", senzaAccesso: true, modulo: "zabbix", accensione: "/zabbix", titolo: "DatIA Mon", cosa: "Le anomalie aperte e quante sono gravi; il resto nel cruscotto", l: 3, a: 2 },
   { id: "mod-honeypot", gruppo: "moduli", modulo: "esche", accensione: "/protezione/esche", titolo: "Honeypot", cosa: "Contatti sulle esche nelle ultime 24 ore, esche toccate, esche accese", l: 3, a: 2, soloAmministratori: true },
 ];
 

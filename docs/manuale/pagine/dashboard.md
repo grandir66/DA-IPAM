@@ -23,8 +23,9 @@ Il menu funziona come in tutte le pagine: vedi le [parti comuni dell'interfaccia
 - I **riquadri piccoli**, uno per ogni servizio attivo (Reti, Apparati, Da sistemare, Dominio e accessi, Log di
   sicurezza, DATIA MONITORING), col numero principale e una riga. Un clic apre la pagina di gestione del servizio.
 - Un **amministratore** vede in alto a destra `tasto:wand` **Configurazione guidata** e `tasto:eraser` **Pulizia
-  host**, che portano alle loro carte in [Impostazioni › Sistema](pagine/settings.md), e `tasto:pencil` **Componi**
-  (vedi in fondo).
+  host**, che portano alle loro carte in [Impostazioni › Sistema](pagine/settings.md), `tasto:pencil` **Componi**
+  (vedi in fondo) e **Senza accesso**, che apre la gestione della
+  [dashboard senza accesso](pagine/vetrina-chiave.md).
 
 ## I riquadri
 
@@ -73,6 +74,10 @@ lo spostano, `icona:move-horizontal` con `tasto:minus` `tasto:plus` ne cambia la
 **Sicurezza** e **Moduli**: ogni riquadro dice se è già nella pagina («✓ nella pagina») o si rimette con **Aggiungi**;
 quelli di un modulo spento stanno in grigio con «Modulo spento · Accendilo in Moduli».
 **Salva la disposizione** la scrive, **Torna a quella predefinita** riparte da quella di serie, **Annulla** esce.
+
+In cima, **Sto componendo:** sceglie quale si sistema: **Dashboard di tutti** (questa) o **Dashboard senza accesso**,
+la pagina con i soli numeri che si apre con un indirizzo senza nome e password. Nasce spenta: come si accende e si dà a
+qualcuno è nella sua guida, [Dashboard senza accesso](pagine/vetrina-chiave.md).
 
 ## Come si fa
 

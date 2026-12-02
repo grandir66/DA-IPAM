@@ -35,6 +35,7 @@ export function GrigliaCasa({
   riquadri,
   libreria,
   spenti = [],
+  predefinita,
   modifica,
   endpoint = "/api/vista-cliente/casa",
   uscita = "/cliente",
@@ -44,6 +45,8 @@ export function GrigliaCasa({
   libreria: readonly RiquadroCasa[];
   /** I riquadri col modulo spento (02/12/2026): non si rendono; nella libreria stanno in grigio col rimando. */
   spenti?: readonly string[];
+  /** «Torna a quella predefinita»: di serie tutta la libreria; la dashboard senza accesso riparte vuota. */
+  predefinita?: VoceDisposizione[];
   modifica: boolean;
   /** Dove si salva la disposizione (13/11/2026: anche DATIA MONITORING è componibile). */
   endpoint?: string;
@@ -62,8 +65,10 @@ export function GrigliaCasa({
   // Fuori dalla modifica si vedono solo i riquadri mostrati che hanno qualcosa da dire.
   const spento = new Set(spenti);
   const inGriglia = voci.filter((v) => v.visibile && !spento.has(v.id) && (modifica || perId.get(v.id)?.contenuto != null));
-  const nascosti = voci.filter((v) => !v.visibile && !spento.has(v.id));
-  const visibile = new Set(voci.filter((v) => v.visibile).map((v) => v.id));
+  const visibili = new Set(voci.filter((v) => v.visibile).map((v) => v.id));
+  // Da aggiungere: i nascosti e quelli della libreria che la disposizione non ha ancora (la vetrina nasce vuota).
+  const nascosti = libreria.filter((r) => !spento.has(r.id) && !visibili.has(r.id));
+  const visibile = visibili;
   // La libreria a gruppi (Rete · Sicurezza · Moduli); una libreria senza gruppi (il cruscotto) resta un elenco solo.
   const gruppi = libreria.some((r) => r.gruppo)
     ? GRUPPI_RIQUADRI.map((g) => ({ titolo: g.titolo, riquadri: libreria.filter((r) => r.gruppo === g.id) })).filter((g) => g.riquadri.length > 0)
@@ -103,7 +108,7 @@ export function GrigliaCasa({
           <Button type="button" disabled={salvo} onClick={() => void salva()}>
             {salvo ? "Salvo…" : "Salva la disposizione"}
           </Button>
-          <Button type="button" variant="outline" disabled={salvo} onClick={() => setVoci(disposizionePredefinita(libreria))}>
+          <Button type="button" variant="outline" disabled={salvo} onClick={() => setVoci(predefinita ?? disposizionePredefinita(libreria))}>
             Torna a quella predefinita
           </Button>
           <Button type="button" variant="outline" disabled={salvo} onClick={() => router.push(uscita)}>
@@ -193,7 +198,7 @@ export function GrigliaCasa({
                         </span>
                         {dentro && <span className="shrink-0 text-[13px] font-semibold" title="È già nella pagina">✓ nella pagina</span>}
                         {!fermo && !dentro && (
-                          <Button type="button" variant="outline" size="sm" onClick={() => setVoci((p) => p.map((x) => (x.id === r.id ? { ...x, visibile: true } : x)))}>
+                          <Button type="button" variant="outline" size="sm" onClick={() => setVoci((p) => (p.some((x) => x.id === r.id) ? p.map((x) => (x.id === r.id ? { ...x, visibile: true } : x)) : [...p, { id: r.id, l: r.l, a: r.a, visibile: true }]))}>
                             <Plus aria-hidden />
                             Aggiungi
                           </Button>

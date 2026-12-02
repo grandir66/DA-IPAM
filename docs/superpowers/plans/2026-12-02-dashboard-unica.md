@@ -83,20 +83,20 @@ sulla regola del modulo spento.
 
 Regole strette, tutte con una prova **vista fallire** prima del codice:
 
-- [ ] 3.1 Stato in `tenant_settings`: `casa.vetrina.accesa` (assente = spenta), `casa.vetrina.disposizione`
+- [x] 3.1 Stato in `tenant_settings`: `casa.vetrina.accesa` (assente = spenta), `casa.vetrina.disposizione`
       (assente = vuota), `casa.vetrina.chiave_hash`. La chiave è di 32 byte casuali (`crypto.randomBytes`),
       in base64url; **nel database sta solo l'hash** (SHA-256), il confronto è a tempo costante
       (`timingSafeEqual`). La chiave intera si vede una volta, quando viene creata o cambiata (decisione
       diversa dalla tavola, oggetto 8: lì si leggeva «si vede intera solo qui»; con l'hash non si può
       rileggere, si rigenera. Scriverlo nel rapporto perché Riccardo lo confermi).
-- [ ] 3.2 Pagina `/vetrina/[chiave]` fuori dal gruppo `(dashboard)`: nessun menu, nessun collegamento,
+- [x] 3.2 Pagina `/vetrina/[chiave]` fuori dal gruppo `(dashboard)`: nessun menu, nessun collegamento,
       nessun pulsante; titolo col codice del cliente; si ricarica ogni 5 minuti (`setInterval` con
       cleanup). Il tenant si ricava **dalla chiave** (cercando l'hash fra i tenant), mai da un parametro.
       Spenta, chiave sbagliata, chiave di prima del cambio: **404 identico** in tutti e tre i casi.
-- [ ] 3.3 `src/proxy.ts`: si apre **solo** il percorso `/vetrina/`; nessuna API nuova pubblica. I dati
+- [x] 3.3 `src/proxy.ts`: si apre **solo** il percorso `/vetrina/`; nessuna API nuova pubblica. I dati
       li legge la pagina sul server (Server Component), così non esiste un endpoint da chiamare con la
       chiave. Prova: con la chiave giusta ogni `/api/*` continua a rispondere 401.
-- [ ] 3.4 Ogni `RiquadroCasa` dichiara `senzaAccesso?: true` solo se ha una forma **fatta di soli
+- [x] 3.4 Ogni `RiquadroCasa` dichiara `senzaAccesso?: true` solo se ha una forma **fatta di soli
       numeri**. La pagina rende i riquadri con un componente a parte che riceve **solo numeri ed
       etichette fisse** (tipo `{ etichetta: string; valore: number | string }[]` costruito sul server da
       un elenco chiuso): non riusa i componenti interni, così un nome non può uscire per sbaglio.
@@ -104,17 +104,21 @@ Regole strette, tutte con una prova **vista fallire** prima del codice:
       tappa 2. Esclusi: Transizioni, Accessi per utente e «da dove», Apparati nuovi, Importanti spenti,
       Subnet, Per rete, Certificati, Sistemi, Disponibilità, Moduli. Prova: la pagina resa su dati finti
       con nomi, indirizzi IP, MAC e utenti riconoscibili non contiene nessuno di quei valori.
-- [ ] 3.5 Freno ai tentativi: dopo 10 chiavi sbagliate in 10 minuti dallo stesso indirizzo, 429 per 10
+- [x] 3.5 Freno ai tentativi: dopo 10 chiavi sbagliate in 10 minuti dallo stesso indirizzo, 429 per 10
       minuti (in memoria basta). Nessuna chiave nei log.
-- [ ] 3.6 Gestione (solo amministratori, `requireAdmin()`): in «Componi» il selettore «Dashboard di
+- [x] 3.6 Gestione (solo amministratori, `requireAdmin()`): in «Componi» il selettore «Dashboard di
       tutti / Dashboard senza accesso»; pannello con interruttore, «Copia», «Apri», «Cambia chiave»,
       «aperta l'ultima volta». Accendere, spegnere e cambiare chiave finiscono nel registro delle azioni
       (chi, quando; mai la chiave).
-- [ ] 3.7 `robots`: `noindex` sulla pagina. Intestazioni: niente cache condivisa.
-- [ ] 3.8 ADR in `docs/adr/` (una pagina senza accesso in un prodotto dove «l'auth è la prima cosa di
+- [x] 3.7 `robots`: `noindex` sulla pagina. Intestazioni: niente cache condivisa.
+- [x] 3.8 ADR in `docs/adr/` (una pagina senza accesso in un prodotto dove «l'auth è la prima cosa di
       ogni route»: perché, confini, cosa diventa difficile). Guida, `CHANGELOG.md`, `TASKS.md`,
       `CONTEXT.md` (trappola: il percorso aperto nel matcher). Release su `dev`: **nasce spenta**,
       nessuno la accende.
+
+Prove viste rosse (02/12, prima del codice, su moduli finti che lanciavano «da scrivere»): `lib/vetrina/__tests__/chiave.test.ts` 6/6 rosse (3.1, 3.2), `percorso.test.ts` 2/2 rosse (3.3; la seconda per il motivo vero: `/vetrina/<chiave>` oggi rimanda al login), `riquadri.test.ts` 3/3 rosse (3.4), `freno.test.ts` 3/3 rosse (3.5). Poi verdi: 14/14 (`node --import tsx --test src/lib/vetrina/__tests__/*.test.ts`). Cancello a fine tappa 3, una volta (log in scratchpad, esiti dal codice di uscita): `npm run lint` 0 (dopo un solo fix: `Date.now()` nel render della pagina, regola `react-hooks/purity`), `npx tsc --noEmit` 0, `npm test` 1: 8807 prove, 8795 verdi, 3 saltate, 8 rosse **nessuna di questo lavoro**: `copertura` (`/eset*`, `/esposizione`, nota), `rotte-censite` e `finestra` (`POST /api/devices/dns`, nota in TASKS), `schedulazioni/elenco` (`traffico/job`), tre di `eventi-dc/raccolta`, il tempo di bcrypt in `accesso-locale` (misura di tempo), il TODO CDP di G10.
+
+Scostamenti: 3.1 la chiave si vede una volta sola (deciso nel piano, da confermare da Riccardo; la tavola diceva «si vede intera solo qui»). 3.3 il percorso si apre nel controllo d'ingresso (`authorized` di `auth.config.ts`, dove passano già `/setup` e `/api/health`) e non togliendolo dal `matcher` di `src/proxy.ts`: così il 429 del freno lo dà lo stesso controllo; il `matcher` non cambia. 3.4 Honeypot non è ammesso senza accesso (i suoi numeri sono dell'installazione e solo per amministratori). 3.5 il 429 lo dà il controllo d'ingresso, gli errori li conta la pagina, con lo stato su `globalThis`; se un giorno girassero in processi diversi, un indirizzo fermo riceverebbe 404 (la pagina non prova comunque la chiave). 3.6 il registro delle azioni è un file JSONL nuovo (`audit/vetrina-*.jsonl`): un registro generale delle azioni nel database non c'è. La conferma prima di «Cambia chiave» è un `window.confirm`.
 
 Fatto quando: tutte le prove di 3.1-3.5 viste rosse e poi verdi; `npm run lint && npx tsc --noEmit`
 puliti; il cancello intero **una volta**, a fine tappa 3.

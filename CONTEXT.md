@@ -14,6 +14,7 @@ Leggilo per primo, poi [CLAUDE.md](CLAUDE.md) (stack e schema; su «multi-tenant
 - **16/10**: Zabbix è modulo opzionale commerciale; DA-Zabbix genera il profilo cliente e ne resta titolare; LibreNMS solo locale integrato.
 - **Sugli impianti solo il ping** (10/11), mai prove di porta. **Una credenziale si usa solo se `host_credentials.validated = 1`** per quell'host: i giri non ne provano di nuove. **Le prove verso altri sistemi usano nomi neutri** (`scanner/identita-neutra.ts`, 13/11): mai il nome del programma in utenti, User-Agent, saluti.
 - **Trappola accesso hub**: se il login non tiene (ogni pagina torna a `/login`) è `AUTH_URL` in `.env.local`, che deve essere l'indirizzo con cui si apre l'hub (`https://da-ipam.domarc.it`, non l'IP); verifica `curl -skiD - https://localhost/api/auth/csrf` → `callback-url`.
+- **Trappola: un percorso aperto senza accesso (02/12, ADR 0045)**: il controllo d'ingresso (`auth.config.ts`, `authorized`) lascia passare `/vetrina/<chiave>` (`lib/vetrina/percorso.ts`), la Dashboard senza accesso, che nasce spenta. Una pagina nuova sotto `/vetrina/` o una regola più larga aprono una pagina senza accesso. Nessuna API vi passa; i riquadri ammessi sono l'elenco chiuso di `lib/vetrina/riquadri.ts`. Nel database solo l'hash della chiave: per un indirizzo nuovo si cambia la chiave. Dal 02/12 la Dashboard (`/`) è la casa a riquadri di `/cliente` (`components/cliente/casa.tsx`); l'utente «Cliente» resta in `/cliente`.
 
 ## 2. Novembre 2026: aree nuove, trappole, aperto
 

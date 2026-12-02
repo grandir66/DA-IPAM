@@ -41,6 +41,16 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         ],
       },
+      // Dashboard senza accesso (ADR 0044): la chiave sta nell'indirizzo. Niente cache condivisa, niente motori di
+      // ricerca, niente indirizzo completo verso altri siti.
+      {
+        source: "/vetrina/:chiave",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store, max-age=0" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
     ];
   },
 };

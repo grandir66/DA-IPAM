@@ -13,12 +13,13 @@ export default async function SistemiRemotiPage() {
   if (!quadro) return <SoloAdmin />;
   const s = quadro.sistemi;
   const ignoti = s?.filter((x) => x.nome === null).length ?? 0;
+  const entrano = s?.filter((x) => x.verso === "entra").length ?? 0;
   return (
     <div className="space-y-3">
       <h1 className="sr-only">Sistemi remoti</h1>
       <div className="grid gap-3 xl:grid-cols-2">
         <RiquadroTestata titolo="Collegati adesso" grande={s ? conta(new Set(s.map((x) => x.indirizzo)).size, "sistema", "sistemi") : "Non letti"}>
-          {s && <span className="text-muted-foreground">{conta(s.filter((x) => x.verso === "entra").length, "connessione entra", "connessioni entrano")}, {conta(s.filter((x) => x.verso === "esce").length, "esce", "escono")}. È una fotografia di questo momento.</span>}
+          {s && <span className="text-muted-foreground">{entrano === 0 ? "Nessuna connessione entra" : conta(entrano, "connessione entra", "connessioni entrano")}, {conta(s.filter((x) => x.verso === "esce").length, "esce", "escono")}. È una fotografia di questo momento.</span>}
         </RiquadroTestata>
         <RiquadroTestata titolo="Non riconosciuti" grande={s ? conta(ignoti, "sistema", "sistemi") : "—"}>
           {s && (ignoti === 0 ? <span className={SEGNO_OK}>✓ tutti in inventario o su NetBird</span> : <span className={SEGNO_ATTENZIONE}>▲ non sono in inventario né su NetBird</span>)}

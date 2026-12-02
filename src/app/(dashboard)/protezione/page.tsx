@@ -43,7 +43,7 @@ export default async function StatoProtezionePage() {
             {quanti("non_so") > 0 && ` ${conta(quanti("non_so"), "controllo", "controlli")} non si ${quanti("non_so") === 1 ? "è potuto" : "sono potuti"} fare su questa macchina.`}
           </span>
         </RiquadroTestata>
-        <RiquadroTestata titolo="Amministratori e seconda verifica" grande={seconda?.esito === "a_posto" ? "Tutti la usano" : seconda ? `${seconda.stato.charAt(0).toUpperCase()}${seconda.stato.slice(1)}` : "Non letto"}>
+        <RiquadroTestata titolo="Amministratori e seconda verifica" grande={seconda?.esito === "a_posto" ? "Tutti la usano" : seconda ? `${seconda.stato.replace(/\badmin\b/, "amministratori")} seconda verifica` : "Non letto"}>
           {seconda?.esito === "a_posto" ? <span className={SEGNO_OK}>✓ nessuno entra con la sola password</span> : <Link href="/protezione/utenti" className={COLLEGAMENTO_TESTATA}>Utenti e seconda verifica ▸</Link>}
         </RiquadroTestata>
       </div>

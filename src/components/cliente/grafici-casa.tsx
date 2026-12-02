@@ -142,18 +142,26 @@ export function AndamentoAccessi({ dati }: { dati: NonNullable<GraficiCasa["acce
           {picco.falliti > 0 && ` · il picco alle ${picco.ora}`}
         </span>
       </p>
-      <div className="mt-2 flex min-h-0 flex-1 items-end gap-[3px]" role="img" aria-label={`Accessi falliti ora per ora, ${dati.falliti} in 24 ore`}>
-        {dati.ore.map((o, i) => (
-          <div key={i} className="flex h-full min-w-0 flex-1 flex-col justify-end" title={`ore ${o.ora}: ${quantiAccessi(o.falliti)}${o.blocchi > 0 ? `, ${o.blocchi} blocchi` : ""}`}>
-            {o.blocchi > 0 && <span aria-hidden className="mx-auto mb-1 block size-1.5 shrink-0 rounded-full bg-[var(--vc-grave)]" />}
-            <span
-              aria-hidden
-              className={`block rounded-sm ${o.falliti === max && o.falliti > 0 ? "bg-[var(--vc-acceso)]" : "bg-[var(--vc-cian)]"}`}
-              style={{ height: o.falliti > 0 ? `${Math.max(3, (o.falliti / max) * 88)}%` : "2px" }}
-            />
-          </div>
-        ))}
-      </div>
+      {/* Un disegno che prende l'altezza dalla casella: le barre in percentuale dentro colonne flessibili
+          restavano alte zero (02/12/2026, visto a schermo: totale e asse, nessuna barra). */}
+      <svg
+        viewBox={`0 0 ${Math.max(1, dati.ore.length)} 100`}
+        preserveAspectRatio="none"
+        className="mt-2 min-h-24 w-full flex-1"
+        role="img"
+        aria-label={`Accessi falliti ora per ora, ${dati.falliti} in 24 ore`}
+      >
+        {dati.ore.map((o, i) => {
+          const alta = o.falliti > 0 ? Math.max(3, (o.falliti / max) * 88) : 1;
+          return (
+            <g key={i}>
+              <title>{`ore ${o.ora}: ${quantiAccessi(o.falliti)}${o.blocchi > 0 ? `, ${o.blocchi} blocchi` : ""}`}</title>
+              <rect x={i + 0.08} width={0.84} y={100 - alta} height={alta} className={o.falliti === max && o.falliti > 0 ? "fill-[var(--vc-acceso)]" : "fill-[var(--vc-cian)]"} />
+              {o.blocchi > 0 && <rect x={i + 0.3} width={0.4} y={Math.max(0, 100 - alta - 7)} height={4} className="fill-[var(--vc-grave)]" />}
+            </g>
+          );
+        })}
+      </svg>
       <div className="mt-1 flex gap-[3px] text-[13px] text-muted-foreground" aria-hidden>
         {dati.ore.map((o, i) => (
           <span key={i} className="min-w-0 flex-1 text-center">{i % 3 === 2 ? o.ora : ""}</span>
@@ -162,7 +170,7 @@ export function AndamentoAccessi({ dati }: { dati: NonNullable<GraficiCasa["acce
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[13px] text-muted-foreground">
         <span>una barra per ora</span>
         <span className="inline-flex items-center gap-1"><Campione classe="bg-[var(--vc-acceso)]" /> l&apos;ora peggiore</span>
-        <span className="inline-flex items-center gap-1"><span aria-hidden className="inline-block size-1.5 rounded-full bg-[var(--vc-grave)]" /> un account bloccato</span>
+        <span className="inline-flex items-center gap-1"><span aria-hidden className="inline-block h-1 w-2 bg-[var(--vc-grave)]" /> un account bloccato</span>
       </p>
     </div>
   );

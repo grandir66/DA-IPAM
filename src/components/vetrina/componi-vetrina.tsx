@@ -38,6 +38,7 @@ export async function ComponiVetrina({ c }: { c: ContestoCliente }) {
       <PannelloVetrina iniziale={stato} />
       <GrigliaCasa
         key="vetrina"
+        perChi="per chi la apre senza accesso"
         iniziale={disposizione}
         riquadri={contenuti}
         libreria={LIBRERIA_VETRINA}

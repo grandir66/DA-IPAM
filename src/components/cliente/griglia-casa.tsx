@@ -39,7 +39,10 @@ export function GrigliaCasa({
   modifica,
   endpoint = "/api/vista-cliente/casa",
   uscita = "/cliente",
+  perChi = "per tutti",
 }: {
+  /** Per chi è la pagina che si compone: lo dice la fascia azzurra («per tutti», «per chi la apre senza accesso»). */
+  perChi?: string;
   iniziale: VoceDisposizione[];
   riquadri: ContenutoRiquadro[];
   libreria: readonly RiquadroCasa[];
@@ -102,7 +105,7 @@ export function GrigliaCasa({
       {modifica && (
         <div className="nascosto-stampa flex flex-wrap items-center gap-2 rounded-xl border border-primary bg-selezione px-3.5 py-2.5">
           <p className="min-w-0 flex-1 text-sm">
-            <span className="font-semibold">Stai componendo questa pagina per tutti.</span>{" "}
+            <span className="font-semibold">Stai componendo questa pagina {perChi}.</span>{" "}
             Trascina un riquadro sopra un altro per cambiargli posto. Sopra ogni riquadro: le frecce lo spostano, ↔ ne cambia la larghezza, ↕ l&apos;altezza, l&apos;occhio barrato lo nasconde.
           </p>
           <Button type="button" disabled={salvo} onClick={() => void salva()}>
@@ -161,7 +164,10 @@ export function GrigliaCasa({
                   </Button>
                 </div>
               )}
-              {!modifica && r?.nudo ? <div className="min-h-0 flex-1">{r.contenuto}</div> : (
+              {r?.nudo ? (
+                // In «Componi» resta com'è, senza cornice col titolo: alta una riga, la cornice la copriva tutta.
+                <div className={modifica ? "pointer-events-none min-h-0 flex-1 overflow-hidden" : "min-h-0 flex-1"}>{r.contenuto}</div>
+              ) : (
               <Pannello titolo={r?.titolo ?? nomeDi(v.id)} azioni={modifica ? undefined : r?.azioni} className="min-h-0 flex-1" corpoClassName="overflow-auto p-3">
                 {r?.contenuto ?? <p className="text-sm text-muted-foreground">Oggi senza dati per questo cliente: fuori dalla modifica non compare.</p>}
               </Pannello>

@@ -229,6 +229,11 @@ l'accesso delle persone): per V2 serve o una rotta di Radar con gettone per Link
 sulla sola tabella `esva.mapping` (come Radar legge il Manager con `daradar_lettura`). Scelta e credenziali
 ESVA in `domarc.kdbx`: domande a Riccardo prima di scrivere V2.
 
+**Deciso il 02/12/2026 (Riccardo)**: (a) **rotta di Radar con gettone** per Link, sola lettura del mapping
+(tocca l'accesso di Radar: si fa con prova del prima/dopo, gettone nato spento, solo `GET`); (b) **utente API
+ESVA nuovo, di sola lettura, apposta per Link**: lo crea Riccardo e lo mette in `domarc.kdbx` su DA-Link. Link
+lo usa solo da lì; Radar tiene il suo.
+
 ### [ ] Task V2 — Link raccoglie ESVA
 
 **File:** `DA-Link/dalink/esva.py` (client in sola lettura), `DA-Link/dalink/esva_giro.py`, timer,

@@ -36,6 +36,8 @@ import { getMeshConfig } from "@/lib/integrations/meshcentral/config";
 import { getTenantDb } from "@/lib/db-tenant";
 import { getMdmConfig } from "@/lib/integrations/mdm-config";
 import { OFFERTA_MODULO, type Offerta } from "./offerta";
+import { leggiConfigDalink } from "@/lib/dalink/config";
+import { statoModuloEset } from "@/lib/integrations/eset-dalink";
 
 export type ModuleKey =
   | "edge"
@@ -49,9 +51,10 @@ export type ModuleKey =
   | "nis2_inventory"
   | "unifi"
   | "mdm"
+  | "eset"
   | "appliance";
 
-export type ModuleCategory = "va" | "patch" | "network" | "nms" | "logs" | "siem" | "rmm" | "inventory" | "sistema";
+export type ModuleCategory = "va" | "patch" | "network" | "nms" | "logs" | "siem" | "rmm" | "inventory" | "endpoint" | "sistema";
 
 export interface ModuleDescriptor {
   key: ModuleKey;
@@ -244,6 +247,20 @@ export const MODULE_DESCRIPTORS: ReadonlyArray<ModuleDescriptor> = [
     icon: "Smartphone",
     access: "external",
     configHref: "/settings/mdm",
+  },
+  {
+    // I dati ESET del cliente letti da DA-Link (02/12/2026, piano 2026-12-02-eset-esva-in-ipam,
+    // Task E2). Riccardo: «sono tutti moduli che si presentano se acquistati». Acceso col solito
+    // interruttore `eset.da_dalink` del cliente; la voce di menu «ESET» c'è solo col modulo acceso.
+    key: "eset",
+    offerta: OFFERTA_MODULO.eset,
+    label: "ESET",
+    category: "endpoint",
+    description: "Postazioni, vulnerabilità, patch, incidenti e rilevamenti di ESET, letti da DA-Link, con lo storico del cliente.",
+    icon: "ShieldCheck",
+    access: "native",
+    // La sua card in Impostazioni arriva col Task E4; fino ad allora i dati si vedono in Findings.
+    configHref: "/vulnerabilities",
   },
   {
     // Non è un'integrazione ma la macchina che le ospita tutte: disco root e
@@ -512,6 +529,36 @@ export async function resolveModules(tenantCode: string, ruolo: unknown): Promis
           : on.length === 0
             ? "Controller presenti ma spenti: accendili da Applicativi → Controller di rete."
             : undefined,
+    });
+  }
+
+  // ── eset: copia dei dati ESET del cliente da DA-Link (02/12/2026) — nativo /vulnerabilities ──
+  {
+    let s: ReturnType<typeof statoModuloEset> = { acceso: false, macchine: 0, ultimoOk: null, ultimoErrore: null };
+    let readError: string | null = null;
+    try {
+      s = statoModuloEset(getTenantDb(tenantCode));
+    } catch (e) {
+      readError = e instanceof Error ? e.message : String(e);
+    }
+    const configured = leggiConfigDalink().stato === "pronta";
+    out.push({
+      ...desc("eset"),
+      installed: s.acceso || s.macchine > 0,
+      configured,
+      enabled: s.acceso && configured,
+      // Le pagine «ESET» arrivano col Task E4: fino ad allora i rilievi ESET stanno in Findings.
+      uiUrl: "/vulnerabilities",
+      uiIsInternal: true,
+      note: readError
+        ? `Dati ESET non leggibili dal database: ${readError}`
+        : !configured
+          ? "Questa istanza non è collegata a DA-Link: i dati ESET arrivano da lì."
+          : !s.acceso
+            ? "Spento per questo cliente: la lettura dei dati ESET da DA-Link non è accesa."
+            : s.ultimoErrore
+              ? `Ultima lettura non riuscita: ${s.ultimoErrore}`
+              : undefined,
     });
   }
 

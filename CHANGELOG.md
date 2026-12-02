@@ -4,6 +4,15 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — ESET come modulo opzionale, copia allargata dei dati di DA-Link (02/12/2026)
+
+### Aggiunto
+- **Modulo «ESET» nel catalogo**, offerta «opzione» (Riccardo, 02/12: «sono tutti moduli che si presentano se acquistati»). Acceso col solito interruttore del cliente; oggi i suoi dati stanno in Findings, le pagine «ESET» arrivano col Task E4 del piano `2026-12-02-eset-esva-in-ipam`.
+- **La lettura da DA-Link chiede la versione 2 del contratto** e tiene anche stato e problemi delle macchine, componenti, isolamento, rischio e date delle vulnerabilità, patch mancanti e fallite, ultima scansione, incidenti con MITRE e rilevamenti degli ultimi 90 giorni (siti bloccati compresi). Perché: servono al pannello ESET e allo storico del cliente. La versione 1 resta accettata.
+
+### Cambiato
+- Le macchine che ESET non sente da più di 30 giorni arrivano segnate come ferme: contano nel pannello ma non portano rilievi, quindi Findings, Software e «Macchine ESET da abbinare» restano come prima.
+
 ## Non rilasciato — Findings: un aggiornamento per riga, CVE condensate, kernel non in uso a parte (02/12/2026)
 
 ### Cambiato

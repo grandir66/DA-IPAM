@@ -82,7 +82,7 @@ Scostamenti: i rilevamenti degli ultimi 90 giorni hanno un tetto di **5.000 per 
 del firewall). Le macchine ferme entrano dalla 2 con `ferma: true`. In testa ci sono anche `raccolta`
 (ultimo giro di patch e gestione) e `vulnerability_patch_management`.
 
-### [ ] Task E2 — IPAM: modulo `eset` nel catalogo e copia allargata
+### [x] Task E2 — IPAM: modulo `eset` nel catalogo e copia allargata
 
 **File:** `src/lib/modules/registry.ts`, `src/lib/modules/offerta.ts`, `src/lib/integrations/eset-dalink.ts`,
 `src/lib/integrations/eset-dalink-job.ts`, prove in `src/lib/integrations/__tests__/eset-dalink.test.ts`.
@@ -92,6 +92,18 @@ l'ha già acceso). Tabelle nuove della copia: `eset_patch`, `eset_patch_fallita`
 `eset_incidente` (+ macchine), `eset_rilevamento`; colonne nuove su `eset_macchina` ed `eset_vuln`.
 `leggiRispostaEset` accetta 1 e 2. Verifica: risposta 2 finta con la forma vera → tabelle piene; risposta
 1 → come oggi; risposta di un altro cliente → rifiutata.
+
+Verifica (02/12): prove ESET, rilievi, moduli e DA-Link di IPAM → 338 passate (4 nuove: la copia della
+2 con macchina ferma senza rilievi; la 1 ancora accettata e la 3 rifiutata; la 2 di un altro cliente
+non scritta; database di un'appliance di prima che prende le colonne nuove); `tsc --noEmit` ed `eslint`
+puliti. Due prove esistenti aggiornate perché cambia ciò che asseriscono per decisione di Riccardo:
+la versione «altra» rifiutata ora è la 3, e le opzioni del catalogo comprendono `eset`.
+
+Scostamenti: l'interruttore `eset.da_dalink` **resta** quello che accende la lettura; il modulo `eset`
+lo legge (acceso + istanza collegata a DA-Link = attivo), non lo sostituisce. Le macchine ferme si
+scrivono con `ferma = 1` ma senza vulnerabilità, software e patch, ed escono dagli agganci e dal
+conteggio di «Macchine ESET da abbinare»: così Findings e Software non cambiano. Il modulo apre
+`/vulnerabilities` finché non c'è la pagina `/eset` (E4). Categoria nuova `endpoint` nel catalogo.
 
 ### [ ] Task E3 — IPAM: storico per cliente
 
@@ -165,6 +177,7 @@ Stima: ESET 2-3 giorni di lavoro; ESVA 2 giorni più la tavola. Da ricalcolare d
 risposta) e V1.
 
 ## Registro
+- 2026-12-02 Task E2 → [x] (verifica: 338 prove, tsc ed eslint puliti). Non rilasciato: va sulla 533 con E5.
 - 2026-12-02 Task E1 → [x] (verifica: 8 prove del contratto, cancello 3366 passate, rilascio `9a5099c` verde; peso 25-33 MB).
 
 ## Consuntivo

@@ -17,9 +17,10 @@ import {
 
 // L'MDM era già un'opzione (passo 4c, etichetta nella sua scheda); dal 19/10 (F11) sta
 // anche nel catalogo.
-test("le opzioni del catalogo sono MDM, Patch, MeshCentral e Wazuh; LibreNMS è base", () => {
+test("le opzioni del catalogo sono MDM, Patch, MeshCentral, Wazuh ed ESET; LibreNMS è base", () => {
   const opzioni = MODULE_DESCRIPTORS.filter((d) => d.offerta === "opzione").map((d) => d.key).sort();
-  assert.deepEqual(opzioni, ["mdm", "meshcentral", "patch_management", "wazuh"]);
+  // ESET dal 02/12/2026 (Riccardo: «sono tutti moduli che si presentano se acquistati»)
+  assert.deepEqual(opzioni, ["eset", "mdm", "meshcentral", "patch_management", "wazuh"]);
   const librenms = MODULE_DESCRIPTORS.find((d) => d.key === "librenms");
   assert.equal(librenms?.offerta, "base");
 });

@@ -35,6 +35,7 @@ export const OFFERTA_MODULO: Readonly<Record<ModuleKey, Offerta>> = {
   mdm: "opzione",
   eset: "opzione",
   esva: "opzione",
+  password_manager: "opzione",
   appliance: "base",
 };
 

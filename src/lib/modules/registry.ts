@@ -39,6 +39,7 @@ import { OFFERTA_MODULO, type Offerta } from "./offerta";
 import { leggiConfigDalink } from "@/lib/dalink/config";
 import { statoModuloEset } from "@/lib/integrations/eset-dalink";
 import { statoModuloEsva } from "@/lib/integrations/esva-dalink";
+import { passwordManagerAcceso } from "./password-manager";
 
 export type ModuleKey =
   | "edge"
@@ -54,6 +55,7 @@ export type ModuleKey =
   | "mdm"
   | "eset"
   | "esva"
+  | "password_manager"
   | "appliance";
 
 export type ModuleCategory = "va" | "patch" | "network" | "nms" | "logs" | "siem" | "rmm" | "inventory" | "endpoint" | "sistema";
@@ -141,7 +143,8 @@ export const MODULE_DESCRIPTORS: ReadonlyArray<ModuleDescriptor> = [
   {
     key: "patch_management",
     offerta: OFFERTA_MODULO.patch_management,
-    label: "Patch Management",
+    // «Aggiornamenti» dal 02/12/2026 (Riccardo: «si»): il modulo si chiama come la sua voce di menu.
+    label: "Aggiornamenti",
     category: "patch",
     description:
       "Patching Windows CVE-driven via Chocolatey. UI nativa in DA-IPAM.",
@@ -275,6 +278,18 @@ export const MODULE_DESCRIPTORS: ReadonlyArray<ModuleDescriptor> = [
     icon: "ShieldCheck",
     access: "native",
     configHref: "/esva",
+  },
+  {
+    // L'archivio delle password delle persone (ADR 0043) come modulo (Riccardo, 02/12/2026: «è opzione»).
+    // L'interruttore sta in fondo alla sua pagina; di serie è acceso, perché la voce c'era già per tutti.
+    key: "password_manager",
+    offerta: OFFERTA_MODULO.password_manager,
+    label: "Password manager",
+    category: "endpoint",
+    description: "L'archivio delle password delle persone, con le serrature per utente. Spento toglie la voce dal menu; le password restano.",
+    icon: "ShieldCheck",
+    access: "native",
+    configHref: "/archivio",
   },
   {
     // Non è un'integrazione ma la macchina che le ospita tutte: disco root e
@@ -573,6 +588,25 @@ export async function resolveModules(tenantCode: string, ruolo: unknown): Promis
             : s.ultimoErrore
               ? `Ultima lettura non riuscita: ${s.ultimoErrore}`
               : undefined,
+    });
+  }
+
+  // ── password_manager: l'interruttore della voce di menu (02/12/2026) — nativo /archivio ──
+  {
+    let acceso = true;
+    try {
+      acceso = passwordManagerAcceso(getTenantDb(tenantCode));
+    } catch {
+      acceso = true;
+    }
+    out.push({
+      ...desc("password_manager"),
+      installed: acceso,
+      configured: true,
+      enabled: acceso,
+      uiUrl: "/archivio",
+      uiIsInternal: true,
+      note: acceso ? undefined : "Spento per questo cliente: la voce non è nel menu. Si riaccende dalla pagina dell'archivio.",
     });
   }
 

@@ -32,12 +32,13 @@ Riccardo, 01/12, dopo aver visto la pagina con la testata nuova: «la pagina por
 ## 2026-12-02 — Sei decisioni di Riccardo prima del DHCP
 
 Riccardo, 02/12, sull'elenco delle voci aperte:
-- [ ] 1. Report e dashboard si allineano alla pagina Findings (kernel non avviati fuori dai conti): «SI».
-- [ ] 2. ESVA: Phishing, Malicious, Attachment blocked, Local RBL (oggi «altro»): «dividili in voci separate». Tocca DA-Link (gruppi) e IPAM (tipi, filtri, andamento).
+- [ ] 1. Report e dashboard si allineano alla pagina Findings (kernel non avviati fuori dai conti): «SI». **Non fatto in questo giro**: va prima trovato dove il cruscotto e i rapporti contano le CVE (non passano da `lib/rilievi`).
+- Fatto il 02/12 per 2, 4, 5, 6: tipi e prove dei file toccati, non visto a schermo. Il 5 è l'interruttore della voce di menu e basta: l'archivio (ADR 0043, della sessione della sicurezza) non è toccato; di serie resta acceso. Il 6 non ha colonne nuove: conta dallo storico `mac_ip_history`.
+- [x] 2. ESVA: Phishing, Malicious, Attachment blocked, Local RBL (oggi «altro»): «dividili in voci separate». Tocca DA-Link (gruppi) e IPAM (tipi, filtri, andamento).
 - [ ] 3. ESVA, tre domini dell'ESVA senza cliente: «ci guardiamo». Da guardare insieme, niente da fare ora.
-- [ ] 4. Modulo «Patch Management» → «Aggiornamenti»: «si portiamolo fuori da applicazioni» (la voce di menu esce dal gruppo «Applicativi»).
-- [ ] 5. Password manager: è un modulo, «opzione».
-- [ ] 6. «Hanno cambiato indirizzo»: «si», serve la data del cambio per contare gli ultimi 7 giorni.
+- [x] 4. Modulo «Patch Management» → «Aggiornamenti»: «si portiamolo fuori da applicazioni» (la voce di menu esce dal gruppo «Applicativi»).
+- [x] 5. Password manager: è un modulo, «opzione».
+- [x] 6. «Hanno cambiato indirizzo»: «si», serve la data del cambio per contare gli ultimi 7 giorni.
 
 ## 2026-12-02 — Findings: analisi della pagina (quinta sezione della revisione)
 

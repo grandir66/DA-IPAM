@@ -31,6 +31,8 @@ function risposta(cliente: string, extra: Record<string, unknown> = {}): string 
       { giorno: "2026-12-01", verso: "entrata", gruppo: "pulite", messaggi: 20 },
       { giorno: "2026-12-01", verso: "entrata", gruppo: "spam", messaggi: 4 },
       { giorno: "2026-12-02", verso: "entrata", gruppo: "virus", messaggi: 1 },
+      { giorno: "2026-12-02", verso: "entrata", gruppo: "phishing", messaggi: 2 },
+      { giorno: "2026-12-02", verso: "entrata", gruppo: "ripulite", messaggi: 3 },
       { giorno: "2026-12-02", verso: "uscita", gruppo: "pulite", messaggi: 15 },
       { giorno: "ieri", verso: "entrata", gruppo: "pulite", messaggi: 99 },
     ],
@@ -58,16 +60,17 @@ test("la copia si scrive e le viste la leggono", async () => {
   const e = await giroEsva({ db, codcli: "70001", chiedi: chiedi(risposta("70001")), ora: () => ORA });
   assert.deepEqual(e, { esito: "ok", domini: 2, fermati: 2 });
   const p = panoramicaEsva(db, ORA, 14);
-  assert.equal(p.passati, 40);
-  assert.equal(p.entrata, 25);
+  assert.equal(p.passati, 45);
+  assert.equal(p.entrata, 30);
   assert.equal(p.uscita, 15);
-  assert.equal(p.fermati, 5);
-  assert.equal(p.percentualeFermati, 20);
+  assert.equal(p.fermati, 7); // spam 4, virus 1, phishing 2; le tre ripulite sono consegnate
+  assert.deepEqual(p.perTipo, [{ gruppo: "spam", messaggi: 4 }, { gruppo: "phishing", messaggi: 2 }, { gruppo: "virus", messaggi: 1 }]);
+  assert.equal(p.percentualeFermati, 23);
   assert.equal(p.virus, 1);
   assert.equal(p.inQuarantena, 2);
   assert.equal(p.caselle, 10);
   assert.equal(p.senzaProtezione, 1); // alfa.test senza RBL; il dominio non sull'ESVA non conta, l'antispoofing spento nemmeno
-  assert.deepEqual(p.andamento, [{ giorno: "2026-12-01", pulite: 20, spam: 4, gravi: 0 }, { giorno: "2026-12-02", pulite: 15, spam: 0, gravi: 1 }]);
+  assert.deepEqual(p.andamento, [{ giorno: "2026-12-01", pulite: 20, spam: 4, gravi: 0 }, { giorno: "2026-12-02", pulite: 18, spam: 0, gravi: 3 }]);
   assert.equal(dominiEsva(db)[0].dominio, "alfa.test");
   assert.equal(quarantenaEsva(db)[0].mittenti[0].messaggi, 2);
   assert.equal(fermatiEsva(db, {}).totale, 2);

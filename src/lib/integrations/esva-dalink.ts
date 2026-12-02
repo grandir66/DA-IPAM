@@ -22,7 +22,11 @@ import type Database from "better-sqlite3";
 export const CHIAVE_ESVA_DALINK = "esva.da_dalink";
 export const PERCORSO_ESVA = "/api/v1/esva/appliance";
 export const MAX_RISPOSTA_ESVA = 16 * 1024 * 1024;
-export const GRUPPI_ESVA = ["pulite", "spam", "high_spam", "virus", "bloccate", "altro"] as const;
+// Dal 02/12/2026 (Riccardo: «dividili in voci separate») phishing, malevoli, allegati e RBL locale sono gruppi a sé, non
+// più «altro». «ripulite» = consegnate dopo la pulizia (Quicksand): non sono messaggi fermati.
+export const GRUPPI_ESVA = ["pulite", "ripulite", "spam", "high_spam", "virus", "phishing", "malevoli", "allegati", "rbl_locale", "bloccate", "altro"] as const;
+/** I gruppi dei messaggi consegnati: tutti gli altri sono «fermati». */
+export const CONSEGNATI_ESVA: readonly string[] = ["pulite", "ripulite"];
 export type GruppoEsva = (typeof GRUPPI_ESVA)[number];
 export type VersoEsva = "entrata" | "uscita";
 
@@ -297,6 +301,8 @@ export interface PanoramicaEsva {
   caselle: number | null;
   senzaProtezione: number;
   andamento: GiornoAndamento[];
+  /** I fermati del periodo, tipo per tipo, dal più numeroso. */
+  perTipo: Array<{ gruppo: string; messaggi: number }>;
   domini: RigaDominio[];
 }
 export interface RigaDominio extends Omit<DominioEsva, "sull_esva" | "antispoofing" | "rbl"> { sull_esva: boolean; antispoofing: boolean | null; rbl: boolean | null }
@@ -318,12 +324,18 @@ export function panoramicaEsva(db: Database.Database, ora: Date, giorni: number)
   const righe = db.prepare("SELECT giorno, verso, gruppo, messaggi FROM esva_storico_giorno WHERE giorno >= ? ORDER BY giorno").all(da) as GiornoEsva[];
   let entrata = 0, uscita = 0, fermati = 0, fermatiEntrata = 0, virus = 0;
   const perGiorno = new Map<string, GiornoAndamento>();
+  const perTipo = new Map<string, number>();
   for (const r of righe) {
     if (r.verso === "uscita") uscita += r.messaggi; else entrata += r.messaggi;
-    if (r.gruppo !== "pulite") { fermati += r.messaggi; if (r.verso !== "uscita") fermatiEntrata += r.messaggi; }
+    const consegnato = CONSEGNATI_ESVA.includes(r.gruppo);
+    if (!consegnato) {
+      fermati += r.messaggi;
+      if (r.verso !== "uscita") fermatiEntrata += r.messaggi;
+      perTipo.set(r.gruppo, (perTipo.get(r.gruppo) ?? 0) + r.messaggi);
+    }
     if (r.gruppo === "virus") virus += r.messaggi;
     const g = perGiorno.get(r.giorno) ?? { giorno: r.giorno, pulite: 0, spam: 0, gravi: 0 };
-    if (r.gruppo === "pulite") g.pulite += r.messaggi;
+    if (consegnato) g.pulite += r.messaggi;
     else if (r.gruppo === "spam" || r.gruppo === "high_spam") g.spam += r.messaggi;
     else g.gravi += r.messaggi;
     perGiorno.set(r.giorno, g);
@@ -341,6 +353,7 @@ export function panoramicaEsva(db: Database.Database, ora: Date, giorni: number)
     // 02/12/2026) e l'ESVA ferma comunque i messaggi con esito «Spoofing»: è un'opzione in più, non la protezione.
     senzaProtezione: domini.filter((d) => d.sull_esva && d.rbl === false).length,
     andamento: [...perGiorno.values()],
+    perTipo: [...perTipo.entries()].map(([gruppo, messaggi]) => ({ gruppo, messaggi })).sort((a, b) => b.messaggi - a.messaggi),
     domini,
   };
 }

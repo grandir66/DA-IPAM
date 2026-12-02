@@ -4,6 +4,16 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Quattro decisioni di Riccardo: ESVA per tipo, Aggiornamenti, Password manager, cambi d'indirizzo (02/12/2026)
+
+### Cambiato
+- **ESVA: phishing, malevoli, allegati bloccati e RBL locale sono tipi a sé** (Riccardo: «dividili in voci separate»), non più «altro»: nei messaggi fermati, nel filtro per tipo e in un riquadro nuovo «Fermati, tipo per tipo» della Panoramica. I messaggi ripuliti e consegnati non contano più fra i fermati. Il gruppo lo decide DA-Link.
+- **«Aggiornamenti» esce da «Applicativi»** (Riccardo: «portiamolo fuori da applicazioni»): voce di primo livello accanto a ESET ed ESVA, col modulo installato. Il modulo in Impostazioni › Moduli si chiama «Aggiornamenti», non più «Patch Management».
+- **«Hanno cambiato indirizzo»** in Indirizzi e MAC mostra i MAC degli ultimi 7 giorni, col conto di sempre accanto: quello di sempre può solo crescere e non diceva niente di oggi. La data viene dallo storico che c'era già.
+
+### Aggiunto
+- **Password manager come modulo opzionale** (Riccardo: «è opzione»): compare nel catalogo dei moduli e ha un interruttore in fondo alla sua pagina, per gli amministratori. Spento toglie la voce dal menu, le password restano. Senza una scelta resta acceso, perché la voce c'era già per tutti.
+
 ## Non rilasciato — ESVA: l'antispoofing spento non è più un avviso (02/12/2026)
 
 ### Corretto

@@ -748,9 +748,17 @@ export function Sidebar() {
         {enabledModules.has("esva") && (
           <NavGroup icon={MailCheck} label="ESVA" items={esvaSubItems} open={esvaOpen} setOpen={setEsvaOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
         )}
+        {/* Aggiornamenti: fuori da «Applicativi» dal 02/12/2026 (Riccardo), voce di primo livello col modulo installato. */}
+        {enabledModules.has("patch_management") && (
+          <NavItem href="/patch-management" icon={PackageCheck} label="Aggiornamenti" active={isActive("/patch-management")} collapsed={collapsed} onNavigate={closeMobile} />
+        )}
         {/* L'archivio delle password è un prodotto a sé (Riccardo, 01/12/2026: «potrebbe stare completamente fuori come VA
             e altri moduli»): voce di primo livello. Credenziali e Controller di rete sono tornati dentro Network. */}
-        <NavItem href="/archivio" icon={LockKeyhole} label="Password manager" active={isActive("/archivio")} collapsed={collapsed} onNavigate={closeMobile} />
+        {/* Modulo opzionale dal 02/12/2026 (Riccardo: «è opzione»): finché i moduli non sono letti la voce resta, per non
+            farla lampeggiare a chi la usa. */}
+        {(moduliMenu.length === 0 || enabledModules.has("password_manager")) && (
+          <NavItem href="/archivio" icon={LockKeyhole} label="Password manager" active={isActive("/archivio")} collapsed={collapsed} onNavigate={closeMobile} />
+        )}
         {/* DATIA MON: monitoraggio (Zabbix), pagina del cliente, aggiunta apparati e configurazione. */}
         {datiaMonItems.length > 0 && (
           <NavGroup icon={Activity} label="DatIA Mon" items={datiaMonItems} open={datiaMonOpen} setOpen={setDatiaMonOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />

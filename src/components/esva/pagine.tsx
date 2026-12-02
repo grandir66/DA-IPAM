@@ -118,6 +118,11 @@ function Testata({ t, azioni }: { t: DatiTestata; azioni?: ReactNode }) {
 // Tipo del messaggio: luminanza e segno, non solo colore (Riccardo è daltonico).
 const TIPO: Record<string, { parola: string; segno: string; stile: string }> = {
   virus: { parola: "virus", segno: "✕", stile: "bg-[#0D2537] text-white border-[#0D2537]" },
+  phishing: { parola: "phishing", segno: "✕", stile: "bg-[#0D2537] text-white border-[#0D2537]" },
+  malevoli: { parola: "malevolo", segno: "✕", stile: "bg-[#0D2537] text-white border-[#0D2537]" },
+  allegati: { parola: "allegato bloccato", segno: "✕", stile: "bg-[#0D2537] text-white border-[#0D2537]" },
+  rbl_locale: { parola: "RBL locale", segno: "✕", stile: "bg-[#0D2537] text-white border-[#0D2537]" },
+  ripulite: { parola: "ripulita", segno: "✓", stile: "bg-card text-muted-foreground border-border" },
   bloccate: { parola: "bloccata", segno: "✕", stile: "bg-[#0D2537] text-white border-[#0D2537]" },
   high_spam: { parola: "spam grave", segno: "▲", stile: "bg-[#FFD400] text-[#0D2537] border-[#C9A800]" },
   spam: { parola: "spam", segno: "●", stile: "bg-[#5B6B77] text-white border-[#5B6B77]" },
@@ -189,7 +194,7 @@ function Andamento({ giorni }: { giorni: DatiPanoramica["andamento"] }) {
       <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-muted-foreground">
         <span className="flex items-center gap-1.5"><i className="inline-block h-3 w-7 bg-[#cfd8de]" />pulite</span>
         <span className="flex items-center gap-1.5"><i className="inline-block h-3 w-7 border border-[#0D2537]" style={{ backgroundImage: "repeating-linear-gradient(45deg,#FFD400 0 4px,#fff 4px 7px)" }} />spam</span>
-        <span className="flex items-center gap-1.5"><i className="inline-block h-3 w-7 bg-[#0D2537]" />virus e bloccate</span>
+        <span className="flex items-center gap-1.5"><i className="inline-block h-3 w-7 bg-[#0D2537]" />virus, phishing e bloccate</span>
         <span className="ml-auto">i giorni sono contati in UTC; passa sopra una colonna per i numeri</span>
       </div>
     </>
@@ -259,7 +264,24 @@ export function PanoramicaEsva() {
         <Pannello titolo="Andamento, giorno per giorno" sottotitolo="Tenuto in IPAM da quando il modulo è acceso. Un giorno senza dati resta vuoto, non vale zero.">
           <Andamento giorni={dati.andamento} />
         </Pannello>
-        <Pannello titolo="Per dominio" sottotitolo="Messaggi degli ultimi 31 giorni." azioni={<Link href="/esva/domini" className="text-[13px] text-cian-testo hover:underline">Tutti i domini ▸</Link>} corpoClassName="p-0">
+        <Pannello titolo="Fermati, tipo per tipo" sottotitolo="Nel periodo scelto. Ogni riga porta all'elenco dei messaggi di quel tipo (ultimi 31 giorni)." corpoClassName="p-0">
+          {dati.perTipo.length === 0 ? <p className="p-3 text-[13px] text-muted-foreground">Nessun messaggio fermato nel periodo.</p> : (
+            <Table>
+              <TableHeader><TableRow><TableHead>Tipo</TableHead><TableHead className="text-right">Messaggi</TableHead><TableHead className="text-right">Sul totale dei fermati</TableHead><TableHead /></TableRow></TableHeader>
+              <TableBody>
+                {dati.perTipo.map((t) => (
+                  <TableRow key={t.gruppo}>
+                    <TableCell><Tipo gruppo={t.gruppo} /></TableCell>
+                    <TableCell className="text-right tabular-nums">{num(t.messaggi)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{dati.fermati > 0 ? `${Math.round((t.messaggi / dati.fermati) * 100)}%` : "—"}</TableCell>
+                    <TableCell className="text-right"><Link className="text-[13px] text-cian-testo hover:underline" href={`/esva/fermati?gruppo=${t.gruppo}`}>Quali ▸</Link></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </Pannello>
+        <Pannello titolo="Per dominio" sottotitolo="Messaggi degli ultimi 31 giorni." className="xl:col-span-2" azioni={<Link href="/esva/domini" className="text-[13px] text-cian-testo hover:underline">Tutti i domini ▸</Link>} corpoClassName="p-0">
           <TabellaDomini righe={dati.domini} completa={false} />
         </Pannello>
       </div>
@@ -307,14 +329,14 @@ export function FermatiEsva() {
     <div className="space-y-4">
       <h1 className="sr-only">ESVA — Messaggi fermati</h1>
       <Testata t={dati.testata} />
-      <Pannello titolo="Messaggi fermati" conteggio={num(dati.totale)} sottotitolo="Spam, virus e bloccati degli ultimi 31 giorni, per i domini del cliente. Del messaggio si vedono ora, tipo, mittente e dominio: non oggetto né testo."
+      <Pannello titolo="Messaggi fermati" conteggio={num(dati.totale)} sottotitolo="Spam, virus, phishing e bloccati degli ultimi 31 giorni, per i domini del cliente. Del messaggio si vedono ora, tipo, mittente e dominio: non oggetto né testo."
         corpoClassName="p-0"
         azioni={
           <div className="flex flex-wrap items-center gap-2">
             <input value={scritto} onChange={(e) => setScritto(e.target.value)} placeholder="Cerca mittente, dominio, esito…" className="h-8 w-64 rounded-md border bg-background px-2.5 text-sm outline-none focus:border-primary" />
             <select aria-label="Tipo" value={gruppo} onChange={(e) => { setGruppo(e.target.value); setPagina(1); }} className={scelta}>
               <option value="">Tipo: tutti</option>
-              {(["virus", "bloccate", "high_spam", "spam", "altro"] as const).map((g) => <option key={g} value={g}>{TIPO[g].parola}</option>)}
+              {(["virus", "phishing", "malevoli", "allegati", "rbl_locale", "bloccate", "high_spam", "spam", "altro"] as const).map((g) => <option key={g} value={g}>{TIPO[g].parola}</option>)}
             </select>
             <select aria-label="Dominio" value={dominio} onChange={(e) => { setDominio(e.target.value); setPagina(1); }} className={scelta}>
               <option value="">Dominio: tutti</option>

@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { getUsers } from "@/lib/db-hub";
 import { ArchivioClient } from "./archivio-client";
+import { InterruttoreModuloArchivio } from "./interruttore-modulo";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Archivio — DA-IPAM" };
@@ -14,6 +15,7 @@ export default async function ArchivioPage() {
     <div className="space-y-3">
       <h1 className="sr-only">Archivio delle credenziali</h1>
       <ArchivioClient utenti={utenti} />
+      {(sessione.user as { role?: string }).role === "admin" && <InterruttoreModuloArchivio />}
     </div>
   );
 }

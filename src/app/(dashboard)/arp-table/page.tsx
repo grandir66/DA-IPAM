@@ -198,8 +198,8 @@ export default function ArpTablePage() {
             <span className="text-muted-foreground">La tabella si riempie con la lettura dei router, del DHCP e con le scansioni.</span>
           ) : null}
         </RiquadroTestata>
-        <RiquadroTestata titolo="Hanno cambiato indirizzo" grande={riepilogo ? conta(riepilogo.cambiati, "MAC", "MAC") : "—"}>
-          <span className="text-muted-foreground">Lo stesso MAC visto prima con un altro indirizzo: quello di prima è nell&apos;ultima colonna.</span>{" "}
+        <RiquadroTestata titolo="Hanno cambiato indirizzo" grande={riepilogo ? `${conta(riepilogo.cambiati7, "MAC", "MAC")} in 7 giorni` : "—"}>
+          <span className="text-muted-foreground">{riepilogo ? `${riepilogo.cambiati.toLocaleString("it-IT")} da sempre. ` : ""}Lo stesso MAC visto prima con un altro indirizzo: quello di prima è nell&apos;ultima colonna.</span>{" "}
           {(soloCambiati || (riepilogo?.cambiati ?? 0) > 0) && (
             <button type="button" className={COLLEGAMENTO_TESTATA} aria-pressed={soloCambiati} onClick={() => setSoloCambiati((v) => !v)}>
               {soloCambiati ? "✕ Mostra tutti" : "Mostra solo questi ▸"}

@@ -6457,6 +6457,8 @@ export interface RiepilogoMacIp {
   ultimaLettura: string | null;
   /** MAC che hanno avuto un altro indirizzo prima di quello di adesso. */
   cambiati: number;
+  /** Fra quelli, i MAC che hanno cambiato indirizzo negli ultimi 7 giorni (dallo storico `mac_ip_history`). */
+  cambiati7: number;
 }
 export function getMacIpRiepilogo(): RiepilogoMacIp {
   const perFonte = db().prepare(
@@ -6464,7 +6466,14 @@ export function getMacIpRiepilogo(): RiepilogoMacIp {
   ).all() as RiepilogoMacIp["perFonte"];
   const { n } = db().prepare("SELECT COUNT(*) AS n FROM mac_ip_mapping WHERE previous_ip IS NOT NULL AND previous_ip <> ''").get() as { n: number };
   const ultime = perFonte.map((f) => f.ultima).filter((x): x is string => !!x).sort();
-  return { totale: perFonte.reduce((t, f) => t + f.righe, 0), perFonte, ultimaLettura: ultime.at(-1) ?? null, cambiati: n };
+  // Riccardo, 02/12/2026: il conto di sempre può solo crescere; quello che serve è chi ha cambiato di recente. La data
+  // del cambio sta già nello storico (una riga per ogni indirizzo nuovo di un MAC).
+  const { n7 } = db().prepare(
+    `SELECT COUNT(*) AS n7 FROM mac_ip_mapping m
+      WHERE m.previous_ip IS NOT NULL AND m.previous_ip <> ''
+        AND EXISTS (SELECT 1 FROM mac_ip_history h WHERE h.mac_normalized = m.mac_normalized AND h.ip = m.ip AND h.changed_at >= datetime('now', '-7 days'))`,
+  ).get() as { n7: number };
+  return { totale: perFonte.reduce((t, f) => t + f.righe, 0), perFonte, ultimaLettura: ultime.at(-1) ?? null, cambiati: n, cambiati7: n7 };
 }
 
 export function getArpEntriesByDevice(deviceId: number): (ArpEntry & { host_ip?: string; host_name?: string })[] {

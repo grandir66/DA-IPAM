@@ -13,6 +13,9 @@ export const FUORI_CATALOGO: readonly FuoriCatalogo[] = [
   { chiave: "known_host", motivo: "«host conosciuto» è un dato del singolo host" },
   { chiave: "modulo.unifi", motivo: "i controller UniFi hanno le loro righe fra i job: lettura degli apparati e dei client, per controller" },
   { chiave: "modulo.appliance", motivo: "è la scheda dell'appliance stessa: non si accende né si spegne" },
+  { chiave: "modulo.eset", motivo: "si accende dalla pagina Findings, fonte ESET: i dati arrivano da DA-Link" },
+  { chiave: "modulo.esva", motivo: "si accende dalla pagina ESVA: i dati arrivano da DA-Link" },
+  { chiave: "modulo.password_manager", motivo: "si accende e si spegne in fondo alla pagina dell'archivio delle password" },
   { chiave: "notify_smtp_secure", motivo: "TLS sulla porta 465 è un parametro del canale email, non una funzione" },
   // Parametri (23/10): i dati restano nelle schede, qui solo i valori con un «di serie».
   ...["notify_smtp_host", "notify_smtp_port", "notify_smtp_user", "notify_smtp_password_encrypted", "notify_smtp_from", "notify_smtp_to"].map(

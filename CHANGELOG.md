@@ -4,6 +4,11 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Findings: i kernel non avviati si contano macchina per macchina (02/12/2026)
+
+### Corretto
+- **La riga «Togli i kernel Linux vecchi» non compariva mai** sull'IPAM di Domarc, pur con 7.752 righe su kernel non avviati: la regola chiedeva che la CVE non toccasse un kernel avviato su nessuna macchina, e una CVE del kernel tocca quasi sempre almeno una macchina dove gira. Ora si decide macchina per macchina: la CVE sta nella riga del kernel in uso con le macchine dove gira, e in quella dei kernel vecchi con le altre. Le «Versioni installate» del kernel in uso non contano più i pacchetti rimasti sul disco.
+
 ## Non rilasciato — ESET come modulo opzionale, copia allargata dei dati di DA-Link (02/12/2026)
 
 ### Aggiunto

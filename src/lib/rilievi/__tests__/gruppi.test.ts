@@ -155,3 +155,21 @@ test("versioneSoftware: la versione una volta sola", () => {
   assert.equal(versioneSoftware("Microsoft Edge"), null);
   assert.equal(versioneSoftware(null), null);
 });
+
+// IPAM di Domarc, 02/12/2026: 7.752 righe su kernel non avviati e nessuna riga «Togli i kernel vecchi», perché la
+// regola chiedeva che la CVE non toccasse un kernel avviato su NESSUNA macchina. Ora si decide macchina per macchina.
+test("una CVE su un kernel avviato qui e fermo là sta in due righe, ognuna con le sue macchine", () => {
+  const gruppi = raggruppa([
+    r({
+      id: "CVE-KM",
+      pacchetto: "linux-image-6.8.0-147-generic 6.8.0-147.147",
+      pacchetti: ["linux-image-6.8.0-147-generic 6.8.0-147.147"],
+      pacchettiFermi: ["linux-image-6.8.0-117-generic 6.8.0-117.117"],
+      ospiti: [h(1, 1), { ...h(2, 1), kernelFermo: true }],
+      host_count: 2,
+    }),
+  ], "software");
+  assert.deepEqual(gruppi.map((g) => g.tipo), ["software", "kernel_vecchio"]);
+  assert.deepEqual(gruppi.map((g) => g.host), [1, 1]);
+  assert.deepEqual(gruppi.map((g) => g.macchine?.map((m) => m.host_id)), [[1], [2]]);
+});

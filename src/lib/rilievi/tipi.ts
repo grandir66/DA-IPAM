@@ -48,6 +48,8 @@ export interface OspiteRilievo {
   gravita?: Severity;
   /** Il pacchetto «nome versione» installato su QUESTO host, quando la fonte lo dice (la riga ne porta uno solo). */
   pacchetto?: string;
+  /** Su questo host la CVE sta solo su un kernel Linux installato ma non avviato: si chiude togliendo il pacchetto. */
+  kernelFermo?: boolean;
 }
 
 export interface RilievoUnito {
@@ -80,6 +82,8 @@ export interface RilievoUnito {
    * un gruppo suo ed è fuori dai numeri in cima (Riccardo, 02/12/2026).
    */
   kernelNonAvviato?: boolean;
+  /** Le etichette dei kernel non avviati, quando la CVE tocca anche kernel che girano (vedi `OspiteRilievo.kernelFermo`). */
+  pacchettiFermi?: string[];
   /** Tutti gli host del rilievo (una CVE ne tocca molti). Solo lato server: non viaggia nell'elenco. */
   ospiti?: OspiteRilievo[];
   /**

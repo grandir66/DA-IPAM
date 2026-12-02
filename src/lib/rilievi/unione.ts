@@ -130,6 +130,7 @@ function daCve(
       ...(v.package_labels && v.package_labels.length > 1 && v.sources.includes("Wazuh") ? { pacchetti: v.package_labels } : {}),
       exploit: v.exploit ? { kev: v.exploit.kev, edb: v.exploit.edb > 0, epss: v.exploit.epss } : null,
       ...(v.kernel_non_avviato ? { kernelNonAvviato: true } : {}),
+      ...(v.kernel_labels_fermi?.length ? { pacchettiFermi: v.kernel_labels_fermi } : {}),
       ospiti: (v.host_ids ?? [])
         .map((id) => anagrafica.get(id))
         .filter((o): o is OspiteRilievo & { os: OsFamily } => !!o)
@@ -137,7 +138,8 @@ function daCve(
           void _os;
           const sua = o.host_id != null ? v.host_gravita?.[o.host_id] : undefined;
           const suoPacchetto = o.host_id != null ? v.host_pacchetto?.[o.host_id] : undefined;
-          return { ...o, ...(sua && sua !== v.severity ? { gravita: sua } : {}), ...(suoPacchetto ? { pacchetto: suoPacchetto } : {}) };
+          const fermo = o.host_id != null && !!v.host_kernel_fermi?.includes(o.host_id);
+          return { ...o, ...(sua && sua !== v.severity ? { gravita: sua } : {}), ...(suoPacchetto ? { pacchetto: suoPacchetto } : {}), ...(fermo ? { kernelFermo: true } : {}) };
         }),
       // Stessa chiave di triage della scheda Vulnerabilità (per CVE = cve_key).
       chiaveTriage: v.key,

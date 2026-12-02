@@ -134,6 +134,14 @@ function appartenenze(r: RilievoUnito, per: Raggruppamento): Appartenenza[] {
       return [{ chiave: "kernel-vecchi", tipo: "kernel_vecchio", nome: "Kernel Linux vecchi, installati ma non avviati", dettaglio: null, filtro: null }];
     }
     const sw = nomeSoftware(r.pacchetto);
+    // La CVE tocca kernel che girano e, su altre macchine, kernel rimasti sul disco: sta in tutte e due le righe,
+    // ognuna con le sue macchine (Riccardo, 02/12/2026: i kernel non attivi non sono «un disastro»).
+    if (sw && !eNomeDiTest(sw) && r.ospiti?.some((o) => o.kernelFermo)) {
+      return [
+        { chiave: `sw:${sw.toLowerCase()}`, tipo: "software", nome: sw, dettaglio: null, filtro: { q: sw === "Kernel Linux" ? "linux-" : sw } },
+        { chiave: "kernel-vecchi", tipo: "kernel_vecchio", nome: "Kernel Linux vecchi, installati ma non avviati", dettaglio: null, filtro: null },
+      ];
+    }
     if (sw && !eNomeDiTest(sw)) {
       return [{ chiave: `sw:${sw.toLowerCase()}`, tipo: "software", nome: sw, dettaglio: null, filtro: { q: sw === "Kernel Linux" ? "linux-" : sw } }];
     }
@@ -238,16 +246,19 @@ export function raggruppa(righe: readonly RilievoUnito[], per: Raggruppamento): 
           gr.perMacchina.set(chiaveOspite(o), { host_id: o.host_id, nome: o.nome || o.ip || "host senza nome", ip: o.ip });
         }
       } else {
-        for (const o of tuttiGliOspiti) {
+        const misto = (r.ospiti ?? []).some((o) => o.kernelFermo);
+        const suoi = !misto ? tuttiGliOspiti : tuttiGliOspiti.filter((o) => !!o.kernelFermo === (a.tipo === "kernel_vecchio"));
+        for (const o of suoi) {
           gr.ospiti.add(chiaveOspite(o));
           gr.perMacchina.set(chiaveOspite(o), { host_id: o.host_id, nome: o.nome || o.ip || "host senza nome", ip: o.ip });
           if (a.tipo === "software" || a.tipo === "kernel_vecchio") gr.nomi.set(chiaveOspite(o), o.nome || o.ip || "host senza nome");
         }
         if (a.tipo === "software" || a.tipo === "kernel_vecchio") {
           // Le versioni dello stesso prodotto: una CVE può stare su più versioni, la riga ne porta una sola.
-          for (const e of r.pacchetti ?? (r.pacchetto ? [r.pacchetto] : [])) if (nomeSoftware(e) === nomeSoftware(r.pacchetto)) gr.etichette.add(e.trim());
+          const sue = misto && a.tipo === "kernel_vecchio" ? (r.pacchettiFermi ?? []) : (r.pacchetti ?? (r.pacchetto ? [r.pacchetto] : []));
+          for (const e of sue) if (nomeSoftware(e) === nomeSoftware(r.pacchetto)) gr.etichette.add(e.trim());
         }
-        gr.hostDichiarati = Math.max(gr.hostDichiarati, r.host_count);
+        if (!misto) gr.hostDichiarati = Math.max(gr.hostDichiarati, r.host_count);
       }
     }
   }

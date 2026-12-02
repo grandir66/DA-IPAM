@@ -10332,6 +10332,12 @@ export interface AggregatedVuln {
    * kernel che gira. Si chiude togliendo il pacchetto; Findings la tiene a parte e fuori dai numeri in cima.
    */
   kernel_non_avviato?: boolean;
+  /**
+   * La CVE tocca kernel che girano E kernel rimasti sul disco: gli host dove sta solo su kernel non avviati, e le
+   * etichette di quei pacchetti. Vuoti quando `kernel_non_avviato` è vero (lì lo sono tutti).
+   */
+  host_kernel_fermi?: number[];
+  kernel_labels_fermi?: string[];
   latest_scanned_at: string;
   /** Exploit noti (KEV, Exploit-DB, EPSS); null = nessuna fonte la cita, o chiave `nvt:`. */
   exploit: ExploitInfo | null;
@@ -10749,6 +10755,10 @@ export function getAggregatedVulnerabilities(opts: AggregatedVulnOpts): Aggregat
     _hostPkg: Map<number, string>;
     /** Finché resta vero, ogni riga vista è un kernel non avviato. */
     _soloKernelFermi: boolean;
+    /** Per host: vero finché ogni sua riga di questa CVE è un kernel non avviato. */
+    _hostFermo: Map<number, boolean>;
+    _etichetteFerme: Set<string>;
+    _etichetteVive: Set<string>;
   }
   const map = new Map<string, AggInternal>();
   const kernel = { righe: 0, conAvviatoNoto: 0, nonAvviate: 0 };
@@ -10779,6 +10789,9 @@ export function getAggregatedVulnerabilities(opts: AggregatedVulnOpts): Aggregat
         _firstHostHits: [],
         _hostPkg: new Map(),
         _soloKernelFermi: true,
+        _hostFermo: new Map(),
+        _etichetteFerme: new Set(),
+        _etichetteVive: new Set(),
       };
       map.set(r.key, entry);
     }
@@ -10789,9 +10802,11 @@ export function getAggregatedVulnerabilities(opts: AggregatedVulnOpts): Aggregat
       if (fermo) kernel.nonAvviate += 1;
     }
     if (entry._soloKernelFermi && !fermo) entry._soloKernelFermi = false;
+    if (r.host_id != null) entry._hostFermo.set(r.host_id, fermo && (entry._hostFermo.get(r.host_id) ?? true));
     // Tutte le versioni del pacchetto viste per questa CVE (la riga ne mostra una sola): servono a «Versioni installate».
-    const etichette = (entry.package_labels ??= []);
-    if (r.package_label && etichette.length < 24 && !etichette.includes(r.package_label)) etichette.push(r.package_label);
+    // Quelle dei kernel non avviati si tengono a parte: non sono «versioni in uso».
+    const dove = fermo ? entry._etichetteFerme : entry._etichetteVive;
+    if (r.package_label && dove.size < 24) dove.add(r.package_label);
     entry.severity = maxSeverity(entry.severity, sev) as Severity;
     if (r.cvss_score != null && (entry.cvss_score == null || r.cvss_score > entry.cvss_score)) {
       entry.cvss_score = r.cvss_score;
@@ -10802,7 +10817,8 @@ export function getAggregatedVulnerabilities(opts: AggregatedVulnOpts): Aggregat
     if (!entry.cve_id && r.cve_id) entry.cve_id = r.cve_id;
     if (!entry.nvt_oid && r.nvt_oid) entry.nvt_oid = r.nvt_oid;
 
-    if (r.host_id != null && r.package_label && !String(r.source).startsWith("Edge") && !entry._hostPkg.has(r.host_id)) entry._hostPkg.set(r.host_id, r.package_label);
+    // Il pacchetto dell'host: il primo visto, ma un kernel che gira vince su uno rimasto sul disco.
+    if (r.host_id != null && r.package_label && !String(r.source).startsWith("Edge") && (!entry._hostPkg.has(r.host_id) || (!fermo && entry._etichetteFerme.has(entry._hostPkg.get(r.host_id) ?? "")))) entry._hostPkg.set(r.host_id, r.package_label);
     if (r.host_id != null) {
       const prima = entry._hostSev.get(r.host_id);
       entry._hostSev.set(r.host_id, prima ? (maxSeverity(prima, sev) as Severity) : sev);
@@ -10832,6 +10848,13 @@ export function getAggregatedVulnerabilities(opts: AggregatedVulnOpts): Aggregat
     a.host_count = a._hostIds.size + a._orphanCount;
     a.orphan_count = a._orphanCount;
     if (a._soloKernelFermi) a.kernel_non_avviato = true;
+    const vive = [...a._etichetteVive];
+    const ferme = [...a._etichetteFerme];
+    if (vive.length > 0 || ferme.length > 0) a.package_labels = vive.length > 0 ? vive : ferme;
+    if (!a._soloKernelFermi && ferme.length > 0) {
+      a.kernel_labels_fermi = ferme;
+      a.host_kernel_fermi = [...a._hostFermo].filter(([, f]) => f).map(([id]) => id);
+    }
   }
   if (opts.exploitDi) {
     const info = opts.exploitDi([...map.values()].map((a) => a.cve_id).filter((c): c is string => !!c));
@@ -10931,8 +10954,8 @@ export function getAggregatedVulnerabilities(opts: AggregatedVulnOpts): Aggregat
     });
   }
 
-  const data = pageRows.map(({ _hostKeys: _a, _hostIds: _b, _hostSev: _s, _orphanCount: _c, _firstHostHits: _d, _soloKernelFermi: _k, _hostPkg: _p, ...rest }) => {
-    void _k;
+  const data = pageRows.map(({ _hostKeys: _a, _hostIds: _b, _hostSev: _s, _orphanCount: _c, _firstHostHits: _d, _soloKernelFermi: _k, _hostPkg: _p, _hostFermo: _hf, _etichetteFerme: _ef, _etichetteVive: _ev, ...rest }) => {
+    void _k; void _hf; void _ef; void _ev;
     void _a; void _c; void _d;
     return { ...rest, host_ids: [..._b], host_gravita: Object.fromEntries(_s) as Record<number, Severity>, ...(_p.size > 0 ? { host_pacchetto: Object.fromEntries(_p) as Record<number, string> } : {}) };
   });

@@ -84,15 +84,12 @@ corso» sui rilievi del gruppo ancora da rivedere.
 
 ### I kernel Linux non in uso {#kernel}
 
-Un kernel vecchio rimasto installato non è un server vulnerabile: sull'host ne gira un altro. Le CVE che stanno
-**solo** su kernel installati ma non avviati sono raccolte in una riga a parte, **Togli i kernel Linux vecchi**, in
-fondo ai programmi, e **non entrano nei numeri in cima**. Si chiudono togliendo i pacchetti. DA-IPAM lo sa solo dove
-c'è l'agente Wazuh, che dice quale kernel gira: senza quel dato, o se la stessa CVE tocca anche un kernel avviato, la
-CVE resta in «Aggiorna il kernel Linux in uso».
-
-In fondo all'elenco ci sono due righe che non sono un aggiornamento: **Vulnerabilità senza un pacchetto indicato**
-(viste dall'Edge, senza un programma da aggiornare) e **Senza un aggiornamento da fare** (certificati, servizi,
-allarmi). Si rivedono da «Per CVE».
+Un kernel vecchio rimasto installato non è un server vulnerabile: sull'host ne gira un altro. Si decide macchina per
+macchina: dove una CVE sta **solo** su kernel installati ma non avviati, quella macchina compare nella riga a parte
+**Togli i kernel Linux vecchi**, in fondo al software, e non in «Aggiorna il kernel Linux in uso». La stessa CVE può
+quindi stare in tutte e due le righe, con macchine diverse. Una CVE che non tocca un kernel avviato su nessuna macchina
+resta fuori dai numeri in cima. La regola vale solo dove c'è l'agente Wazuh, che dice quale kernel gira: senza quel
+dato la macchina resta in «Aggiorna il kernel Linux in uso».
 
 ## Per host e per rete
 

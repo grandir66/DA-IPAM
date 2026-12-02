@@ -47,11 +47,11 @@ export function PatchEsetPagina() {
             <TableHeader><TableRow><TableHead>Programma</TableHead><TableHead>Porta a</TableHead><TableHead>Categoria</TableHead><TableHead>Gravità</TableHead><TableHead>CVE chiuse</TableHead><TableHead>Riavvio</TableHead><TableHead>Macchine</TableHead><TableHead>Uscita il</TableHead></TableRow></TableHeader>
             <TableBody>
               {mancanti.map((p) => {
-                const k = `${p.oggetto}\u0000${p.porta_a ?? ""}`;
+                const k = `${p.oggetto}\u0000${p.editore ?? ""}\u0000${p.porta_a ?? ""}`;
                 return (
                   <Fragment key={k}>
                     <TableRow className="cursor-pointer" onClick={() => setAperta(aperta === k ? null : k)}>
-                      <TableCell className="max-w-[380px] truncate" title={p.oggetto}>{aperta === k ? "▾ " : "▸ "}{p.oggetto}</TableCell>
+                      <TableCell className="max-w-[380px] truncate" title={p.oggetto}>{aperta === k ? "▾ " : "▸ "}{p.oggetto}{p.editore && !p.oggetto.endsWith(p.editore) && <span className="text-muted-foreground"> · {p.editore}</span>}</TableCell>
                       <TableCell className="whitespace-nowrap">{p.porta_a ?? "—"}</TableCell>
                       <TableCell>{p.categoria === "PATCH_CATEGORY_SECURITY_UPDATE" ? <b>sicurezza</b> : categoriaPatch(p.categoria)}</TableCell>
                       <TableCell><Gravita g={p.gravita} /></TableCell>

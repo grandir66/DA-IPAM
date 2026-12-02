@@ -40,11 +40,11 @@ const DUE_MACCHINE = {
     { uuid: "m1", nome: "PC-1", hostname: "pc-1", mac: [], software: [], ultimo_contatto: "2026-12-02T08:00:00Z",
       stato_eset: "DEVICE_FUNCTIONALITY_STATUS_OK",
       vulnerabilita: [vuln("CVE-A", { kev: true, patch: true, patch_uuid: ["p1"] }), vuln("CVE-B", { gravita: "SEVERITY_LEVEL_LOW" })],
-      patch: [{ uuid: "p1", oggetto: "7-Zip", porta_a: "24.08", categoria: "PATCH_CATEGORY_SECURITY_UPDATE", cve: ["CVE-A"], riavvio: false }] },
+      patch: [{ uuid: "p1", ambito: "applicazione", oggetto: "Igor Pavlov", porta_a: "24.08", categoria: "PATCH_CATEGORY_SECURITY_UPDATE", cve: ["CVE-A"], riavvio: false }] },
     { uuid: "m2", nome: "PC-9", mac: [], software: [], ultimo_contatto: "2026-11-01T08:00:00Z",
       stato_eset: "DEVICE_FUNCTIONALITY_STATUS_WARNING",
       vulnerabilita: [vuln("CVE-A", { kev: true, patch: true, patch_uuid: ["p1"] })],
-      patch: [{ uuid: "p1", oggetto: "7-Zip", porta_a: "24.08", categoria: "PATCH_CATEGORY_SECURITY_UPDATE", cve: ["CVE-A"], riavvio: true }],
+      patch: [{ uuid: "p1", ambito: "applicazione", oggetto: "Igor Pavlov", porta_a: "24.08", categoria: "PATCH_CATEGORY_SECURITY_UPDATE", cve: ["CVE-A"], riavvio: true }],
       patch_fallite: [{ oggetto: "Chrome", da_versione: "130", a_versione: "131", iniziata: "2026-12-01T10:00:00Z", esito: "errore" }] },
   ],
   incidenti: [{ uuid: "i1", nome: "PowerShell codificato", gravita: "INCIDENT_SEVERITY_LEVEL_HIGH", stato: "INCIDENT_STATUS_OPEN",
@@ -97,6 +97,7 @@ test("patch: raggruppate per programma e versione; le fallite a parte", async ()
   await giro(db, DUE_MACCHINE);
   const p = patchEset(db);
   assert.equal(p.mancanti.length, 1);
+  assert.equal(p.mancanti[0].oggetto, "7-Zip"); // dalle vulnerabilità che la patch chiude, non dall'editore
   assert.deepEqual(p.mancanti[0].macchine, ["PC-1", "PC-9"]);
   assert.equal(p.mancanti[0].riavvio, true);
   assert.equal(p.mancanti[0].cve, 1);

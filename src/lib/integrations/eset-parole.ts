@@ -23,6 +23,8 @@ const CATEGORIE: Record<string, string> = {
   DETECTION_CATEGORY_WEB_ACCESS: "Sito bloccato",
   DETECTION_CATEGORY_ANTIVIRUS: "Antivirus",
   DETECTION_CATEGORY_FIREWALL: "Firewall",
+  DETECTION_CATEGORY_FIREWALL_RULE: "Firewall",
+  DETECTION_CATEGORY_CORRELATION_RULE: "Regola di correlazione",
   DETECTION_CATEGORY_HIPS: "HIPS",
   DETECTION_CATEGORY_DEVICE_CONTROL: "Controllo dispositivi",
   DETECTION_CATEGORY_EMAIL: "Posta",
@@ -56,6 +58,7 @@ export function statoIncidente(s: string | null | undefined): string {
 export function categoriaPatch(c: string | null | undefined): string {
   if (!c) return "—";
   if (c === "PATCH_CATEGORY_SECURITY_UPDATE") return "sicurezza";
+  if (c === "PATCH_CATEGORY_REGULAR_UPDATE") return "normale";
   return minuscolo(c.replace(/^PATCH_CATEGORY_/, ""));
 }
 
@@ -63,6 +66,8 @@ export function categoriaPatch(c: string | null | undefined): string {
 export function statoMacchina(s: string | null | undefined): string {
   if (!s) return "—";
   if (s === "DEVICE_FUNCTIONALITY_STATUS_OK") return "ok";
+  if (s === "DEVICE_FUNCTIONALITY_STATUS_ATTENTION_REQUIRED") return "attenzione richiesta";
+  if (s === "DEVICE_FUNCTIONALITY_STATUS_ATTENTION_RECOMMENDED") return "attenzione consigliata";
   return minuscolo(s.replace(/^DEVICE_FUNCTIONALITY_STATUS_/, ""));
 }
 

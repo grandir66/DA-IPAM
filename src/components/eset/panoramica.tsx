@@ -58,7 +58,7 @@ export function PanoramicaEset() {
           sotto={pa ? `${num(pa.sicurezza)} di sicurezza · ${num(pa.riavvio)} chiedono il riavvio` : undefined}
           avviso={pa && pa.fallite > 0 ? <>▲ {num(pa.fallite)} applicate e fallite</> : undefined} />
         <Riquadro numero={7} titolo="Incidenti aperti" href="/eset/incidenti"
-          grande={<>{num(i.aperti)} <span className="text-base font-normal text-muted-foreground">· {num(i.alti)} alti</span></>}
+          grande={<>{num(i.aperti)} <span className="text-base font-normal text-muted-foreground">· {num(i.alti)} {i.alti === 1 ? "alto" : "alti"}</span></>}
           sotto={`più ${num(i.sitiBloccati30)} siti pericolosi bloccati in 30 giorni`}
           avviso={<>Apri l&apos;elenco ▸</>} />
       </div>

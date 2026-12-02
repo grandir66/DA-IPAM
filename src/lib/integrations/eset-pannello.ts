@@ -307,7 +307,10 @@ export function dettaglioVulnProgramma(db: Database.Database, oggetto: string, v
 // ─────────────────────────── patch ───────────────────────────
 
 export interface GruppoPatch {
+  /** Il programma: ESET non lo manda con la patch, si ricava dalle vulnerabilità che la patch chiude. */
   oggetto: string;
+  /** L'editore, come lo manda ESET nella patch di un'applicazione. */
+  editore: string | null;
   porta_a: string | null;
   categoria: string | null;
   gravita: string | null;
@@ -325,14 +328,22 @@ export interface PatchEset {
 
 export function patchEset(db: Database.Database): PatchEset {
   prepara(db);
+  // La patch di un'applicazione porta solo l'editore (Link, `eset_patch.py`): il nome del programma sta nelle
+  // vulnerabilità che la nominano in `patch_uuid`. Senza vulnerabilità collegate resta l'editore, detto come tale.
+  const programma = new Map<string, string>();
+  for (const v of db.prepare("SELECT oggetto, patch_uuid FROM eset_vuln WHERE fonte = 'eset' AND patch_uuid != '[]'").all() as Array<{ oggetto: string; patch_uuid: string }>) {
+    for (const u of json<string[]>(v.patch_uuid, [])) if (v.oggetto && !programma.has(u)) programma.set(u, v.oggetto);
+  }
   const righe = db.prepare(
-    `SELECT p.oggetto, p.porta_a, p.categoria, p.gravita, p.cve, p.riavvio, p.uscita_il, COALESCE(m.nome, p.macchina_uuid) AS macchina
+    `SELECT p.uuid, p.ambito, p.oggetto, p.porta_a, p.categoria, p.gravita, p.cve, p.riavvio, p.uscita_il, COALESCE(m.nome, p.macchina_uuid) AS macchina
        FROM eset_patch p LEFT JOIN eset_macchina m ON m.uuid = p.macchina_uuid`,
-  ).all() as Array<{ oggetto: string; porta_a: string | null; categoria: string | null; gravita: string | null; cve: string; riavvio: number | null; uscita_il: string | null; macchina: string }>;
+  ).all() as Array<{ uuid: string; ambito: string | null; oggetto: string; porta_a: string | null; categoria: string | null; gravita: string | null; cve: string; riavvio: number | null; uscita_il: string | null; macchina: string }>;
   const per = new Map<string, GruppoPatch & { _cve: Set<string> }>();
   for (const r of righe) {
-    const k = `${r.oggetto}\u0000${r.porta_a ?? ""}`;
-    const g = per.get(k) ?? { oggetto: r.oggetto, porta_a: r.porta_a, categoria: r.categoria, gravita: r.gravita, cve: 0, riavvio: false, uscita_il: r.uscita_il, macchine: [], _cve: new Set<string>() };
+    const editore = r.ambito === "applicazione" ? r.oggetto || null : null;
+    const nome = programma.get(r.uuid) ?? (editore ? `un programma di ${editore}` : r.oggetto.startsWith("sistema-") ? "Sistema operativo" : r.oggetto);
+    const k = `${nome}\u0000${editore ?? ""}\u0000${r.porta_a ?? ""}`;
+    const g = per.get(k) ?? { oggetto: nome, editore, porta_a: r.porta_a, categoria: r.categoria, gravita: r.gravita, cve: 0, riavvio: false, uscita_il: r.uscita_il, macchine: [], _cve: new Set<string>() };
     for (const c of json<string[]>(r.cve, [])) g._cve.add(c);
     if (r.riavvio === 1) g.riavvio = true;
     if (ORDINE_LIVELLO[livello(r.gravita)] < ORDINE_LIVELLO[livello(g.gravita)]) g.gravita = r.gravita;
@@ -407,7 +418,7 @@ export function macchineEset(db: Database.Database, ora: Date): MacchineEset {
   const righe = db.prepare(
     `SELECT m.uuid, m.nome, m.hostname, m.ip_locale, m.sistema, m.tipo, m.produttore, m.modello, m.console, m.protezione,
             m.stato_eset, m.problemi, COALESCE(m.isolata, 0) AS isolata, COALESCE(m.ferma, 0) AS ferma, m.ultimo_contatto, m.componenti,
-            a.host_id, ${haTabellaHosts(db) ? "COALESCE(h.custom_name, h.hostname, h.ip)" : "NULL"} AS host_nome,
+            a.host_id, ${haTabellaHosts(db) ? "COALESCE(NULLIF(h.custom_name, ''), NULLIF(h.hostname, ''), h.ip)" : "NULL"} AS host_nome,
             (SELECT COUNT(*) FROM eset_vuln v WHERE v.macchina_uuid = m.uuid AND v.fonte = 'eset') AS vuln,
             (SELECT COUNT(*) FROM eset_vuln v WHERE v.macchina_uuid = m.uuid AND v.fonte = 'eset' AND v.gravita IN ${ALTE_SQL}) AS vuln_alte,
             (SELECT COUNT(*) FROM eset_patch p WHERE p.macchina_uuid = m.uuid) AS patch,
@@ -424,7 +435,7 @@ export function macchineEset(db: Database.Database, ora: Date): MacchineEset {
       muta: r.ferma === 1 || (r.ultimo_contatto != null && r.ultimo_contatto < soglia),
     })),
     hostSenzaEset: haTabellaHosts(db)
-      ? (db.prepare(sqlHostSenzaEset("h.id, h.ip, COALESCE(h.custom_name, h.hostname) AS nome, h.classification AS classificazione, h.status AS stato") + " ORDER BY h.ip LIMIT 1000").all() as MacchineEset["hostSenzaEset"])
+      ? (db.prepare(sqlHostSenzaEset("h.id, h.ip, COALESCE(NULLIF(h.custom_name, ''), NULLIF(h.hostname, '')) AS nome, h.classification AS classificazione, h.status AS stato") + " ORDER BY h.ip LIMIT 1000").all() as MacchineEset["hostSenzaEset"])
       : [],
   };
 }

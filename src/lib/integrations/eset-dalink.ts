@@ -17,6 +17,7 @@
  * Piano: DA-Link `docs/superpowers/plans/2026-11-16-eset-verso-da-ipam.md`, Task 2.
  */
 import type Database from "better-sqlite3";
+import { aggiornaStoricoEset } from "./eset-storico";
 
 export const CHIAVE_ESET_DALINK = "eset.da_dalink";
 /** La versione che si chiede a DA-Link (02/12/2026: la 2 porta il pannello ESET). Si accetta anche la 1. */
@@ -503,6 +504,13 @@ export async function giroEset(d: DipendenzeGiroEset): Promise<EsitoGiroEset> {
     d.dopo?.(d.db);
   } catch (e) {
     console.error("[eset] dopo la copia:", e instanceof Error ? e.message : "errore imprevisto");
+  }
+  // Lo storico del cliente (Task E3): dopo gli agganci, che servono al conto delle agganciate. Un suo guasto non
+  // annulla la copia, ma si dice.
+  try {
+    aggiornaStoricoEset(d.db, ora());
+  } catch (e) {
+    console.error("[eset] storico non aggiornato:", e instanceof Error ? e.message : "errore imprevisto");
   }
   d.db.prepare("UPDATE eset_giro SET finito = ?, esito = 'ok', macchine = ?, vulnerabilita = ?, software = ? WHERE id = ?")
     .run(ora().toISOString(), conti.macchine, conti.vulnerabilita, conti.software, id);

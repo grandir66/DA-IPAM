@@ -105,7 +105,7 @@ scrivono con `ferma = 1` ma senza vulnerabilità, software e patch, ed escono da
 conteggio di «Macchine ESET da abbinare»: così Findings e Software non cambiano. Il modulo apre
 `/vulnerabilities` finché non c'è la pagina `/eset` (E4). Categoria nuova `endpoint` nel catalogo.
 
-### [ ] Task E3 — IPAM: storico per cliente
+### [x] Task E3 — IPAM: storico per cliente
 
 **File:** `src/lib/integrations/eset-storico.ts` (nuovo), chiamato alla fine di `scriviCopiaEset`; prove.
 
@@ -119,6 +119,17 @@ conteggio di «Macchine ESET da abbinare»: così Findings e Software non cambia
 
 Verifica: tre giri finti su tre giorni → tre righe, una vulnerabilità aperta e una chiusa; giro fallito →
 nessuna riga e nessuna chiusura.
+
+Verifica (02/12): `tests eset-storico` → 5 passate (tre giorni con una vulnerabilità che entra e una che
+esce, la «prima vista» di ESET come giorno di comparsa; due giri nello stesso giorno = una riga; giro
+fallito senza riga né chiusure; macchina ferma o sparita che non chiude, vulnerabilità che torna e
+riparte da oggi; giorno italiano a mezzanotte); con le prove ESET 22 passate; tsc ed eslint puliti.
+
+Scostamenti: lo storico si aggiorna dopo gli agganci (servono al conto delle agganciate) e un suo guasto
+non annulla la copia, lo scrive nel registro. Una vulnerabilità sparita si chiude solo se la sua macchina
+c'è e non è ferma. «Mute» = ferma oppure non sentita da 7 giorni. I rilevamenti «del giorno» usano la
+data UTC di ESET contro il giorno italiano: a cavallo della mezzanotte può spostarsene qualcuno, accettato
+per un grafico giornaliero. Nome del file: `src/lib/integrations/eset-storico.ts`.
 
 ### [ ] Task E4 — IPAM: voce «ESET» e le cinque pagine
 
@@ -177,6 +188,7 @@ Stima: ESET 2-3 giorni di lavoro; ESVA 2 giorni più la tavola. Da ricalcolare d
 risposta) e V1.
 
 ## Registro
+- 2026-12-02 Task E3 → [x] (verifica: 5 prove nuove, 22 ESET passate, tsc ed eslint puliti). Non rilasciato.
 - 2026-12-02 Task E2 → [x] (verifica: 338 prove, tsc ed eslint puliti). Non rilasciato: va sulla 533 con E5.
 - 2026-12-02 Task E1 → [x] (verifica: 8 prove del contratto, cancello 3366 passate, rilascio `9a5099c` verde; peso 25-33 MB).
 

@@ -1,28 +1,26 @@
 "use client";
-import { parseDbDate } from "@/lib/db-date";
 
-import { useEffect, useState, useCallback, useRef } from "react";
+/**
+ * La finestra dell'aggiornamento (Riccardo, 02/12/2026: «le info sulla nuova versione devono essere un modale che compare
+ * se presente e mostra chiaramente l'avanzamento e non deve richiedere il passaggio dalle impostazioni aggiornamenti»; e
+ * prima, lo stesso giorno: «non ho feedback», perché una build fallita lasciava la versione di prima senza dirlo).
+ *
+ * Prima c'era una fascia in cima a tutte le pagine (copriva la fila delle schede) e «Installa» portava a Impostazioni ›
+ * Aggiornamenti. Ora: quando c'è una versione nuova si apre questa finestra; «Aggiorna ora» parte da qui e la finestra
+ * segue le fasi una per una, attraverso il riavvio, fino all'esito scritto a parole. Riaprendo la pagina a metà di un
+ * aggiornamento (anche partito dal timer o da un'altra scheda) la finestra si riapre sull'avanzamento.
+ *
+ * Lo stato lo scrive `scripts/stato-aggiornamento.mjs`; le regole (`valutaAvanzamento`, `decidiSeguito`, le fasi) sono
+ * quelle di `lib/aggiornamento-stato.ts`, le stesse della scheda in Impostazioni.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowUpCircle, CheckCircle2, Circle, Loader2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { fetchJson } from "@/lib/fetch-json";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import {
-  AlertCircle,
-  Download,
-  RefreshCw,
-  CheckCircle2,
-  XCircle,
-  Loader2,
-  ArrowUpCircle,
-  GitBranch,
-} from "lucide-react";
-import { toast } from "sonner";
-import { ManualUpdateInstructions } from "@/components/shared/manual-update-instructions";
+  decidiSeguito, INTERVALLO_SEGUITO_MS, NOMI_FASI, valutaAvanzamento, type Avanzamento, type RispostaStatoAggiornamento,
+} from "@/lib/aggiornamento-stato";
 
 interface UpdateInfo {
   currentVersion: string;
@@ -31,337 +29,230 @@ interface UpdateInfo {
   lastCheck: string;
   changelog?: string[];
   error?: string;
-  /** false sul Mac del tecnico (lib/aggiornamento-modo.ts): niente «Installa», c'è l'istruzione. */
+  /** false sul Mac del tecnico (lib/aggiornamento-modo.ts): niente «Aggiorna ora», c'è l'istruzione. */
   applicabile?: boolean;
   istruzione?: string | null;
 }
 
-type UpdateStatus = "idle" | "checking" | "downloading" | "installing" | "completed" | "error";
+const URL_STATO = "/api/system/update?action=aggiornamento";
+const CHIAVE_RIMANDATO = "update-dismissed";
+/** Dopo un aggiornamento riuscito la pagina si ricarica: il codice nuovo è un'altra app. */
+const RICARICA_DOPO_MS = 4_000;
+const FASI = Object.keys(NOMI_FASI);
+const maiuscola = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Perché il seguito si è fermato senza un esito, a parole. */
+const AVVISI_FERMATA: Record<string, string> = {
+  sessione: "Sessione scaduta: accedi di nuovo per vedere com'è finito l'aggiornamento.",
+  irraggiungibile: "Il servizio non risponde da 5 minuti. Ricarica la pagina fra poco: se non torna, va guardato sul server.",
+  tempo: "L'aggiornamento dura da più di 30 minuti: ricarica la pagina per vederne lo stato.",
+};
 
 export function UpdateChecker() {
-  const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [updateStatus, setUpdateStatus] = useState<UpdateStatus>("idle");
-  const [statusMessage, setStatusMessage] = useState("");
-  const [showBanner, setShowBanner] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
-  const restartIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  /** Il server ha già programmato il riavvio dopo «Installa»: niente «Riavvia ora». */
-  const [riavvioProgrammato, setRiavvioProgrammato] = useState(false);
+  const [info, setInfo] = useState<UpdateInfo | null>(null);
+  const [aperta, setAperta] = useState(false);
+  /** Ora del server da cui si segue un aggiornamento: quello chiesto qui, o uno trovato già in corso. */
+  const [seguitoDa, setSeguitoDa] = useState<string | null>(null);
+  const [avanzamento, setAvanzamento] = useState<Avanzamento | null>(null);
+  const [avviso, setAvviso] = useState<string | null>(null);
+  const [avvio, setAvvio] = useState<"fermo" | "in_corso">("fermo");
+  const [erroreAvvio, setErroreAvvio] = useState<string | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const checkForUpdates = useCallback(async (silent = false) => {
-    try {
-      setUpdateStatus("checking");
-      const res = await fetch("/api/system/update");
-      if (!res.ok) throw new Error("Errore nel controllo aggiornamenti");
-      
-      const data: UpdateInfo = await res.json();
-      setUpdateInfo(data);
-
-      if (data.updateAvailable && !dismissed) {
-        setShowBanner(true);
-        if (!silent) {
-          toast.info(`Nuova versione disponibile: ${data.remoteVersion}`);
-        }
-      } else if (!silent && !data.updateAvailable) {
-        toast.success("Il sistema è aggiornato");
-      }
-
-      if (data.error && !silent) {
-        toast.error(data.error);
-      }
-    } catch {
-      if (!silent) {
-        toast.error("Impossibile verificare aggiornamenti");
-      }
-    } finally {
-      setUpdateStatus("idle");
-    }
-  }, [dismissed]);
+  const controlla = useCallback(async () => {
+    const r = await fetchJson<UpdateInfo>("/api/system/update");
+    if (!r.ok) return;
+    setInfo(r.data);
+    // Si apre da sola una volta per sessione del browser: «Più tardi» la tiene chiusa finché non si riapre il browser.
+    if (r.data.updateAvailable && !sessionStorage.getItem(CHIAVE_RIMANDATO)) setAperta(true);
+  }, []);
 
   useEffect(() => {
-    const lastDismissed = sessionStorage.getItem("update-dismissed");
-    if (lastDismissed) {
-      setDismissed(true);
-    }
+    // Un aggiornamento già in corso (dal timer, da un'altra scheda, o la pagina ricaricata a metà) si segue subito.
+    void fetchJson<RispostaStatoAggiornamento>(URL_STATO, { cache: "no-store" }).then((r) => {
+      if (!r.ok) return;
+      const t = r.data.stato.ultimoTentativo;
+      const da = r.data.richiestaInAttesa ?? (t?.esito === "in_corso" ? t.iniziatoIl : null);
+      if (da) { setSeguitoDa(da); setAperta(true); }
+    });
+    const primo = setTimeout(() => void controlla(), 5_000);
+    const ogniOra = setInterval(() => void controlla(), 3_600_000);
+    return () => { clearTimeout(primo); clearInterval(ogniOra); };
+  }, [controlla]);
 
-    const timer = setTimeout(() => {
-      checkForUpdates(true);
-    }, 5000);
-
-    const interval = setInterval(() => {
-      checkForUpdates(true);
-    }, 3600000);
-
-    return () => {
-      clearTimeout(timer);
-      clearInterval(interval);
-      if (restartIntervalRef.current) {
-        clearInterval(restartIntervalRef.current);
-      }
-    };
-  }, [checkForUpdates]);
-
-  const handleDismiss = () => {
-    setShowBanner(false);
-    setDismissed(true);
-    sessionStorage.setItem("update-dismissed", "true");
-  };
-
-  const handleApplyUpdate = async () => {
-    try {
-      setUpdateStatus("downloading");
-      setStatusMessage("Scaricamento aggiornamenti...");
-      setUpdateStatus("downloading");
-
-      const res = await fetch("/api/system/update?action=apply", { method: "POST" });
-      const data = await res.json();
-
-      if (!res.ok) {
-        setUpdateStatus("error");
-        const extra =
-          typeof (data as { detail?: string }).detail === "string"
-            ? ` ${(data as { detail: string }).detail}`
-            : "";
-        setStatusMessage((data.error || "Errore durante l'aggiornamento") + extra);
+  // Segue l'aggiornamento: rilegge lo stato finché non c'è un esito, anche mentre il servizio si riavvia.
+  useEffect(() => {
+    if (!seguitoDa) return;
+    let attivo = true;
+    let erroriDiFila = 0;
+    const inizio = Date.now();
+    setAvanzamento({ tipo: "in_attesa" });
+    setAvviso(null);
+    const giro = async () => {
+      const r = await fetchJson<RispostaStatoAggiornamento>(URL_STATO, { cache: "no-store" });
+      if (!attivo) return;
+      const a = r.ok ? valutaAvanzamento(r.data.stato, seguitoDa) : null;
+      if (a) setAvanzamento(a);
+      const d = decidiSeguito({ status: r.ok ? 200 : r.status, avanzamento: a, erroriDiFila, trascorsiMs: Date.now() - inizio });
+      if (d.azione === "continua") {
+        erroriDiFila = d.erroriDiFila;
+        setAvviso(erroriDiFila > 0 ? "Il servizio non risponde: è normale mentre si riavvia. Aspetta, la finestra continua da sola." : null);
+        timerRef.current = setTimeout(() => void giro(), INTERVALLO_SEGUITO_MS);
         return;
       }
-
-      if (data.status === "started") {
-        // L'aggiornamento lo fa il servizio di systemd: la pagina Aggiornamenti
-        // ne segue fase ed esito, anche attraverso il riavvio.
-        setUpdateStatus("completed");
-        setStatusMessage(data.message ?? "Aggiornamento avviato.");
-        setRiavvioProgrammato(true);
-        toast.info("Aggiornamento avviato: segui l'avanzamento in Impostazioni → Aggiornamenti.");
-        window.location.href = "/settings?tab=aggiornamenti";
+      if (d.motivo === "riuscito") {
+        timerRef.current = setTimeout(() => window.location.reload(), RICARICA_DOPO_MS);
+        return;
       }
-    } catch (error) {
-      setUpdateStatus("error");
-      setStatusMessage(error instanceof Error ? error.message : "Errore sconosciuto");
-    }
-  };
+      setAvviso(AVVISI_FERMATA[d.motivo] ?? null);
+    };
+    timerRef.current = setTimeout(() => void giro(), INTERVALLO_SEGUITO_MS);
+    return () => {
+      attivo = false;
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, [seguitoDa]);
 
-  const handleRestart = async () => {
+  async function aggiornaOra() {
+    setAvvio("in_corso");
+    setErroreAvvio(null);
     try {
-      setStatusMessage("Riavvio del server...");
-      await fetch("/api/system/update?action=restart", { method: "POST" });
-      attendiRiavvio();
-    } catch {
-      toast.error("Errore durante il riavvio");
-    }
-  };
-
-  /** Aspetta che il server torni a rispondere, poi ricarica la pagina. */
-  function attendiRiavvio() {
-    toast.info("Il server si sta riavviando. La pagina si ricaricherà automaticamente.");
-    if (restartIntervalRef.current) clearInterval(restartIntervalRef.current);
-
-    let attempts = 0;
-    const checkServer = setInterval(async () => {
-      attempts++;
-      // I primi giri si saltano: il riavvio parte un secondo dopo la risposta, e
-      // fino ad allora /api/health lo darebbe ancora il processo vecchio.
-      if (attempts <= 2) return;
-      try {
-        const res = await fetch("/api/health", { cache: "no-store" });
-        if (res.ok) {
-          clearInterval(checkServer);
-          restartIntervalRef.current = null;
-          window.location.reload();
-        }
-      } catch {
-        if (attempts > 30) {
-          clearInterval(checkServer);
-          restartIntervalRef.current = null;
-          toast.error("Il server non risponde. Ricarica manualmente la pagina.");
-        }
+      const res = await fetch("/api/system/update?action=apply", { method: "POST" });
+      const data = (await res.json().catch(() => ({}))) as { status?: string; error?: string; detail?: string; richiestoIl?: string };
+      if (!res.ok || data.status !== "started" || !data.richiestoIl) {
+        setErroreAvvio([data.error ?? "L'aggiornamento non è partito.", data.detail].filter(Boolean).join(" "));
+        return;
       }
-    }, 2000);
-    restartIntervalRef.current = checkServer;
+      setSeguitoDa(data.richiestoIl);
+    } catch {
+      setErroreAvvio("Il server non ha risposto: l'aggiornamento non è partito.");
+    } finally {
+      setAvvio("fermo");
+    }
   }
 
-  const updateAvailable = !!updateInfo?.updateAvailable;
-  const showReopenFab = updateAvailable && dismissed && !showBanner && !dialogOpen;
-
-  if (!updateAvailable && !dialogOpen) {
-    return null;
+  function piuTardi() {
+    sessionStorage.setItem(CHIAVE_RIMANDATO, "true");
+    setAperta(false);
   }
+
+  const inCorso = seguitoDa !== null && (avanzamento === null || avanzamento.tipo === "in_attesa" || avanzamento.tipo === "in_corso");
+  const disponibile = !!info?.updateAvailable;
+  if (!disponibile && !seguitoDa) return null;
+
+  const faseAdesso = avanzamento?.tipo === "in_corso" ? FASI.indexOf(avanzamento.fase ?? "") : -1;
+  const riuscito = avanzamento?.tipo === "riuscito";
+  const fallito = avanzamento?.tipo === "fallito" ? avanzamento : null;
+  const nessunaNovita = avanzamento?.tipo === "nessuna_novita";
 
   return (
     <>
-      {showReopenFab && (
-        <Button
-          type="button"
-          size="sm"
-          className="fixed bottom-4 right-4 z-50 shadow-lg gap-2"
-          onClick={() => setDialogOpen(true)}
-        >
-          <ArrowUpCircle className="h-4 w-4" />
-          Aggiornamento disponibile
+      {!aperta && (
+        <Button type="button" size="sm" className="fixed right-4 bottom-4 z-50 gap-2 shadow-lg" onClick={() => setAperta(true)}>
+          {inCorso ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUpCircle className="h-4 w-4" />}
+          {inCorso ? "Aggiornamento in corso" : fallito ? "Aggiornamento non riuscito" : "Versione nuova disponibile"}
         </Button>
       )}
-      {showBanner && updateInfo?.updateAvailable && (
-        <div className="fixed top-0 left-0 right-0 z-50 bg-primary text-primary-foreground px-4 py-2 flex items-center justify-center gap-4 shadow-lg">
-          <ArrowUpCircle className="h-5 w-5 animate-bounce" />
-          <span className="text-sm font-medium">
-            Nuova versione disponibile: <strong>{updateInfo.remoteVersion}</strong>
-            {" "}(attuale: {updateInfo.currentVersion})
-          </span>
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => setDialogOpen(true)}
-              className="h-7 text-xs"
-            >
-              <Download className="h-3 w-3 mr-1" />
-              Aggiorna
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={handleDismiss}
-              className="h-7 text-xs hover:bg-primary-foreground/20"
-            >
-              <XCircle className="h-3 w-3 mr-1" />
-              Ignora
-            </Button>
-          </div>
-        </div>
-      )}
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
+      <Dialog open={aperta} onOpenChange={(a) => { if (!a && !seguitoDa) piuTardi(); else setAperta(a); }}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <ArrowUpCircle className="h-5 w-5 text-primary" />
-              Aggiornamento Sistema
+              <ArrowUpCircle className="h-5 w-5" />
+              {riuscito ? "Aggiornamento riuscito" : fallito ? "Aggiornamento non riuscito" : inCorso ? "Aggiornamento in corso" : "È disponibile una versione nuova"}
             </DialogTitle>
             <DialogDescription>
-              Gestisci gli aggiornamenti di DA-IPAM
+              {info?.remoteVersion ? <>Versione nuova <b>{info.remoteVersion}</b>, ora gira la <b>{info.currentVersion}</b>.</> : "DA-IPAM si sta aggiornando."}
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4">
-            {updateInfo && (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
+          <div className="space-y-4 text-sm">
+            {/* Prima di partire: cosa cambia, e i due pulsanti. */}
+            {!seguitoDa && (
+              <>
+                {info?.changelog && info.changelog.length > 0 && (
                   <div>
-                    <p className="text-sm font-medium">Versione corrente</p>
-                    <p className="text-2xl font-bold">{updateInfo.currentVersion}</p>
-                  </div>
-                  {updateInfo.remoteVersion && (
-                    <div className="text-right">
-                      <p className="text-sm font-medium">Versione disponibile</p>
-                      <p className="text-2xl font-bold text-primary">{updateInfo.remoteVersion}</p>
-                    </div>
-                  )}
-                </div>
-
-                {updateInfo.updateAvailable && (
-                  <Badge variant="default" className="gap-1">
-                    <ArrowUpCircle className="h-3 w-3" />
-                    Aggiornamento disponibile
-                  </Badge>
-                )}
-
-                {!updateInfo.updateAvailable && !updateInfo.error && (
-                  <Badge variant="secondary" className="gap-1">
-                    <CheckCircle2 className="h-3 w-3" />
-                    Sistema aggiornato
-                  </Badge>
-                )}
-
-                {updateInfo.error && (
-                  <div className="p-3 bg-destructive/10 text-destructive rounded-lg flex items-start gap-2">
-                    <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
-                    <p className="text-sm">{updateInfo.error}</p>
-                  </div>
-                )}
-
-                {updateInfo.changelog && updateInfo.changelog.length > 0 && (
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium flex items-center gap-1">
-                      <GitBranch className="h-4 w-4" />
-                      Ultime modifiche
-                    </p>
-                    <ul className="text-sm text-muted-foreground space-y-1 max-h-32 overflow-y-auto">
-                      {updateInfo.changelog.map((msg, i) => (
-                        <li key={i} className="flex items-start gap-2">
-                          <span className="text-primary">•</span>
-                          <span className="line-clamp-2">{msg}</span>
-                        </li>
-                      ))}
+                    <p className="mb-1 font-semibold">Cosa cambia</p>
+                    <ul className="max-h-40 space-y-1 overflow-y-auto text-muted-foreground">
+                      {info.changelog.map((riga, i) => <li key={i} className="flex gap-2"><span aria-hidden>›</span><span>{riga}</span></li>)}
                     </ul>
                   </div>
                 )}
-              </div>
-            )}
-
-            {updateInfo?.applicabile === false ? (
-              updateInfo.istruzione && (
-                <div className="p-3 rounded-lg border border-primary/25 bg-primary/10 text-[13px]">
-                  {updateInfo.istruzione}
-                </div>
-              )
-            ) : (
-              <ManualUpdateInstructions variant="compact" />
-            )}
-
-            {updateStatus !== "idle" && updateStatus !== "checking" && (
-              <div className={`p-3 rounded-lg flex items-start gap-2 ${
-                updateStatus === "error" ? "bg-destructive/10 text-destructive" :
-                updateStatus === "completed" ? "bg-green-500/10 text-green-700" :
-                "bg-primary/10 text-primary"
-              }`}>
-                {updateStatus === "downloading" || updateStatus === "installing" ? (
-                  <Loader2 className="h-4 w-4 mt-0.5 shrink-0 animate-spin" />
-                ) : updateStatus === "completed" ? (
-                  <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" />
+                {info?.applicabile === false ? (
+                  info.istruzione && <p className="rounded-lg border p-3">{info.istruzione}</p>
                 ) : (
-                  <XCircle className="h-4 w-4 mt-0.5 shrink-0" />
+                  <p className="text-muted-foreground">
+                    L&apos;aggiornamento dura qualche minuto. Il programma si riavvia una volta, per meno di un minuto; se la versione nuova non parte, torna da solo a quella di prima.
+                  </p>
                 )}
-                <p className="text-sm">{statusMessage}</p>
-              </div>
+                {erroreAvvio && (
+                  <p role="alert" className="flex items-start gap-2 rounded-lg border border-destructive bg-destructive/10 p-3 font-medium text-destructive">
+                    <XCircle className="mt-0.5 h-4 w-4 shrink-0" />{erroreAvvio}
+                  </p>
+                )}
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" onClick={piuTardi}>Più tardi</Button>
+                  {info?.applicabile !== false && (
+                    <Button onClick={() => void aggiornaOra()} disabled={avvio === "in_corso"}>
+                      {avvio === "in_corso" && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+                      Aggiorna ora
+                    </Button>
+                  )}
+                </div>
+              </>
             )}
 
-            <div className="flex gap-2 pt-2">
-              <Button
-                variant="outline"
-                onClick={() => checkForUpdates(false)}
-                disabled={updateStatus !== "idle"}
-                className="flex-1"
-              >
-                <RefreshCw className={`h-4 w-4 mr-2 ${updateStatus === "checking" ? "animate-spin" : ""}`} />
-                Controlla
-              </Button>
+            {/* Durante: le fasi una sotto l'altra, col segno di dove si è. */}
+            {seguitoDa && !riuscito && !fallito && !nessunaNovita && (
+              <>
+                <ol className="space-y-1.5" aria-label="Fasi dell'aggiornamento">
+                  {FASI.map((f, i) => {
+                    const fatta = faseAdesso > i;
+                    const adesso = faseAdesso === i;
+                    return (
+                      <li key={f} className={`flex items-center gap-2 ${adesso ? "font-semibold" : fatta ? "" : "text-muted-foreground"}`} aria-current={adesso ? "step" : undefined}>
+                        {fatta ? <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1F7A4D]" /> : adesso ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : <Circle className="h-4 w-4 shrink-0" />}
+                        <span>{i + 1}. {maiuscola(NOMI_FASI[f])}</span>
+                        {adesso && <span className="font-normal text-muted-foreground">in corso…</span>}
+                      </li>
+                    );
+                  })}
+                </ol>
+                {faseAdesso < 0 && <p className="text-muted-foreground">In attesa che il servizio d&apos;aggiornamento parta…</p>}
+                {avviso && <p role="status" className="rounded-lg border border-[#C9A800] bg-[#FFD400]/25 p-3 font-medium">▲ {avviso}</p>}
+                <p className="text-[13px] text-muted-foreground">Puoi chiudere la finestra e continuare a lavorare: l&apos;aggiornamento va avanti, e il pulsante in basso a destra la riapre.</p>
+              </>
+            )}
 
-              {updateInfo?.updateAvailable && updateStatus === "idle" && updateInfo.applicabile !== false && (
-                <Button
-                  onClick={handleApplyUpdate}
-                  className="flex-1"
-                >
-                  <Download className="h-4 w-4 mr-2" />
-                  Installa aggiornamento
-                </Button>
-              )}
+            {riuscito && (
+              <p role="status" className="flex items-start gap-2 rounded-lg border border-[#1F7A4D] bg-[#1F7A4D]/10 p-3 font-medium">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#1F7A4D]" />
+                <span>La versione nuova è partita{avanzamento.nota ? ` (${avanzamento.nota})` : ""}. La pagina si ricarica da sola fra qualche secondo.</span>
+              </p>
+            )}
 
-              {updateStatus === "completed" && !riavvioProgrammato && (
-                <Button
-                  onClick={handleRestart}
-                  variant="default"
-                  className="flex-1"
-                >
-                  <RefreshCw className="h-4 w-4 mr-2" />
-                  Riavvia ora
-                </Button>
-              )}
-            </div>
+            {nessunaNovita && (
+              <>
+                <p role="status" className="rounded-lg border p-3">Nessuna novità da installare: il programma è già aggiornato.</p>
+                <div className="flex justify-end"><Button variant="outline" onClick={() => { setSeguitoDa(null); setAvanzamento(null); setAperta(false); }}>Chiudi</Button></div>
+              </>
+            )}
 
-            <p className="text-xs text-muted-foreground text-center">
-              Ultimo controllo: {updateInfo?.lastCheck ? parseDbDate(updateInfo.lastCheck).toLocaleString("it-IT") : "—"}
-            </p>
+            {fallito && (
+              <>
+                <p role="alert" className="flex items-start gap-2 rounded-lg border border-destructive bg-destructive/10 p-3 font-medium text-destructive">
+                  <XCircle className="mt-0.5 h-5 w-5 shrink-0" />
+                  <span>
+                    {fallito.nonAvviata ? `L'aggiornamento non è partito: ${fallito.messaggio}.` : `${maiuscola(fallito.messaggio)}.`}
+                    {!fallito.nonAvviata && <> <b>Sta ancora girando la versione di prima{info?.currentVersion ? `, la ${info.currentVersion}` : ""}.</b></>}
+                  </span>
+                </p>
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" onClick={() => { setSeguitoDa(null); setAvanzamento(null); piuTardi(); }}>Chiudi</Button>
+                  <Button onClick={() => { setSeguitoDa(null); setAvanzamento(null); void aggiornaOra(); }}>Riprova</Button>
+                </div>
+              </>
+            )}
           </div>
         </DialogContent>
       </Dialog>

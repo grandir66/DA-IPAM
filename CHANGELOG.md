@@ -15,6 +15,12 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 - **Corretto** — La pagina della Dashboard chiamava `buttonVariants()` da una pagina server: la build falliva («Failed to collect configuration for /») e l'aggiornamento dell'IPAM tornava ogni volta alla versione di prima, senza dire niente a schermo. Ora i pulsanti in testa usano una classe scritta, come prima. Perché è sfuggito: le tappe della dashboard unica sono uscite coi soli controlli veloci, senza build.
 
+## Non rilasciato — Aggiornamento: una finestra con l'avanzamento, al posto della fascia (02/12/2026)
+
+### Modificato
+- Quando c'è una versione nuova si apre una finestra, non più una fascia in cima a tutte le pagine. «Aggiorna ora» parte dalla finestra, che mostra le otto fasi una per una, anche mentre il programma si riavvia, e alla fine dice a parole com'è andata: se la versione nuova non parte, scrive che sta ancora girando quella di prima e offre «Riprova». Perché: Riccardo, 02/12: «non ho feedback» (tre aggiornamenti falliti erano tornati alla versione di prima senza dirlo) e «deve essere un modale che compare se presente e mostra chiaramente l'avanzamento e non deve richiedere il passaggio dalle impostazioni». La fascia copriva anche la fila delle schede.
+- «Più tardi» chiude la finestra fino alla prossima apertura del browser; un pulsante in basso a destra la riapre. La scheda in Impostazioni › Aggiornamenti resta com'è.
+
 ## Non rilasciato — Dashboard senza accesso, spenta di serie (02/12/2026)
 
 ### Aggiunto

@@ -9,11 +9,12 @@ Riccardo (02/12): «dovremmo pensare ad uniformare la dashboard principale da qu
 - [x] Censimento (02/12): i riquadri della Dashboard di oggi sono già tutti nella libreria dal 12/11 (stessi componenti, stessi conti di `lib/dashboard/dati.ts`), e la composizione è già solo dell'amministratore. Mancano: i riquadri dei moduli, la pagina `/` che usa la casa, la composizione senza accesso.
 - [x] Tavola: `docs/superpowers/tavole/2026-12-02-dashboard-unica.html`. Riccardo (02/12), prima di vederla: «genera il piano e passalo ad un subagent con opus 5.5».
 - [~] Piano: `docs/superpowers/plans/2026-12-02-dashboard-unica.md`, tre tappe, in esecuzione da un subagent (Opus 5.5) nel worktree `ui-credenziali`.
-- [ ] Una dashboard sola: la casa a riquadri di `/cliente` (`lib/cliente/casa.ts`, `RIQUADRI_CASA`, 16 riquadri) diventa la Dashboard di tutti; quella di oggi (`src/app/(dashboard)/page.tsx`) si spegne dopo aver portato i riquadri che mancano.
+- [x] Una dashboard sola (tappa 1, 02/12): la casa a riquadri di `/cliente` (`lib/cliente/casa.ts`, `RIQUADRI_CASA`, 16 riquadri) diventa la Dashboard di tutti; quella di oggi (`src/app/(dashboard)/page.tsx`) si spegne dopo aver portato i riquadri che mancano.
 - [ ] Un riquadro per ogni lato applicativo (ESET, ESVA, Aggiornamenti, VA, Findings, DHCP, DNS, Honeypot, DatIA Mon, Password manager…), che compare nella libreria solo col suo modulo acceso.
 - [ ] Solo gli amministratori compongono la dashboard (quali riquadri, dove); tutti gli altri la vedono.
 - [ ] Dashboard senza accesso: una seconda composizione, scelta dall'amministratore, raggiungibile da un indirizzo senza login. **Zona rossa (autenticazione)**: nasce spenta, livello completo. Da decidere con lui: indirizzo con chiave o libero in LAN, solo numeri o anche nomi.
-- [ ] L'allineamento dei conti CVE di report e dashboard (decisione 1 del 02/12) si fa dentro questo lavoro, sui riquadri che restano.
+- [x] L'allineamento dei conti CVE di report e dashboard (decisione 1 del 02/12) si fa dentro questo lavoro, sui riquadri che restano. Fatto nella tappa 1 (02/12): `barrePerRete` salta l'host dove la CVE sta solo su kernel fermi; il rapporto VA legge solo l'Edge. Fuori: Discovery (`getAllHostsVulnSummary`) e Aggiornamenti.
+- Riccardo (02/12), sul riquadro DatIA Mon: «una dashboard importante è quella di DatIA Mon che merita una pagina dedicata, che è quella del cruscotto, e sulla dashboard principale sarà solo come indicazione sintetica delle anomalie». Quindi il riquadro mostra solo le anomalie (aperte, gravi; ✓ «tutto regolare» a zero), «Apri →» porta al cruscotto che esiste già; nella dashboard senza accesso solo quei numeri.
 
 ## 2026-12-01 — Cruscotto di monitoraggio (`/cliente/monitoring`): pagina più corta
 

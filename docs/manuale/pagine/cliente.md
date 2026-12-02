@@ -1,8 +1,8 @@
 ---
 percorso: /cliente
 titolo: La tua rete — la vista del cliente
-versione: 0.9.1367
-aggiornata: 2026-11-26
+versione: 0.9.1451
+aggiornata: 2026-12-02
 ---
 
 ## A cosa serve
@@ -12,8 +12,9 @@ tecnici. In cima ci sono i numeri di ogni servizio che hai attivo, al centro i g
 richiede attenzione**. Tutto è in sola lettura: puoi guardare, stampare e aprire i dettagli, non puoi cambiare niente.
 
 **Chi la vede.** Chi ha il ruolo **Cliente** entra direttamente qui e resta in questa parte del programma: ogni altra
-pagina lo riporta qui. Il personale tecnico la apre dal pulsante **Vista cliente** della Dashboard, per vedere quello che
-vedi tu, e ha in più **Torna alla Dashboard** e la possibilità di comporre la pagina (vedi in fondo).
+pagina lo riporta qui. Dal 02/12/2026 la stessa pagina è la [Dashboard](pagine/dashboard.md) del personale tecnico: chi
+non ha il ruolo Cliente e apre questo indirizzo viene portato alla Dashboard, con il menu e i collegamenti alle pagine
+di gestione.
 
 ![La pagina La tua rete; a destra l'elenco Cosa richiede attenzione, sfocato](/manuale/cliente/pagina.png)
 
@@ -83,13 +84,9 @@ Ogni riquadro ha in alto a destra il collegamento alla pagina che lo spiega (per
 
 ## Comporre la pagina (solo per il personale tecnico) {#componi}
 
-Il cliente non vede questa parte. Sotto i riquadri, **Componi la casa** mette la pagina in modifica per quel cliente
-(«Lo vedi solo tu»). Una fascia spiega i comandi: si trascina un riquadro sopra un altro per cambiargli posto; sopra
-ogni riquadro `tasto:arrow-left` `tasto:arrow-right` lo spostano, `icona:move-horizontal` con `tasto:minus`
-`tasto:plus` ne cambia la larghezza, `icona:move-vertical` con `tasto:minus` `tasto:plus` l'altezza, `tasto:eye-off` lo
-nasconde; sotto compaiono i riquadri nascosti da rimettere. **Salva la disposizione** la scrive, **Torna a quella
-predefinita** riparte dalla disposizione di serie, **Annulla** esce senza salvare. Alcuni riquadri (per esempio
-**Moduli**) sono solo per il personale tecnico e il cliente non li vede mai.
+Il cliente non la compone e non vede i comandi. La disposizione la decide un amministratore dalla
+[Dashboard](pagine/dashboard.md#componi), con **Componi**: è la stessa per la Dashboard e per questa pagina. Alcuni
+riquadri (per esempio **Moduli**) sono solo per il personale tecnico e il cliente non li vede mai.
 
 ## Da dove arrivano i dati
 
@@ -98,6 +95,4 @@ Directory, i log di sicurezza e, se c'è, il monitoraggio continuo. I servizi ch
 
 ## Se la pagina è vuota
 
-Se mancano dei riquadri, quel servizio non è attivo per te o quel giorno non ci sono dati. Se la pagina non si apre o
-ti riporta alla Dashboard, sei entrato senza un cliente scelto: per il personale tecnico, sceglilo in alto nel menu e
-riapri **Vista cliente**.
+Se mancano dei riquadri, quel servizio non è attivo per te o quel giorno non ci sono dati.

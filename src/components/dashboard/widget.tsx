@@ -7,9 +7,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { parseDbDate, FUSO_UTENTI } from "@/lib/db-date";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CardSicurezza } from "@/components/dashboard/card-sicurezza";
-import { BarraGravita, LegendaGravita } from "@/components/shared/console";
+import { BarraGravita } from "@/components/shared/console";
 import type { BarraRete } from "@/lib/rilievi/gruppi";
 import type { KpiSicurezza } from "@/lib/security/kpi-dashboard";
 import type { SerieAccessi } from "@/lib/security/accessi-indexer";
@@ -43,22 +42,6 @@ const numero = (n: number) => Math.round(n).toLocaleString("it-IT");
  * Riga «Sicurezza» (Riccardo, 20/10): CVE dello Scanner-Edge, accessi falliti e account
  * bloccati da Wazuh, alert da gestire, Health di Active Directory. Una fonte non
  * configurata è grigia, non «zero». Card bianche con la striscia del token e il simbolo.
- */
-export function RigaRilieviPerRete({ reti, dove = "dashboard" }: { reti: BarraRete[]; dove?: Dove }) {
-  return (
-    <Card size="sm" className="shrink-0 data-[size=sm]:gap-1">
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-base">Cose da sistemare per rete <span className="text-[13px] font-normal text-muted-foreground">· un software o un rilievo per host, come in Findings</span></CardTitle>
-        <LegendaGravita />
-      </CardHeader>
-      <CardContent className="space-y-2">
-        <BarreRilieviPerRete reti={reti} dove={dove} />
-      </CardContent>
-    </Card>
-  );
-}
-
-/**
  * `accessiDominio`: nella casa di /cliente gli accessi falliti si contano dagli eventi dei server di dominio, come il
  * grafico lì accanto (12/11/2026: 581 da Wazuh nella tessera e 558 nel grafico, uno sopra l'altro). Se c'è, la tessera
  * «Accessi falliti 24h» mostra quel numero.

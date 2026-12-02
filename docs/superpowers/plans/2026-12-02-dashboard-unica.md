@@ -31,23 +31,25 @@ Le cinque decisioni («Sì a tutte»):
 
 ## Tappa 1 — Una dashboard sola (leggero)
 
-- [ ] 1.1 `/` mostra la casa a riquadri: stessi riquadri, stessa griglia, stessa disposizione salvata.
+- [x] 1.1 `/` mostra la casa a riquadri: stessi riquadri, stessa griglia, stessa disposizione salvata.
       I collegamenti «Apri →» dei riquadri portano alle pagine interne dell'IPAM per chi non è utente
       «Cliente», e alle pagine `/cliente/*` per l'utente «Cliente» (com'è oggi). Restano in testa
       «Configurazione guidata» e «Pulizia host» (solo amministratori). «Cosa richiede attenzione» resta
       nella colonna di destra.
-- [ ] 1.2 `/cliente` (la sola pagina casa) rimanda a `/`; le pagine `/cliente/reti`, `/apparati`,
+- [x] 1.2 `/cliente` (la sola pagina casa) rimanda a `/`; le pagine `/cliente/reti`, `/apparati`,
       `/dominio`, `/da-sistemare`, `/log-sicurezza`, `/monitoring` restano dove sono. L'utente «Cliente»
       continua a vedere solo ciò che vedeva (niente riquadri `soloAmministratori`, niente menu tecnico):
       **verificare con una prova che i suoi diritti non si allargano**.
-- [ ] 1.3 Menu: una voce «Dashboard»; la voce «Vista cliente» sparisce. Il pulsante «Vista cliente» in
+- [x] 1.3 Menu: una voce «Dashboard»; la voce «Vista cliente» sparisce. Il pulsante «Vista cliente» in
       testa alla Dashboard vecchia sparisce con lei.
-- [ ] 1.4 Via la pagina vecchia e i componenti che restano senza chi li usa (solo quelli; `rg` prima di togliere).
-- [ ] 1.5 Conti allineati a Findings (decisione 1 del 02/12 mattina): le CVE che stanno solo su kernel
+- [x] 1.4 Via la pagina vecchia e i componenti che restano senza chi li usa (solo quelli; `rg` prima di togliere).
+- [x] 1.5 Conti allineati a Findings (decisione 1 del 02/12 mattina): le CVE che stanno solo su kernel
       non in esecuzione escono da `sicurezza`, `daSistemare`, `rilieviRete` di `lib/dashboard/dati.ts`
       e dai report che contano le CVE (cercare dove: non passano da `lib/rilievi`). Una prova che
       confronta il numero della dashboard con quello di Findings sullo stesso dato finto.
-- [ ] 1.6 Guide `docs/manuale/pagine/` della Dashboard e della vista cliente, `CHANGELOG.md`, `TASKS.md`. Release su `dev`.
+- [x] 1.6 Guide `docs/manuale/pagine/` della Dashboard e della vista cliente, `CHANGELOG.md`, `TASKS.md`. Release su `dev`.
+
+Verifica tappa 1: (`node --import tsx --test` di `casa-dashboard`, `conti`, `casa`, `gruppi`, `recinto`: 25 verdi; `tsc` e `eslint` sui file toccati puliti; non visto a schermo). Scostamento 1.2: `/cliente` rimanda a `/` solo chi non è utente «Cliente»; l'utente «Cliente» resta in `/cliente` (il recinto lo rimanda lì da `/`: con un rinvio per tutti girerebbe in tondo, e aprirgli `/` gli allargherebbe i diritti). 1.3: nel menu la voce «Vista cliente» non c'era già più; tolto il pulsante. 1.5: dashboard e Findings usavano già le stesse barre (`barreReteDiSerie`); ora `barrePerRete` salta anche l'host fermo dentro una riga mista. I «report» che contano le CVE fuori da `lib/rilievi`: il rapporto VA legge solo lo Scanner-Edge (`motore=edge`), niente kernel; restano fuori dalla regola `getAllHostsVulnSummary` (Discovery, ha la sua regola `kernelSuperati`) e le pagine Aggiornamenti.
 
 Fatto quando: `/` e la vecchia `/cliente` mostrano la stessa casa; nessuna voce «Vista cliente»; tsc e
 lint puliti; prove mirate verdi.
@@ -62,6 +64,10 @@ lint puliti; prove mirate verdi.
       se ne esiste una**, niente N+1. Se un modulo non ha tre numeri sensati già calcolati, se ne
       mettono meno e lo si scrive nel rapporto. DatIA Mon: si legge soltanto, **non si toccano i file
       sotto `/zabbix`** (sono di un'altra sessione). DNS: solo se ha già una panoramica con numeri.
+      **DatIA Mon** (Riccardo, 02/12: «una dashboard importante è quella di DatIA Mon che merita una pagina
+      dedicata, che è quella del cruscotto, e sulla dashboard principale sarà solo come indicazione sintetica
+      delle anomalie»): solo le anomalie (aperte, gravi; ✓ «tutto regolare» a zero), niente apparati né
+      grafici né host; «Apri →» al cruscotto che esiste già, che non si tocca.
 - [ ] 2.3 Modulo spento: il riquadro non si rende (nessun buco nella griglia) anche se è nella
       disposizione salvata; nella libreria di «Componi» compare in grigio con «Modulo spento ·
       Accendilo in Moduli» (collegamento a `/settings/moduli`).

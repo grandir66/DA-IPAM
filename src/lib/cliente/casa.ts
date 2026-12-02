@@ -67,6 +67,19 @@ export interface VoceDisposizione {
 export const CHIAVE_CASA = "cliente.casa";
 
 /**
+ * Dal 02/12/2026 la casa è la Dashboard di tutti (`/`). L'utente «Cliente» resta nel suo recinto e la vede in
+ * `/cliente`, senza menu tecnico; tutti gli altri la vedono in `/`. Pura.
+ */
+export function casaDi(vistaCliente: boolean): "/" | "/cliente" {
+  return vistaCliente ? "/cliente" : "/";
+}
+
+/** I riquadri che una persona può vedere e farsi offrire: i `soloAmministratori` solo all'amministratore. Pura. */
+export function libreriaPer(amministratore: boolean, libreria: readonly RiquadroCasa[] = RIQUADRI_CASA): RiquadroCasa[] {
+  return libreria.filter((r) => amministratore || !r.soloAmministratori);
+}
+
+/**
  * Dal 13/11/2026 le funzioni della disposizione prendono anche la libreria e la chiave, con quelle della
  * casa come valore predefinito: la pagina DATIA MONITORING è componibile allo stesso modo, coi suoi riquadri
  * e la sua riga in `tenant_settings`. La casa non cambia.

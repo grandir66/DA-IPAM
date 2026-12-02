@@ -17,12 +17,13 @@ function Segno({ stato }: { stato: StatoRiquadro }) {
 
 /**
  * Il modulo in piccolo, nella striscia in testa alla casa (Riccardo, 11/11/2026: i riquadri
- * «potrebbero diventare dei box più piccoli in testa alla pagina»). Tutto il riquadro apre il modulo.
+ * «potrebbero diventare dei box più piccoli in testa alla pagina»). Tutto il riquadro apre il modulo: di serie la
+ * sua pagina in /cliente, nella Dashboard (02/12/2026) la pagina di gestione (`href`).
  */
-export function RiquadroPiccolo({ id, titolo, riquadro }: { id: string; titolo: string; riquadro: RiquadroCliente }) {
+export function RiquadroPiccolo({ id, titolo, riquadro, href }: { id: string; titolo: string; riquadro: RiquadroCliente; href?: string }) {
   return (
     <Link
-      href={`/cliente/${id}`}
+      href={href ?? `/cliente/${id}`}
       title={riquadro.contesto}
       className={`flex min-w-0 flex-col rounded-lg border border-t-[3px] bg-card px-3 py-2 hover:border-primary ${FILO[riquadro.stato]}`}
     >

@@ -4,6 +4,12 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Una dashboard sola, a riquadri (02/12/2026)
+
+### Cambiato
+- **La Dashboard è la casa a riquadri** che prima stava in «Vista cliente» (Riccardo: «inutile tenerne due»). Stessi riquadri, stessa griglia, stessa disposizione salvata per cliente; la compone solo l'amministratore con «Componi», gli altri la vedono uguale. I collegamenti dei riquadri portano alle pagine di gestione; l'utente «Cliente» la vede sempre in `/cliente`, coi collegamenti alle sue pagine e gli stessi diritti di prima (il recinto non cambia). Chi non è utente «Cliente» e apre `/cliente` va alla Dashboard. Via la pagina fissa di prima, il pulsante «Vista cliente» e i due pezzi rimasti senza chi li usava (`istogramma-accessi.tsx`, `RigaRilieviPerRete`).
+- **Critiche e alte da sistemare senza i kernel non in uso** (decisione 1 del 02/12): su un host dove una CVE sta solo su un kernel Linux installato ma non avviato, quella CVE non conta più nelle barre per rete, e quindi nemmeno nelle tessere della Dashboard, in Findings «Per rete» e nella pagina «Da sistemare» del cliente, che leggono tutte le stesse barre. Prima le righe tutte su kernel fermi erano già fuori, ma un host fermo dentro una riga mista contava ancora.
+
 ## Non rilasciato — Quattro decisioni di Riccardo: ESVA per tipo, Aggiornamenti, Password manager, cambi d'indirizzo (02/12/2026)
 
 ### Cambiato

@@ -372,6 +372,10 @@ export function barrePerRete(righe: readonly RilievoUnito[], soloOspite?: number
     for (const o of ospitiDi(r)) {
       if (o.network_id == null) continue;
       if (soloOspite != null && o.host_id !== soloOspite) continue;
+      // Su questo host la CVE sta solo su kernel installati ma non avviati: non conta (Riccardo, 02/12/2026,
+      // decisione 1: i conti della Dashboard come quelli di Findings, i kernel non in uso fuori). Le righe
+      // tutte su kernel fermi (`kernelNonAvviato`) le toglie già chi chiama (`nelConteggio` in unione.ts).
+      if (o.kernelFermo || r.kernelNonAvviato) continue;
       const sw = nomeSoftware(r.pacchetto);
       const cosa = sw && !eNomeDiTest(sw) ? `sw:${sw.toLowerCase()}` : r.id;
       const chiave = `${o.network_id}|${chiaveOspite(o)}|${cosa}`;
@@ -395,4 +399,12 @@ export function barrePerRete(righe: readonly RilievoUnito[], soloOspite?: number
     b.total += 1;
   }
   return [...reti.values()].sort((a, b) => b.total - a.total || a.network_name.localeCompare(b.network_name));
+}
+
+/**
+ * Le tessere «Critiche / Alte da sistemare» della Dashboard: la somma delle barre per rete di Findings, niente
+ * secondo conto (Riccardo, 11/11/2026: «i dati devono essere coerenti tra le schermate»). Pura.
+ */
+export function contiDaSistemare(barre: readonly BarraRete[]): { critiche: number; alte: number; reti: number } {
+  return { critiche: barre.reduce((n, b) => n + b.critical, 0), alte: barre.reduce((n, b) => n + b.high, 0), reti: barre.length };
 }

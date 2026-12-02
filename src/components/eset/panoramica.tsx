@@ -115,11 +115,13 @@ export function PanoramicaEset() {
 type Periodo = "30" | "90" | "365" | "0";
 
 // Righe diverse per spessore e tratto, non solo per colore (Riccardo è daltonico).
-const SERIE: Array<{ chiave: keyof GiornoStorico; nome: string; colore: string; spessore: number; tratto?: string }> = [
-  { chiave: "vuln_alte", nome: "Vulnerabilità alte", colore: "#0D2537", spessore: 3 },
-  { chiave: "vuln", nome: "Vulnerabilità, tutte", colore: "#00A7E7", spessore: 2 },
-  { chiave: "patch_mancanti", nome: "Patch mancanti", colore: "#4A6070", spessore: 2, tratto: "6 4" },
-  { chiave: "incidenti_aperti", nome: "Incidenti aperti nel giorno", colore: "#C9A800", spessore: 2, tratto: "2 3" },
+// Due scale (02/12/2026, visto coi dati veri): le vulnerabilità sono decine di migliaia, patch e incidenti centinaia;
+// sulla stessa scala questi ultimi restavano schiacciati sullo zero. A sinistra le vulnerabilità, a destra il resto.
+const SERIE: Array<{ chiave: keyof GiornoStorico; nome: string; colore: string; spessore: number; tratto?: string; asse: "sx" | "dx" }> = [
+  { chiave: "vuln_alte", nome: "Vulnerabilità alte (scala a sinistra)", colore: "#0D2537", spessore: 3, asse: "sx" },
+  { chiave: "vuln", nome: "Vulnerabilità, tutte (scala a sinistra)", colore: "#00A7E7", spessore: 2, asse: "sx" },
+  { chiave: "patch_mancanti", nome: "Patch mancanti (scala a destra)", colore: "#4A6070", spessore: 2, tratto: "6 4", asse: "dx" },
+  { chiave: "incidenti_aperti", nome: "Incidenti aperti nel giorno (scala a destra)", colore: "#C9A800", spessore: 2, tratto: "2 3", asse: "dx" },
 ];
 
 function Andamento() {
@@ -130,8 +132,10 @@ function Andamento() {
   return (
     <Pannello numero={8} titolo="Andamento nel tempo" sottotitolo="Una fotografia al giorno, tenuta in IPAM. Un giorno senza lettura riuscita resta vuoto, non vale zero."
       azioni={<Scelte voci={[["30", "30 giorni"], ["90", "90 giorni"], ["365", "1 anno"], ["0", "Dall'inizio"]]} valore={periodo} onCambia={(p) => { setPeriodo(p); setScelto(null); }} />}>
-      {errore ? <p className="text-[13px] text-muted-foreground">{errore}</p> : giorni.length === 0 ? (
-        <Vuoto titolo="Nessun giorno registrato ancora" testo="Lo storico parte dalla prima lettura riuscita dei dati ESET." />
+      {errore ? <p className="text-[13px] text-muted-foreground">{errore}</p> : giorni.length < 2 ? (
+        // Con un giorno solo le righe non hanno niente da unire: il grafico era vuoto (Riccardo, 02/12/2026).
+        <Vuoto titolo={giorni.length === 0 ? "Nessun giorno registrato ancora" : `Lo storico è partito il ${quando(giorni[0].giorno, false)}`}
+          testo={giorni.length === 0 ? "Lo storico parte dalla prima lettura riuscita dei dati ESET." : "Il grafico si disegna dal secondo giorno registrato. I numeri di oggi sono nei riquadri qui sopra."} />
       ) : (
         <>
           <div className="h-[260px]">
@@ -140,10 +144,11 @@ function Andamento() {
                 onClick={(e) => { const g = (e as { activeLabel?: string | number } | null)?.activeLabel; if (g != null) setScelto(String(g)); }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis dataKey="giorno" tickFormatter={(g: string) => quando(g, false).slice(0, 5)} stroke="var(--muted-foreground)" fontSize={12} minTickGap={24} />
-                <YAxis stroke="var(--muted-foreground)" fontSize={12} allowDecimals={false} width={44} />
+                <YAxis yAxisId="sx" stroke="var(--muted-foreground)" fontSize={12} allowDecimals={false} width={52} />
+                <YAxis yAxisId="dx" orientation="right" stroke="var(--muted-foreground)" fontSize={12} allowDecimals={false} width={44} />
                 <Tooltip labelFormatter={(g) => quando(String(g), false)} />
                 {SERIE.map((s) => (
-                  <Line key={s.chiave} type="monotone" dataKey={s.chiave} name={s.nome} stroke={s.colore} strokeWidth={s.spessore}
+                  <Line key={s.chiave} yAxisId={s.asse} type="monotone" dataKey={s.chiave} name={s.nome} stroke={s.colore} strokeWidth={s.spessore}
                     strokeDasharray={s.tratto} dot={giorni.length < 3} isAnimationActive={false} connectNulls={false} />
                 ))}
               </LineChart>

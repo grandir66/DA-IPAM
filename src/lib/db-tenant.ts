@@ -9,6 +9,7 @@
  * Functions that reference hub settings (getSetting) import from db-hub.ts.
  */
 
+import { kernelNonAvviato } from "@/lib/rilievi/kernel";
 import { CONFIG_ANOMALIE_DEL_GIRO, CONFIG_GIRO_CAMBIAMENTI } from "@/lib/cambiamenti/giro-notturno";
 import { apparatoDelCluster } from "@/lib/devices/apparato-del-cluster";
 import { cambioInquilinoSeServe } from "@/lib/hosts/cambio-inquilino";
@@ -10322,6 +10323,11 @@ export interface AggregatedVuln {
   host_ids?: number[];
   /** La gravità della CVE su ciascun host: la gravità della riga è la più alta fra tutti, e non vale per ognuno. */
   host_gravita?: Record<number, Severity>;
+  /**
+   * Vero se la CVE sta SOLO su kernel Linux installati ma non avviati (`rilievi/kernel.ts`): su nessun host tocca il
+   * kernel che gira. Si chiude togliendo il pacchetto; Findings la tiene a parte e fuori dai numeri in cima.
+   */
+  kernel_non_avviato?: boolean;
   latest_scanned_at: string;
   /** Exploit noti (KEV, Exploit-DB, EPSS); null = nessuna fonte la cita, o chiave `nvt:`. */
   exploit: ExploitInfo | null;
@@ -10520,6 +10526,8 @@ function compareNullableNumber(a: number | null, b: number | null, dir: "asc" | 
 }
 
 interface RawVulnRow {
+  /** Il kernel che gira sull'host, se lo dice l'agente Wazuh (`wazuh_os.release`); NULL per le altre fonti. */
+  kernel_avviato?: string | null;
   key: string;
   cve_id: string | null;
   nvt_oid: string | null;
@@ -10572,7 +10580,8 @@ function leggiRigheVuln(osFamilies?: OsFamily[], precedenti = false, soloRecenti
       f.ip,
       f.port,
       f.scanned_at,
-      ${fonteEdgeSql("f")} AS source
+      ${fonteEdgeSql("f")} AS source,
+      NULL AS kernel_avviato
     FROM vuln_findings f
     ${edgeOsJoin}
     WHERE f.severity IN ('Critical','High','Medium','Low')
@@ -10594,9 +10603,11 @@ function leggiRigheVuln(osFamilies?: OsFamily[], precedenti = false, soloRecenti
       COALESCE(a.ip, '') AS ip,
       NULL AS port,
       COALESCE(v.detection_time, v.synced_at) AS scanned_at,
-      'Wazuh' AS source
+      'Wazuh' AS source,
+      wo.release AS kernel_avviato
     FROM wazuh_vuln v
     JOIN wazuh_agent a ON a.agent_id = v.agent_id
+    LEFT JOIN wazuh_os wo ON wo.agent_id = v.agent_id
     ${wazuhOsJoin}
     WHERE v.status = 'VALID'
       AND v.severity IN ('Critical','High','Medium','Low')
@@ -10725,6 +10736,8 @@ export function getAggregatedVulnerabilities(opts: AggregatedVulnOpts): Aggregat
     _hostSev: Map<number, Severity>;
     _orphanCount: number;
     _firstHostHits: AggregatedVulnHostRef[];
+    /** Finché resta vero, ogni riga vista è un kernel non avviato. */
+    _soloKernelFermi: boolean;
   }
   const map = new Map<string, AggInternal>();
 
@@ -10752,9 +10765,11 @@ export function getAggregatedVulnerabilities(opts: AggregatedVulnOpts): Aggregat
         _hostSev: new Map(),
         _orphanCount: 0,
         _firstHostHits: [],
+        _soloKernelFermi: true,
       };
       map.set(r.key, entry);
     }
+    if (entry._soloKernelFermi && !kernelNonAvviato(r.package_label, r.kernel_avviato)) entry._soloKernelFermi = false;
     entry.severity = maxSeverity(entry.severity, sev) as Severity;
     if (r.cvss_score != null && (entry.cvss_score == null || r.cvss_score > entry.cvss_score)) {
       entry.cvss_score = r.cvss_score;
@@ -10793,6 +10808,7 @@ export function getAggregatedVulnerabilities(opts: AggregatedVulnOpts): Aggregat
   for (const a of map.values()) {
     a.host_count = a._hostIds.size + a._orphanCount;
     a.orphan_count = a._orphanCount;
+    if (a._soloKernelFermi) a.kernel_non_avviato = true;
   }
   if (opts.exploitDi) {
     const info = opts.exploitDi([...map.values()].map((a) => a.cve_id).filter((c): c is string => !!c));
@@ -10892,7 +10908,8 @@ export function getAggregatedVulnerabilities(opts: AggregatedVulnOpts): Aggregat
     });
   }
 
-  const data = pageRows.map(({ _hostKeys: _a, _hostIds: _b, _hostSev: _s, _orphanCount: _c, _firstHostHits: _d, ...rest }) => {
+  const data = pageRows.map(({ _hostKeys: _a, _hostIds: _b, _hostSev: _s, _orphanCount: _c, _firstHostHits: _d, _soloKernelFermi: _k, ...rest }) => {
+    void _k;
     void _a; void _c; void _d;
     return { ...rest, host_ids: [..._b], host_gravita: Object.fromEntries(_s) as Record<number, Severity> };
   });

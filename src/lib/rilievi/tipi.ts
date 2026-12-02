@@ -69,6 +69,13 @@ export interface RilievoUnito {
   pacchetto?: string | null;
   /** Exploit noti della CVE: sfruttata attivamente (CISA KEV), exploit pubblico (Exploit-DB). */
   exploit?: { kev: boolean; edb: boolean; epss?: number | null } | null;
+  /** Tutte le fonti che vedono il rilievo (una CVE può arrivare da Wazuh e da ESET): la colonna «Vista da». */
+  fonti?: FonteRilievo[];
+  /**
+   * La CVE sta solo su kernel Linux installati ma non avviati (`kernel.ts`): si chiude togliendo il pacchetto. Sta in
+   * un gruppo suo ed è fuori dai numeri in cima (Riccardo, 02/12/2026).
+   */
+  kernelNonAvviato?: boolean;
   /** Tutti gli host del rilievo (una CVE ne tocca molti). Solo lato server: non viaggia nell'elenco. */
   ospiti?: OspiteRilievo[];
   /**

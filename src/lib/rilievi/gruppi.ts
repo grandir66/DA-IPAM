@@ -15,7 +15,8 @@ import type { OspiteRilievo, RilievoUnito, RollupRilievi } from "./tipi";
 export const RAGGRUPPAMENTI = ["software", "host", "rete"] as const;
 export type Raggruppamento = (typeof RAGGRUPPAMENTI)[number];
 
-export type TipoGruppo = "software" | "edge" | "senza" | "host" | "rete";
+/** `kernel_vecchio`: i kernel Linux installati ma non avviati, una riga sola «da togliere». */
+export type TipoGruppo = "software" | "kernel_vecchio" | "edge" | "senza" | "host" | "rete";
 
 export interface GruppoRilievi {
   /** Chiave stabile del gruppo (`sw:<nome>`, `edge`, `senza`, `host:<id>`, `ip:<ip>`, `rete:<id>`…). */
@@ -32,6 +33,16 @@ export interface GruppoRilievi {
   /** Rilievi sfruttati attivamente (CISA KEV) e con exploit pubblico (Exploit-DB). */
   kev: number;
   edb: number;
+  /**
+   * I rilievi da guardare uno per uno: sfruttati attivamente o con un exploit pubblico (Riccardo, 02/12/2026: «a parte
+   * quelle che hanno degli exploit noti… le altre verranno condensate»). Gli altri sono `rilievi - daGuardare` e si
+   * chiudono con l'aggiornamento: la pagina li mostra come un numero.
+   */
+  daGuardare: number;
+  /** I titoli di quelli da guardare, gli sfruttati in testa (i primi). */
+  titoliDaGuardare: string[];
+  /** Fra quelli condensati, quanti sono critici. */
+  criticiCondensati: number;
   triage: Record<StatoTriage, number>;
   /** Solo i rilievi ancora «Da rivedere»: «Prendi in carico» non tocca ciò che è già deciso. */
   chiaviDaFare: string[];
@@ -43,6 +54,8 @@ export interface GruppoRilievi {
    */
   nomiHost?: string[];
   versioni?: string[];
+  /** Quante versioni diverse sono installate (le `versioni` sono solo le prime). */
+  numeroVersioni?: number;
   /** Come restringere l'elenco per rilievo a questo gruppo («Apri l'elenco»). */
   filtro: { q?: string; rete?: number; ospite?: number } | null;
 }
@@ -69,6 +82,19 @@ export function nomeSoftware(etichetta: string | null | undefined): string | nul
   }
   if (/^linux-(image|headers|modules|tools)\b/i.test(nome)) return "Kernel Linux";
   return nome;
+}
+
+/**
+ * La versione di un'etichetta «nome versione», scritta una volta sola: Wazuh su Windows la ripete («… Standard
+ * 10.0.17763.8880 10.0.17763.8880»). Null se l'etichetta non porta una versione.
+ */
+export function versioneSoftware(etichetta: string | null | undefined): string | null {
+  const t = (etichetta ?? "").trim().replace(/\s+/g, " ");
+  const nome = nomeSoftware(t);
+  if (!t || !nome || nome === "Kernel Linux") return nome === "Kernel Linux" ? t.split(" ")[0].replace(/^linux-[a-z-]*?-(?=\d)/i, "") || null : null;
+  const resto = t.startsWith(nome) ? t.slice(nome.length).trim() : "";
+  if (!resto) return null;
+  return [...new Set(resto.split(" "))].join(" ");
 }
 
 /** L'etichetta è il nome di un test di scansione, non un software («… RCE Vulnerability …», «Debian: Security Advisory»). */
@@ -98,6 +124,9 @@ const chiaveOspite = (o: OspiteRilievo): string => (o.host_id != null ? `host:${
 
 function appartenenze(r: RilievoUnito, per: Raggruppamento): Appartenenza[] {
   if (per === "software") {
+    if (r.kernelNonAvviato) {
+      return [{ chiave: "kernel-vecchi", tipo: "kernel_vecchio", nome: "Kernel Linux vecchi, installati ma non avviati", dettaglio: null, filtro: null }];
+    }
     const sw = nomeSoftware(r.pacchetto);
     if (sw && !eNomeDiTest(sw)) {
       return [{ chiave: `sw:${sw.toLowerCase()}`, tipo: "software", nome: sw, dettaglio: null, filtro: { q: sw === "Kernel Linux" ? "linux-" : sw } }];
@@ -167,6 +196,9 @@ export function raggruppa(righe: readonly RilievoUnito[], per: Raggruppamento): 
           gravita: { Critical: 0, High: 0, Medium: 0, Low: 0 },
           kev: 0,
           edb: 0,
+          daGuardare: 0,
+          titoliDaGuardare: [],
+          criticiCondensati: 0,
           triage: { da_fare: 0, in_corso: 0, fatto: 0, ignorato: 0 },
           chiaviDaFare: [],
           anteprima: [],
@@ -184,6 +216,8 @@ export function raggruppa(righe: readonly RilievoUnito[], per: Raggruppamento): 
       if (grav in gr.gravita) gr.gravita[grav as keyof RollupRilievi] += 1;
       if (r.exploit?.kev) gr.kev += 1;
       if (r.exploit?.edb) gr.edb += 1;
+      if (r.exploit?.kev || r.exploit?.edb) gr.daGuardare += 1;
+      else if (grav === "Critical") gr.criticiCondensati += 1;
       const stato = r.triage?.stato ?? "da_fare";
       gr.triage[stato] += 1;
       if (stato === "da_fare") gr.chiaviDaFare.push(r.chiaveTriage);
@@ -194,9 +228,9 @@ export function raggruppa(righe: readonly RilievoUnito[], per: Raggruppamento): 
       } else {
         for (const o of tuttiGliOspiti) {
           gr.ospiti.add(chiaveOspite(o));
-          if (a.tipo === "software") gr.nomi.set(chiaveOspite(o), o.nome || o.ip || "host senza nome");
+          if (a.tipo === "software" || a.tipo === "kernel_vecchio") gr.nomi.set(chiaveOspite(o), o.nome || o.ip || "host senza nome");
         }
-        if (a.tipo === "software" && r.pacchetto) gr.etichette.add(r.pacchetto.trim());
+        if ((a.tipo === "software" || a.tipo === "kernel_vecchio") && r.pacchetto) gr.etichette.add(r.pacchetto.trim());
         gr.hostDichiarati = Math.max(gr.hostDichiarati, r.host_count);
       }
     }
@@ -208,16 +242,22 @@ export function raggruppa(righe: readonly RilievoUnito[], per: Raggruppamento): 
       host: Math.max(ospiti.size, hostDichiarati),
       chiaviDaFare: [...new Set(g.chiaviDaFare)],
       anteprima: ordinati.slice(0, ANTEPRIMA).map((r) => r.titolo),
-      ...(g.tipo === "software"
+      titoliDaGuardare: ordinati
+        .filter((r) => r.exploit?.kev || r.exploit?.edb)
+        .sort((a, b) => Number(!!b.exploit?.kev) - Number(!!a.exploit?.kev))
+        .slice(0, ANTEPRIMA)
+        .map((r) => r.titolo),
+      ...(g.tipo === "software" || g.tipo === "kernel_vecchio"
         ? {
             nomiHost: [...nomi.values()].sort((x, y) => x.localeCompare(y)).slice(0, NOMI_HOST),
             versioni: [...etichette].sort((x, y) => x.localeCompare(y, undefined, { numeric: true })).slice(0, VERSIONI),
+            numeroVersioni: etichette.size,
           }
         : {}),
     };
   });
   // I gruppi-contenitore stanno in fondo: non sono «una cosa da fare».
-  const peso = (g: GruppoRilievi) => (g.tipo === "edge" ? 1 : g.tipo === "senza" ? 2 : 0);
+  const peso = (g: GruppoRilievi) => (g.tipo === "kernel_vecchio" ? 1 : g.tipo === "edge" ? 2 : g.tipo === "senza" ? 3 : 0);
   gruppi.sort(
     (a, b) =>
       peso(a) - peso(b) ||
@@ -238,6 +278,9 @@ export interface IndicatoriRilievi {
   /** Quanti aggiornamenti bastano a chiudere metà dei rilievi critici (0 = nessun critico con un software). */
   aggiornamentiPerMeta: number;
   criticiConSoftware: number;
+  /** Le cose da aggiornare (un software = una), e quante hanno ancora rilievi da rivedere. */
+  cose: number;
+  coseDaRivedere: number;
   /** L'host con più rilievi critici; null se nessun host ne ha. */
   hostPiuEsposto: { nome: string; critici: number; ospite: number | null } | null;
 }
@@ -248,7 +291,8 @@ export function indicatori(righe: readonly RilievoUnito[]): IndicatoriRilievi {
   const kevOspiti = new Set<string>();
   for (const r of kevRighe) for (const o of ospitiDi(r)) kevOspiti.add(chiaveOspite(o));
 
-  const perSoftware = raggruppa(righe, "software").filter((g) => g.tipo === "software" && g.gravita.Critical > 0);
+  const tuttoIlSoftware = raggruppa(righe, "software").filter((g) => g.tipo === "software");
+  const perSoftware = tuttoIlSoftware.filter((g) => g.gravita.Critical > 0);
   const criticiConSoftware = perSoftware.reduce((a, g) => a + g.gravita.Critical, 0);
   let somma = 0;
   let aggiornamentiPerMeta = 0;
@@ -267,6 +311,8 @@ export function indicatori(righe: readonly RilievoUnito[]): IndicatoriRilievi {
     kevHost: kevOspiti.size,
     aggiornamentiPerMeta,
     criticiConSoftware,
+    cose: tuttoIlSoftware.length,
+    coseDaRivedere: tuttoIlSoftware.filter((g) => g.triage.da_fare > 0).length,
     hostPiuEsposto: peggiore ? { nome: peggiore.nome, critici: peggiore.gravita.Critical, ospite: peggiore.filtro?.ospite ?? null } : null,
   };
 }

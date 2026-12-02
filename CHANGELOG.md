@@ -4,6 +4,17 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Findings: un aggiornamento per riga, CVE condensate, kernel non in uso a parte (02/12/2026)
+
+### Cambiato
+- **Findings si apre su «Cosa aggiornare»**, non più su una riga per CVE. Perché: sull'IPAM di Domarc erano 20.025 rilievi in 401 pagine, tutti «da rivedere»; raccolti per programma sono 273 (Riccardo, 02/12: «vorrei analizzare meglio la pagina findings», poi la tavola approvata).
+- **Un prodotto è una riga, qualunque versione sia installata, e le sue CVE non si elencano.** Si mostrano una per una solo le sfruttate attivamente e quelle con exploit pubblico; le altre sono un numero, «chiuse aggiornando». Perché: Riccardo, 02/12, «a parte quelle che hanno degli exploit noti… le altre verranno condensate… non se ci sono 100 versioni».
+- **Le viste sono una fila in cima** (Cosa aggiornare, Per host, Per rete, Per CVE e, staccata, Potenziali) al posto di «Raggruppa per»; la testata sono tre riquadri a parole al posto delle tre righe di servizio e di «Dove guardare» chiuso. Le potenziali stanno in un posto solo.
+- In «Per CVE»: programma e versione in due colonne (la versione era scritta due volte), colonna «Vista da» con tutte le fonti.
+
+### Aggiunto
+- **I kernel Linux installati ma non avviati stanno in una riga loro**, «Togli i kernel Linux vecchi», fuori dai numeri in cima. Perché: Riccardo, 02/12, «sono presenti senza essere stati rimossi e vengono visualizzati come se fossero un disastro». Vale dove l'agente Wazuh dice quale kernel gira; nel dubbio la CVE resta da sistemare. Rapporti e cruscotto non cambiano.
+
 ## Non rilasciato — Aggiornamenti (prima «Patch Management»): una fila di schede, testata a parole, italiano (01/12/2026)
 
 ### Cambiato

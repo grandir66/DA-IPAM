@@ -4,7 +4,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { indicatori, nomeSoftware, raggruppa } from "../gruppi";
+import { indicatori, nomeSoftware, raggruppa, versioneSoftware } from "../gruppi";
 import type { OspiteRilievo, RilievoUnito } from "../tipi";
 
 function r(p: Partial<RilievoUnito> & { id: string }): RilievoUnito {
@@ -105,4 +105,42 @@ test("barrePerRete: una tacca per host toccato, e solo l'host scelto se l'elenco
   ];
   assert.deepEqual(barrePerRete(righe).map((b) => [b.network_id, b.critical, b.medium, b.total]), [[5, 2, 1, 3], [4, 1, 0, 1]]);
   assert.deepEqual(barrePerRete(righe, 3).map((b) => [b.network_id, b.total]), [[4, 1]]);
+});
+
+// Riccardo, 02/12/2026: «a parte quelle che hanno degli exploit noti… le altre verranno condensate».
+test("un prodotto in più versioni è una riga: da guardare solo sfruttate e con exploit, il resto è un numero", () => {
+  const righe = [
+    r({ id: "CVE-1", pacchetto: "Google Chrome 122.0.6261.95", gravita: "Critical", exploit: { kev: true, edb: false }, ospiti: [h(1, 1)] }),
+    r({ id: "CVE-2", pacchetto: "Google Chrome 150.0.7871.125", gravita: "High", exploit: { kev: false, edb: true }, ospiti: [h(2, 1)] }),
+    r({ id: "CVE-3", pacchetto: "Google Chrome 122.0.6261.95", gravita: "Critical", ospiti: [h(1, 1)] }),
+    r({ id: "CVE-4", pacchetto: "Google Chrome 154.0.8037.98", gravita: "Medium", ospiti: [h(3, 1)] }),
+  ];
+  const [chrome, ...altri] = raggruppa(righe, "software");
+  assert.equal(altri.length, 0);
+  assert.equal(chrome.rilievi, 4);
+  assert.equal(chrome.daGuardare, 2);
+  assert.deepEqual(chrome.titoliDaGuardare, ["CVE-1", "CVE-2"]);
+  assert.equal(chrome.criticiCondensati, 1);
+  assert.equal(chrome.numeroVersioni, 3);
+});
+
+// Riccardo, 02/12/2026: i kernel non attivi «vengono visualizzati come se fossero un disastro».
+test("i kernel non avviati stanno in una riga loro, dopo il software, e fuori da «cose da aggiornare»", () => {
+  const righe = [
+    r({ id: "CVE-K1", pacchetto: "linux-image-6.8.0-117-generic 6.8.0-117.117", gravita: "Critical", kernelNonAvviato: true, ospiti: [h(1, 1)] }),
+    r({ id: "CVE-K2", pacchetto: "linux-image-6.8.0-147-generic 6.8.0-147.153", gravita: "High", ospiti: [h(1, 1)] }),
+    r({ id: "CVE-C", pacchetto: "curl 8.5.0", gravita: "Medium", ospiti: [h(2, 1)] }),
+  ];
+  const gruppi = raggruppa(righe, "software");
+  assert.deepEqual(gruppi.map((g) => g.tipo), ["software", "software", "kernel_vecchio"]);
+  assert.equal(gruppi.find((g) => g.nome === "Kernel Linux")?.rilievi, 1);
+  assert.equal(gruppi[2].rilievi, 1);
+  assert.equal(indicatori(righe).cose, 2);
+});
+
+test("versioneSoftware: la versione una volta sola", () => {
+  assert.equal(versioneSoftware("Microsoft Windows Server 2019 Standard 10.0.17763.8880 10.0.17763.8880"), "10.0.17763.8880");
+  assert.equal(versioneSoftware("rsync 3.4.1+ds1-5+deb13u3"), "3.4.1+ds1-5+deb13u3");
+  assert.equal(versioneSoftware("Microsoft Edge"), null);
+  assert.equal(versioneSoftware(null), null);
 });

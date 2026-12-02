@@ -37,7 +37,7 @@ type RilievoConFonti = RilievoUnito & { fonti?: FonteRilievo[] };
 const MOTORI_CVE = ["edge", "wazuh", "eset"] as const;
 type MotoreCve = (typeof MOTORI_CVE)[number];
 const FONTI_DEL_MOTORE: Record<MotoreCve, readonly FonteRilievo[]> = { edge: ["edge"], wazuh: ["wazuh"], eset: ["eset", "eset_sw"] };
-const nelConteggio = (x: RilievoUnito): boolean => !FONTI_FUORI_DAI_CONTEGGI.includes(x.fonte);
+const nelConteggio = (x: RilievoUnito): boolean => !FONTI_FUORI_DAI_CONTEGGI.includes(x.fonte) && !x.kernelNonAvviato;
 
 /**
  * Cosa non entra MAI nei Findings (Riccardo, 10/11/2026: «i rilievi low, info e vecchi non
@@ -127,6 +127,7 @@ function daCve(
       // Il pacchetto è un software da aggiornare solo se lo dice Wazuh: per Edge l'etichetta è il nome del test.
       pacchetto: v.sources.includes("Wazuh") || fonti[0] === "eset" || fonti[0] === "eset_sw" ? v.package_label : null,
       exploit: v.exploit ? { kev: v.exploit.kev, edb: v.exploit.edb > 0, epss: v.exploit.epss } : null,
+      ...(v.kernel_non_avviato ? { kernelNonAvviato: true } : {}),
       ospiti: (v.host_ids ?? [])
         .map((id) => anagrafica.get(id))
         .filter((o): o is OspiteRilievo & { os: OsFamily } => !!o)
@@ -338,7 +339,7 @@ export function elencoRilievi(filtro: FiltroRilievi = {}): ElencoRilievi {
     // Una CVE vista da ESET in tutti e due i modi conta una volta sola nella scheda «ESET».
     for (const fonte of fontiRiga) if (fonte !== "eset_sw" || !fontiRiga.includes("eset")) perFonte[fonte] += 1;
     const fonte = fontiRiga.find((f) => setFonte.has(f));
-    if (fonte) selezionati.push({ ...x, fonte });
+    if (fonte) selezionati.push({ ...x, fonte, fonti: fontiRiga });
   }
   // Un motore solo: le sue righe si rileggono da sole, così gravità e host sono i suoi. I conteggi
   // delle schede restano quelli della lettura unita (quante CVE vede ciascun motore).
@@ -348,7 +349,7 @@ export function elencoRilievi(filtro: FiltroRilievi = {}): ElencoRilievi {
       selezionati = filtra(sole.righe).flatMap(({ fonti: suoi, ...x }) => {
         // La fonte della riga è la prima del motore che è anche fra quelle chieste (per ESET sono due).
         const fonte = (suoi ?? [x.fonte]).find((f) => setFonte.has(f));
-        return fonte ? [{ ...x, fonte }] : [];
+        return fonte ? [{ ...x, fonte, fonti: suoi ?? [x.fonte] }] : [];
       });
     } catch (err) {
       console.error("[findings] lettura per motore non riuscita:", soloMotore, err);

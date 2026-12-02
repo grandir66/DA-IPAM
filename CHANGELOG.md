@@ -4,6 +4,10 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## 2026-12-02 — Dashboard: la build non partiva
+
+- **Corretto** — La pagina della Dashboard chiamava `buttonVariants()` da una pagina server: la build falliva («Failed to collect configuration for /») e l'aggiornamento dell'IPAM tornava ogni volta alla versione di prima, senza dire niente a schermo. Ora i pulsanti in testa usano una classe scritta, come prima. Perché è sfuggito: le tappe della dashboard unica sono uscite coi soli controlli veloci, senza build.
+
 ## Non rilasciato — Dashboard senza accesso, spenta di serie (02/12/2026)
 
 ### Aggiunto

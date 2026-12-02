@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Eraser, MonitorSmartphone, Pencil, Wand2 } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
 import { Casa } from "@/components/cliente/casa";
 import { ComponiVetrina } from "@/components/vetrina/componi-vetrina";
 import { getUserCount } from "@/lib/db";
@@ -9,7 +8,10 @@ import { contestoDashboard } from "@/lib/cliente/contesto";
 
 export const dynamic = "force-dynamic";
 
-const PULSANTE = buttonVariants({ variant: "outline", size: "sm" });
+// Una classe scritta, non `buttonVariants()`: quella vive in un file «use client» e chiamarla da una
+// pagina server fa fallire la build (02/12/2026: tre aggiornamenti dell'IPAM di Domarc tornati indietro).
+const PULSANTE =
+  "inline-flex items-center gap-1.5 self-center rounded-md border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground shadow-sm hover:bg-muted [&_svg]:size-4";
 
 /**
  * La Dashboard: dal 02/12/2026 è la casa a riquadri che stava in «Vista cliente» (Riccardo: «inutile tenerne

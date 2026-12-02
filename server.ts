@@ -347,6 +347,14 @@ app.prepare().then(() => {
       console.error("WARNING: lettura ESET da DA-Link non avviata:", error);
     });
 
+    // Dati dell'ESVA (filtro della posta) dei domini del cliente, letti da DA-Link (02/12/2026). Spento di serie,
+    // cliente per cliente (`esva.da_dalink`); senza oggetto.env il giro non arriva alla rete.
+    import("./src/lib/integrations/esva-dalink-job").then(({ avviaLetturaEsva }) => {
+      avviaLetturaEsva();
+    }).catch((error) => {
+      console.error("WARNING: lettura ESVA da DA-Link non avviata:", error);
+    });
+
     // Invio di AD Health e inventario all'hub DA-Vul-can (A-IPAM). Spento finché
     // /etc/dalink/oggetto.env non ha VULCAN_TOKEN: ogni tic legge il file e, senza
     // gettone, si ferma lì (niente DB, niente rete). Un secondo avvio non crea altri timer.

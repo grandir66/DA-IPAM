@@ -11,6 +11,10 @@ import { useGiri } from "./giri-context";
 import {
   Activity,
   LayoutDashboard,
+  MailX,
+  MailWarning,
+  AtSign,
+  MailCheck,
   Network,
   Scan,
   Key,
@@ -131,6 +135,15 @@ const networkSubItems: readonly SubItem[] = [
   // network». Dal 30/11 Credenziali era una voce di primo livello; i controller erano una sua scheda fino al 01/12.
   { href: "/credentials", label: "Credenziali", icon: Key, divider: "Con cosa si legge" },
   { href: "/controllers", label: "Controller di rete", icon: Router },
+];
+
+// ESVA (02/12/2026, Task V3; tavola del 02/12, oggetto 1): come ESET, un gruppo con quattro voci. C'è solo col modulo
+// `esva` acceso per il cliente.
+const esvaSubItems: readonly SubItem[] = [
+  { href: "/esva", label: "Panoramica", icon: LayoutDashboard },
+  { href: "/esva/fermati", label: "Messaggi fermati", icon: MailX },
+  { href: "/esva/quarantena", label: "Quarantena", icon: MailWarning },
+  { href: "/esva/domini", label: "Domini", icon: AtSign },
 ];
 
 // Sicurezza (Riccardo, 19/10 sera): le viste di sicurezza in un gruppo solo. «Reti dal trunk»
@@ -509,6 +522,7 @@ export function Sidebar() {
     ["/vulnerabilities", "/security-alerts", "/sicurezza-dominio", "/scans", "/protezione/esche", "/protezione/tentativi", "/esposizione"].some((h) => pathname.startsWith(h))
   );
   const [esetOpen, setEsetOpen] = useState(() => pathname.startsWith("/eset"));
+  const [esvaOpen, setEsvaOpen] = useState(() => pathname.startsWith("/esva"));
   const [inventoryOpen, setInventoryOpen] = useState(() =>
     inventorySubItems.some((d) => pathname.startsWith(d.href))
   );
@@ -609,6 +623,7 @@ export function Sidebar() {
     if (dallaSezione !== null) return dallaSezione;
     // «Panoramica» di ESET è la radice del gruppo: si accende solo su sé stessa.
     if (href === "/eset") return pathname === "/eset";
+    if (href === "/esva") return pathname === "/esva";
     // Su Scansioni VA non si accende anche «Vulnerabilità».
     if (href === "/vulnerabilities" && pathname.startsWith("/vulnerabilities/scansioni")) return false;
     // Sulle Reti dal trunk non si accende anche «Tabella ARP».
@@ -707,6 +722,10 @@ export function Sidebar() {
         {/* ESET: solo col modulo acceso per il cliente (i moduli si vedono se acquistati, Riccardo 01/12/2026). */}
         {enabledModules.has("eset") && (
           <NavGroup icon={ShieldPlus} label="ESET" items={esetSubItems} open={esetOpen} setOpen={setEsetOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
+        )}
+        {/* ESVA: come ESET, solo col modulo acceso per il cliente (02/12/2026). */}
+        {enabledModules.has("esva") && (
+          <NavGroup icon={MailCheck} label="ESVA" items={esvaSubItems} open={esvaOpen} setOpen={setEsvaOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
         )}
         {/* L'archivio delle password è un prodotto a sé (Riccardo, 01/12/2026: «potrebbe stare completamente fuori come VA
             e altri moduli»): voce di primo livello. Credenziali e Controller di rete sono tornati dentro Network. */}

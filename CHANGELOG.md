@@ -4,6 +4,12 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — ESVA: voce nuova con quattro pagine (02/12/2026)
+
+### Aggiunto
+- **Voce «ESVA»** nel menu, solo col modulo acceso per il cliente: Panoramica, Messaggi fermati, Quarantena, Domini. Mostra la posta filtrata dall'ESVA per i domini del cliente. Perché: Riccardo, 02/12, «vorrei aggiungere una ui anche per i servizi esva […] filtreremo per i domini del cliente»; fonte scelta «Da Link». IPAM non parla con l'ESVA: i dati li raccoglie DA-Link e ne dà a ogni installazione solo i domini del suo cliente; IPAM li rilegge ogni ora e tiene lo storico dei giorni. Sola lettura: quarantena, liste e domini si gestiscono sull'ESVA.
+- Modulo `esva` nel catalogo (opzione), spento di serie; si accende dalla pagina, e l'accensione fa la prima lettura.
+
 ## Non rilasciato — Menu: torna la voce «VA» (02/12/2026)
 
 ### Corretto

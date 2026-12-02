@@ -87,6 +87,7 @@ Senza il modulo la voce del menu resta grigia.
 - [Protezione](pagine/protezione.md): come è difesa l'installazione stessa. È visibile solo agli amministratori.
 - [Alert sicurezza](pagine/security-alerts.md): gli allarmi dei computer (Wazuh).
 - [Sicurezza del dominio](pagine/sicurezza-dominio.md): la salute di Active Directory.
+- [ESVA](pagine/esva.md): la posta filtrata per i domini del cliente (solo col modulo acceso).
 
 ## DatIA Mon
 

@@ -38,6 +38,7 @@ import { getMdmConfig } from "@/lib/integrations/mdm-config";
 import { OFFERTA_MODULO, type Offerta } from "./offerta";
 import { leggiConfigDalink } from "@/lib/dalink/config";
 import { statoModuloEset } from "@/lib/integrations/eset-dalink";
+import { statoModuloEsva } from "@/lib/integrations/esva-dalink";
 
 export type ModuleKey =
   | "edge"
@@ -52,6 +53,7 @@ export type ModuleKey =
   | "unifi"
   | "mdm"
   | "eset"
+  | "esva"
   | "appliance";
 
 export type ModuleCategory = "va" | "patch" | "network" | "nms" | "logs" | "siem" | "rmm" | "inventory" | "endpoint" | "sistema";
@@ -261,6 +263,18 @@ export const MODULE_DESCRIPTORS: ReadonlyArray<ModuleDescriptor> = [
     access: "native",
     // L'interruttore e le macchine da abbinare stanno in Findings (fonte ESET); le pagine sono sotto «ESET» (Task E4).
     configHref: "/vulnerabilities",
+  },
+  {
+    // I dati dell'ESVA (filtro della posta) dei domini del cliente, letti da DA-Link (02/12/2026, Task V3).
+    // Interruttore `esva.da_dalink`; si accende dalla pagina `/esva`, dove porta «Configura».
+    key: "esva",
+    offerta: OFFERTA_MODULO.esva,
+    label: "ESVA",
+    category: "endpoint",
+    description: "Posta filtrata dall'ESVA per i domini del cliente: messaggi fermati, quarantena e protezioni dei domini, letti da DA-Link, con lo storico.",
+    icon: "ShieldCheck",
+    access: "native",
+    configHref: "/esva",
   },
   {
     // Non è un'integrazione ma la macchina che le ospita tutte: disco root e
@@ -556,6 +570,35 @@ export async function resolveModules(tenantCode: string, ruolo: unknown): Promis
           ? "Questa istanza non è collegata a DA-Link: i dati ESET arrivano da lì."
           : !s.acceso
             ? "Spento per questo cliente: la lettura dei dati ESET da DA-Link non è accesa."
+            : s.ultimoErrore
+              ? `Ultima lettura non riuscita: ${s.ultimoErrore}`
+              : undefined,
+    });
+  }
+
+  // ── esva: copia dei dati ESVA dei domini del cliente da DA-Link (02/12/2026) — nativo /esva ──
+  {
+    let s: ReturnType<typeof statoModuloEsva> = { acceso: false, domini: 0, ultimoOk: null, ultimoErrore: null };
+    let readError: string | null = null;
+    try {
+      s = statoModuloEsva(getTenantDb(tenantCode));
+    } catch (e) {
+      readError = e instanceof Error ? e.message : String(e);
+    }
+    const configured = leggiConfigDalink().stato === "pronta";
+    out.push({
+      ...desc("esva"),
+      installed: s.acceso || s.domini > 0,
+      configured,
+      enabled: s.acceso && configured,
+      uiUrl: "/esva",
+      uiIsInternal: true,
+      note: readError
+        ? `Dati ESVA non leggibili dal database: ${readError}`
+        : !configured
+          ? "Questa istanza non è collegata a DA-Link: i dati ESVA arrivano da lì."
+          : !s.acceso
+            ? "Spento per questo cliente: si accende dalla pagina ESVA."
             : s.ultimoErrore
               ? `Ultima lettura non riuscita: ${s.ultimoErrore}`
               : undefined,

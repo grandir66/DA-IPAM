@@ -34,6 +34,7 @@ export const OFFERTA_MODULO: Readonly<Record<ModuleKey, Offerta>> = {
   unifi: "base",
   mdm: "opzione",
   eset: "opzione",
+  esva: "opzione",
   appliance: "base",
 };
 

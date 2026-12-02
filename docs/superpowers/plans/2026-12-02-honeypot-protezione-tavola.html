@@ -1,0 +1,147 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Honeypot e Protezione: menu e testate — proposta 02/12/2026</title>
+<style>
+*{box-sizing:border-box}body{margin:0;width:1920px;font:14px/1.35 Signika,"Segoe UI",system-ui,sans-serif;color:#0D2537;background:#EDEDED}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.n{width:26px;height:26px;border-radius:50%;background:#FFD400;border:2px solid #0D2537;color:#0D2537;font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.pagina{display:grid;grid-template-columns:250px 1260px 410px}
+.menu{background:#0D2537;color:#dfe8ee;padding:16px 12px;min-height:1360px}
+.menu .marca{font-weight:700;font-size:17px;color:#fff;margin-bottom:18px}
+.menu .gruppo{font-size:13px;letter-spacing:.08em;color:#9fb6c4;margin:14px 8px 4px;font-weight:600}
+.menu .voce{padding:7px 10px;border-radius:7px;font-size:14.5px;display:flex;align-items:center;gap:8px}
+.menu .voce.qui{background:#00A7E7;color:#0D2537;font-weight:700}
+.menu .voce.nuova{border:2px dashed #FFD400;color:#fff;font-weight:600}
+.menu .sez{font-size:15px;font-weight:600;padding:7px 8px;color:#fff}
+.centro{padding:16px 20px}
+.titolo{font-size:13px;letter-spacing:.1em;font-weight:700;color:#3c4d58;margin:22px 0 8px;display:flex;align-items:center;gap:10px}
+.titolo:first-child{margin-top:0}
+.titolo:after{content:"";flex:1;border-top:2px solid #0D2537;opacity:.25}
+.schede{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.btn{border:1px solid #9fb0bb;background:#fff;border-radius:7px;padding:7px 14px;font-size:14.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn.qui{background:#00A7E7;border-color:#0087bd;font-weight:700}
+.btn.scuro{background:#0D2537;color:#fff;border-color:#0D2537;font-weight:600}
+.stacco{border-left:2px solid #9fb0bb;height:26px;margin:0 6px}
+.tre{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.tess{background:#fff;border:1px solid #cfd8de;border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:flex-start}
+.tess h4{margin:0 0 3px;font-size:13px;letter-spacing:.06em;color:#3c4d58}
+.grande{font-size:20px;font-weight:700;line-height:1.15}
+.tenue{color:#4A6070}.link{color:#006C96;text-decoration:underline}
+.b{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:1px 8px;font-size:13px;border:1px solid #0D2537;font-weight:600;white-space:nowrap}
+.b.ok{background:#1F7A4D;color:#fff;border-color:#1F7A4D}.b.at{background:#FFD400}.b.ne{background:#5B6B77;color:#fff;border-color:#5B6B77}
+.pannello{background:#fff;border:1px solid #cfd8de;border-radius:10px}
+.barra{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #cfd8de}
+.tela{height:250px;position:relative;background:repeating-linear-gradient(0deg,#f6f8f9 0 24px,#fff 24px 25px)}
+.nodo{position:absolute;border:2px solid #0D2537;border-radius:8px;background:#fff;padding:4px 10px;font-size:13px;font-weight:600}
+.filo{position:absolute;border-top:3px solid #0D2537}
+.due{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+table{border-collapse:collapse;width:100%}th{font-size:13px;text-align:left;color:#3c4d58;font-weight:600;padding:6px 12px;border-bottom:2px solid #cfd8de}
+td{padding:6px 12px;border-bottom:1px solid #e3e8ec;font-size:13.5px}
+.note{background:#fff;border-left:2px solid #0D2537;padding:16px 18px;min-height:1360px}
+.note h3{margin:0 0 10px;font-size:16px}
+.note .r{display:flex;gap:10px;margin-bottom:13px;font-size:14px}
+.note .r b{display:block}
+.era{background:#f3f5f6;border:1px dashed #5B6B77;border-radius:8px;padding:6px 10px;font-size:13px;color:#3c4d58;margin-top:8px}
+</style>
+<style>.sotto{padding-left:22px}.menu .voce{padding:6px 10px}.riga{display:grid;grid-template-columns:230px 1fr;gap:8px;padding:6px 12px;border-bottom:1px solid #e3e8ec;font-size:13.5px}.riga b{font-weight:600}</style>
+</head><body>
+<div class="pagina">
+
+<div class="menu">
+  <div class="marca">DA-IPAM</div>
+  <div class="voce">Dashboard</div>
+  <div class="sez">▸ Network</div>
+  <div class="sez">▾ Sicurezza</div>
+  <div class="voce sotto">Findings</div><div class="voce sotto">Scansioni</div><div class="voce sotto">Esposizione</div>
+  <div class="voce sotto qui"><span class="n">1</span>Honeypot</div>
+  <div class="voce sotto">Alert sicurezza</div><div class="voce sotto">Sicurezza del dominio</div>
+  <div class="sez" style="margin-top:8px">▸ VA</div><div class="sez">Aggiornamenti</div><div class="sez">Password manager</div><div class="sez">▸ DatIA Mon</div>
+  <div class="gruppo" style="margin-top:18px">SISTEMA</div>
+  <div class="voce">In esecuzione</div><div class="voce">Impostazioni</div><div class="voce">Config</div>
+  <div class="sez"><span class="n" style="margin-right:6px">5</span>▾ Protezione</div>
+  <div class="gruppo sotto">COM'È MESSA</div>
+  <div class="voce sotto">Stato della protezione</div>
+  <div class="gruppo sotto">CHI ENTRA</div>
+  <div class="voce sotto nuova">Chi può collegarsi</div>
+  <div class="voce sotto nuova" style="margin-top:4px">Utenti e seconda verifica</div>
+  <div class="gruppo sotto">COSA ESPONE</div>
+  <div class="voce sotto nuova">Porte presentate</div>
+  <div class="voce sotto nuova" style="margin-top:4px">Moduli e container</div>
+  <div class="voce sotto nuova" style="margin-top:4px">Sistemi remoti</div>
+</div>
+
+<div class="centro">
+  <div class="titolo">HONEYPOT · SI APRE SU CHI HA PROVATO A ENTRARE, LE ESCHE SONO LA CONFIGURAZIONE</div>
+  <div class="schede">
+    <span class="n">2</span>
+    <span class="btn qui">Chi ha provato a entrare</span>
+    <span class="stacco"></span><span class="btn">⚙ Esche</span>
+    <span style="flex:1"></span><span class="btn">? Come si usa</span>
+  </div>
+  <div class="tre">
+    <div class="tess"><span class="n">3</span><div>
+      <h4>TENTATIVI NEGLI ULTIMI 7 GIORNI</h4>
+      <div class="grande">4.414, oggi nessuno</div>
+      <div class="tenue">Quasi tutti da un indirizzo solo. <span class="link">Chi ▸</span></div>
+    </div></div>
+    <div class="tess"><div>
+      <h4>BLOCCATI ADESSO</h4>
+      <div class="grande">Nessuno</div>
+      <div><span class="b ok">✓ nessuno sopra la soglia</span></div>
+    </div></div>
+    <div class="tess"><span class="n">4</span><div>
+      <h4>ESCHE ACCESE</h4>
+      <div class="grande">1 di 7</div>
+      <div class="tenue">Solo «SSH finto» sulla 2222. <span class="link">Accendi le altre ▸</span></div>
+    </div></div>
+  </div>
+  <div class="pannello" style="margin-top:12px"><table>
+    <tr><th>Indirizzo</th><th>Chi è</th><th>Da dove ha provato</th><th>Tentativi</th><th>Nomi provati</th><th>Ultimo</th><th>Stato</th><th></th></tr>
+    <tr><td class="mono">192.0.2.7</td><td>sconosciuto</td><td>Esca · SSH finto</td><td><b>1.563</b></td><td>—</td><td>2 giorni fa</td><td><span class="b at">▲ sopra la soglia</span></td><td><span class="btn">Blocca ▾</span></td></tr>
+    <tr><td class="mono">192.0.2.10</td><td>PC-TECNICO</td><td>SSH</td><td><b>1</b></td><td class="mono">admin</td><td>2 giorni fa</td><td><span class="b vu">sotto la soglia</span></td><td><span class="btn">Blocca ▾</span></td></tr>
+    <tr><td class="mono">192.0.2.8</td><td>questa macchina</td><td>SSH</td><td><b>6</b></td><td>—</td><td>2 giorni fa</td><td><span class="b ne">● nostro, non conta</span></td><td></td></tr>
+  </table></div>
+  <div class="era">Oggi: la voce «Honeypot» apre l'elenco delle esche (configurazione) e chi ha provato sta nella seconda scheda. I numeri sono quattro etichette («Tentativi (7 giorni) 4414 · Oggi 0 · Bloccati adesso 0 · Sopra soglia adesso 0»), e ogni riga ha quattro pulsanti («Blocca 1 ora», «24 ore», «7 giorni», «Non bloccare mai»): diventano un menu «Blocca ▾».</div>
+
+  <div class="titolo">PROTEZIONE · SEI VOCI NEL MENU IN TRE BLOCCHI, E OGNI PAGINA DICE SOLO LA SUA COSA</div>
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><span class="n">6</span><b style="font-size:17px">Stato della protezione</b><span class="tenue">(la pagina che si apre dalla voce «Protezione»)</span></div>
+  <div class="tre">
+    <div class="tess"><div>
+      <h4>FILTRO DEGLI ACCESSI</h4>
+      <div class="grande">In osservazione: non blocca</div>
+      <div><span class="b at">▲ 10 porte aperte a tutti</span> <span class="link">Chi può collegarsi ▸</span></div>
+    </div></div>
+    <div class="tess"><div>
+      <h4>DA SISTEMARE</h4>
+      <div class="grande">8 punti su 14</div>
+      <div class="tenue">4 gravi. Sono le prime righe dell'elenco qui sotto.</div>
+    </div></div>
+    <div class="tess"><div>
+      <h4>CHI ENTRA SENZA SECONDA VERIFICA</h4>
+      <div class="grande">6 amministratori su 6</div>
+      <div class="tenue"><span class="link">Utenti e seconda verifica ▸</span></div>
+    </div></div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;margin:14px 0 8px"><span class="n">7</span><b style="font-size:15px">Le altre cinque pagine: il loro riquadro in testata, al posto della riga uguale per tutte</b></div>
+  <div class="pannello">
+    <div class="riga"><b>Chi può collegarsi</b><span>«Filtro in osservazione: 83 indirizzi resterebbero fuori» · «Tu arrivi da 192.0.2.10: sei fra gli ammessi» · i quattro pulsanti del filtro</span></div>
+    <div class="riga"><b>Utenti e seconda verifica</b><span>«9 utenti, 6 amministratori» · «▲ 6 amministratori senza seconda verifica»</span></div>
+    <div class="riga"><b>Porte presentate</b><span>«16 porte rispondono alla rete» · «▲ 10 aperte a tutti» · «▲ 2 non so di chi sono»</span></div>
+    <div class="riga"><b>Moduli e container</b><span>«21 container, 3 con porte pubblicate» · «▲ 4 con permessi in più»</span></div>
+    <div class="riga"><b>Sistemi remoti</b><span>«5 sistemi collegati adesso, tutti riconosciuti» · «Nessuno entra da fuori»</span></div>
+  </div>
+  <div class="era">Oggi: una voce sola «Protezione» con sei schede. Su tutte e sei c'è la stessa riga «Filtro degli accessi · osserva · installazione NON protetta · 10 porte aperte a tutti · letto alle 21:50», e sotto una fila di etichette con numeri.</div>
+</div>
+
+<div class="note">
+  <h3>Cosa cambia, oggetto per oggetto</h3>
+  <div class="r"><span class="n">1</span><div><b>«Honeypot» resta il nome</b>, deciso da te il 01/12. Cambia cosa apre.</div></div>
+  <div class="r"><span class="n">2</span><div><b>Prima il dato, poi la configurazione.</b>Si apre su chi ha provato a entrare; «Esche» è la seconda scheda, staccata, perché è dove si accendono i finti servizi.</div></div>
+  <div class="r"><span class="n">3</span><div><b>Tre riquadri a parole</b> al posto delle quattro etichette con numeri.</div></div>
+  <div class="r"><span class="n">4</span><div><b>Le esche accese si vedono dalla prima pagina</b>: oggi ne è accesa una su sette e non si vede finché non apri l'altra scheda.</div></div>
+  <div class="r"><span class="n">5</span><div><b>Protezione diventa un gruppo del menu</b>, come Network, con tre blocchi: com'è messa, chi entra, cosa espone. Sei pagine con un dato loro non stanno più in una fila di schede. Solo per gli amministratori, come oggi.</div></div>
+  <div class="r"><span class="n">6</span><div><b>Lo stato del filtro si dice una volta</b>, sulla pagina dello stato, a parole: «in osservazione: non blocca». Oggi è scritto «osserva» e ripetuto su sei pagine.</div></div>
+  <div class="r"><span class="n">7</span><div><b>Ogni pagina ha i suoi riquadri</b>, coi numeri che oggi stanno nelle etichette.</div></div>
+  <div class="era"><b>Non cambia:</b> gli indirizzi delle pagine, gli elenchi, cosa fa il filtro, le esche.<br><b>Da sapere:</b> le pagine di Protezione le ha scritte la sessione della sicurezza: tocco solo menu e testate, e lo dico a lei prima.<br><b>Visto nei dati:</b> 1.563 tentativi vengono da un indirizzo interno dei container (172.19.x): va capito se è un nostro servizio da segnare «nostro».<br>Numeri dall'IPAM di Domarc, 02/12; indirizzi e nomi della tavola finti.</div>
+</div>
+
+</div>
+</body></html>

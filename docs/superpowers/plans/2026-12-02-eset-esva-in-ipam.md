@@ -223,6 +223,12 @@ Tre domini attivi non hanno cliente.
    fonte è il Manager, Radar ne ha una copia e potrà diventarne il titolare (`DARADAR_ESVA_SCRITTURA`).
 5. Le credenziali per Link vanno in `domarc.kdbx` su DA-Link (voci nuove solo lì), lette da Link come le altre.
 
+**Deciso il 02/12/2026 (Riccardo: «Da Radar»)**: Link legge l'abbinamento dominio → cliente da Radar, che ne è
+il titolare; il Manager resta fuori. Radar oggi non ha una via fatta per le macchine (le sue pagine stanno dietro
+l'accesso delle persone): per V2 serve o una rotta di Radar con gettone per Link, o un ruolo di sola lettura
+sulla sola tabella `esva.mapping` (come Radar legge il Manager con `daradar_lettura`). Scelta e credenziali
+ESVA in `domarc.kdbx`: domande a Riccardo prima di scrivere V2.
+
 ### [ ] Task V2 — Link raccoglie ESVA
 
 **File:** `DA-Link/dalink/esva.py` (client in sola lettura), `DA-Link/dalink/esva_giro.py`, timer,

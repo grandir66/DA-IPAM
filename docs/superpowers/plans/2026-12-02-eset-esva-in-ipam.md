@@ -236,6 +236,14 @@ lo usa solo da lì; Radar tiene il suo.
 
 ### [ ] Task V2 — Link raccoglie ESVA
 
+**Stato al 02/12/2026 sera.** V2 l'ha già fatto, e portato sul live, un'altra sessione (vedi `TASKS.md` di
+DA-Link, sezione del 02/12): `dalink/esva.py`, `dalink/esva_giro.py`, `/api/v1/esva/appliance`, timer
+`da-link-esva`. In IPAM ci sono anche le pagine `/esva` (domini, quarantena, fermati). Due cose non
+seguono ancora le decisioni prese qui: (1) l'abbinamento dominio → cliente in Link è una copia fatta una
+volta da `esva.mapping` di Radar e poi tenuta a mano (`dalink esva collega`); la rotta di Radar con la chiave
+`dalink` ora c'è (DA-Policy `a56a60e`), manca che Link la legga a ogni giro. (2) Link usa l'accesso ESVA
+copiato dallo store di Radar (`infrastruttura/esva/api`); l'utente a parte per Link lo crea Riccardo.
+
 **File:** `DA-Link/dalink/esva.py` (client in sola lettura), `DA-Link/dalink/esva_giro.py`, timer,
 interruttore `DALINK_ESVA=1`, credenziali dal vault (`esva/utente`, `esva/password` come in Radar);
 `GET /api/v1/esva/appliance` sul modello di quella ESET (chiave dell'oggetto, solo i domini del cliente,

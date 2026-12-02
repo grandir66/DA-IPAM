@@ -18,6 +18,8 @@ Riccardo (02/12): «dovremmo pensare ad uniformare la dashboard principale da qu
 - [x] Dashboard senza accesso (tappa 3, 02/12): una seconda composizione, scelta dall'amministratore, raggiungibile da un indirizzo senza login. **Zona rossa (autenticazione)**: nasce spenta, livello completo. Da decidere con lui: indirizzo con chiave o libero in LAN, solo numeri o anche nomi.
 - [x] L'allineamento dei conti CVE di report e dashboard (decisione 1 del 02/12) si fa dentro questo lavoro, sui riquadri che restano. Fatto nella tappa 1 (02/12): `barrePerRete` salta l'host dove la CVE sta solo su kernel fermi; il rapporto VA legge solo l'Edge. Fuori: Discovery (`getAllHostsVulnSummary`) e Aggiornamenti.
 - Riccardo (02/12), sul riquadro DatIA Mon: «una dashboard importante è quella di DatIA Mon che merita una pagina dedicata, che è quella del cruscotto, e sulla dashboard principale sarà solo come indicazione sintetica delle anomalie». Quindi il riquadro mostra solo le anomalie (aperte, gravi; ✓ «tutto regolare» a zero), «Apri →» porta al cruscotto che esiste già; nella dashboard senza accesso solo quei numeri.
+- [x] 02/12 sera: v0.9.1451-1453 non si installavano. Tre «Aggiorna» sull'IPAM di Domarc (533) tornati indietro alla 1450 per la build fallita (`buttonVariants()` chiamata dalla pagina server della Dashboard). Corretto in v0.9.1454. La build in locale dal worktree non parte (Turbopack non trova `next`): la prova vera resta la build del server.
+- [ ] Riccardo (02/12): «non ho feedback». «Aggiorna» non dice a schermo che la build è fallita e che gira ancora la versione di prima: da far vedere l'esito.
 
 ## 2026-12-01 — Cruscotto di monitoraggio (`/cliente/monitoring`): pagina più corta
 

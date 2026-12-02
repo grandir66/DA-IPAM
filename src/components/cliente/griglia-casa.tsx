@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, type CSSProperties, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, EyeOff, GripVertical, Minus, MoveHorizontal, MoveVertical, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Pannello } from "@/components/shared/console";
 import {
-  ALTEZZA_MAX, ALTEZZA_MIN, LARGHEZZE, RIGA_PX, allarga, alza, disposizionePredefinita, sposta, spostaPrima,
+  ACCENSIONE_MODULI, ALTEZZA_MAX, ALTEZZA_MIN, GRUPPI_RIQUADRI, LARGHEZZE, RIGA_PX, allarga, alza, disposizionePredefinita, sposta, spostaPrima,
   type RiquadroCasa, type VoceDisposizione,
 } from "@/lib/cliente/casa";
 
@@ -33,6 +34,7 @@ export function GrigliaCasa({
   iniziale,
   riquadri,
   libreria,
+  spenti = [],
   modifica,
   endpoint = "/api/vista-cliente/casa",
   uscita = "/cliente",
@@ -40,6 +42,8 @@ export function GrigliaCasa({
   iniziale: VoceDisposizione[];
   riquadri: ContenutoRiquadro[];
   libreria: readonly RiquadroCasa[];
+  /** I riquadri col modulo spento (02/12/2026): non si rendono; nella libreria stanno in grigio col rimando. */
+  spenti?: readonly string[];
   modifica: boolean;
   /** Dove si salva la disposizione (13/11/2026: anche DATIA MONITORING è componibile). */
   endpoint?: string;
@@ -56,8 +60,14 @@ export function GrigliaCasa({
   const perId = new Map(riquadri.map((r) => [r.id, r]));
   const nomeDi = (id: string) => libreria.find((r) => r.id === id)?.titolo ?? id;
   // Fuori dalla modifica si vedono solo i riquadri mostrati che hanno qualcosa da dire.
-  const inGriglia = voci.filter((v) => v.visibile && (modifica || perId.get(v.id)?.contenuto != null));
-  const nascosti = voci.filter((v) => !v.visibile);
+  const spento = new Set(spenti);
+  const inGriglia = voci.filter((v) => v.visibile && !spento.has(v.id) && (modifica || perId.get(v.id)?.contenuto != null));
+  const nascosti = voci.filter((v) => !v.visibile && !spento.has(v.id));
+  const visibile = new Set(voci.filter((v) => v.visibile).map((v) => v.id));
+  // La libreria a gruppi (Rete · Sicurezza · Moduli); una libreria senza gruppi (il cruscotto) resta un elenco solo.
+  const gruppi = libreria.some((r) => r.gruppo)
+    ? GRUPPI_RIQUADRI.map((g) => ({ titolo: g.titolo, riquadri: libreria.filter((r) => r.gruppo === g.id) })).filter((g) => g.riquadri.length > 0)
+    : [{ titolo: null, riquadri: [...libreria] }];
 
   async function salva() {
     setSalvo(true);
@@ -157,28 +167,44 @@ export function GrigliaCasa({
       </div>
 
       {modifica && (
-        <Pannello titolo="Riquadri nascosti" conteggio={nascosti.length} sottotitolo="La libreria: da qui si rimettono nella casa." className="nascosto-stampa">
-          {nascosti.length === 0 ? (
-            <p className="text-sm">Sono tutti nella casa.</p>
-          ) : (
-            <ul>
-              {nascosti.map((v) => {
-                const r = libreria.find((x) => x.id === v.id);
-                return (
-                  <li key={v.id} className="flex items-center gap-3 border-b py-2 last:border-b-0">
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold">{r?.titolo ?? v.id}</span>
-                      <span className="block text-[13px] text-muted-foreground">{r?.cosa}</span>
-                    </span>
-                    <Button type="button" variant="outline" onClick={() => setVoci((p) => p.map((x) => (x.id === v.id ? { ...x, visibile: true } : x)))}>
-                      <Plus aria-hidden />
-                      Aggiungi
-                    </Button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+        <Pannello titolo="Libreria" conteggio={`${nascosti.length} da aggiungere`} sottotitolo="I riquadri di questa pagina, per gruppo: da qui si rimettono quelli nascosti." className="nascosto-stampa">
+          <div className="space-y-3">
+            {gruppi.map((g) => (
+              <div key={g.titolo ?? "tutti"}>
+                {g.titolo && <p className="mb-1 text-[13px] font-bold uppercase tracking-wider text-cian-testo">{g.titolo}</p>}
+                <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
+                  {g.riquadri.map((r) => {
+                    const fermo = spento.has(r.id);
+                    const dentro = !fermo && visibile.has(r.id);
+                    return (
+                      <li key={r.id} className={`flex items-start gap-2 rounded-lg border px-2.5 py-2 ${fermo ? "border-dashed bg-muted/40 text-muted-foreground" : "bg-card"}`}>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-semibold">{r.titolo}</span>
+                          {fermo ? (
+                            <span className="block text-[13px]">
+                              Modulo spento ·{" "}
+                              <Link href={r.accensione ?? ACCENSIONE_MODULI} className="font-medium text-cian-testo underline">
+                                {r.accensione ? "Accendilo nella sua pagina" : "Accendilo in Moduli"}
+                              </Link>
+                            </span>
+                          ) : (
+                            <span className="block text-[13px] text-muted-foreground">{r.cosa}</span>
+                          )}
+                        </span>
+                        {dentro && <span className="shrink-0 text-[13px] font-semibold" title="È già nella pagina">✓ nella pagina</span>}
+                        {!fermo && !dentro && (
+                          <Button type="button" variant="outline" size="sm" onClick={() => setVoci((p) => p.map((x) => (x.id === r.id ? { ...x, visibile: true } : x)))}>
+                            <Plus aria-hidden />
+                            Aggiungi
+                          </Button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
         </Pannello>
       )}
     </div>

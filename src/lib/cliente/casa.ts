@@ -31,28 +31,59 @@ export interface RiquadroCasa {
   soloAmministratori?: boolean;
   /** Se manca da una disposizione già salvata entra in testa, non in coda. */
   inTesta?: boolean;
+  /**
+   * Il modulo che lo alimenta (02/12/2026): il riquadro esiste solo col modulo acceso. Chiave del registro
+   * (`lib/modules/registry.ts`) oppure `zabbix` (DatIA Mon, pannello acquistato) ed `esche` (Honeypot, esche accese).
+   */
+  modulo?: string;
+  /** Dove si accende il modulo, se non in Impostazioni › Moduli. */
+  accensione?: string;
+  /**
+   * Il gruppo della libreria di «Componi» (02/12/2026): Rete · Sicurezza · Moduli. Tutti i riquadri della casa lo
+   * hanno (prova in `casa-moduli.test.ts`); è facoltativo solo per le altre librerie (il cruscotto di DatIA Mon).
+   */
+  gruppo?: GruppoRiquadro;
 }
+
+export type GruppoRiquadro = "rete" | "sicurezza" | "moduli";
+export const GRUPPI_RIQUADRI: ReadonlyArray<{ id: GruppoRiquadro; titolo: string }> = [
+  { id: "rete", titolo: "Rete" },
+  { id: "sicurezza", titolo: "Sicurezza" },
+  { id: "moduli", titolo: "Moduli" },
+];
+/** Dove si accendono i moduli, di serie. */
+export const ACCENSIONE_MODULI = "/settings/moduli";
 
 /** La libreria, nell'ordine predefinito. */
 export const RIQUADRI_CASA: readonly RiquadroCasa[] = [
   // I widget della Dashboard, gli stessi (Riccardo, 12/11/2026: «i widget completi, semplicemente filtrati»).
-  { id: "indicatori", titolo: "Numeri della rete", cosa: "Health, subnet, host, offline, assenti e monitorati, come in testa alla Dashboard", l: 12, a: 1, inTesta: true },
-  { id: "sicurezza", titolo: "Sicurezza", cosa: "Critiche e alte da sistemare, accessi e alert, Health AD", l: 12, a: 1, inTesta: true },
-  { id: "indirizzi", titolo: "Stato host nel tempo", cosa: "Online, offline e uptime nelle ultime 24 ore, 7 o 30 giorni", l: 12, a: 5 },
-  { id: "accessi-andamento", titolo: "Accessi falliti nel tempo", cosa: "Una barra per ora nelle ultime 24 ore, con i blocchi di account", l: 6, a: 4 },
-  { id: "accessi-utenti", titolo: "Accessi falliti per utente", cosa: "Gli account che sbagliano di più nelle ultime 24 ore", l: 3, a: 4 },
-  { id: "rischio", titolo: "Rischio del dominio", cosa: "Il punteggio di rischio e i rilievi gravi", l: 3, a: 4 },
-  { id: "reti", titolo: "Subnet", cosa: "Online e offline per ogni rete", l: 6, a: 4 },
-  { id: "per-rete", titolo: "Cose da sistemare per rete", cosa: "Un software o un rilievo per host, per gravità", l: 6, a: 4 },
-  { id: "transizioni", titolo: "Transizioni recenti", cosa: "Chi si è acceso o spento nelle ultime 24 ore", l: 6, a: 4 },
-  { id: "moduli", titolo: "Moduli", cosa: "Lo stato dei moduli e delle integrazioni", l: 6, a: 3, soloAmministratori: true },
-  { id: "accessi-origini", titolo: "Accessi falliti: da dove", cosa: "Le postazioni da cui partono i tentativi nelle ultime 24 ore", l: 6, a: 3 },
+  { id: "indicatori", gruppo: "rete", titolo: "Numeri della rete", cosa: "Health, subnet, host, offline, assenti e monitorati, come in testa alla Dashboard", l: 12, a: 1, inTesta: true },
+  { id: "sicurezza", gruppo: "sicurezza", titolo: "Sicurezza", cosa: "Critiche e alte da sistemare, accessi e alert, Health AD", l: 12, a: 1, inTesta: true },
+  { id: "indirizzi", gruppo: "rete", titolo: "Stato host nel tempo", cosa: "Online, offline e uptime nelle ultime 24 ore, 7 o 30 giorni", l: 12, a: 5 },
+  { id: "accessi-andamento", gruppo: "sicurezza", titolo: "Accessi falliti nel tempo", cosa: "Una barra per ora nelle ultime 24 ore, con i blocchi di account", l: 6, a: 4 },
+  { id: "accessi-utenti", gruppo: "sicurezza", titolo: "Accessi falliti per utente", cosa: "Gli account che sbagliano di più nelle ultime 24 ore", l: 3, a: 4 },
+  { id: "rischio", gruppo: "sicurezza", titolo: "Rischio del dominio", cosa: "Il punteggio di rischio e i rilievi gravi", l: 3, a: 4 },
+  { id: "reti", gruppo: "rete", titolo: "Subnet", cosa: "Online e offline per ogni rete", l: 6, a: 4 },
+  { id: "per-rete", gruppo: "sicurezza", titolo: "Cose da sistemare per rete", cosa: "Un software o un rilievo per host, per gravità", l: 6, a: 4 },
+  { id: "transizioni", gruppo: "rete", titolo: "Transizioni recenti", cosa: "Chi si è acceso o spento nelle ultime 24 ore", l: 6, a: 4 },
+  { id: "moduli", gruppo: "moduli", titolo: "Moduli", cosa: "Lo stato dei moduli e delle integrazioni", l: 6, a: 3, soloAmministratori: true },
+  { id: "accessi-origini", gruppo: "sicurezza", titolo: "Accessi falliti: da dove", cosa: "Le postazioni da cui partono i tentativi nelle ultime 24 ore", l: 6, a: 3 },
   // Dal censimento dell'11/11/2026: dati che DA-IPAM raccoglie già (src/lib/cliente/altri-dati.ts).
-  { id: "nuovi", titolo: "Apparati nuovi in rete", cosa: "Cosa è comparso in rete negli ultimi 7 giorni", l: 6, a: 4 },
-  { id: "importanti", titolo: "Apparati importanti spenti", cosa: "Gli apparati tenuti d'occhio che non rispondono", l: 6, a: 4 },
-  { id: "disponibilita", titolo: "Disponibilità", cosa: "Quanto sono stati accesi gli apparati tenuti d'occhio negli ultimi 30 giorni", l: 6, a: 5 },
-  { id: "sistemi", titolo: "Sistemi operativi", cosa: "Le versioni in uso, con quelle non più aggiornate dal produttore", l: 6, a: 5 },
-  { id: "certificati", titolo: "Certificati", cosa: "Quelli scaduti o che scadono entro 30 giorni", l: 6, a: 4 },
+  { id: "nuovi", gruppo: "rete", titolo: "Apparati nuovi in rete", cosa: "Cosa è comparso in rete negli ultimi 7 giorni", l: 6, a: 4 },
+  { id: "importanti", gruppo: "rete", titolo: "Apparati importanti spenti", cosa: "Gli apparati tenuti d'occhio che non rispondono", l: 6, a: 4 },
+  { id: "disponibilita", gruppo: "rete", titolo: "Disponibilità", cosa: "Quanto sono stati accesi gli apparati tenuti d'occhio negli ultimi 30 giorni", l: 6, a: 5 },
+  { id: "sistemi", gruppo: "sicurezza", titolo: "Sistemi operativi", cosa: "Le versioni in uso, con quelle non più aggiornate dal produttore", l: 6, a: 5 },
+  { id: "certificati", gruppo: "sicurezza", titolo: "Certificati", cosa: "Quelli scaduti o che scadono entro 30 giorni", l: 6, a: 4 },
+  // Un riquadro per modulo (Riccardo, 02/12/2026: «moduli installabili in base alle esigenze»): pochi numeri e «Apri →».
+  // I numeri vengono dalle funzioni che già alimentano la panoramica di ogni modulo (`lib/dashboard/moduli.ts`).
+  { id: "mod-eset", gruppo: "moduli", modulo: "eset", titolo: "ESET", cosa: "Macchine protette, incidenti aperti, vulnerabilità alte", l: 3, a: 2 },
+  { id: "mod-esva", gruppo: "moduli", modulo: "esva", titolo: "ESVA", cosa: "Messaggi in 14 giorni, fermati, in quarantena", l: 3, a: 2 },
+  { id: "mod-aggiornamenti", gruppo: "moduli", modulo: "patch_management", titolo: "Aggiornamenti", cosa: "Computer seguiti, senza accesso, operazioni fallite in 7 giorni", l: 3, a: 2 },
+  { id: "mod-va", gruppo: "moduli", modulo: "edge", titolo: "VA", cosa: "Ultima scansione, vulnerabilità critiche e alte trovate dall'Edge", l: 3, a: 2 },
+  { id: "mod-dhcp", gruppo: "moduli", modulo: "network_services", titolo: "DHCP", cosa: "Ambiti, indirizzi assegnati, prenotazioni", l: 3, a: 2 },
+  // Riccardo, 02/12/2026: DatIA Mon ha il suo cruscotto; qui «solo come indicazione sintetica delle anomalie».
+  { id: "mod-datiamon", gruppo: "moduli", modulo: "zabbix", accensione: "/zabbix", titolo: "DatIA Mon", cosa: "Le anomalie aperte e quante sono gravi; il resto nel cruscotto", l: 3, a: 2 },
+  { id: "mod-honeypot", gruppo: "moduli", modulo: "esche", accensione: "/protezione/esche", titolo: "Honeypot", cosa: "Contatti sulle esche nelle ultime 24 ore, esche toccate, esche accese", l: 3, a: 2, soloAmministratori: true },
 ];
 
 export interface VoceDisposizione {
@@ -72,6 +103,20 @@ export const CHIAVE_CASA = "cliente.casa";
  */
 export function casaDi(vistaCliente: boolean): "/" | "/cliente" {
   return vistaCliente ? "/cliente" : "/";
+}
+
+/**
+ * Pura. Chi ha un `modulo` spento non si rende, nemmeno se è nella disposizione salvata (nessun buco nella griglia):
+ * resta nella disposizione, così riaccendendo il modulo torna dov'era.
+ */
+export function inGrigliaConModuli(voci: readonly VoceDisposizione[], accesi: ReadonlySet<string>, libreria: readonly RiquadroCasa[] = RIQUADRI_CASA): VoceDisposizione[] {
+  const spenti = new Set(riquadriSpenti(accesi, libreria));
+  return voci.filter((v) => !spenti.has(v.id));
+}
+
+/** Pura. Gli id dei riquadri il cui modulo è spento. */
+export function riquadriSpenti(accesi: ReadonlySet<string>, libreria: readonly RiquadroCasa[] = RIQUADRI_CASA): string[] {
+  return libreria.filter((r) => r.modulo != null && !accesi.has(r.modulo)).map((r) => r.id);
 }
 
 /** I riquadri che una persona può vedere e farsi offrire: i `soloAmministratori` solo all'amministratore. Pura. */

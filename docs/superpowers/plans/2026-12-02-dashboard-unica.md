@@ -56,9 +56,9 @@ lint puliti; prove mirate verdi.
 
 ## Tappa 2 — Un riquadro per modulo (leggero)
 
-- [ ] 2.1 `RiquadroCasa` prende due campi: `modulo?: string` (chiave del registro: il riquadro esiste
+- [x] 2.1 `RiquadroCasa` prende due campi: `modulo?: string` (chiave del registro: il riquadro esiste
       solo col modulo acceso) e `gruppo: "rete" | "sicurezza" | "moduli"`.
-- [ ] 2.2 Sette riquadri nuovi, ognuno tre numeri e «Apri →» alla pagina del modulo: **ESET, ESVA,
+- [x] 2.2 Sette riquadri nuovi, ognuno tre numeri e «Apri →» alla pagina del modulo: **ESET, ESVA,
       Aggiornamenti, VA, DHCP, DatIA Mon, Honeypot**. I numeri si prendono dalle funzioni che già
       alimentano la testata o la panoramica di ogni modulo (es. `panoramicaEsva`): **niente query nuove
       se ne esiste una**, niente N+1. Se un modulo non ha tre numeri sensati già calcolati, se ne
@@ -68,11 +68,13 @@ lint puliti; prove mirate verdi.
       dedicata, che è quella del cruscotto, e sulla dashboard principale sarà solo come indicazione sintetica
       delle anomalie»): solo le anomalie (aperte, gravi; ✓ «tutto regolare» a zero), niente apparati né
       grafici né host; «Apri →» al cruscotto che esiste già, che non si tocca.
-- [ ] 2.3 Modulo spento: il riquadro non si rende (nessun buco nella griglia) anche se è nella
+- [x] 2.3 Modulo spento: il riquadro non si rende (nessun buco nella griglia) anche se è nella
       disposizione salvata; nella libreria di «Componi» compare in grigio con «Modulo spento ·
       Accendilo in Moduli» (collegamento a `/settings/moduli`).
-- [ ] 2.4 Libreria di «Componi» raggruppata: Rete · Sicurezza · Moduli.
-- [ ] 2.5 Guide, `CHANGELOG.md`, `TASKS.md`. Release su `dev`.
+- [x] 2.4 Libreria di «Componi» raggruppata: Rete · Sicurezza · Moduli.
+- [x] 2.5 Guide, `CHANGELOG.md`, `TASKS.md`. Release su `dev`.
+
+Verifica tappa 2: `node --import tsx --test` di `casa-moduli`, `moduli`, `casa`, `casa-dashboard`: 15 verdi; `tsc` pulito, `eslint` sui file toccati pulito; `copertura` rossa solo per `/eset*` ed `/esposizione` (nota, non mia). Non visto a schermo. Scostamenti: `gruppo` è facoltativo nel tipo (la libreria del cruscotto di DatIA Mon, `monitoring-riquadri.ts`, non si tocca), ma una prova chiede che ogni riquadro della casa lo abbia; DatIA Mon ed esche non sono moduli del registro: chiavi `zabbix` (pannello nel menu) ed `esche` (esche accese), con `accensione` alla loro pagina; Honeypot solo amministratori (la sua pagina lo è); DHCP legge il bridge con un tetto di 3 s; DNS non fatto (nessuna panoramica coi numeri).
 
 Fatto quando: con un modulo acceso il suo riquadro è offerto e si rende; spento, non si rende; prova
 sulla regola del modulo spento.

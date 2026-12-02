@@ -44,6 +44,21 @@ Il menu funziona come in tutte le pagine: vedi le [parti comuni dell'interfaccia
 
 Un riquadro che oggi non ha dati non compare.
 
+## I riquadri dei moduli
+
+Uno per ogni modulo acceso, con pochi numeri e **Apri →** verso la pagina del modulo. Se il modulo è spento il
+riquadro non c'è, anche se era nella disposizione: riaccendendo il modulo torna dov'era.
+
+| Riquadro | Numeri | Apri → |
+|---|---|---|
+| **ESET** | macchine, incidenti aperti, vulnerabilità alte («—» senza Vulnerability & Patch Management) | la Panoramica di ESET |
+| **ESVA** | messaggi in 14 giorni, fermati, in quarantena | [ESVA](pagine/esva.md) |
+| **Aggiornamenti** | computer seguiti, senza accesso, operazioni fallite in 7 giorni | [Aggiornamenti](pagine/patch-management.md) |
+| **VA** | ultima scansione, critiche e alte trovate dallo Scanner-Edge | il rapporto del VA |
+| **DHCP** | ambiti, indirizzi assegnati, prenotazioni | [DHCP](pagine/dhcp.md) |
+| **DatIA Mon** | solo le anomalie: quante sono aperte e quante gravi; `✓ tutto regolare` quando non ce n'è nessuna | il cruscotto di DatIA Mon, la sua pagina dedicata |
+| **Honeypot** (solo amministratori) | contatti sulle esche nelle ultime 24 ore, esche toccate, esche accese | le esche, in Sicurezza |
+
 ## Cosa richiede attenzione
 
 La colonna a destra: le cose da guardare, dalle più gravi in giù, con il servizio da cui vengono. Scorre dentro il suo
@@ -54,7 +69,9 @@ riquadro.
 `tasto:pencil` **Componi** mette la pagina in modifica per questo cliente: la disposizione salvata la vedono tutti.
 Si trascina un riquadro sopra un altro per cambiargli posto; sopra ogni riquadro `tasto:arrow-left` `tasto:arrow-right`
 lo spostano, `icona:move-horizontal` con `tasto:minus` `tasto:plus` ne cambia la larghezza, `icona:move-vertical` con
-`tasto:minus` `tasto:plus` l'altezza, `tasto:eye-off` lo nasconde; sotto compaiono i riquadri nascosti da rimettere.
+`tasto:minus` `tasto:plus` l'altezza, `tasto:eye-off` lo nasconde. Sotto, la **Libreria** divisa in **Rete**,
+**Sicurezza** e **Moduli**: ogni riquadro dice se è già nella pagina («✓ nella pagina») o si rimette con **Aggiungi**;
+quelli di un modulo spento stanno in grigio con «Modulo spento · Accendilo in Moduli».
 **Salva la disposizione** la scrive, **Torna a quella predefinita** riparte da quella di serie, **Annulla** esce.
 
 ## Come si fa

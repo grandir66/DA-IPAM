@@ -4,6 +4,12 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## Non rilasciato — Dashboard: un riquadro per modulo (02/12/2026)
+
+### Aggiunto
+- **Sette riquadri dei moduli** nella Dashboard: ESET, ESVA, Aggiornamenti, VA, DHCP, DatIA Mon, Honeypot (Riccardo: «moduli installabili in base alle esigenze per ogni lato applicativo»). Ognuno ha pochi numeri e «Apri →» alla pagina del modulo; i numeri vengono dalle funzioni che già alimentano la panoramica o la testata del modulo, nessuna query nuova. DatIA Mon mostra solo le anomalie aperte e quante sono gravi, «✓ tutto regolare» a zero, e porta al suo cruscotto (Riccardo: «sulla dashboard principale sarà solo come indicazione sintetica delle anomalie»). Honeypot solo per gli amministratori, come la sua pagina.
+- **Modulo spento, riquadro assente**: non si rende nemmeno se è nella disposizione salvata (niente buchi) e torna dov'era quando il modulo si riaccende. In «Componi» la libreria è divisa in Rete · Sicurezza · Moduli, e i riquadri di un modulo spento stanno in grigio con «Modulo spento · Accendilo in Moduli».
+
 ## Non rilasciato — Una dashboard sola, a riquadri (02/12/2026)
 
 ### Cambiato

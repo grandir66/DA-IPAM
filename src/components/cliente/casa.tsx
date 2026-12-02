@@ -14,7 +14,9 @@ import { RiquadroPorte } from "@/components/cliente/riquadro-porte";
 import { RiquadroTopologia } from "@/components/cliente/riquadro-topologia";
 import { apparatiConPorte, type ApparatoConPorte } from "@/lib/cliente/schede/apparati";
 import { GrigliaCasa, type ContenutoRiquadro } from "@/components/cliente/griglia-casa";
-import { RIGA_PX, leggiDisposizione, disposizionePredefinita, libreriaPer, type VoceDisposizione } from "@/lib/cliente/casa";
+import { RIGA_PX, leggiDisposizione, disposizionePredefinita, libreriaPer, riquadriSpenti, type VoceDisposizione } from "@/lib/cliente/casa";
+import { RiquadroNumeri } from "@/components/cliente/riquadro-numeri";
+import { moduliAccesi, numeriModuli, type NumeriModulo } from "@/lib/dashboard/moduli";
 import { nelCliente, type ContestoCliente } from "@/lib/cliente/contesto";
 import { graficiCasa } from "@/lib/cliente/grafici";
 import { ordinaAttenzione, schedeAttive, type RiquadroCliente, type VoceAttenzione } from "@/lib/cliente/registro";
@@ -39,6 +41,21 @@ const APRI: Record<string, Record<Dove, { href: string; testo: string }>> = {
   sistemi: { dashboard: { href: "/vulnerabilities", testo: "Findings" }, cliente: { href: "/cliente/da-sistemare", testo: "Da sistemare" } },
   certificati: { dashboard: { href: "/networks", testo: "Reti" }, cliente: { href: "/cliente/reti", testo: "Reti" } },
 };
+
+/**
+ * I riquadri dei moduli (02/12/2026): «Apri →» alla pagina del modulo. L'utente «Cliente» non ha quelle pagine:
+ * vede i numeri senza collegamento, tranne il cruscotto di DatIA Mon che sta in /cliente.
+ */
+const MODULI: ReadonlyArray<{ id: string; titolo: string; href: string; inCliente?: string }> = [
+  { id: "mod-eset", titolo: "ESET", href: "/eset" },
+  { id: "mod-esva", titolo: "ESVA", href: "/esva" },
+  { id: "mod-aggiornamenti", titolo: "Aggiornamenti", href: "/patch-management" },
+  { id: "mod-va", titolo: "VA", href: "/vulnerabilities/scansioni/rapporto" },
+  { id: "mod-dhcp", titolo: "DHCP", href: "/dhcp" },
+  // Riccardo, 02/12/2026: il cruscotto è la pagina dedicata di DatIA Mon; qui solo la sintesi delle anomalie.
+  { id: "mod-datiamon", titolo: "DatIA Mon", href: "/cliente/monitoring", inCliente: "/cliente/monitoring" },
+  { id: "mod-honeypot", titolo: "Honeypot", href: "/protezione/esche" },
+];
 
 /** I riquadri piccoli in testa: nella Dashboard aprono la pagina di gestione del modulo (02/12/2026). */
 const PICCOLO_IN_DASHBOARD: Record<string, string> = {
@@ -105,6 +122,14 @@ export async function Casa({ c, dove, componi }: { c: ContestoCliente; dove: Dov
   } catch (e) {
     console.error("[casa] widget:", e instanceof Error ? e.message : String(e));
   }
+  // I moduli accesi decidono quali riquadri dei moduli esistono; i numeri dalle loro panoramiche (lib/dashboard/moduli.ts).
+  const accesi = moduliAccesi(c);
+  let numeri: Record<string, NumeriModulo | null> = {};
+  try {
+    numeri = await numeriModuli(c, accesi, dash?.sicurezza.cve ?? null);
+  } catch (e) {
+    console.error("[casa] riquadri dei moduli:", e instanceof Error ? e.message : String(e));
+  }
   // Riccardo, 12/11/2026: alcuni riquadri sono solo per amministratori. Agli altri non si mostrano né si offrono.
   const libreria = libreriaPer(c.amministratore);
   const ammessi = new Set(libreria.map((r) => r.id));
@@ -138,7 +163,13 @@ export async function Casa({ c, dove, componi }: { c: ContestoCliente; dove: Dov
     { id: "disponibilita", titolo: "Disponibilità · ultimi 30 giorni", azioni: apri("monitorati", dove), contenuto: g.disponibilita ? <Disponibilita dati={g.disponibilita} /> : null },
     { id: "sistemi", titolo: "Sistemi operativi", azioni: apri("sistemi", dove), contenuto: g.sistemi ? <SistemiOperativi dati={g.sistemi} /> : null },
     { id: "certificati", titolo: "Certificati", azioni: apri("certificati", dove), contenuto: g.certificati ? <Certificati dati={g.certificati} /> : null },
+    ...MODULI.map((m) => {
+      const href = inDashboard ? m.href : m.inCliente;
+      const dati = numeri[m.id];
+      return { id: m.id, titolo: m.titolo, azioni: href ? <Apri href={href} testo="Apri" /> : null, contenuto: dati ? <RiquadroNumeri dati={dati} /> : null };
+    }),
   ].filter((r) => ammessi.has(r.id));
+  const spenti = riquadriSpenti(accesi);
   const inModifica = c.amministratore && componi;
   const uscita = inDashboard ? "/" : "/cliente";
   const colonneStriscia = Math.max(1, riquadri.length + (conPorte.length > 0 ? 1 : 0) + (conApparati ? 1 : 0));
@@ -155,7 +186,7 @@ export async function Casa({ c, dove, componi }: { c: ContestoCliente; dove: Dov
           {conPorte.length > 0 && <RiquadroPorte apparati={conPorte} />}
           {conApparati && <RiquadroTopologia apparatiDiRete={conPorte.length} />}
         </div>
-        <GrigliaCasa key={inModifica ? "modifica" : "vista"} iniziale={disposizione} riquadri={contenuti} libreria={libreria} modifica={inModifica} uscita={uscita} />
+        <GrigliaCasa key={inModifica ? "modifica" : "vista"} iniziale={disposizione} riquadri={contenuti} libreria={libreria} spenti={spenti} modifica={inModifica} uscita={uscita} />
       </div>
       <div className="xl:sticky xl:top-4">
         <Pannello titolo="Cosa richiede attenzione" conteggio={etichetta}>

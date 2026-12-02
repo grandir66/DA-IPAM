@@ -21,6 +21,13 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 - **Le viste sono una fila in cima** (Cosa aggiornare, Per host, Per rete, Per CVE e, staccata, Potenziali) al posto di «Raggruppa per»; la testata sono tre riquadri a parole al posto delle tre righe di servizio e di «Dove guardare» chiuso. Le potenziali stanno in un posto solo.
 - In «Per CVE»: programma e versione in due colonne (la versione era scritta due volte), colonna «Vista da» con tutte le fonti.
 
+- **Le macchine si vedono**: in «Cosa aggiornare» e «Per rete» la colonna «Macchine» scrive i primi nomi in riquadri separati, e la riga aperta ha una macchina per riquadro (nome, indirizzo, un clic apre la scheda) e una CVE sfruttata per riquadro. Perché: Riccardo, 02/12, «i nomi delle macchine… sono una righina nascosta… devono essere ben definite e anche separate l'una dalle altre».
+
+### Corretto
+- «Versioni installate» contava una versione sola quando lo stesso programma era su più host in versioni diverse: una CVE portava solo l'etichetta del primo host.
+- Nomi dei pacchetti Debian con la versione attaccata («libavutil56 7:4.4.2-0ubuntu…»): l'epoca davanti alla versione non veniva riconosciuta, e ogni versione faceva riga a sé.
+- `GET /api/credentials/esiti` chiede l'amministratore, come le altre rotte delle credenziali.
+
 ### Aggiunto
 - **I kernel Linux installati ma non avviati stanno in una riga loro**, «Togli i kernel Linux vecchi», fuori dai numeri in cima. Perché: Riccardo, 02/12, «sono presenti senza essere stati rimossi e vengono visualizzati come se fossero un disastro». Vale dove l'agente Wazuh dice quale kernel gira; nel dubbio la CVE resta da sistemare. Rapporti e cruscotto non cambiano.
 

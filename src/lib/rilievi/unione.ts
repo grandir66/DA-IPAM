@@ -78,11 +78,11 @@ function anagraficaHost(): Map<number, OspiteRilievo & { os: OsFamily }> {
 function daCve(
   anagrafica: Map<number, OspiteRilievo & { os: OsFamily }>,
   opzioni: { exploitDi?: ExploitDi; os?: OsFamily[]; precedenti?: boolean; soloMotore?: MotoreCve; cvssDi?: CvssDi; conPotenziali?: boolean },
-): { righe: RilievoConFonti[]; parziale: boolean } {
+): { righe: RilievoConFonti[]; parziale: boolean; kernel?: ElencoRilievi["kernel"] } {
   // Tutte, non le prime 2.000: l'aggregazione le ordina per gravità, e il taglio lasciava di Edge
   // quasi solo le critiche (47 su 290) e di Wazuh 1.970 su oltre 17.000 (Riccardo, 10/11/2026:
   // «è realistico che quasi tutti i rilievi della sonda Edge siano critici?»).
-  const { data, total } = getAggregatedVulnerabilities({
+  const { data, total, kernel } = getAggregatedVulnerabilities({
     page: 1,
     pageSize: TETTO_CVE,
     ...(opzioni.soloMotore ? { soloMotore: opzioni.soloMotore } : {}),
@@ -126,6 +126,7 @@ function daCve(
       host_count: v.host_count,
       // Il pacchetto è un software da aggiornare solo se lo dice Wazuh: per Edge l'etichetta è il nome del test.
       pacchetto: v.sources.includes("Wazuh") || fonti[0] === "eset" || fonti[0] === "eset_sw" ? v.package_label : null,
+      ...(v.package_labels && v.package_labels.length > 1 && v.sources.includes("Wazuh") ? { pacchetti: v.package_labels } : {}),
       exploit: v.exploit ? { kev: v.exploit.kev, edb: v.exploit.edb > 0, epss: v.exploit.epss } : null,
       ...(v.kernel_non_avviato ? { kernelNonAvviato: true } : {}),
       ospiti: (v.host_ids ?? [])
@@ -140,7 +141,7 @@ function daCve(
       chiaveTriage: v.key,
     };
   });
-  return { righe, parziale: data.length < total };
+  return { righe, parziale: data.length < total, kernel };
 }
 
 function daTrunk(): { righe: RilievoUnito[]; parziale: boolean } {
@@ -276,6 +277,7 @@ export function elencoRilievi(filtro: FiltroRilievi = {}): ElencoRilievi {
   const soloMotore = motoriScelti.length === 1 ? motoriScelti[0] : undefined;
   const nonDisponibili: FonteRilievo[] = [];
   const parziali: FonteRilievo[] = [];
+  let kernel: ElencoRilievi["kernel"];
   const sorgenti = [
     { fonti: ["edge", "wazuh", "eset", "eset_sw"] as const, leggi: () => daCve(anagrafica, { exploitDi: filtro.exploitDi, os: osScelti, precedenti: filtro.precedenti, cvssDi: filtro.cvssDi, conPotenziali: filtro.conPotenziali }) },
     { fonti: ["trunk"] as const, leggi: daTrunk },
@@ -284,6 +286,8 @@ export function elencoRilievi(filtro: FiltroRilievi = {}): ElencoRilievi {
   for (const sorgente of sorgenti) {
     try {
       const esito = sorgente.leggi();
+      const delKernel = (esito as { kernel?: ElencoRilievi["kernel"] }).kernel;
+      if (delKernel) kernel = delKernel;
       tutti = tutti.concat(esito.righe);
       if (esito.parziale) parziali.push(...sorgente.fonti);
     } catch (err) {
@@ -420,6 +424,7 @@ export function elencoRilievi(filtro: FiltroRilievi = {}): ElencoRilievi {
   const gruppi = filtro.raggruppa ? raggruppa(selezionati, filtro.raggruppa) : undefined;
   return {
     data, total, page, pageSize, totalPages, rollup, perFonte, totaleGlobale, nonDisponibili, parziali, conteggiTriage,
+    ...(kernel ? { kernel } : {}),
     ...(gruppi ? { gruppi } : {}),
     ...(numeri ? { indicatori: numeri } : {}),
     ...(perRete ? { perRete } : {}),

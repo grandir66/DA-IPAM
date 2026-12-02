@@ -26,7 +26,7 @@ import { useEAdmin } from "@/hooks/use-e-admin";
 import { toast } from "sonner";
 import { fetchJson } from "@/lib/fetch-json";
 import { FONTI_RILIEVO_UI, MOTORI_RILIEVO, MOTORI_RILIEVO_UI, type ElencoRilievi, type MotoreRilievo, type RilievoUnito } from "@/lib/rilievi/tipi";
-import { nomeSoftware, versioneSoftware, type GruppoRilievi, type IndicatoriRilievi, type Raggruppamento } from "@/lib/rilievi/gruppi";
+import { eNomeDiTest, nomeSoftware, versioneSoftware, type GruppoRilievi, type IndicatoriRilievi, type Raggruppamento } from "@/lib/rilievi/gruppi";
 import { STATI_TRIAGE, type StatoTriage } from "@/lib/triage/db";
 import { SEVERITIES, type Severity } from "@/lib/severity-style";
 import { EpssCell } from "@/components/shared/vuln-badges";
@@ -352,6 +352,13 @@ function ElencoFindings({ vistaIniziale }: { vistaIniziale: Vista }) {
             Rilievi per fonte: {MOTORI_RILIEVO.filter((m) => m !== "tutti").map((m) => `${MOTORI_RILIEVO_UI[m].nome} ${MOTORI_RILIEVO_UI[m].fonti.reduce((a, x) => a + perFonte[x], 0).toLocaleString("it-IT")}`).join(" · ")}.
             {" "}La somma supera il totale ({(dati?.totaleGlobale ?? 0).toLocaleString("it-IT")}) quando la stessa CVE è vista da più fonti.
           </p>
+          {dati?.kernel && dati.kernel.righe > 0 && (
+            <p>
+              Kernel Linux: si sa quale kernel gira per {dati.kernel.conAvviatoNoto.toLocaleString("it-IT")} rilievi su {dati.kernel.righe.toLocaleString("it-IT")} (lo dice
+              l&apos;agente Wazuh); {dati.kernel.nonAvviate.toLocaleString("it-IT")} stanno su un kernel installato ma non avviato. Una CVE va fra i «kernel vecchi» solo se
+              non tocca nessun kernel avviato.
+            </p>
+          )}
           <EsetDaAbbinare alCambio={() => void load()} />
           <StatoFeedExploit errorePagina={null} onAggiornato={() => void load()} />
         </div>
@@ -369,7 +376,7 @@ function ElencoFindings({ vistaIniziale }: { vistaIniziale: Vista }) {
       ) : (
       <Pannello
         titolo={eGruppo(vista) ? VISTE.find(([v]) => v === vista)?.[1] ?? "Elenco" : "Rilievi"}
-        conteggio={eGruppo(vista) ? (dati?.gruppi?.length ?? 0) : totale}
+        conteggio={eGruppo(vista) ? (dati?.gruppi?.filter((g) => vista !== "software" || g.tipo === "software").length ?? 0) : totale}
         azioni={
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
@@ -576,6 +583,19 @@ function ElencoFindings({ vistaIniziale }: { vistaIniziale: Vista }) {
   );
 }
 
+/**
+ * Programma e versione di un'etichetta «nome versione», per le due colonne di «Per CVE». Il kernel porta la versione nel
+ * nome del pacchetto e lì resta; il nome di un test di scansione («Debian: Security Advisory (DSA-…)») non è un
+ * programma con una versione: si scrive intero.
+ */
+function programmaDi(etichetta: string | null | undefined): { nome: string | null; versione: string | null } {
+  if (!etichetta) return { nome: null, versione: null };
+  const nome = nomeSoftware(etichetta);
+  if (!nome || eNomeDiTest(nome)) return { nome: etichetta, versione: null };
+  if (nome === "Kernel Linux") return { nome: etichetta.split(" ")[0], versione: etichetta.split(" ")[1] ?? null };
+  return { nome, versione: versioneSoftware(etichetta) };
+}
+
 /** Slug del controllo dall'id del rilievo (es. «giro:smb-signing:…» → «smb-signing»); null per CVE/trunk. */
 function slugControllo(r: RilievoUnito): string | null {
   if (r.id.startsWith("giro:")) return r.id.split(":")[1] ?? null;
@@ -625,10 +645,10 @@ function Riga({
           </span>
         </TableCell>
         <TableCell className="max-w-[22rem] truncate text-[13px]" title={r.pacchetto ?? undefined}>
-          {(r.pacchetto && nomeSoftware(r.pacchetto) !== "Kernel Linux" ? nomeSoftware(r.pacchetto) : r.pacchetto?.split(" ")[0]) ?? <span className="text-muted-foreground">—</span>}
+          {programmaDi(r.pacchetto).nome ?? <span className="text-muted-foreground">—</span>}
           {r.kernelNonAvviato && <span className="ml-1 text-muted-foreground">(non avviato)</span>}
         </TableCell>
-        <TableCell className="truncate font-mono text-[13px]">{versioneSoftware(r.pacchetto) ?? <span className="text-muted-foreground">—</span>}</TableCell>
+        <TableCell className="truncate font-mono text-[13px]">{programmaDi(r.pacchetto).versione ?? <span className="text-muted-foreground">—</span>}</TableCell>
         <TableCell className="text-[13px]">{[...new Set((r.fonti ?? [r.fonte]).map((f) => FONTI_RILIEVO_UI[f].nome.split(" · ")[0]))].join(", ")}</TableCell>
         <TableCell>
           <BadgeGravita gravita={r.gravita} />
@@ -784,6 +804,20 @@ function BarrePerRete({ reti, reteScelta, onRete }: { reti: RilievoRete[]; reteS
   );
 }
 
+/** Una macchina in un riquadro suo: il nome apre la scheda dell'host; `conIp` scrive sotto l'indirizzo. */
+function Macchina({ m, conIp }: { m: { host_id: number | null; nome: string; ip: string }; conIp?: boolean }) {
+  const dentro = (
+    <>
+      <span className="font-semibold">{m.nome}</span>
+      {conIp && m.ip && m.ip !== m.nome && <span className="ml-1.5 font-mono text-muted-foreground">{m.ip}</span>}
+    </>
+  );
+  const classe = "inline-flex items-center rounded-md border border-[#0D2537]/40 bg-card px-2 py-0.5 text-[13px] whitespace-nowrap";
+  return m.host_id != null
+    ? <Link href={`/hosts/${m.host_id}`} className={cn(classe, "hover:bg-muted")} title={`Apri la scheda di ${m.nome}`}>{dentro}</Link>
+    : <span className={classe}>{dentro}</span>;
+}
+
 /** Il nome di un gruppo come cosa da fare: «Aggiorna Google Chrome», non «Google Chrome». */
 function cosaFare(g: GruppoRilievi): string {
   if (g.tipo === "kernel_vecchio") return "Togli i kernel Linux vecchi";
@@ -860,7 +894,7 @@ function GruppiRilievi({
         <TableRow>
           <TableHead className="w-8" />
           <SortableTableHead columnId="nome" sortColumn={colonna} sortDirection={versoGruppi} onSort={ordinaGruppi}>{NOME_GRUPPO[per]}</SortableTableHead>
-          {per !== "host" && testa("host", "Host", "Host distinti toccati")}
+          {per !== "host" && <SortableTableHead columnId="host" sortColumn={colonna} sortDirection={versoGruppi} onSort={ordinaGruppi} className="w-[26rem]" title="Le macchine toccate; un clic sull'intestazione ordina per quante sono">Macchine</SortableTableHead>}
           {per === "software" && <TableHead className="w-28 text-right" title="Quante versioni diverse sono installate">Versioni installate</TableHead>}
           {testa("kev", "Sfruttate", "CVE sfruttate attivamente (CISA KEV): da guardare una per una")}
           {testa("edb", "Con exploit", "CVE con un exploit pubblico (Exploit-DB): da guardare una per una")}
@@ -911,7 +945,19 @@ function GruppiRilievi({
                   {vecchio && <span className="ml-2 text-[13px] text-muted-foreground">installati ma non avviati</span>}
                   {g.dettaglio && <span className="ml-2 font-mono text-[13px] text-muted-foreground">{g.dettaglio}</span>}
                 </TableCell>
-                {per !== "host" && <TableCell className="text-right tabular-nums">{g.host}</TableCell>}
+                {per !== "host" && (
+                  <TableCell className="whitespace-normal">
+                    <span className="flex flex-wrap items-center gap-1">
+                      <span className="mr-1 font-semibold tabular-nums">{g.host}</span>
+                      {(g.macchine ?? []).slice(0, 3).map((m) => <Macchina key={`${m.host_id}-${m.ip}`} m={m} />)}
+                      {g.host > 3 && (
+                        <button type="button" className="text-[13px] text-muted-foreground underline underline-offset-2" onClick={() => setAperti((prev) => new Set(prev).add(g.chiave))}>
+                          e altre {g.host - Math.min(3, g.macchine?.length ?? 0)}
+                        </button>
+                      )}
+                    </span>
+                  </TableCell>
+                )}
                 {per === "software" && <TableCell className="text-right tabular-nums">{g.numeroVersioni ? g.numeroVersioni : <span className="text-muted-foreground">—</span>}</TableCell>}
                 <TableCell className="text-right"><Numero n={g.kev} forte="giallo" /></TableCell>
                 <TableCell className="text-right"><Numero n={g.edb} /></TableCell>
@@ -950,15 +996,28 @@ function GruppiRilievi({
               {aperto && (
                 <TableRow>
                   <TableCell />
-                  <TableCell colSpan={colonne} className="space-y-1 bg-muted/40 text-[13px]">
+                  <TableCell colSpan={colonne} className="space-y-1 bg-muted/40 text-[13px] break-words whitespace-normal">
+                    {!!g.macchine?.length && per !== "host" && (
+                      <div>
+                        <p className="mb-1 font-semibold">{vecchio ? "Su quali macchine" : "Macchine da sistemare"}: {g.host}</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {g.macchine.map((m) => <Macchina key={`${m.host_id}-${m.ip}`} m={m} conIp />)}
+                          {g.host > g.macchine.length && <span className="self-center text-muted-foreground">e altre {g.host - g.macchine.length}</span>}
+                        </div>
+                      </div>
+                    )}
                     {g.daGuardare > 0 && (
-                      <p>
-                        <span className="font-semibold">Da guardare una per una: {g.daGuardare}</span>{" "}
-                        <span className="text-muted-foreground">({g.kev} sfruttate attivamente, {g.edb} con exploit pubblico)</span>{" "}
-                        <span className="font-mono">{g.titoliDaGuardare.join(" · ")}</span>
-                        {g.daGuardare > g.titoliDaGuardare.length ? ` · e altre ${g.daGuardare - g.titoliDaGuardare.length}` : ""}{" "}
-                        {g.filtro && <button type="button" className={COLLEGAMENTO_TESTATA} onClick={() => onDaGuardare(g)}>Vedi ▸</button>}
-                      </p>
+                      <div>
+                        <p className="mb-1">
+                          <span className="font-semibold">CVE da guardare una per una: {g.daGuardare}</span>{" "}
+                          <span className="text-muted-foreground">({g.kev} sfruttate attivamente, {g.edb} con exploit pubblico)</span>{" "}
+                          {g.filtro && <button type="button" className={COLLEGAMENTO_TESTATA} onClick={() => onDaGuardare(g)}>Aprile ▸</button>}
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {g.titoliDaGuardare.map((t) => <span key={t} className="rounded-md border bg-card px-2 py-0.5 font-mono">{t}</span>)}
+                          {g.daGuardare > g.titoliDaGuardare.length && <span className="self-center text-muted-foreground">e altre {g.daGuardare - g.titoliDaGuardare.length}</span>}
+                        </div>
+                      </div>
                     )}
                     {per === "software" && g.tipo === "software" && altre > 0 && (
                       <p>
@@ -979,12 +1038,6 @@ function GruppiRilievi({
                       <p>
                         <span className="font-semibold">{vecchio ? "Pacchetti" : "Versioni installate"}:</span> {g.versioni.join(" · ")}
                         {(g.numeroVersioni ?? 0) > g.versioni.length ? ` · e altre ${(g.numeroVersioni ?? 0) - g.versioni.length}` : ""}
-                      </p>
-                    )}
-                    {!!g.nomiHost?.length && (
-                      <p>
-                        <span className="font-semibold">Su {conta(g.host, "host", "host")}:</span> {g.nomiHost.join(", ")}
-                        {g.host > g.nomiHost.length ? ` e altri ${g.host - g.nomiHost.length}` : ""}
                       </p>
                     )}
                     {!g.filtro && g.tipo !== "kernel_vecchio" && <p className="text-muted-foreground">Questi si rivedono dalla vista «Per CVE».</p>}

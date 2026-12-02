@@ -53,6 +53,11 @@ export interface GruppoRilievi {
    * (Riccardo, 17/11/2026: «non si capisce che software e su che pc»).
    */
   nomiHost?: string[];
+  /**
+   * Le macchine del gruppo, una per una (le prime): nome, indirizzo e scheda. Riccardo, 02/12/2026: «i nomi delle
+   * macchine… sono una righina nascosta… devono essere ben definite e anche separate l'una dalle altre».
+   */
+  macchine?: Array<{ host_id: number | null; nome: string; ip: string }>;
   versioni?: string[];
   /** Quante versioni diverse sono installate (le `versioni` sono solo le prime). */
   numeroVersioni?: number;
@@ -75,7 +80,8 @@ export function nomeSoftware(etichetta: string | null | undefined): string | nul
   let nome = t;
   for (;;) {
     const senzaParentesi = nome.replace(/\s*\([^()]*\)$/, "");
-    const senzaVersione = senzaParentesi.replace(/\s+v?\d+(?:[._-][\w+~:]+)+$/i, "");
+    // In coda: «1.2.3», «v1.2», con l'epoca di Debian davanti («7:4.4.2-0ubuntu0.22.04.1»), o un trattino rimasto solo.
+    const senzaVersione = senzaParentesi.replace(/\s+(?:\d+:)?v?\d+(?:[._-][\w+~:]+)+$/i, "").replace(/\s+-$/, "");
     const prossimo = senzaVersione.trim();
     if (!prossimo || prossimo === nome) break;
     nome = prossimo;
@@ -173,6 +179,7 @@ const VERSIONI = 8;
 interface InCostruzione extends GruppoRilievi {
   ordinati: RilievoUnito[];
   nomi: Map<string, string>;
+  perMacchina: Map<string, { host_id: number | null; nome: string; ip: string }>;
   etichette: Set<string>;
   ospiti: Set<string>;
   hostDichiarati: number;
@@ -204,6 +211,7 @@ export function raggruppa(righe: readonly RilievoUnito[], per: Raggruppamento): 
           anteprima: [],
           ordinati: [],
           nomi: new Map(),
+          perMacchina: new Map(),
           etichette: new Set(),
           ospiti: new Set(),
           hostDichiarati: 0,
@@ -224,24 +232,33 @@ export function raggruppa(righe: readonly RilievoUnito[], per: Raggruppamento): 
       gr.ordinati.push(r);
       if (a.tipo === "host") gr.ospiti.add(a.chiave);
       else if (a.tipo === "rete") {
-        for (const o of tuttiGliOspiti) if (a.filtro?.rete == null || o.network_id === a.filtro.rete) gr.ospiti.add(chiaveOspite(o));
+        for (const o of tuttiGliOspiti) {
+          if (a.filtro?.rete != null && o.network_id !== a.filtro.rete) continue;
+          gr.ospiti.add(chiaveOspite(o));
+          gr.perMacchina.set(chiaveOspite(o), { host_id: o.host_id, nome: o.nome || o.ip || "host senza nome", ip: o.ip });
+        }
       } else {
         for (const o of tuttiGliOspiti) {
           gr.ospiti.add(chiaveOspite(o));
+          gr.perMacchina.set(chiaveOspite(o), { host_id: o.host_id, nome: o.nome || o.ip || "host senza nome", ip: o.ip });
           if (a.tipo === "software" || a.tipo === "kernel_vecchio") gr.nomi.set(chiaveOspite(o), o.nome || o.ip || "host senza nome");
         }
-        if ((a.tipo === "software" || a.tipo === "kernel_vecchio") && r.pacchetto) gr.etichette.add(r.pacchetto.trim());
+        if (a.tipo === "software" || a.tipo === "kernel_vecchio") {
+          // Le versioni dello stesso prodotto: una CVE può stare su più versioni, la riga ne porta una sola.
+          for (const e of r.pacchetti ?? (r.pacchetto ? [r.pacchetto] : [])) if (nomeSoftware(e) === nomeSoftware(r.pacchetto)) gr.etichette.add(e.trim());
+        }
         gr.hostDichiarati = Math.max(gr.hostDichiarati, r.host_count);
       }
     }
   }
-  const gruppi = [...mappa.values()].map(({ ordinati, ospiti, hostDichiarati, nomi, etichette, ...g }): GruppoRilievi => {
+  const gruppi = [...mappa.values()].map(({ ordinati, ospiti, hostDichiarati, nomi, perMacchina, etichette, ...g }): GruppoRilievi => {
     ordinati.sort((a, b) => (SEVERITY_RANK[b.gravita] ?? 0) - (SEVERITY_RANK[a.gravita] ?? 0) || a.titolo.localeCompare(b.titolo));
     return {
       ...g,
       host: Math.max(ospiti.size, hostDichiarati),
       chiaviDaFare: [...new Set(g.chiaviDaFare)],
       anteprima: ordinati.slice(0, ANTEPRIMA).map((r) => r.titolo),
+      ...(perMacchina.size > 0 ? { macchine: [...perMacchina.values()].sort((x, y) => x.nome.localeCompare(y.nome)).slice(0, NOMI_HOST) } : {}),
       titoliDaGuardare: ordinati
         .filter((r) => r.exploit?.kev || r.exploit?.edb)
         .sort((a, b) => Number(!!b.exploit?.kev) - Number(!!a.exploit?.kev))

@@ -25,6 +25,9 @@ test("nomeSoftware toglie le versioni in coda e solo quelle", () => {
   assert.equal(nomeSoftware("Windows Server 2019"), "Windows Server 2019");
   assert.equal(nomeSoftware("linux-image-6.8.0-147-generic 6.8.0-147.153"), "Kernel Linux");
   assert.equal(nomeSoftware("linux-image-cloud-amd64"), "Kernel Linux");
+  assert.equal(nomeSoftware("libavutil56 7:4.4.2-0ubuntu0.22.04.1"), "libavutil56");
+  assert.equal(nomeSoftware("zlib1g 1:1.3.dfsg+really1.3.1-1+b1"), "zlib1g");
+  assert.equal(nomeSoftware("Microsoft Windows Desktop Runtime - 8.0.20 (x64)"), "Microsoft Windows Desktop Runtime");
   assert.equal(nomeSoftware("  "), null);
   assert.equal(nomeSoftware(null), null);
 });
@@ -122,6 +125,14 @@ test("un prodotto in più versioni è una riga: da guardare solo sfruttate e con
   assert.deepEqual(chrome.titoliDaGuardare, ["CVE-1", "CVE-2"]);
   assert.equal(chrome.criticiCondensati, 1);
   assert.equal(chrome.numeroVersioni, 3);
+});
+
+test("le versioni installate contano tutte le etichette della CVE, non solo quella della riga", () => {
+  const righe = [
+    r({ id: "CVE-1", pacchetto: "Google Chrome 122.0.6261.95", pacchetti: ["Google Chrome 122.0.6261.95", "Google Chrome 150.0.7871.125"], ospiti: [h(1, 1), h(2, 1)] }),
+    r({ id: "CVE-2", pacchetto: "Google Chrome 122.0.6261.95", ospiti: [h(1, 1)] }),
+  ];
+  assert.equal(raggruppa(righe, "software")[0].numeroVersioni, 2);
 });
 
 // Riccardo, 02/12/2026: i kernel non attivi «vengono visualizzati come se fossero un disastro».

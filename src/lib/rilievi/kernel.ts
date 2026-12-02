@@ -15,6 +15,12 @@ const VERSIONE_KERNEL = /\d+\.\d+\.\d+-\d+/;
  * In ogni altro caso (pacchetto senza versione nel nome, host senza agente, kernel avviato ignoto) è falso: nel dubbio
  * la CVE resta fra quelle da sistemare.
  */
+/** Il pacchetto è un kernel Linux con la versione nel nome (l'unico caso in cui si può dire se gira). */
+export function ePacchettoKernel(etichettaPacchetto: string | null | undefined): boolean {
+  const nome = (etichettaPacchetto ?? "").trim().split(/\s+/)[0] ?? "";
+  return PACCHETTO_KERNEL.test(nome) && VERSIONE_KERNEL.test(nome.replace(PACCHETTO_KERNEL, ""));
+}
+
 export function kernelNonAvviato(etichettaPacchetto: string | null | undefined, kernelAvviato: string | null | undefined): boolean {
   const nome = (etichettaPacchetto ?? "").trim().split(/\s+/)[0] ?? "";
   if (!PACCHETTO_KERNEL.test(nome)) return false;

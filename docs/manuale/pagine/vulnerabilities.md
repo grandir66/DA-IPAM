@@ -68,7 +68,7 @@ Dicono a parole quanto c'è da fare e da dove cominciare.
 | Colonna | Che cosa dice |
 |---|---|
 | **Cosa fare** | «Aggiorna Google Chrome», «Aggiorna il kernel Linux in uso». |
-| **Host** | Su quanti host. |
+| **Macchine** | Quante sono e i primi nomi, ognuno in un riquadro; «e altre N» apre la riga. Un clic su un nome apre la scheda dell'host. |
 | **Versioni installate** | Quante versioni diverse del programma ci sono in giro. |
 | **Sfruttate** | CVE sfruttate attivamente: da guardare una per una. |
 | **Con exploit** | CVE con un exploit pubblico: da guardare una per una. |
@@ -76,8 +76,8 @@ Dicono a parole quanto c'è da fare e da dove cominciare.
 | **di cui critiche** | Quante di quelle sono critiche. |
 | **A che punto** | **● da rivedere**, **▲ in corso** (con «N di M»), **✓ rivisto**. |
 
-Un clic su un'intestazione ordina. `icona:chevron-right` apre la riga: le CVE **da guardare una per una**, coi
-codici e **Vedi ▸** che le apre in «Per CVE»; quante altre si chiudono aggiornando, con **Mostrale lo stesso ▸**; le
+Un clic su un'intestazione ordina. `icona:chevron-right` apre la riga: le **macchine da sistemare**, una per riquadro con nome e
+indirizzo; le CVE **da guardare una per una**, una per riquadro, con **Aprile ▸** che le apre in «Per CVE»; quante altre si chiudono aggiornando, con **Mostrale lo stesso ▸**; le
 versioni installate; su quali host. Un amministratore ha in fondo alla riga **Prendi in carico**, che mette «In
 corso» sui rilievi del gruppo ancora da rivedere.
 

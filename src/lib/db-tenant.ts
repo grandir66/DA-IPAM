@@ -9,7 +9,7 @@
  * Functions that reference hub settings (getSetting) import from db-hub.ts.
  */
 
-import { kernelNonAvviato } from "@/lib/rilievi/kernel";
+import { ePacchettoKernel, kernelNonAvviato } from "@/lib/rilievi/kernel";
 import { CONFIG_ANOMALIE_DEL_GIRO, CONFIG_GIRO_CAMBIAMENTI } from "@/lib/cambiamenti/giro-notturno";
 import { apparatoDelCluster } from "@/lib/devices/apparato-del-cluster";
 import { cambioInquilinoSeServe } from "@/lib/hosts/cambio-inquilino";
@@ -10315,6 +10315,8 @@ export interface AggregatedVuln {
   severity: Severity;
   cvss_score: number | null;
   package_label: string | null;
+  /** Tutte le etichette «nome versione» viste per la CVE sui vari host (le prime 24). */
+  package_labels?: string[];
   sources: AggregatedVulnSourceLabel[];
   host_count: number;
   orphan_count: number;
@@ -10427,6 +10429,12 @@ export interface AggregatedVulnResult {
   data: AggregatedVuln[];
   total: number;
   severity_rollup: { Critical: number; High: number; Medium: number; Low: number };
+  /**
+   * Quanto si sa dei kernel Linux: le righe (CVE su un host) di pacchetti del kernel, quante su host di cui si conosce
+   * il kernel avviato, quante su un kernel che non gira. Serve a dire a schermo dove la regola dei kernel non in uso
+   * può lavorare e dove no.
+   */
+  kernel: { righe: number; conAvviatoNoto: number; nonAvviate: number };
 }
 
 export type SoftwareSource = "Wazuh" | "Probe" | "Agent" | "ESET";
@@ -10740,6 +10748,7 @@ export function getAggregatedVulnerabilities(opts: AggregatedVulnOpts): Aggregat
     _soloKernelFermi: boolean;
   }
   const map = new Map<string, AggInternal>();
+  const kernel = { righe: 0, conAvviatoNoto: 0, nonAvviate: 0 };
 
   for (const r of rows) {
     if (!r.key) continue;
@@ -10769,7 +10778,16 @@ export function getAggregatedVulnerabilities(opts: AggregatedVulnOpts): Aggregat
       };
       map.set(r.key, entry);
     }
-    if (entry._soloKernelFermi && !kernelNonAvviato(r.package_label, r.kernel_avviato)) entry._soloKernelFermi = false;
+    const fermo = kernelNonAvviato(r.package_label, r.kernel_avviato);
+    if (ePacchettoKernel(r.package_label)) {
+      kernel.righe += 1;
+      if (r.kernel_avviato) kernel.conAvviatoNoto += 1;
+      if (fermo) kernel.nonAvviate += 1;
+    }
+    if (entry._soloKernelFermi && !fermo) entry._soloKernelFermi = false;
+    // Tutte le versioni del pacchetto viste per questa CVE (la riga ne mostra una sola): servono a «Versioni installate».
+    const etichette = (entry.package_labels ??= []);
+    if (r.package_label && etichette.length < 24 && !etichette.includes(r.package_label)) etichette.push(r.package_label);
     entry.severity = maxSeverity(entry.severity, sev) as Severity;
     if (r.cvss_score != null && (entry.cvss_score == null || r.cvss_score > entry.cvss_score)) {
       entry.cvss_score = r.cvss_score;
@@ -10914,7 +10932,7 @@ export function getAggregatedVulnerabilities(opts: AggregatedVulnOpts): Aggregat
     return { ...rest, host_ids: [..._b], host_gravita: Object.fromEntries(_s) as Record<number, Severity> };
   });
 
-  return { data, total, severity_rollup };
+  return { data, total, severity_rollup, kernel };
 }
 
 export function getVulnHostsByKey(key: string, limit = 500): AggregatedVulnHostRef[] {

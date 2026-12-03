@@ -34,7 +34,9 @@ export const TIPI_TRAFFICO: readonly TipoTraffico[] = [
   { id: "accesso", nome: "Accesso e directory", colore: "arancio", trama: "piena", porte: [88, 389, 636, 3268, 3269, 135, 464, 1812, 1813, 49] },
   { id: "remoto", nome: "Controllo remoto", colore: "navy", trama: "piena", porte: [22, 23, 3389, [5900, 5903], 5985, 5986, 5938, 8291] },
   { id: "database", nome: "Database", colore: "arancio", trama: "righe", porte: [1433, 1434, 3306, 5432, 1521, 27017, 6379, 9200, 5984] },
-  { id: "voce", nome: "Voce e video", colore: "azzurro", trama: "punti", porte: [5060, 5061, 5090, [3478, 3481], 1720, 5004, 5005] },
+  // Telecamere (03/12/2026): sull'IPAM di Domarc RTSP (554) era la metà di «Altro»; nessuna combinazione di colore e
+  // trama libera per un tipo a sé, quindi stanno con voce e video. RTSP, RTSPS, UniFi Protect, Dahua, Xiongmai.
+  { id: "voce", nome: "Voce, video e telecamere", colore: "azzurro", trama: "punti", porte: [5060, 5061, 5090, [3478, 3481], 1720, 5004, 5005, 554, 8554, 322, 7441, 7447, 37777, 34567] },
   { id: "posta", nome: "Posta", colore: "navy", trama: "punti", porte: [25, 465, 587, 110, 995, 143, 993] },
   { id: "nomi", nome: "Nomi e rete (DNS, DHCP, NTP)", colore: "azzurro", trama: "righe", porte: [53, 67, 68, 123, 137, 138, 5353, 5355, 1900], protocolli: [1, 2, 58] },
   { id: "impianti", nome: "Impianti", colore: "arancio", trama: "punti", porte: [502, 102, 47808, 4840, 1883, 8883, 44818, 2222, 20000, 1911, 9600] },

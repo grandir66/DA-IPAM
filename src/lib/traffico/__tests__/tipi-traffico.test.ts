@@ -16,6 +16,7 @@ test("porta e protocollo danno il tipo; ciò che non si conosce resta «altro»"
   assert.equal(tipoDi(17, 53), "nomi");
   assert.equal(tipoDi(6, 502), "impianti");
   assert.equal(tipoDi(6, 5901), "remoto");
+  assert.equal(tipoDi(6, 554), "voce", "RTSP delle telecamere: metà di «Altro» sull'IPAM di Domarc, 03/12");
   assert.equal(tipoDi(50, 0), "vpn");
   assert.equal(tipoDi(1, 0), "nomi");
   assert.equal(tipoDi(6, 0), TIPO_ALTRO, "porte alte");

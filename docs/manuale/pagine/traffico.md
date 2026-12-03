@@ -54,7 +54,7 @@ verso fuori). Sotto, **Andamento, ultime 24 ore**: il volume ora per ora, in pie
 quello da o verso fuori. Una colonna fuori scala è tagliata e porta scritto il suo valore.
 
 **Tipi di traffico**: che cosa è passato, non solo quanto. Una barra divide il volume per tipo (Web, File e
-condivisioni, Controllo remoto, Backup e copie, Posta, Voce e video, Database, Nomi e rete, Impianti, Gestione e
+condivisioni, Controllo remoto, Backup e copie, Posta, Voce, video e telecamere, Database, Nomi e rete, Impianti, Gestione e
 monitoraggio…); sotto, un tassello per tipo col nome e il volume. **Un clic su un tipo filtra** reti, host e coppie
 qui sotto; **+ N tipi** mostra i più piccoli. Il tipo è una stima da protocollo e porta: un servizio su una porta
 insolita finisce in **Altro e non riconosciuto**, che resta sempre in vista. Ogni tipo ha colore e trama (piena, a

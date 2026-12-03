@@ -4,6 +4,10 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## 2026-12-03 — Traffico: le telecamere non finiscono più in «Altro»
+
+- **Cambiato** — Il tipo «Voce e video» diventa «Voce, video e telecamere» e riconosce RTSP (554, 8554), RTSPS (322), UniFi Protect (7441, 7447), Dahua (37777) e Xiongmai (34567). Perché: sull'IPAM di Domarc «Altro e non riconosciuto» era il 70% del volume e metà era RTSP delle telecamere. Il flusso video su porte casuali (RTP in UDP) resta in «Altro»: dalla porta non si riconosce.
+
 ## 2026-12-03 — Manuale di Traffico: flussi dagli apparati, tipi di traffico, NAT
 
 - **Cambiato** — La guida di Network › Traffico spiega le due fonti (copia del traffico e flussi da router e firewall), i tipi di traffico, il filtro «Raccolto da», le traduzioni NAT in Verso l'esterno e, in Collector e controlli, gli apparati che mandano i flussi, le loro interfacce e il pannello dei comandi; due schermate nuove. La guida di Chi può collegarsi spiega il riquadro degli esportatori in «Ricezione dati». Perché: la pagina era cambiata col Task 6 dei flussi e la guida descriveva ancora solo la copia del traffico.

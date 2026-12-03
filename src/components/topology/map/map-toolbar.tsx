@@ -3,9 +3,10 @@
 /**
  * La barra sopra la mappa: «Tutto automatico» / «Passo passo» (il segmento
  * attivo ha il fondo pieno E il «●»: doppio segnale), la scelta della mappa o
- * la testa, e a destra «Verticale | Orizzontale» (spec §12.2: lo cambia un admin, vale per tutti),
- * «Mostra ridondanze» (spec §12.5: per chi guarda), zoom, «Adatta» (in verticale adatta la
- * larghezza e porta in cima), «Riordina», «Stampa» (scheda nuova, spec §12.3) e
+ * la testa, e a destra tre menu (dal 01/12/2026, per stare su una riga): «Mostra» (ridondanze, spec §12.5: per chi
+ * guarda; tutti gli attaccati; hypervisor come riquadri; «Riordina»), l'orientamento (spec §12.2: lo cambia un admin,
+ * vale per tutti) ed «Esporta» («Stampa» in una scheda nuova, spec §12.3, e draw.io); poi zoom, «Adatta» (in verticale
+ * adatta la larghezza e porta in cima) e
  * «◂ Dettagli» / «Dettagli ▸» (apre e chiude la barra di destra); a sinistra, per primo,
  * «◂ Elenco» / «Elenco ▸» (apre e chiude l'elenco degli oggetti, spec §13.10.2).
  * Le scritture (mappe, testa, orientamento, riordina) si vedono solo agli admin.
@@ -19,6 +20,7 @@ import type { MapOrientation } from "@/lib/topology/model-types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { MapRow } from "./use-topology-data";
 
@@ -116,11 +118,11 @@ export function MapToolbar(p: Props) {
       {p.mode === "auto" ? (
         <>
           <span>
-            Testa: <b>{p.headName ?? "nessuna"}</b>
+            Parte da <b>{p.headName ?? "nessuno"}</b>
             {p.headName && <span className="text-muted-foreground"> ({p.headOrigin})</span>}
           </span>
           {p.isAdmin && (
-            <Button size="sm" className="text-[13px]" variant="outline" onClick={() => setAsked("fromAuto")}>Crea una mappa passo passo da qui</Button>
+            <Button size="sm" className="text-[13px]" variant="outline" onClick={() => setAsked("fromAuto")} title="Crea una mappa passo passo che parte da questa">Copia in passo passo</Button>
           )}
         </>
       ) : (
@@ -156,40 +158,64 @@ export function MapToolbar(p: Props) {
           <button type="button" onClick={p.onRetry} className="underline underline-offset-2 hover:no-underline">Riprova</button>
         </span>
       )}
-      {p.orientation && (
-        // Per chi non è admin il valore in parole, fermo; il motivo al passaggio del mouse (sul gruppo: un pulsante spento non lo mostra).
-        <div className="inline-flex overflow-hidden rounded-md border border-foreground" role="group" aria-label="Orientamento della mappa" title={lockedWhy}>
-          {ORIENTAMENTI.map(({ o, label }) => (
-            <button
-              key={o}
-              type="button"
-              aria-pressed={p.orientation === o}
-              disabled={!p.onOrientation}
-              onClick={() => { if (p.orientation !== o) p.onOrientation?.(o); }}
-              className={cn(
-                "px-3 py-1 disabled:pointer-events-none",
-                p.orientation === o ? "bg-foreground font-semibold text-background" : "bg-card text-foreground hover:bg-muted",
-                !p.onOrientation && p.orientation !== o && "text-muted-foreground",
-              )}
-            >
-              {p.orientation === o && "● "}
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
-      <label className="flex cursor-pointer items-center gap-1.5" title="Le linee dei secondi cavi: spente, si vedono quelle del riquadro su cui fai clic">
-        <input type="checkbox" checked={p.showExtra} onChange={(e) => p.onShowExtra(e.target.checked)} className="size-4" />
-        Mostra ridondanze
-      </label>
-      <label className="flex cursor-pointer items-center gap-1.5" title="Sotto ogni apparato l'elenco intero degli oggetti in archivio collegati, invece dei primi quattro e «+ altri N»">
-        <input type="checkbox" checked={p.showAllAttached} onChange={(e) => p.onShowAllAttached(e.target.checked)} className="size-4" />
-        Mostra tutti gli attaccati
-      </label>
-      <label className="flex cursor-pointer items-center gap-1.5" title="Ogni hypervisor è un riquadro della mappa, anche se le sue VM non sono state lette; spento, quelli senza VM lette stanno nell'elenco degli attaccati">
-        <input type="checkbox" checked={p.hyperBox} onChange={(e) => p.onHyperBox(e.target.checked)} className="size-4" />
-        Hypervisor come riquadri
-      </label>
+      {/* Una riga sola (Riccardo, 01/12/2026, tavola di Topologia): le tre caselle e «Riordina» sotto «Mostra»,
+          l'orientamento in un menu, «Stampa» e «draw.io» sotto «Esporta». Prima la barra andava su due righe. */}
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button size="sm" className="text-[13px]" variant="outline" />}>Mostra ▾</DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-72">
+          <DropdownMenuCheckboxItem checked={p.showExtra} onCheckedChange={(v) => p.onShowExtra(v)} title="Le linee dei secondi cavi: spente, si vedono quelle del riquadro su cui fai clic">
+            Ridondanze
+          </DropdownMenuCheckboxItem>
+          <DropdownMenuCheckboxItem checked={p.showAllAttached} onCheckedChange={(v) => p.onShowAllAttached(v)} title="Sotto ogni apparato l'elenco intero degli oggetti in archivio collegati, invece dei primi quattro e «+ altri N»">
+            Tutti gli attaccati
+          </DropdownMenuCheckboxItem>
+          <DropdownMenuCheckboxItem checked={p.hyperBox} onCheckedChange={(v) => p.onHyperBox(v)} title="Ogni hypervisor è un riquadro della mappa, anche se le sue VM non sono state lette; spento, quelli senza VM lette stanno nell'elenco degli attaccati">
+            Hypervisor come riquadri
+          </DropdownMenuCheckboxItem>
+          {p.isAdmin && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem disabled={!p.canRiordina} onClick={p.onRiordina} title="Toglie gli spostamenti fatti a mano. Trascinando si sposta solo l'oggetto (coi suoi attaccati); con Maiusc premuto si porta dietro tutto il ramo. Anche il riquadro grigio degli AP si trascina.">
+                Riordina: togli gli spostamenti a mano
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {p.orientation && (p.onOrientation ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button size="sm" className="text-[13px]" variant="outline" aria-label="Orientamento della mappa" />}>
+            {ORIENTAMENTI.find((x) => x.o === p.orientation)?.label} ▾
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {ORIENTAMENTI.map(({ o, label }) => (
+              <DropdownMenuItem key={o} onClick={() => { if (p.orientation !== o) p.onOrientation?.(o); }}>
+                {p.orientation === o ? "● " : "○ "}{label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : (
+        // Per chi non è admin il valore in parole, fermo; il motivo al passaggio del mouse.
+        <span className="text-muted-foreground" title={lockedWhy}>{ORIENTAMENTI.find((x) => x.o === p.orientation)?.label}</span>
+      ))}
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button size="sm" className="text-[13px]" variant="outline" />}>Esporta ▾</DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-64">
+          {p.printHref ? (
+            <DropdownMenuItem render={<a href={p.printHref} target="_blank" rel="noopener noreferrer" />} title="Apre in una scheda nuova la mappa pronta per la carta (A4 o A3, più fogli)">
+              Stampa
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem disabled>Stampa: scegli prima una mappa</DropdownMenuItem>
+          )}
+          {p.onDrawio && (
+            <DropdownMenuItem onClick={p.onDrawio} title="Scarica la mappa come documento draw.io (diagrams.net): riquadri e linee si possono spostare e ritoccare">
+              Scarica per draw.io
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
       <Button size="sm" className="text-[13px]" variant="outline" onClick={() => void rf.zoomOut()} aria-label="Rimpicciolisci">−</Button>
       <Button size="sm" className="text-[13px]" variant="outline" onClick={() => void rf.zoomIn()} aria-label="Ingrandisci">+</Button>
       <Button
@@ -201,31 +227,6 @@ export function MapToolbar(p: Props) {
       >
         Adatta
       </Button>
-      {p.isAdmin && (
-        <Button size="sm" className="text-[13px]" variant="outline" disabled={!p.canRiordina} onClick={p.onRiordina} title="Toglie gli spostamenti fatti a mano. Trascinando si sposta solo l'oggetto (coi suoi attaccati); con Maiusc premuto si porta dietro tutto il ramo. Anche il riquadro grigio degli AP si trascina.">
-          Riordina
-        </Button>
-      )}
-      {p.printHref ? (
-        <Button
-          size="sm"
-          className="text-[13px]"
-          variant="outline"
-          nativeButton={false}
-          render={<a href={p.printHref} target="_blank" rel="noopener noreferrer" />}
-          title="Apre in una scheda nuova la mappa pronta per la carta (A4 o A3, più fogli)"
-        >
-          Stampa
-        </Button>
-      ) : (
-        // Il motivo sul contenitore: un pulsante spento non mostra il suo.
-        <span title="Scegli prima una mappa da stampare"><Button size="sm" className="text-[13px]" variant="outline" disabled>Stampa</Button></span>
-      )}
-      {p.onDrawio && (
-        <Button size="sm" className="text-[13px]" variant="outline" onClick={p.onDrawio} title="Scarica la mappa come documento draw.io (diagrams.net): riquadri e linee si possono spostare e ritoccare">
-          draw.io
-        </Button>
-      )}
       {p.detailsAvailable && <Button
         size="sm"
         className="text-[13px]"

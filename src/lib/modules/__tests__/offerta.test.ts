@@ -17,9 +17,12 @@ import {
 
 // L'MDM era già un'opzione (passo 4c, etichetta nella sua scheda); dal 19/10 (F11) sta
 // anche nel catalogo.
-test("le opzioni del catalogo sono MDM, Patch, MeshCentral e Wazuh; LibreNMS è base", () => {
+test("le opzioni del catalogo sono MDM, Patch, MeshCentral, Wazuh, ESET, ESVA e Password manager; LibreNMS è base", () => {
   const opzioni = MODULE_DESCRIPTORS.filter((d) => d.offerta === "opzione").map((d) => d.key).sort();
-  assert.deepEqual(opzioni, ["mdm", "meshcentral", "patch_management", "wazuh"]);
+  // ESET ed ESVA dal 02/12/2026 (Riccardo: «sono tutti moduli che si presentano se acquistati», «oltre ad eset
+  // vorrei portare i rilievi di esva allo stesso modo»)
+  // Password manager dal 02/12/2026 (Riccardo: «è opzione»)
+  assert.deepEqual(opzioni, ["eset", "esva", "mdm", "meshcentral", "password_manager", "patch_management", "wazuh"]);
   const librenms = MODULE_DESCRIPTORS.find((d) => d.key === "librenms");
   assert.equal(librenms?.offerta, "base");
 });

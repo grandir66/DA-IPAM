@@ -2,6 +2,7 @@
  * Elenco unico Findings: CVE + trunk + giri (TLS e controlli dalle sonde).
  * Niente tabella nuova: si legge quello che c'è già.
  */
+import { applicaTabella, righeTabella, TETTO_CSV, type RichiestaTabella, type TabellaRilievi } from "./tabella";
 import {
   classifyOsFamily,
   FONTE_ESET,
@@ -37,7 +38,7 @@ type RilievoConFonti = RilievoUnito & { fonti?: FonteRilievo[] };
 const MOTORI_CVE = ["edge", "wazuh", "eset"] as const;
 type MotoreCve = (typeof MOTORI_CVE)[number];
 const FONTI_DEL_MOTORE: Record<MotoreCve, readonly FonteRilievo[]> = { edge: ["edge"], wazuh: ["wazuh"], eset: ["eset", "eset_sw"] };
-const nelConteggio = (x: RilievoUnito): boolean => !FONTI_FUORI_DAI_CONTEGGI.includes(x.fonte);
+const nelConteggio = (x: RilievoUnito): boolean => !FONTI_FUORI_DAI_CONTEGGI.includes(x.fonte) && !x.kernelNonAvviato;
 
 /**
  * Cosa non entra MAI nei Findings (Riccardo, 10/11/2026: «i rilievi low, info e vecchi non
@@ -78,11 +79,11 @@ function anagraficaHost(): Map<number, OspiteRilievo & { os: OsFamily }> {
 function daCve(
   anagrafica: Map<number, OspiteRilievo & { os: OsFamily }>,
   opzioni: { exploitDi?: ExploitDi; os?: OsFamily[]; precedenti?: boolean; soloMotore?: MotoreCve; cvssDi?: CvssDi; conPotenziali?: boolean },
-): { righe: RilievoConFonti[]; parziale: boolean } {
+): { righe: RilievoConFonti[]; parziale: boolean; kernel?: ElencoRilievi["kernel"] } {
   // Tutte, non le prime 2.000: l'aggregazione le ordina per gravità, e il taglio lasciava di Edge
   // quasi solo le critiche (47 su 290) e di Wazuh 1.970 su oltre 17.000 (Riccardo, 10/11/2026:
   // «è realistico che quasi tutti i rilievi della sonda Edge siano critici?»).
-  const { data, total } = getAggregatedVulnerabilities({
+  const { data, total, kernel } = getAggregatedVulnerabilities({
     page: 1,
     pageSize: TETTO_CVE,
     ...(opzioni.soloMotore ? { soloMotore: opzioni.soloMotore } : {}),
@@ -126,20 +127,25 @@ function daCve(
       host_count: v.host_count,
       // Il pacchetto è un software da aggiornare solo se lo dice Wazuh: per Edge l'etichetta è il nome del test.
       pacchetto: v.sources.includes("Wazuh") || fonti[0] === "eset" || fonti[0] === "eset_sw" ? v.package_label : null,
+      ...(v.package_labels && v.package_labels.length > 1 && v.sources.includes("Wazuh") ? { pacchetti: v.package_labels } : {}),
       exploit: v.exploit ? { kev: v.exploit.kev, edb: v.exploit.edb > 0, epss: v.exploit.epss } : null,
+      ...(v.kernel_non_avviato ? { kernelNonAvviato: true } : {}),
+      ...(v.kernel_labels_fermi?.length ? { pacchettiFermi: v.kernel_labels_fermi } : {}),
       ospiti: (v.host_ids ?? [])
         .map((id) => anagrafica.get(id))
         .filter((o): o is OspiteRilievo & { os: OsFamily } => !!o)
         .map(({ os: _os, ...o }) => {
           void _os;
           const sua = o.host_id != null ? v.host_gravita?.[o.host_id] : undefined;
-          return sua && sua !== v.severity ? { ...o, gravita: sua } : o;
+          const suoPacchetto = o.host_id != null ? v.host_pacchetto?.[o.host_id] : undefined;
+          const fermo = o.host_id != null && !!v.host_kernel_fermi?.includes(o.host_id);
+          return { ...o, ...(sua && sua !== v.severity ? { gravita: sua } : {}), ...(suoPacchetto ? { pacchetto: suoPacchetto } : {}), ...(fermo ? { kernelFermo: true } : {}) };
         }),
       // Stessa chiave di triage della scheda Vulnerabilità (per CVE = cve_key).
       chiaveTriage: v.key,
     };
   });
-  return { righe, parziale: data.length < total };
+  return { righe, parziale: data.length < total, kernel };
 }
 
 function daTrunk(): { righe: RilievoUnito[]; parziale: boolean } {
@@ -228,6 +234,8 @@ export interface FiltroRilievi {
   /** Ordinamento dell'elenco per rilievo; di base gravità, poi il più recente. */
   ordina?: OrdineRilievi;
   verso?: "asc" | "desc";
+  /** Aggiunge la «Tabella completa» (una riga per rilievo su una macchina), con la sua ricerca, i suoi filtri e le sue pagine. */
+  tabella?: RichiestaTabella;
   /** Gli exploit noti per CVE: la rotta passa l'archivio vero, le prove uno finto o niente. */
   exploitDi?: ExploitDi;
   /** Il punteggio proprio di ogni CVE (archivio NVD locale), per gli avvisi di pacchetto di Greenbone. */
@@ -275,6 +283,7 @@ export function elencoRilievi(filtro: FiltroRilievi = {}): ElencoRilievi {
   const soloMotore = motoriScelti.length === 1 ? motoriScelti[0] : undefined;
   const nonDisponibili: FonteRilievo[] = [];
   const parziali: FonteRilievo[] = [];
+  let kernel: ElencoRilievi["kernel"];
   const sorgenti = [
     { fonti: ["edge", "wazuh", "eset", "eset_sw"] as const, leggi: () => daCve(anagrafica, { exploitDi: filtro.exploitDi, os: osScelti, precedenti: filtro.precedenti, cvssDi: filtro.cvssDi, conPotenziali: filtro.conPotenziali }) },
     { fonti: ["trunk"] as const, leggi: daTrunk },
@@ -283,6 +292,8 @@ export function elencoRilievi(filtro: FiltroRilievi = {}): ElencoRilievi {
   for (const sorgente of sorgenti) {
     try {
       const esito = sorgente.leggi();
+      const delKernel = (esito as { kernel?: ElencoRilievi["kernel"] }).kernel;
+      if (delKernel) kernel = delKernel;
       tutti = tutti.concat(esito.righe);
       if (esito.parziale) parziali.push(...sorgente.fonti);
     } catch (err) {
@@ -338,7 +349,7 @@ export function elencoRilievi(filtro: FiltroRilievi = {}): ElencoRilievi {
     // Una CVE vista da ESET in tutti e due i modi conta una volta sola nella scheda «ESET».
     for (const fonte of fontiRiga) if (fonte !== "eset_sw" || !fontiRiga.includes("eset")) perFonte[fonte] += 1;
     const fonte = fontiRiga.find((f) => setFonte.has(f));
-    if (fonte) selezionati.push({ ...x, fonte });
+    if (fonte) selezionati.push({ ...x, fonte, fonti: fontiRiga });
   }
   // Un motore solo: le sue righe si rileggono da sole, così gravità e host sono i suoi. I conteggi
   // delle schede restano quelli della lettura unita (quante CVE vede ciascun motore).
@@ -348,7 +359,7 @@ export function elencoRilievi(filtro: FiltroRilievi = {}): ElencoRilievi {
       selezionati = filtra(sole.righe).flatMap(({ fonti: suoi, ...x }) => {
         // La fonte della riga è la prima del motore che è anche fra quelle chieste (per ESET sono due).
         const fonte = (suoi ?? [x.fonte]).find((f) => setFonte.has(f));
-        return fonte ? [{ ...x, fonte }] : [];
+        return fonte ? [{ ...x, fonte, fonti: suoi ?? [x.fonte] }] : [];
       });
     } catch (err) {
       console.error("[findings] lettura per motore non riuscita:", soloMotore, err);
@@ -417,8 +428,24 @@ export function elencoRilievi(filtro: FiltroRilievi = {}): ElencoRilievi {
     return { ...x, ip: suo.ip, nome_host: suo.nome, host_id: suo.host_id, network_id: suo.network_id, network_name: suo.network_name, gravita: suo.gravita ?? x.gravita };
   });
   const gruppi = filtro.raggruppa ? raggruppa(selezionati, filtro.raggruppa) : undefined;
+  let tabella: TabellaRilievi | undefined;
+  if (filtro.tabella) {
+    const tutte = righeTabella(selezionati);
+    const filtrate = applicaTabella(tutte, filtro.tabella);
+    const dimensione = Math.min(Math.max(filtro.tabella.pageSize ?? 100, 1), 500);
+    const pagina = Math.max(filtro.tabella.page ?? 1, 1);
+    tabella = {
+      righe: filtro.tabella.tutte ? filtrate.slice(0, TETTO_CSV) : filtrate.slice((pagina - 1) * dimensione, pagina * dimensione),
+      totale: filtrate.length,
+      totaleSenzaFiltri: tutte.length,
+      page: pagina,
+      pageSize: dimensione,
+    };
+  }
   return {
     data, total, page, pageSize, totalPages, rollup, perFonte, totaleGlobale, nonDisponibili, parziali, conteggiTriage,
+    ...(kernel ? { kernel } : {}),
+    ...(tabella ? { tabella } : {}),
     ...(gruppi ? { gruppi } : {}),
     ...(numeri ? { indicatori: numeri } : {}),
     ...(perRete ? { perRete } : {}),

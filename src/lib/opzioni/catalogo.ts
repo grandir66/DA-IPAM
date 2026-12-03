@@ -564,7 +564,7 @@ function opzioniModuli(): Opzione[] {
         if (acceso) await sincronizzaTrunk().catch(() => undefined);
       },
     },
-    opzioneModuloInstallabile("patch_management", "Patch Management", "aggiornamenti Windows via WinRM e Chocolatey"),
+    opzioneModuloInstallabile("patch_management", "Aggiornamenti", "aggiornamenti Windows via WinRM e Chocolatey"),
     opzioneModuloInstallabile("inventory_agent", "Inventory Agent", "agente sui PC"),
     opzioneModuloInstallabile("meshcentral", "MeshCentral", "controllo remoto degli host"),
     {
@@ -716,7 +716,7 @@ function opzioniAutomatismi(): Opzione[] {
         const acceso = chocoAutomaticoAccesoDb(getTenantDb(tenant()));
         if (!acceso) return diSerieStato(false, esito("neutro", "spento"));
         const patch = (await getFeatureStatus(tenant(), "patch_management")).enabled;
-        return diSerieStato(true, patch ? esito("ok", "attivo") : esito("neutro", "non agisce: Patch Management non installato"));
+        return diSerieStato(true, patch ? esito("ok", "attivo") : esito("neutro", "non agisce: modulo Aggiornamenti non installato"));
       },
       cambia(r) {
         impostaChocoAutomaticoDb(getTenantDb(tenant()), soloAcceso(r));

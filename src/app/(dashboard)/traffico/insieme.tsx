@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -10,11 +10,17 @@ import { Pagination } from "@/components/shared/pagination";
 import { Etichetta, Pannello, TempoRelativo, TesseraNumero, Vuoto } from "@/components/shared/console";
 import { fetchJson } from "@/lib/fetch-json";
 import { formattaByte, protoPorta } from "@/lib/traffico/frasi";
-import type { InsiemeTraffico, Servizio, Vista } from "@/lib/traffico/insieme";
+import type { FonteVista, InsiemeTraffico, Servizio, Vista } from "@/lib/traffico/insieme";
+import { tipoDi, tipoTraffico } from "@/lib/traffico/tipi-traffico";
+import { cn } from "@/lib/utils";
+import { BarraTipi, NomeTipo, RaccoltoDa, TasselloTipo, quotaTipo } from "./tipi";
 import { Indirizzo } from "./pezzi";
 import { Andamento } from "./andamento";
 
 const TUTTE = "tutte";
+const OGNI_FONTE = "tutto";
+/** Quanti tipi stanno sempre in vista; gli altri si aprono a richiesta. */
+const TIPI_IN_VISTA = 8;
 const PERIODI: { giorni: number; testo: string }[] = [
   { giorni: 0, testo: "Ultima ora" },
   { giorni: 1, testo: "Oggi" },
@@ -49,18 +55,25 @@ export function Insieme({ conCollector, reteIniziale }: { conCollector: boolean;
   const [scritto, setScritto] = useState("");
   const [pagina, setPagina] = useState(1);
   const [hostAndamento, setHostAndamento] = useState<string | null>(null);
+  const [tipo, setTipo] = useState<string | null>(null);
+  const [fonte, setFonte] = useState<FonteVista | null>(null);
+  const [raccolto, setRaccolto] = useState<string | null>(null);
+  const [tuttiTipi, setTuttiTipi] = useState(false);
 
   const carica = useCallback(async () => {
     const q = new URLSearchParams({ giorni: String(giorni), vista, pagina: String(pagina) });
     if (rete !== TUTTE) q.set("rete", rete);
     if (verso) { q.set("da", verso.da); q.set("a", verso.a); }
     if (cerca) q.set("cerca", cerca);
+    if (tipo) q.set("tipo", tipo);
+    if (fonte) q.set("fonte", fonte);
+    if (raccolto) q.set("raccolto", raccolto);
     const r = await fetchJson<InsiemeTraffico>(`/api/traffico/insieme?${q.toString()}`, { cache: "no-store" });
     if (r.ok) {
       setDati(r.data);
       setErrore(null);
     } else setErrore(r.message);
-  }, [giorni, vista, rete, verso, cerca, pagina]);
+  }, [giorni, vista, rete, verso, cerca, pagina, tipo, fonte, raccolto]);
 
   useEffect(() => { void carica(); }, [carica]);
 
@@ -85,7 +98,11 @@ export function Insieme({ conCollector, reteIniziale }: { conCollector: boolean;
   const quota = t && t.byte > 0 ? Math.round((t.byte_esterno / t.byte) * 100) : null;
   const pagine = dati ? Math.max(1, Math.ceil(dati.totale / dati.perPagina)) : 1;
   const periodo = PERIODI.find((p) => p.giorni === giorni)?.testo.toLowerCase() ?? "";
-  const filtrato = rete !== TUTTE || verso !== null || cerca !== "";
+  const nomiRaccoglitori = useMemo(() => new Map((dati?.raccoglitori ?? []).map((r) => [r.chiave, r.nome])), [dati?.raccoglitori]);
+  const filtrato = rete !== TUTTE || verso !== null || cerca !== "" || tipo !== null || fonte !== null || raccolto !== null;
+  const tipi = dati?.tipi ?? [];
+  const byteTipi = tipi.reduce((s, x) => s + x.byte, 0);
+  const tipiMostrati = tuttiTipi ? tipi : tipi.slice(0, TIPI_IN_VISTA);
   const numero = (n: number): string => n.toLocaleString("it-IT");
   const dalle = dati?.dalle ? new Date(`${dati.dalle.replace(" ", "T")}Z`).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : null;
   const diCosa = hostAndamento ? `Host ${dati?.nomi[hostAndamento]?.nome ?? hostAndamento}` : rete !== TUTTE ? nomeRete(rete).nome : "Tutta la rete";
@@ -100,6 +117,26 @@ export function Insieme({ conCollector, reteIniziale }: { conCollector: boolean;
       </div>
 
       {conCollector && <Andamento rete={rete === TUTTE ? null : rete} host={hostAndamento} descrizione={diCosa} onTogliHost={() => setHostAndamento(null)} />}
+
+      {tipi.length > 0 && (
+        <Pannello titolo="Tipi di traffico" conteggio={tipi.length} sottotitolo="Che cosa è passato, non solo quanto: riconosciuto da protocollo e porta. Un clic su un tipo filtra reti, host e coppie qui sotto.">
+          <BarraTipi tipi={tipi} grande />
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            {tipiMostrati.map((x) => (
+              <button key={x.tipo} type="button" aria-pressed={tipo === x.tipo} onClick={() => cambia(setTipo)(tipo === x.tipo ? null : x.tipo)}
+                className={cn("inline-flex items-center gap-2 rounded-lg border bg-card px-2.5 py-1 text-sm hover:bg-muted", tipo === x.tipo && "border-2 border-foreground bg-primary/10 font-semibold")}>
+                <TasselloTipo id={x.tipo} />
+                {tipoTraffico(x.tipo).nome}
+                <span className="font-mono text-[13px] font-semibold">{formattaByte(x.byte)}</span>
+                <span className="text-[13px] text-muted-foreground">{quotaTipo(x.byte, byteTipi)}</span>
+              </button>
+            ))}
+            {tipi.length > TIPI_IN_VISTA && (
+              <Button size="sm" variant="outline" onClick={() => setTuttiTipi((v) => !v)}>{tuttiTipi ? "Solo i più grossi" : `+ ${tipi.length - TIPI_IN_VISTA} tipi`}</Button>
+            )}
+          </div>
+        </Pannello>
+      )}
 
       <Pannello
         titolo="Chi parla con chi"
@@ -134,6 +171,30 @@ export function Insieme({ conCollector, reteIniziale }: { conCollector: boolean;
                 )}
               </SelectContent>
             </Select>
+            <Select
+              value={raccolto ?? fonte ?? OGNI_FONTE}
+              onValueChange={(v) => {
+                const valore = String(v);
+                setPagina(1);
+                setFonte(valore === "copia" || valore === "flussi" ? valore : null);
+                setRaccolto(valore.startsWith("c:") || valore.startsWith("a:") ? valore : null);
+              }}
+            >
+              <SelectTrigger className="h-7 w-60" aria-label="Raccolto da"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={OGNI_FONTE}>Raccolto da: tutti</SelectItem>
+                <SelectGroup>
+                  <SelectLabel>▣ Copia del traffico</SelectLabel>
+                  <SelectItem value="copia">Ogni collector</SelectItem>
+                  {(dati?.raccoglitori ?? []).filter((r) => r.tipo === "copia").map((r) => <SelectItem key={r.chiave} value={r.chiave}>▣ {r.nome}</SelectItem>)}
+                </SelectGroup>
+                <SelectGroup>
+                  <SelectLabel>⇄ Flussi dagli apparati</SelectLabel>
+                  <SelectItem value="flussi">Ogni apparato</SelectItem>
+                  {(dati?.raccoglitori ?? []).filter((r) => r.tipo === "flussi").map((r) => <SelectItem key={r.chiave} value={r.chiave}>⇄ {r.nome}{r.via ? ` (via ${r.via})` : ""}</SelectItem>)}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
             <form onSubmit={cercaOra} className="flex items-center gap-1.5">
               <Input value={scritto} onChange={(e) => setScritto(e.target.value)} placeholder="Host, indirizzo o porta" aria-label="Cerca un host, un indirizzo o una porta" className="h-7 w-48" />
               <Button type="submit" size="sm" variant="outline">Cerca</Button>
@@ -143,12 +204,18 @@ export function Insieme({ conCollector, reteIniziale }: { conCollector: boolean;
         }
         piede={dati?.troncato ? "Le coppie del periodo sono moltissime: i numeri sono calcolati sulle 50.000 più pesanti." : undefined}
       >
-        {(verso || cerca) && (
+        {(verso || cerca || tipo) && (
           <div className="flex flex-wrap items-center gap-2 border-b px-3.5 py-2 text-sm">
             {verso && (
               <>
                 <Etichetta tono="ruolo" mono={false}>{nomeRete(verso.da).nome} → {nomeRete(verso.a).nome}</Etichetta>
                 <Button size="sm" variant="outline" onClick={() => { setVerso(null); setVista("reti"); setPagina(1); }}>Torna alle reti</Button>
+              </>
+            )}
+            {tipo && (
+              <>
+                <span className="inline-flex items-center gap-1.5 rounded-md border bg-muted px-1.5 py-0.5 text-[13px]"><NomeTipo id={tipo} /></span>
+                <Button size="sm" variant="outline" onClick={() => cambia(setTipo)(null)}>Tutti i tipi</Button>
               </>
             )}
             {cerca && (
@@ -181,7 +248,8 @@ export function Insieme({ conCollector, reteIniziale }: { conCollector: boolean;
                 <TableHead className="text-right">Volume</TableHead>
                 <TableHead className="text-right">Pacchetti</TableHead>
                 <TableHead className="text-right">Connessioni</TableHead>
-                <TableHead>Servizi principali</TableHead>
+                <TableHead>Tipi di traffico</TableHead>
+                <TableHead>Il più grosso</TableHead>
                 <TableHead className="text-right">Dettaglio</TableHead>
               </TableRow>
             </TableHeader>
@@ -195,7 +263,8 @@ export function Insieme({ conCollector, reteIniziale }: { conCollector: boolean;
                   <TableCell className="text-right font-mono tabular-nums">{formattaByte(r.byte)}</TableCell>
                   <TableCell className="text-right font-mono tabular-nums">{numero(r.pacchetti)}</TableCell>
                   <TableCell className="text-right font-mono tabular-nums">{numero(r.flussi)}</TableCell>
-                  <TableCell><Servizi servizi={r.servizi} /></TableCell>
+                  <TableCell><BarraTipi tipi={r.tipi} /></TableCell>
+                  <TableCell>{r.tipi[0] ? <NomeTipo id={r.tipi[0].tipo} /> : "—"}</TableCell>
                   <TableCell className="text-right">
                     <Button size="sm" variant="outline" onClick={() => apriVerso(r.da, r.a)}>Vedi le coppie</Button>
                   </TableCell>
@@ -245,9 +314,11 @@ export function Insieme({ conCollector, reteIniziale }: { conCollector: boolean;
                 <TableHead>Chi</TableHead>
                 <TableHead>Verso chi</TableHead>
                 <TableHead>Servizio</TableHead>
+                <TableHead>Tipo</TableHead>
                 <TableHead className="text-right">Volume</TableHead>
                 <TableHead className="text-right">Pacchetti</TableHead>
                 <TableHead className="text-right">Connessioni</TableHead>
+                <TableHead>Raccolto da</TableHead>
                 <TableHead>Ultima volta</TableHead>
               </TableRow>
             </TableHeader>
@@ -257,9 +328,11 @@ export function Insieme({ conCollector, reteIniziale }: { conCollector: boolean;
                   <TableCell><Indirizzo ip={c.client} nomi={dati.nomi} /></TableCell>
                   <TableCell><Indirizzo ip={c.server} nomi={dati.nomi} /></TableCell>
                   <TableCell className="font-mono">{protoPorta(c.proto, c.porta)}</TableCell>
+                  <TableCell><NomeTipo id={c.tipo ?? tipoDi(c.proto, c.porta)} /></TableCell>
                   <TableCell className="text-right font-mono tabular-nums">{formattaByte(c.byte)}</TableCell>
                   <TableCell className="text-right font-mono tabular-nums">{numero(c.pacchetti)}</TableCell>
                   <TableCell className="text-right font-mono tabular-nums">{numero(c.flussi)}</TableCell>
+                  <TableCell><RaccoltoDa fonti={c.fonti} collector={c.collector_copia} apparati={c.apparati} nomi={nomiRaccoglitori} /></TableCell>
                   <TableCell><TempoRelativo data={c.ultima_vista} /></TableCell>
                 </TableRow>
               ))}

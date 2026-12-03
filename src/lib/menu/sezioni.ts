@@ -23,22 +23,22 @@ export interface SchedaSezione {
 export interface Sezione { nome: string; schede: readonly SchedaSezione[] }
 
 export const SEZIONI: readonly Sezione[] = [
-  { nome: "Apparati", schede: [
-    { href: "/discovery", etichetta: "Elenco" },
-    { href: "/controllo-classificazione", etichetta: "Attribuzione" },
-    // Dal 14/11/2026 (Riccardo) qui sta tutto ciò che cambia nel tempo; «Anomalie» ci è confluita e la sua pagina
-    // (disponibilità e latenza) resta raggiungibile da qui.
+// «Apparati» non ha più schede (Riccardo, 01/12/2026: «il menù è troppo ricco, ma nascondere le cose in un tab le
+  // rende ancora più difficili… portare a menù le cose troppo nascoste nei tab»). L'elenco resta la voce «Apparati»;
+  // «Cambiamenti» e «Classificazione» (prima «Attribuzione») sono voci di Network; «IP esclusi» è un'impostazione delle
+  // scansioni e sta in Config. Gli indirizzi non cambiano.
+  // «Cambiamenti» resta una sezione di una scheda sola per tenere sotto di sé la pagina di disponibilità e latenza
+  // (`/analytics`, confluita qui il 14/11/2026): con una scheda sola la fila in cima non si disegna.
+  { nome: "Cambiamenti", schede: [
     { href: "/network-changes", etichetta: "Cambiamenti", anche: ["/analytics"] },
-    { href: "/excluded-ips", etichetta: "IP esclusi" },
   ] },
+  // Topologia tiene solo i due modi di guardare i collegamenti e la pagina dei controlli (Riccardo, 01/12/2026, tavola
+  // `docs/superpowers/plans/2026-12-01-topologia-tavola.html`). «Porte degli switch» (`/port-map`) e «Indirizzi e MAC»
+  // (`/arp-table`) hanno un dato loro e sono voci di Network: non stanno più in questa fila.
   { nome: "Topologia", schede: [
     { href: "/topology", etichetta: "Mappa" },
-    // Prima erano due collegamenti accanto al titolo della Mappa (Riccardo, 24/11/2026: i tab stanno tutti in alto, «non
-    // distribuirle su diversi livelli»).
     { href: "/topology/tavola", etichetta: "Tavola di cablaggio" },
-    { href: "/port-map", etichetta: "Porte" },
-    { href: "/arp-table", etichetta: "Tabella ARP" },
-    { href: "/topology/dati", etichetta: "Dati della mappa" },
+    { href: "/topology/dati", etichetta: "Dati della mappa", stacco: true },
   ] },
   // DatIA Mon (Riccardo, 26/11/2026: «il punto di ingresso della gestione della integrazione»): le pagine di Zabbix in
   // una fila sola, le sei approvate da lui sulla tavola. «Aggiungi» è confluita in Apparati (filtro «Da aggiungere»).
@@ -51,45 +51,69 @@ export const SEZIONI: readonly Sezione[] = [
     { href: "/cliente/monitoring", etichetta: "Per il cliente" },
     { href: "/zabbix/centro", etichetta: "Centro e proxy", per: "admin" },
   ] },
-  { nome: "Credenziali", schede: [
-    { href: "/credentials", etichetta: "Credenziali" },
-    { href: "/controllers", etichetta: "Controller di rete" },
-  ] },
+  // «Credenziali» non ha più schede (Riccardo, 01/12/2026). «Controller di rete» (`/controllers`) ha un dato suo ed è una
+  // voce del menu, sotto Credenziali. L'archivio delle password (`/archivio`, ADR 0043) è la voce «Password manager», di
+  // primo livello accanto a VA: «è una cosa completamente separata… un prodotto che vive di vita propria, e potrebbe
+  // stare completamente fuori come VA e altri moduli». Supera la scelta del 30/11 (Archivio scheda di Credenziali).
   { nome: "DHCP", schede: [
     { href: "/dhcp", etichetta: "DHCP" },
     { href: "/dhcp/sources", etichetta: "Sorgenti" },
   ] },
-  { nome: "Patch Management", schede: [
-    { href: "/patch-management", etichetta: "Panoramica" },
-    { href: "/patch-management/cve", etichetta: "CVE" },
-    { href: "/patch-management/history", etichetta: "Storico" },
+  // Aggiornamenti (prima «Patch Management»; Riccardo, 01/12/2026, tavola
+  // `docs/superpowers/plans/2026-12-01-aggiornamenti-tavola.html`). Una fila sola: «Device» e «Software» erano un secondo
+  // livello di schede dentro la Panoramica, ma sono tre modi di guardare lo stesso dato, come «Per CVE». «Operazioni
+  // fatte» (prima «Storico») è un altro dato, il registro, e sta staccata. Gli indirizzi non cambiano; «Per programma»
+  // ha un indirizzo nuovo, `/patch-management/software`, sopra il dettaglio di un programma che c'era già.
+  { nome: "Aggiornamenti", schede: [
+    { href: "/patch-management", etichetta: "Per computer" },
+    { href: "/patch-management/software", etichetta: "Per programma" },
+    { href: "/patch-management/cve", etichetta: "Per CVE" },
+    { href: "/patch-management/history", etichetta: "Operazioni fatte", stacco: true },
   ] },
-  { nome: "Scansioni", schede: [
-    { href: "/scans", etichetta: "Interne" },
-    { href: "/vulnerabilities/scansioni", etichetta: "VA dall'Edge" },
+  // VA (Riccardo, 30/11/2026: «vorrei VA come voce di menù a parte, essendo un pacchetto separato… a livello di
+  // sicurezza e network, come le credenziali»). Prima era la scheda «VA dall'Edge» di Scansioni, che ora è una pagina
+  // sola (le scansioni interne) e non ha più schede. Qui arriveranno il rapporto dedicato e le pianificate.
+  // Le schede sono quelle della tavola approvata il 30/11: il rapporto di ciò che ha trovato il VA, poi i modi di
+  // lanciarlo, che prima erano una seconda fila dentro la pagina (`?tab=`; senza parametro si apre la prima).
+  // Dal 02/12/2026 (Riccardo: «ha molti tab che dovrebbero essere separati in voci di menu. Quantomeno la visualizzazione
+  // dei dati e la gestione delle scansioni… sono due cose completamente diverse») VA è un gruppo del menu con una voce
+  // per pagina: il rapporto (i dati), la nuova scansione, le pianificate, il registro degli impianti, la configurazione
+  // di Edge. In cima resta una fila sola, i due modi di lanciare una scansione. Gli indirizzi non cambiano.
+  { nome: "VA", schede: [
+    { href: "/vulnerabilities/scansioni/rapporto", etichetta: "Rapporto" },
   ] },
-  { nome: "Rete", schede: [
-    // Nomi e gruppi di Riccardo, 24/11/2026 («renderle più parlanti»): le prime mandano prove sulla rete, le altre
-    // ascoltano soltanto. Le tre parti della sonda trunk stanno qui e non in una seconda fila (13/11/2026); la prima è
-    // quella che si apre senza àncora.
-    { href: "/servizi-rete", etichetta: "Porte e servizi", gruppo: "Provate dalla sonda" },
-    { href: "/segmentazione", etichetta: "Chi raggiunge cosa" },
-    { href: "/traffico", etichetta: "Traffico", gruppo: "Viste in ascolto", stacco: true },
+  { nome: "Nuova scansione VA", schede: [
+    { href: "/vulnerabilities/scansioni", etichetta: "Per tipo di apparato", tab: "device" },
+    { href: "/vulnerabilities/scansioni", etichetta: "Un profilo su più reti", tab: "profilo" },
+  ] },
+  { nome: "Scansioni VA pianificate", schede: [
+    { href: "/vulnerabilities/scansioni", etichetta: "Pianificate e ultime", tab: "piano" },
+  ] },
+  { nome: "Registro impianti VA", schede: [
+    { href: "/vulnerabilities/scansioni", etichetta: "Registro impianti", tab: "registro" },
+  ] },
+// «Rete» non c'è più (Riccardo, 01/12/2026: «si potrebbe separare in voci dedicate… Porte e servizi, Traffico e
+  // un'altra voce»): le sue sei schede erano tre fonti diverse messe in fila, sotto Sicurezza, con una fila di gruppi in
+  // cima a ogni pagina che lui stesso non capiva più. Ora sono tre voci di Network, una per fonte: «Porte e servizi»
+  // (le scansioni di IPAM) e «Traffico» (collector e flussi degli apparati) sono pagine a sé, senza schede in cima;
+  // «Rete rilevata» è tutto ciò che viene dalla sonda sul trunk. La prima delle sue schede è quella che si apre senza
+  // àncora. Gli indirizzi non cambiano.
+  { nome: "Rete rilevata", schede: [
     { href: "/arp-table/trunk", etichetta: "Allarmi di rete", ancora: "sicurezza" },
     { href: "/arp-table/trunk", etichetta: "VLAN e indirizzi", ancora: "reti" },
     { href: "/arp-table/trunk", etichetta: "Apparati annunciati", ancora: "annunci" },
+    { href: "/segmentazione", etichetta: "Chi raggiunge cosa", stacco: true },
   ] },
   // Protezione dell'installazione (Riccardo, 25/11/2026; ADR 0041): cosa è chiuso, cosa resta debole. Solo admin.
   // Le schede che si leggono soltanto più «Chi può collegarsi» (tappa 2); Esche, Tentativi e Registro arrivano dopo.
-  { nome: "Protezione", schede: [
-    { href: "/protezione", etichetta: "Stato della protezione", per: "admin" },
-    { href: "/protezione/porte", etichetta: "Porte presentate", per: "admin" },
-    { href: "/protezione/accessi", etichetta: "Chi può collegarsi", per: "admin" },
-    { href: "/protezione/utenti", etichetta: "Utenti", per: "admin" },
-    { href: "/protezione/sistemi", etichetta: "Sistemi remoti", per: "admin" },
-    { href: "/protezione/moduli", etichetta: "Moduli e container", per: "admin" },
+  // «Protezione» non ha più schede (Riccardo, 02/12/2026, tavola `docs/superpowers/plans/2026-12-02-honeypot-protezione-tavola.html`):
+  // le sue sei pagine hanno ognuna un dato suo e sono voci del gruppo «Protezione» del menu, in tre blocchi («Com'è
+  // messa», «Chi entra», «Cosa espone»). Gli indirizzi non cambiano.
+  // «Honeypot» (nome di Riccardo, 01/12/2026: «anche se è inglese è più chiaro») si apre su chi ha provato a entrare, che
+  // è il dato; «Esche» è la seconda scheda, staccata, perché è dove si accendono i finti servizi.
+  { nome: "Honeypot", schede: [
+    { href: "/protezione/tentativi", etichetta: "Chi ha provato a entrare", per: "admin" },
     { href: "/protezione/esche", etichetta: "Esche", per: "admin", stacco: true },
-    { href: "/protezione/tentativi", etichetta: "Tentativi e blocchi", per: "admin" },
   ] },
   // Impostazioni e Config (Riccardo, 14/11/2026). Prima: «uniformare i tab… utenti, aggiornamenti, moduli, istanza sono
   // fondamentali», «inserendo dentro impostazioni anche le voci di menù opzioni e schedulazioni». Poi: «avere un menù
@@ -107,6 +131,8 @@ export const SEZIONI: readonly Sezione[] = [
   ] },
   { nome: "Config", schede: [
     { href: "/settings", etichetta: "Scansione", tab: "scansione", per: "admin" },
+    // Qui dal 01/12/2026 (prima scheda di «Apparati»): è una regola delle scansioni, non una vista della rete.
+    { href: "/excluded-ips", etichetta: "IP esclusi", per: "admin" },
     { href: "/settings", etichetta: "Identificazione", tab: "identificazione", per: "admin", anche: ["/settings/snmp-profiles", "/settings/classifications"] },
     { href: "/settings", etichetta: "Alert sicurezza", tab: "alert-sicurezza", per: "admin" },
     { href: "/settings", etichetta: "HTTPS", tab: "https", per: "admin", stacco: true },

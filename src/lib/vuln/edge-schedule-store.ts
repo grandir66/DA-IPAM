@@ -1,5 +1,6 @@
 import { getTenantDb, getCurrentTenantCode } from "@/lib/db-tenant";
 
+import { conRegistro } from "./registro-piani";
 export interface EdgeScheduleConfig {
   network_id: number;
   job_name: string | null;
@@ -78,7 +79,8 @@ function daRiga(r: Record<string, unknown>): EdgeScheduleConfig {
  * come della finestra e prende il valore nuovo.
  */
 export function saveEdgeSchedule(c: EdgeScheduleInput): void {
-  db()
+  const d = db();
+  conRegistro(d, c.network_id, () => void d
     .prepare(
       `INSERT INTO edge_scan_schedules
          (network_id, job_name, frequency, at_time, days_of_week, day_of_month, cron_expr, profile, targeting_mode, enabled, modo, updated_at)
@@ -98,7 +100,7 @@ export function saveEdgeSchedule(c: EdgeScheduleInput): void {
       profile: c.profile,
       targeting_mode: c.targeting_mode,
       enabled: c.enabled ? 1 : 0,
-    });
+    }));
 }
 
 /**
@@ -118,7 +120,8 @@ export function saveEdgeFinestra(c: {
   targeting_mode: string | null;
   enabled: boolean;
 }): void {
-  db()
+  const d = db();
+  conRegistro(d, c.network_id, () => void d
     .prepare(
       `INSERT INTO edge_scan_schedules
          (network_id, targeting_mode, enabled, modo, fascia_giorni, fascia_attiva, fascia_dalle, fascia_alle,
@@ -129,7 +132,7 @@ export function saveEdgeFinestra(c: {
          fascia_attiva=@fascia_attiva, fascia_dalle=@fascia_dalle, fascia_alle=@fascia_alle,
          ip_per_gruppo=@ip_per_gruppo, tentativi=@tentativi, ripeti=@ripeti, updated_at=datetime('now')`,
     )
-    .run({ ...c, fascia_attiva: c.enabled ? 1 : 0 });
+    .run({ ...c, fascia_attiva: c.enabled ? 1 : 0 }));
 }
 
 /**
@@ -138,7 +141,7 @@ export function saveEdgeFinestra(c: {
  */
 export function dimenticaEdgeFinestra(networkId: number): void {
   const d = db();
-  d.transaction(() => {
+  conRegistro(d, networkId, () => {
     const r = d.prepare(`SELECT frequency, modo FROM edge_scan_schedules WHERE network_id=?`).get(networkId) as
       | { frequency: string | null; modo: string }
       | undefined;
@@ -148,9 +151,10 @@ export function dimenticaEdgeFinestra(networkId: number): void {
     } else {
       d.prepare(`UPDATE edge_scan_schedules SET modo='orario', enabled=0, fascia_attiva=0, updated_at=datetime('now') WHERE network_id=?`).run(networkId);
     }
-  })();
+  });
 }
 
 export function deleteEdgeSchedule(networkId: number): void {
-  db().prepare(`DELETE FROM edge_scan_schedules WHERE network_id=?`).run(networkId);
+  const d = db();
+  conRegistro(d, networkId, () => void d.prepare(`DELETE FROM edge_scan_schedules WHERE network_id=?`).run(networkId));
 }

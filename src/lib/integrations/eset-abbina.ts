@@ -98,7 +98,8 @@ export function riabbinaEset(db: Database.Database, ora: Date = new Date()): Con
   const indici = indiciHost(hosts, wazuh);
   const esistenti = new Set(hosts.map((h) => h.id));
   const aMano = new Map((db.prepare("SELECT macchina_uuid, host_id FROM eset_abbinamento WHERE a_mano = 1").all() as Array<{ macchina_uuid: string; host_id: number | null }>).map((r) => [r.macchina_uuid, r.host_id]));
-  const macchine = db.prepare("SELECT uuid, nome, hostname, mac, seriale FROM eset_macchina").all() as Array<{ uuid: string; nome: string; hostname: string | null; mac: string; seriale: string | null }>;
+  // Le macchine ferme (dalla versione 2 del contratto, 02/12/2026) non si agganciano: la 1 non le mandava.
+  const macchine = db.prepare("SELECT uuid, nome, hostname, mac, seriale FROM eset_macchina WHERE COALESCE(ferma, 0) = 0").all() as Array<{ uuid: string; nome: string; hostname: string | null; mac: string; seriale: string | null }>;
   const conti: ContiAbbinamento = { agganciate: 0, da_abbinare: 0, a_mano: 0, per: {} };
   const quando = ora.toISOString();
   const scrivi = db.prepare(

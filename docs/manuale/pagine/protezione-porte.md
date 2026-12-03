@@ -2,7 +2,7 @@
 percorso: /protezione/porte
 titolo: Porte presentate — cosa risponde sulla macchina e a chi
 versione: 0.9.1367
-aggiornata: 2026-11-26
+aggiornata: 2026-12-02
 ---
 
 ## A cosa serve
@@ -12,12 +12,12 @@ servizio di sistema) e chi oggi la può raggiungere. Serve a scoprire porte aper
 nessuno riconosce. La pagina si guarda soltanto: chi può raggiungere cosa si decide in
 [Chi può collegarsi](pagine/protezione-accessi.md).
 
-Si arriva dalla scheda **Porte presentate** di **Sicurezza › Protezione** (le schede sono descritte in
+Si arriva da **Protezione › Porte presentate** (il gruppo in fondo al menu, solo per gli amministratori) (le schede sono descritte in
 [Stato della protezione](pagine/protezione.md)). Solo amministratori. Nessuna schermata nel manuale.
 
 ## Le voci della pagina
 
-In cima la riga **Filtro degli accessi** (vedi [Stato della protezione](pagine/protezione.md)) e quattro numeri:
+In cima ci sono i riquadri della pagina, scritti a parole (dal 02/12/2026; lo stato del filtro si legge solo in [Stato della protezione](pagine/protezione.md)). I numeri che riportano:
 **Porte presentate**, **Aperte a tutti**, **Anche in IPv6** (aperte a tutti anche sugli indirizzi IPv6), **Non
 attribuite** (porte in ascolto che DA-IPAM non sa di chi sono; passa il mouse per la spiegazione).
 

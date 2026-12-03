@@ -2,7 +2,7 @@
 percorso: /topology
 titolo: Topologia — la mappa di come sono collegati gli apparati
 versione: 0.9.1367
-aggiornata: 2026-11-26
+aggiornata: 2026-12-01
 ---
 
 ## A cosa serve
@@ -12,10 +12,24 @@ quale porta, a che velocità. DA-IPAM la ricava da solo dalle informazioni che g
 uplink del controller UniFi, tabelle MAC), e la si può correggere e salvare a mano. Serve per capire dove si trova un
 apparato, cosa si ferma se cade uno switch, dove manca un cavo di riserva.
 
-Si arriva da **Network › Topologia**. In cima ci sono cinque schede: **Mappa** (questa pagina),
-[Tavola di cablaggio](pagine/topology-tavola.md), [Porte](pagine/port-map.md), [Tabella ARP](pagine/arp-table.md) e
-[Dati della mappa](pagine/topology-dati.md). Menu e schede funzionano come in tutte le pagine: vedi le
-[parti comuni dell'interfaccia](../INTERFACCIA.md).
+Si arriva da **Network › Topologia**. In cima ci sono tre schede: **Mappa** (questa pagina),
+[Tavola di cablaggio](pagine/topology-tavola.md) e, staccata, [Dati della mappa](pagine/topology-dati.md). Fino al
+01/12/2026 qui c'erano anche «Porte» e «Tabella ARP»: ora sono due voci del menu, subito sotto Topologia,
+[Porte degli switch](pagine/port-map.md) e [Indirizzi e MAC](pagine/arp-table.md). Menu e schede funzionano come in
+tutte le pagine: vedi le [parti comuni dell'interfaccia](../INTERFACCIA.md).
+
+## I tre riquadri in cima
+
+Dicono a parole come sta la mappa. Il primo c'è sempre, gli altri due solo se hanno qualcosa da dire.
+
+1. **Apparati di rete nella mappa**: quanti router, firewall, switch e access point sono collegati a qualcosa, sul
+   totale. Se ce ne sono di **isolati** (in archivio, ma nessun collegamento li tocca) lo dice il segno giallo ▲;
+   **Quali ▸** apre l'elenco in [Dati della mappa](pagine/topology-dati.md), dove compaiono anche PC, server e NAS
+   senza collegamenti: quelli qui non si contano, perché per loro è normale.
+2. **Non visti da più di N giorni**: i collegamenti che c'erano e che le ultime letture non hanno più trovato. In
+   mappa restano, tratteggiati. La soglia dei giorni si cambia in «Dati della mappa».
+3. **Vicini annunciati che non riconosco**: un apparato dice di avere un vicino su una porta, ma non corrisponde a
+   niente in archivio. **Quali ▸** apre l'elenco.
 
 ## La barra della mappa
 
@@ -24,24 +38,25 @@ Si arriva da **Network › Topologia**. In cima ci sono cinque schede: **Mappa**
 1. **Elenco ▸** / **◂ Elenco**: apre e chiude la colonna a sinistra con tutti gli oggetti (vedi [L'elenco](#elenco)).
 2. **Tutto automatico** / **Passo passo**: la mappa calcolata da DA-IPAM, oppure una mappa salvata e costruita a mano.
    Il pallino ● indica quella scelta.
-   - In **Tutto automatico** un amministratore vede **Crea una mappa passo passo da qui**, che ne fa una copia da
-     ritoccare.
+   - In **Tutto automatico** un amministratore vede **Copia in passo passo**, che ne fa una copia da ritoccare.
    - In **Passo passo** compaiono il menu **Mappa** per scegliere la mappa salvata («Nessuna mappa salvata» se non ce
      ne sono) e, per l'amministratore, **Nuova mappa…**, **Rinomina** ed **Elimina** (toglie la mappa e i suoi
      spostamenti, non gli apparati).
-3. **Testa**: l'apparato da cui parte il disegno, di solito il router principale. «proposta dal sistema» vuol dire che
-   l'ha scelta DA-IPAM; l'amministratore la cambia col tasto destro su un apparato, **Usa come testa**.
-4. **Verticale** / **Orizzontale**: la direzione del disegno.
-5. **Mostra ridondanze**: disegna anche i secondi cavi fra due apparati; spenta, si vedono solo quelli del riquadro su
-   cui fai clic. Accanto, **Mostra tutti gli attaccati**: sotto ogni apparato l'elenco intero degli oggetti collegati
-   invece dei primi quattro e «+ altri N».
-6. **Hypervisor come riquadri**: ogni hypervisor diventa un riquadro della mappa, anche se le sue macchine virtuali non
-   sono state lette.
+3. **Parte da**: l'apparato da cui parte il disegno (la «testa»), di solito il router principale. «proposta dal
+   sistema» vuol dire che l'ha scelta DA-IPAM; l'amministratore la cambia col tasto destro su un apparato, **Usa come
+   testa**.
+4. **Mostra ▾**: tre caselle. **Ridondanze** disegna anche i secondi cavi fra due apparati (spenta, si vedono solo
+   quelli del riquadro su cui fai clic); **Tutti gli attaccati** mostra sotto ogni apparato l'elenco intero degli
+   oggetti collegati invece dei primi quattro e «+ altri N»; **Hypervisor come riquadri** fa di ogni hypervisor un
+   riquadro della mappa, anche se le sue macchine virtuali non sono state lette. L'amministratore ci trova anche
+   **Riordina**, che toglie gli spostamenti fatti a mano.
+5. **Verticale ▾** / **Orizzontale ▾**: la direzione del disegno. La cambia un amministratore e vale per tutti; gli
+   altri la leggono soltanto.
+6. **Esporta ▾**: **Stampa** apre in una scheda nuova la mappa pronta per la carta (A4 o A3, su più fogli; serve una
+   mappa salvata: altrimenti è spento); **Scarica per draw.io** dà la mappa come documento modificabile in
+   diagrams.net.
 7. I pulsanti di vista: **−** e **+** rimpiccioliscono e ingrandiscono, **Adatta** fa stare la mappa nel riquadro
-   (in verticale: tutta la larghezza, poi si scorre con la rotellina). L'amministratore vede anche **Riordina**, che
-   toglie gli spostamenti fatti a mano.
-8. **Stampa** apre in una scheda nuova la mappa pronta per la carta (A4 o A3, su più fogli; serve una mappa salvata:
-   altrimenti è spento). **draw.io** scarica la mappa come documento modificabile in diagrams.net.
+   (in verticale: tutta la larghezza, poi si scorre con la rotellina).
 
 In fondo alla barra, **◂ Dettagli** / **Dettagli ▸** apre e chiude la colonna dei [dettagli](#dettagli) a destra.
 

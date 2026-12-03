@@ -8,6 +8,8 @@ User=collector
 Group=collector
 EnvironmentFile=/etc/collector-traffico/collector.env
 WorkingDirectory=/opt/collector-traffico
+# Collector «solo flussi» (01/12): senza scheda in mirror l'ascolto non parte, e non è un guasto.
+ExecCondition=/bin/sh -c 'test -n "${MIRROR_IF}"'
 ExecStart=/usr/bin/python3 -m collector.ascolto
 # tcpdump cattura senza essere root: solo il permesso di leggere i pacchetti.
 AmbientCapabilities=CAP_NET_RAW

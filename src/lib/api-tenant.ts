@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { withTenant, queryAllTenants } from "@/lib/db-tenant";
 import { isTecnico } from "@/lib/profilo";
+import { conAutore } from "@/lib/autore-richiesta";
 
 interface TenantSession {
   user: {
@@ -79,7 +80,8 @@ export async function withTenantFromSession<T>(
       { status: 409 },
     );
   }
-  return withTenant(resolved.tenant, () => fn());
+  // L'autore della richiesta, per i registri che dicono «chi ha cambiato cosa» (`autore-richiesta.ts`).
+  return conAutore(session.user.name || "utente senza nome", () => withTenant(resolved.tenant, () => fn()));
 }
 
 /**

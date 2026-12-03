@@ -1,6 +1,7 @@
-import { FilaNumeri, Pannello } from "@/components/shared/console";
+import { Pannello } from "@/components/shared/console";
+import { RiquadroTestata, SEGNO_ATTENZIONE, SEGNO_OK, conta } from "@/components/shared/riquadro-testata";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { BarraProtezione, NonLetto, Segno, SoloAdmin } from "@/components/protezione/pezzi";
+import { NonLetto, Segno, SoloAdmin } from "@/components/protezione/pezzi";
 import { leggiProtezione } from "../leggi";
 
 export const dynamic = "force-dynamic";
@@ -10,18 +11,21 @@ export default async function ModuliContainerPage() {
   const quadro = await leggiProtezione();
   if (!quadro) return <SoloAdmin />;
   const c = quadro.container;
+  const permessi = c?.filter((x) => x.privilegiato || x.permessi.length > 0).length ?? 0;
   return (
     <div className="space-y-3">
       <h1 className="sr-only">Moduli e container</h1>
-      <BarraProtezione quadro={quadro} />
-      <FilaNumeri
-        voci={[
-          { titolo: "Container", valore: c?.length ?? null },
-          { titolo: "Con porte pubblicate", valore: c?.filter((x) => x.pubblicate.length > 0).length ?? null },
-          { titolo: "Sulla rete della macchina", valore: c?.filter((x) => x.rete === "host").length ?? null },
-          { titolo: "Con permessi in più", valore: c?.filter((x) => x.privilegiato || x.permessi.length > 0).length ?? null },
-        ]}
-      />
+      <div className="grid gap-3 xl:grid-cols-3">
+        <RiquadroTestata titolo="Container sulla macchina" grande={c ? conta(c.length, "container", "container") : "Non letti"}>
+          {c && <span className="text-muted-foreground">{conta(c.filter((x) => x.pubblicate.length > 0).length, "pubblica", "pubblicano")} porte verso la rete; le altre restano fra container.</span>}
+        </RiquadroTestata>
+        <RiquadroTestata titolo="Con permessi in più" grande={c ? conta(permessi, "container", "container") : "—"}>
+          {c && (permessi === 0 ? <span className={SEGNO_OK}>✓ nessuno</span> : <span className={SEGNO_ATTENZIONE}>▲ privilegiati o con permessi aggiunti</span>)}
+        </RiquadroTestata>
+        <RiquadroTestata titolo="Sulla rete della macchina" grande={c ? conta(c.filter((x) => x.rete === "host").length, "container", "container") : "—"}>
+          <span className="text-muted-foreground">Usano le schede di rete della macchina, senza una rete loro.</span>
+        </RiquadroTestata>
+      </div>
       <Pannello
         titolo="Immagini e porte, modulo per modulo"
         conteggio={c?.length}

@@ -46,6 +46,10 @@ export interface OspiteRilievo {
   network_name: string | null;
   /** La gravità del rilievo su questo host, se diversa da quella della riga (che è la più alta). */
   gravita?: Severity;
+  /** Il pacchetto «nome versione» installato su QUESTO host, quando la fonte lo dice (la riga ne porta uno solo). */
+  pacchetto?: string;
+  /** Su questo host la CVE sta solo su un kernel Linux installato ma non avviato: si chiude togliendo il pacchetto. */
+  kernelFermo?: boolean;
 }
 
 export interface RilievoUnito {
@@ -67,8 +71,19 @@ export interface RilievoUnito {
   host_count: number;
   /** Pacchetto «nome versione» quando la fonte lo dice (Wazuh): serve alla vista «Cosa aggiornare». */
   pacchetto?: string | null;
+  /** Tutte le etichette «nome versione» del pacchetto sui vari host: la CVE ne mostra una, ma le versioni in giro sono di più. */
+  pacchetti?: string[];
   /** Exploit noti della CVE: sfruttata attivamente (CISA KEV), exploit pubblico (Exploit-DB). */
   exploit?: { kev: boolean; edb: boolean; epss?: number | null } | null;
+  /** Tutte le fonti che vedono il rilievo (una CVE può arrivare da Wazuh e da ESET): la colonna «Vista da». */
+  fonti?: FonteRilievo[];
+  /**
+   * La CVE sta solo su kernel Linux installati ma non avviati (`kernel.ts`): si chiude togliendo il pacchetto. Sta in
+   * un gruppo suo ed è fuori dai numeri in cima (Riccardo, 02/12/2026).
+   */
+  kernelNonAvviato?: boolean;
+  /** Le etichette dei kernel non avviati, quando la CVE tocca anche kernel che girano (vedi `OspiteRilievo.kernelFermo`). */
+  pacchettiFermi?: string[];
   /** Tutti gli host del rilievo (una CVE ne tocca molti). Solo lato server: non viaggia nell'elenco. */
   ospiti?: OspiteRilievo[];
   /**
@@ -101,6 +116,10 @@ export interface ElencoRilievi {
   parziali: FonteRilievo[];
   /** Conteggi del triage per stato su tutti i rilievi dell'elenco (dopo i filtri, tutte le pagine). */
   conteggiTriage: Record<StatoTriage, number>;
+  /** Quanto si sa dei kernel Linux (righe = una CVE su un host): dove la regola dei kernel non in uso può lavorare. */
+  kernel?: { righe: number; conAvviatoNoto: number; nonAvviate: number };
+  /** La «Tabella completa»: una riga per rilievo su una macchina; presente solo se chiesta (`tabella`). */
+  tabella?: import("./tabella").TabellaRilievi;
   /** I rilievi raccolti per software, host o rete; presente solo se chiesto (`raggruppa=…`). */
   gruppi?: import("./gruppi").GruppoRilievi[];
   /** I numeri della fascia in testata, sugli stessi rilievi dell'elenco: seguono i filtri. */

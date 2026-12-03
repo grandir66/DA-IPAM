@@ -113,6 +113,33 @@ export function assicuraTabelleTraffico(db: Database.Database): void {
       dominio TEXT NOT NULL DEFAULT '', esito TEXT NOT NULL, collector_id INTEGER NOT NULL,
       volte INTEGER NOT NULL, prima_vista TEXT NOT NULL, ultima_vista TEXT NOT NULL,
       PRIMARY KEY (giorno, client, server, protocollo, utente, dominio, esito, collector_id)) WITHOUT ROWID;
+    -- Flussi dagli apparati (01/12): da quando una fonte (netflow, sflow) arriva da un collector. Serve all'apprendimento per fonte.
+    CREATE TABLE IF NOT EXISTS traffico_fonti (
+      collector_id INTEGER NOT NULL, fonte TEXT NOT NULL, prima_vista TEXT NOT NULL,
+      PRIMARY KEY (collector_id, fonte)) WITHOUT ROWID;
+    -- Gli apparati che mandano flussi a un collector, come li dichiara lui in /v1/stato.
+    CREATE TABLE IF NOT EXISTS traffico_apparati (
+      collector_id INTEGER NOT NULL, indirizzo TEXT NOT NULL, fonte TEXT NOT NULL,
+      primo_visto TEXT NOT NULL, ultimo_visto TEXT NOT NULL, versione INTEGER NOT NULL DEFAULT 0, campionamento INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (collector_id, indirizzo, fonte)) WITHOUT ROWID;
+    -- Byte per apparato e coppia di interfacce (ifIndex), per giorno. 90 giorni come le coppie.
+    CREATE TABLE IF NOT EXISTS traffico_apparati_porte (
+      giorno TEXT NOT NULL, collector_id INTEGER NOT NULL, indirizzo TEXT NOT NULL, fonte TEXT NOT NULL,
+      if_in INTEGER NOT NULL, if_out INTEGER NOT NULL, byte INTEGER NOT NULL, pacchetti INTEGER NOT NULL, flussi INTEGER NOT NULL,
+      PRIMARY KEY (giorno, collector_id, indirizzo, fonte, if_in, if_out)) WITHOUT ROWID;
+    -- Che traffico è passato da una coppia di interfacce (01/12): il tipo si ricava alla lettura da protocollo e porta
+    -- del servizio che il collector manda dalla 0.3.0. La porta non si salva: al più 13 righe per coppia e giorno.
+    CREATE TABLE IF NOT EXISTS traffico_apparati_tipi (
+      giorno TEXT NOT NULL, collector_id INTEGER NOT NULL, indirizzo TEXT NOT NULL, fonte TEXT NOT NULL,
+      if_in INTEGER NOT NULL, if_out INTEGER NOT NULL, tipo TEXT NOT NULL, byte INTEGER NOT NULL,
+      PRIMARY KEY (giorno, collector_id, indirizzo, fonte, if_in, if_out, tipo)) WITHOUT ROWID;
+    -- Traduzioni NAT raccontate da un apparato (01/12, collector 0.4.0), per giorno. Verso uscita: interno → pubblico (porte a 0).
+    -- Verso entrata: una pubblicazione usata davvero, pubblico:porta → interno:porta_interna.
+    CREATE TABLE IF NOT EXISTS traffico_nat (
+      giorno TEXT NOT NULL, collector_id INTEGER NOT NULL, apparato TEXT NOT NULL, verso TEXT NOT NULL,
+      interno TEXT NOT NULL, pubblico TEXT NOT NULL, proto INTEGER NOT NULL, porta INTEGER NOT NULL, porta_interna INTEGER NOT NULL,
+      byte INTEGER NOT NULL, pacchetti INTEGER NOT NULL, flussi INTEGER NOT NULL, prima_vista TEXT NOT NULL, ultima_vista TEXT NOT NULL,
+      PRIMARY KEY (giorno, collector_id, apparato, verso, interno, pubblico, proto, porta, porta_interna)) WITHOUT ROWID;
     CREATE INDEX IF NOT EXISTS idx_traffico_coppie_client ON traffico_coppie (client, giorno);
     CREATE INDEX IF NOT EXISTS idx_traffico_coppie_server ON traffico_coppie (server, giorno);
   `);
@@ -124,6 +151,10 @@ export function assicuraTabelleTraffico(db: Database.Database): void {
   if (!colonne.includes("cursore_nomi_ip")) db.exec("ALTER TABLE traffico_collector ADD COLUMN cursore_nomi_ip INTEGER NOT NULL DEFAULT 0");
   if (!colonne.includes("cursore_connessioni")) db.exec("ALTER TABLE traffico_collector ADD COLUMN cursore_connessioni INTEGER NOT NULL DEFAULT 0");
   if (!colonne.includes("cursore_accessi")) db.exec("ALTER TABLE traffico_collector ADD COLUMN cursore_accessi INTEGER NOT NULL DEFAULT 0");
+  // Flussi dagli apparati (01/12): cursore di /v1/apparati e righe che il collector ha rifiutato (apparati non dichiarati).
+  if (!colonne.includes("cursore_apparati")) db.exec("ALTER TABLE traffico_collector ADD COLUMN cursore_apparati INTEGER NOT NULL DEFAULT 0");
+  if (!colonne.includes("cursore_nat")) db.exec("ALTER TABLE traffico_collector ADD COLUMN cursore_nat INTEGER NOT NULL DEFAULT 0");
+  if (!colonne.includes("flussi_rifiutati")) db.exec("ALTER TABLE traffico_collector ADD COLUMN flussi_rifiutati INTEGER");
   // Sonda avanzata (Zeek, 23/11): chi conta su quel collector, da /v1/stato. NULL = collector di prima, che non lo dice.
   if (!colonne.includes("profilo")) db.exec("ALTER TABLE traffico_collector ADD COLUMN profilo TEXT");
   if (!colonne.includes("motore")) db.exec("ALTER TABLE traffico_collector ADD COLUMN motore TEXT");
@@ -133,6 +164,8 @@ export function assicuraTabelleTraffico(db: Database.Database): void {
   for (const tabella of ["traffico_coppie", "traffico_ore"]) {
     const c = (db.prepare(`PRAGMA table_info(${tabella})`).all() as { name: string }[]).map((x) => x.name);
     if (!c.includes("byte_ritorno")) db.exec(`ALTER TABLE ${tabella} ADD COLUMN byte_ritorno INTEGER`);
+    // Chi ha visto la coppia fra gli apparati che mandano flussi (01/12): indirizzi separati da virgola, NULL = nessuno o collector di prima.
+    if (!c.includes("apparati")) db.exec(`ALTER TABLE ${tabella} ADD COLUMN apparati TEXT`);
     if (!c.includes("risposta")) db.exec(`ALTER TABLE ${tabella} ADD COLUMN risposta INTEGER`);
   }
   pronte.add(db);

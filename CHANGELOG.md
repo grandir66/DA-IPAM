@@ -4,12 +4,383 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
-## Non rilasciato — Dati ESET delle postazioni letti da DA-Link (17/11/2026)
+## 2026-12-03 — Cancello del promote: sette prove rosse rimesse a posto
+
+- **Aggiunto** — In Schedulazioni le righe dei giri che mancavano: lettura dei collector di traffico, dati ESET ed ESVA da DA-Link, tentativi di accesso falliti; l'avvio dell'archivio senza secondo fattore dichiarato «fuori» col perché. Guide del manuale per le cinque pagine di Endpoint Security e per Esposizione. Perché: il cancello completo prima del promote dev → main era rosso e questi giri non si vedevano da nessuna parte.
+- **Cambiato** — `POST /api/devices/dns` censito come lettura in blocco (l'elenco nel corpo, non scrive), come le altre due. La prova degli eventi dei DC usa eventi di un'ora fa: con la data fissa del 29/10 è diventata rossa il 29/11 per la conservazione di 31 giorni. La soglia di tempo della migrazione LibreNMS passa da 50 a 250 ms: dentro `npm test`, col Mac carico, ne ha presi 59.
+
+## 2026-12-03 — ESVA: clic su un giorno dell'andamento
+
+- **Aggiunto** — In Panoramica ESVA ogni colonna dell'andamento apre «Messaggi fermati» con solo quel giorno (filtro «Giorno» che si toglie, anche nel CSV). Perché: era l'unico punto della tavola approvata il 02/12 non fatto; Riccardo, 03/12: «Sì, così». Restano come sono, confermati: «In quarantena» conta gli ultimi 31 giorni, la colonna «Verso» e il verso ricavato dal mittente.
+
+## 2026-12-03 — Traffico: le telecamere non finiscono più in «Altro»
+
+- **Cambiato** — Anche il video su porte casuali (RTP) delle telecamere si riconosce: una coppia non riconosciuta con un capo in una subnet che nel nome dice videosorveglianza, telecamere, TVCC, CCTV, NVR o camera è delle telecamere. Perché: sull'IPAM di Domarc era un terzo di «Altro» e dalla porta non si può riconoscere. Vale in «Chi parla con chi»; i tipi per interfaccia degli apparati restano per porta (lì gli indirizzi non ci sono).
+
+- **Cambiato** — Il tipo «Voce e video» diventa «Voce, video e telecamere» e riconosce RTSP (554, 8554), RTSPS (322), UniFi Protect (7441, 7447), Dahua (37777) e Xiongmai (34567). Perché: sull'IPAM di Domarc «Altro e non riconosciuto» era il 70% del volume e metà era RTSP delle telecamere. Il flusso video su porte casuali (RTP in UDP) resta in «Altro»: dalla porta non si riconosce.
+
+## 2026-12-03 — Manuale di Traffico: flussi dagli apparati, tipi di traffico, NAT
+
+- **Cambiato** — La guida di Network › Traffico spiega le due fonti (copia del traffico e flussi da router e firewall), i tipi di traffico, il filtro «Raccolto da», le traduzioni NAT in Verso l'esterno e, in Collector e controlli, gli apparati che mandano i flussi, le loro interfacce e il pannello dei comandi; due schermate nuove. La guida di Chi può collegarsi spiega il riquadro degli esportatori in «Ricezione dati». Perché: la pagina era cambiata col Task 6 dei flussi e la guida descriveva ancora solo la copia del traffico.
+
+
+## 2026-12-03 — DatIA Mon › Apparati: coda al passo del centro, doppioni col nome tecnico, testi
+
+- **Corretto** — La coda dell'aggiunta manda subito al massimo 4 chiamate (erano 8). Perché: il centro DA-Zabbix ne accetta 5 in raffica e alla sesta rispondeva 502.
+- **Corretto** — Un apparato che Zabbix ha già, con il nome ripulito che il centro scrive nel campo `host`, non compare più fra i «Da aggiungere». Perché: il centro lo trovava e rispondeva «c'è già», la pagina invece no.
+- **Corretto** — Titoli «1 apparato» invece di «1 apparati»; il «Perché» di un modello non pronto dice «manca:» una volta sola; il nome nella riga apre la scheda di lato.
+
+## 2026-12-03 — VA: il registro impianti conosce i fatti nuovi dell'Edge (tappa 3)
+
+- **Aggiunto** — Tre voci nel Registro impianti: «Impianto muto, il giro continua», «Impianti fermati, la rete riparte senza», «Pianificata non partita». Le scrive l'Edge dalla versione in cui la sentinella blocca solo al primo giro e le pianificate si ritentano (sorgente in Vulcan, non ancora sulle sonde).
+
+## 2026-12-03 — VA: registro di chi cambia le pianificazioni e sblocca le reti (tappa 2)
+
+- **Aggiunto** — Ogni volta che la pianificazione VA di una rete viene creata, cambiata, sospesa, riaccesa o tolta resta una riga: quando, chi, com'era, com'è. Lo stesso per lo sblocco di una rete, col motivo del blocco. Si legge in VA › Pianificate e ultime, riquadro «Chi ha cambiato cosa». Perché: su un impianto tutte le cadenze erano diventate mensili in un pomeriggio e nessuna pagina diceva chi era stato; chi vuole nascondere una vulnerabilità comincia da lì.
+- **Come** — La riga la scrive il deposito delle pianificazioni nella stessa transazione del cambio, non le singole pagine: qualunque strada salvi passa di lì. L'autore viene dalla sessione della richiesta; un cambio fatto da un automatismo è firmato «sistema». I cambi di prima del 03/12 non ci sono.
+
+## 2026-12-03 — VA: una rete che perde la scansione si vede e avvisa (tappa 1)
+
+- **Aggiunto** — IPAM decide da sé se ogni rete ha la scansione che doveva avere, dalla cadenza che ha salvato e dall'ultima scansione finita bene nel suo database: «bloccata», «scaduta» (il giro previsto non c'è stato; tolleranza 2 giorni per giornaliere e settimanali, 7 per le mensili), «ultima fallita», «a posto». Perché non lo chiede alla sonda: una sonda ferma, spenta o manomessa non lo direbbe (Riccardo, 03/12: «non si possono perdere scansioni così a caso», «un attaccante potrebbe usare il sistema per nascondere le vulnerabilità»).
+- **Aggiunto** — Rapporto: il riquadro in cima elenca anche le reti scadute, con l'ultima scansione buona e da quanti giorni; l'amministratore sblocca una rete da lì.
+- **Aggiunto** — «Pianificate e ultime»: tre colonne nuove (ultima buona, prossima prevista, stato) e le reti da guardare in cima.
+- **Aggiunto** — Avviso sui canali delle notifiche (posta, webhook) quando una rete diventa bloccata, scaduta o fallita: una volta per fatto, non a ogni giro. Parte dopo ogni importazione dalla sonda.
+- **Non ancora** — le scansioni «a finestra» non hanno un giro previsto calcolato (non scadono); la copertura «scansionati X su Y» arriva con le tappe sull'Edge.
+
+## 2026-12-03 — VA, Rapporto: filtri per rete e scansione, ordinamento, tasto destro, reti bloccate in vista
+
+- **Aggiunto** — Nel Rapporto del VA due filtri nuovi: «Rete» e «Scansione» (la scansione che ha generato i rilievi, con data, rete, apparati ed esito). Scegliendo una scansione si vedono anche i rilievi che una scansione più recente ha superato. Valgono anche per lo scarico CSV.
+- **Aggiunto** — Clic su un'intestazione ordina la tabella (primo clic decrescente, secondo crescente, terzo toglie); tasto destro su una cella: «Mostra solo questo valore» (rete, gravità, scansione, nome, CVE) e «Copia il valore».
+- **Aggiunto** — In cima al Rapporto un riquadro elenca le reti che non hanno una scansione buona: bloccate dalla sonda (da quando e perché) o con l'ultima scansione fallita, fermata o parziale, col motivo. Perché: una rete bloccata non veniva più scansionata e il Rapporto continuava a mostrare i dati vecchi senza dirlo (Riccardo, 03/12: «se si verifica un blocco deve essere chiaramente indicato cosa è successo»).
+
+## 2026-12-02 — Menu: «Endpoint Security» e «Mail Security»
+
+- **Cambiato** — Le voci «ESET» ed «ESVA» si chiamano «Endpoint Security» e «Mail Security» (menu, Moduli, riquadri della Dashboard, titoli delle pagine): i nomi di prodotto legavano il menu alle nostre installazioni, quelli generici lasciano posto ad altri programmi. Indirizzi e chiavi dei moduli non cambiano.
+
+## 2026-12-02 — Dashboard: quattro difetti visti a schermo
+
+- **Corretto** — «Accessi falliti · ultime 24 ore» mostrava il totale e l'asse ma nessuna barra: le barre erano alte una percentuale di una colonna senza altezza. Ora il grafico è un disegno che prende l'altezza dalla sua casella.
+- **Corretto** — Componendo la dashboard senza accesso la fascia azzurra diceva «per tutti»: ora dice per chi è la pagina.
+- **Corretto** — In «Componi» le due fasce di testa («Numeri della rete», «Sicurezza») mostravano solo il titolo: restano come si vedono fuori dalla modifica.
+- **Cambiato** — I riquadri dei moduli stanno subito sotto le due fasce di testa, anche in una disposizione già salvata che non li aveva. Perché: in coda finivano in fondo a una pagina lunga, sotto «Moduli» (Riccardo, 02/12: «Sì, sistemali»).
+
+## 2026-12-02 — Dashboard: la build non partiva
+
+- **Corretto** — La pagina della Dashboard chiamava `buttonVariants()` da una pagina server: la build falliva («Failed to collect configuration for /») e l'aggiornamento dell'IPAM tornava ogni volta alla versione di prima, senza dire niente a schermo. Ora i pulsanti in testa usano una classe scritta, come prima. Perché è sfuggito: le tappe della dashboard unica sono uscite coi soli controlli veloci, senza build.
+
+## Non rilasciato — Honeypot: i container della macchina non sono intrusi (02/12/2026)
 
 ### Corretto
+- In «Chi ha provato a entrare» un container della stessa macchina (lo Scanner-Edge che scansiona anche l'IPAM) compariva come «sconosciuto», si poteva bloccare e faceva partire gli avvisi: sull'IPAM di Domarc era in cima con 1.563 contatti all'esca. Ora la macchina e i suoi container sono «nostri»: restano nell'elenco, segnati, ma non contano nei numeri in cima, non avvisano e non si bloccano. Perché: erano riconosciuti come nostri solo gli indirizzi delle schede di rete, non quelli dei container sulle reti di Docker.
+
+## Non rilasciato — Honeypot e Protezione: menu e testate (02/12/2026)
+
+### Modificato
+- **Honeypot** si apre su «Chi ha provato a entrare» (prima sulle esche, che sono la configurazione); «Esche» è la seconda scheda, staccata. In cima tre riquadri a parole, fra cui quante esche sono accese; ogni riga ha un menu «Blocca ▾» al posto di quattro pulsanti.
+- **Protezione** è un gruppo del menu con sei voci in tre blocchi («Com'è messa», «Chi entra», «Cosa espone») al posto di una voce con sei schede. Lo stato del filtro degli accessi si dice una volta, in «Stato della protezione», e a parole («In osservazione: non blocca»); ogni altra pagina ha i suoi riquadri. Perché: Riccardo, 01/12: «nascondere le cose in un tab le rende ancora più difficili»; la stessa riga del filtro era ripetuta su sei pagine. Gli indirizzi non cambiano, e nemmeno cosa fanno filtro ed esche.
+
+## Non rilasciato — Aggiornamento: una finestra con l'avanzamento, al posto della fascia (02/12/2026)
+
+### Modificato
+- Quando c'è una versione nuova si apre una finestra, non più una fascia in cima a tutte le pagine. «Aggiorna ora» parte dalla finestra, che mostra le otto fasi una per una, anche mentre il programma si riavvia, e alla fine dice a parole com'è andata: se la versione nuova non parte, scrive che sta ancora girando quella di prima e offre «Riprova». Perché: Riccardo, 02/12: «non ho feedback» (tre aggiornamenti falliti erano tornati alla versione di prima senza dirlo) e «deve essere un modale che compare se presente e mostra chiaramente l'avanzamento e non deve richiedere il passaggio dalle impostazioni». La fascia copriva anche la fila delle schede.
+- «Più tardi» chiude la finestra fino alla prossima apertura del browser; un pulsante in basso a destra la riapre. La scheda in Impostazioni › Aggiornamenti resta com'è.
+
+## Non rilasciato — Dashboard senza accesso, spenta di serie (02/12/2026)
+
+### Aggiunto
+- **Dashboard senza accesso** (`/vetrina/<chiave>`, ADR 0045): una seconda composizione, scelta dall'amministratore in «Componi › Dashboard senza accesso», che si apre con un indirizzo senza nome e password (Riccardo: «visualizzabili da tutti e se necessario anche senza autenticazione»). Solo numeri: un componente a parte riceve numeri ed etichette fisse da un elenco chiuso di riquadri (Numeri della rete, Sicurezza, i riquadri dei moduli; DatIA Mon con le sole anomalie), niente nomi, indirizzi, collegamenti o pulsanti. Si ricarica ogni 5 minuti.
+- Chiave di 32 byte casuali; nel database solo lo SHA-256, confronto a tempo costante. L'indirizzo intero si vede una volta, quando la chiave si crea o si cambia; «Cambia chiave» rende inutile quello di prima. Spenta, chiave sbagliata o vecchia: lo stesso 404. Dopo 10 chiavi sbagliate in 10 minuti dallo stesso indirizzo, 429 per 10 minuti. Accendere, spegnere, cambiare chiave e disposizione vanno nel registro `audit/vetrina-*.jsonl` (chi, quando, da dove; mai la chiave). `noindex`, niente cache condivisa.
+- **Nasce spenta e vuota**: nessuna installazione la mostra finché un amministratore non la accende. Si apre solo quella pagina: nessuna API nuova pubblica.
+
+## Non rilasciato — Dashboard: un riquadro per modulo (02/12/2026)
+
+### Aggiunto
+- **Sette riquadri dei moduli** nella Dashboard: ESET, ESVA, Aggiornamenti, VA, DHCP, DatIA Mon, Honeypot (Riccardo: «moduli installabili in base alle esigenze per ogni lato applicativo»). Ognuno ha pochi numeri e «Apri →» alla pagina del modulo; i numeri vengono dalle funzioni che già alimentano la panoramica o la testata del modulo, nessuna query nuova. DatIA Mon mostra solo le anomalie aperte e quante sono gravi, «✓ tutto regolare» a zero, e porta al suo cruscotto (Riccardo: «sulla dashboard principale sarà solo come indicazione sintetica delle anomalie»). Honeypot solo per gli amministratori, come la sua pagina.
+- **Modulo spento, riquadro assente**: non si rende nemmeno se è nella disposizione salvata (niente buchi) e torna dov'era quando il modulo si riaccende. In «Componi» la libreria è divisa in Rete · Sicurezza · Moduli, e i riquadri di un modulo spento stanno in grigio con «Modulo spento · Accendilo in Moduli».
+
+## Non rilasciato — Una dashboard sola, a riquadri (02/12/2026)
+
+### Cambiato
+- **La Dashboard è la casa a riquadri** che prima stava in «Vista cliente» (Riccardo: «inutile tenerne due»). Stessi riquadri, stessa griglia, stessa disposizione salvata per cliente; la compone solo l'amministratore con «Componi», gli altri la vedono uguale. I collegamenti dei riquadri portano alle pagine di gestione; l'utente «Cliente» la vede sempre in `/cliente`, coi collegamenti alle sue pagine e gli stessi diritti di prima (il recinto non cambia). Chi non è utente «Cliente» e apre `/cliente` va alla Dashboard. Via la pagina fissa di prima, il pulsante «Vista cliente» e i due pezzi rimasti senza chi li usava (`istogramma-accessi.tsx`, `RigaRilieviPerRete`).
+- **Critiche e alte da sistemare senza i kernel non in uso** (decisione 1 del 02/12): su un host dove una CVE sta solo su un kernel Linux installato ma non avviato, quella CVE non conta più nelle barre per rete, e quindi nemmeno nelle tessere della Dashboard, in Findings «Per rete» e nella pagina «Da sistemare» del cliente, che leggono tutte le stesse barre. Prima le righe tutte su kernel fermi erano già fuori, ma un host fermo dentro una riga mista contava ancora.
+
+## Non rilasciato — Quattro decisioni di Riccardo: ESVA per tipo, Aggiornamenti, Password manager, cambi d'indirizzo (02/12/2026)
+
+### Cambiato
+- **ESVA: phishing, malevoli, allegati bloccati e RBL locale sono tipi a sé** (Riccardo: «dividili in voci separate»), non più «altro»: nei messaggi fermati, nel filtro per tipo e in un riquadro nuovo «Fermati, tipo per tipo» della Panoramica. I messaggi ripuliti e consegnati non contano più fra i fermati. Il gruppo lo decide DA-Link.
+- **«Aggiornamenti» esce da «Applicativi»** (Riccardo: «portiamolo fuori da applicazioni»): voce di primo livello accanto a ESET ed ESVA, col modulo installato. Il modulo in Impostazioni › Moduli si chiama «Aggiornamenti», non più «Patch Management».
+- **«Hanno cambiato indirizzo»** in Indirizzi e MAC mostra i MAC degli ultimi 7 giorni, col conto di sempre accanto: quello di sempre può solo crescere e non diceva niente di oggi. La data viene dallo storico che c'era già.
+
+### Aggiunto
+- **Password manager come modulo opzionale** (Riccardo: «è opzione»): compare nel catalogo dei moduli e ha un interruttore in fondo alla sua pagina, per gli amministratori. Spento toglie la voce dal menu, le password restano. Senza una scelta resta acceso, perché la voce c'era già per tutti.
+
+## Non rilasciato — ESVA: l'antispoofing spento non è più un avviso (02/12/2026)
+
+### Corretto
+- **«▲ senza antispoofing» usciva su tutti i domini**: letto dall'ESVA, l'opzione è spenta su 49 domini su 50 e l'ESVA ferma lo stesso i messaggi con esito «Spoofing». Era rumore (Riccardo, 02/12: «No, controlla»). Ora avvisa solo la RBL spenta; il valore dell'opzione resta nella pagina Domini, come dato.
+
+## Non rilasciato — Menu: VA è un gruppo, una voce per pagina (02/12/2026)
+
+### Cambiato
+- **Le schede di VA sono diventate voci del menu** (Riccardo: «la visualizzazione dei dati e la gestione delle scansioni… sono due cose completamente diverse»). Sotto «VA» ora ci sono «Rapporto» (i dati), «Nuova scansione», «Pianificate e ultime», «Registro impianti» e, per gli amministratori, «Configurazione» (la pagina del modulo Edge). In cima alla pagina resta una fila sola, i due modi di lanciare una scansione. Gli indirizzi non cambiano.
+## Non rilasciato — ESVA: voce nuova con quattro pagine (02/12/2026)
+
+### Aggiunto
+- **Voce «ESVA»** nel menu, solo col modulo acceso per il cliente: Panoramica, Messaggi fermati, Quarantena, Domini. Mostra la posta filtrata dall'ESVA per i domini del cliente. Perché: Riccardo, 02/12, «vorrei aggiungere una ui anche per i servizi esva […] filtreremo per i domini del cliente»; fonte scelta «Da Link». IPAM non parla con l'ESVA: i dati li raccoglie DA-Link e ne dà a ogni installazione solo i domini del suo cliente; IPAM li rilegge ogni ora e tiene lo storico dei giorni. Sola lettura: quarantena, liste e domini si gestiscono sull'ESVA.
+- Modulo `esva` nel catalogo (opzione), spento di serie; si accende dalla pagina, e l'accensione fa la prima lettura.
+
+## Non rilasciato — Menu: torna la voce «VA» (02/12/2026)
+
+### Corretto
+- **La voce «VA» (scansioni dell'Edge) era sparita dal menu** dal rilascio 0.9.1428 del 01/12: spostando «Credenziali» e «Controller di rete» dentro Network è stata tolta anche la riga accanto, senza che nessuno l'avesse chiesto. La pagina c'era sempre, solo non ci si arrivava. Rimessa dov'era, fra Sicurezza ed ESET, grigia senza Edge. (Riccardo, 02/12: «è scomparsa la voce VA».)
+
+## Non rilasciato — Findings: i kernel non avviati si contano macchina per macchina (02/12/2026)
+
+### Corretto
+- **La riga «Togli i kernel Linux vecchi» non compariva mai** sull'IPAM di Domarc, pur con 7.752 righe su kernel non avviati: la regola chiedeva che la CVE non toccasse un kernel avviato su nessuna macchina, e una CVE del kernel tocca quasi sempre almeno una macchina dove gira. Ora si decide macchina per macchina: la CVE sta nella riga del kernel in uso con le macchine dove gira, e in quella dei kernel vecchi con le altre. Le «Versioni installate» del kernel in uso non contano più i pacchetti rimasti sul disco.
+
+## Non rilasciato — ESET come modulo opzionale, copia allargata dei dati di DA-Link (02/12/2026)
+
+### Aggiunto
+- **Modulo «ESET» nel catalogo**, offerta «opzione» (Riccardo, 02/12: «sono tutti moduli che si presentano se acquistati»). Acceso col solito interruttore del cliente, che sta in Findings con le macchine da abbinare; le pagine sono sotto la voce «ESET».
+- **La lettura da DA-Link chiede la versione 2 del contratto** e tiene anche stato e problemi delle macchine, componenti, isolamento, rischio e date delle vulnerabilità, patch mancanti e fallite, ultima scansione, incidenti con MITRE e rilevamenti degli ultimi 90 giorni (siti bloccati compresi). Perché: servono al pannello ESET e allo storico del cliente. La versione 1 resta accettata.
+
+- **Storico ESET del cliente** (Riccardo, 01/12: «registrare nel tempo per il singolo cliente»): ogni giorno una riga coi numeri (macchine, agganciate, con problemi, mute, vulnerabilità e alte, patch mancanti, di sicurezza e fallite, incidenti aperti, rilevamenti e siti bloccati del giorno), e per ogni vulnerabilità vista dall'agente il giorno in cui è comparsa e quello in cui è sparita. Si scrive solo dopo un giro riuscito, si tiene per sempre; una macchina ferma o sparita non chiude le sue vulnerabilità.
+
+- **Voce «ESET» nel menu con cinque pagine**, solo per i clienti col modulo acceso: Panoramica (copertura, protezione, vulnerabilità, patch mancanti, incidenti aperti; andamento nel tempo a 30/90/365 giorni o dall'inizio, col clic sul giorno per vedere cosa è entrato e uscito; incidenti recenti e vulnerabilità più diffuse con la patch che le chiude), Incidenti e rilevamenti (un elenco solo, siti bloccati compresi, dettaglio al clic), Vulnerabilità per programma, Patch mancanti e fallite, Macchine con l'host agganciato e gli host senza ESET. Perché: Riccardo, 01/12, «un pannello specifico dentro IPAM per tutti i rilievi di ESET… e registrare nel tempo per il singolo cliente». Senza il patch management di ESET le pagine lo dicono, non mostrano zero.
+
+### Corretto
+- Pannello ESET, visto coi dati veri: in «Patch» il nome del programma si ricava dalle vulnerabilità che la patch chiude (ESET manda solo l'editore); host agganciato senza nome scritto con l'indirizzo; parole di ESET tradotte.
+
+### Cambiato
+- Le macchine che ESET non sente da più di 30 giorni arrivano segnate come ferme: contano nel pannello ma non portano rilievi, quindi Findings, Software e «Macchine ESET da abbinare» restano come prima.
+
+## Non rilasciato — Findings: un aggiornamento per riga, CVE condensate, kernel non in uso a parte (02/12/2026)
+
+### Cambiato
+- **Findings si apre su «Cosa aggiornare»**, non più su una riga per CVE. Perché: sull'IPAM di Domarc erano 20.025 rilievi in 401 pagine, tutti «da rivedere»; raccolti per programma sono 273 (Riccardo, 02/12: «vorrei analizzare meglio la pagina findings», poi la tavola approvata).
+- **Un prodotto è una riga, qualunque versione sia installata, e le sue CVE non si elencano.** Si mostrano una per una solo le sfruttate attivamente e quelle con exploit pubblico; le altre sono un numero, «chiuse aggiornando». Perché: Riccardo, 02/12, «a parte quelle che hanno degli exploit noti… le altre verranno condensate… non se ci sono 100 versioni».
+- **Le viste sono una fila in cima** (Cosa aggiornare, Per host, Per rete, Per CVE e, staccata, Potenziali) al posto di «Raggruppa per»; la testata sono tre riquadri a parole al posto delle tre righe di servizio e di «Dove guardare» chiuso. Le potenziali stanno in un posto solo.
+- In «Per CVE»: programma e versione in due colonne (la versione era scritta due volte), colonna «Vista da» con tutte le fonti.
+
+- **Le macchine si vedono**: in «Cosa aggiornare» e «Per rete» la colonna «Macchine» scrive i primi nomi in riquadri separati, e la riga aperta ha una macchina per riquadro (nome, indirizzo, un clic apre la scheda) e una CVE sfruttata per riquadro. Perché: Riccardo, 02/12, «i nomi delle macchine… sono una righina nascosta… devono essere ben definite e anche separate l'una dalle altre».
+
+### Corretto
+- «Versioni installate» contava una versione sola quando lo stesso programma era su più host in versioni diverse: una CVE portava solo l'etichetta del primo host.
+- Nomi dei pacchetti Debian con la versione attaccata («libavutil56 7:4.4.2-0ubuntu…»): l'epoca davanti alla versione non veniva riconosciuta, e ogni versione faceva riga a sé.
+- `GET /api/credentials/esiti` chiede l'amministratore, come le altre rotte delle credenziali.
+
+### Aggiunto
+- **Findings › Tabella completa**: una vista in più con una riga per rilievo su una macchina (programma, versione su quella macchina, macchina, rete, CVE, gravità, sfruttata, fonti). Ricerca su qualunque valore, tasto destro su una cella per «Mostra solo» / «Nascondi» / «Copia», ordine per colonna, «Scarica in CSV». Perché: Riccardo, 02/12, «una tabella aggiuntiva che mostra tutto quanto, con la possibilità di filtrare con il tasto destro… e con anche una ricerca completa per un valore qualunque».
+- **I kernel Linux installati ma non avviati stanno in una riga loro**, «Togli i kernel Linux vecchi», fuori dai numeri in cima. Perché: Riccardo, 02/12, «sono presenti senza essere stati rimossi e vengono visualizzati come se fossero un disastro». Vale dove l'agente Wazuh dice quale kernel gira; nel dubbio la CVE resta da sistemare. Rapporti e cruscotto non cambiano.
+
+## Non rilasciato — Aggiornamenti (prima «Patch Management»): una fila di schede, testata a parole, italiano (01/12/2026)
+
+### Cambiato
+- **La voce di menu si chiama «Aggiornamenti»** e ha una fila sola di schede: «Per computer», «Per programma», «Per CVE» e, staccata, «Operazioni fatte». Perché: Riccardo, 01/12, sulla tavola della revisione di menu e testate; prima sopra l'elenco c'erano tre livelli (schede della sezione, titolo con descrizione, altre due schede «Device» e «Software»). «Per programma» ha un indirizzo suo, `/patch-management/software`; gli altri indirizzi non cambiano.
+- **Per computer**: in cima tre riquadri a parole (computer seguiti e se IPAM ci entra; quanti hanno l'elenco dei programmi letto da più di 30 giorni; operazioni fallite negli ultimi 7 giorni, con «Guarda ▸» che apre «Operazioni fatte» già filtrata). Le CVE sono una colonna per gravità, ordinabile, distinta per luminanza e non per tinta.
+- **Parole in italiano** nelle quattro pagine: «Ricalcola le CVE» (prima «Calcola matching»), «Con critiche», «Preparazione del computer» (bootstrap), «Verifica di Chocolatey» (probe), «Aggiornamento» (upgrade), «Riuscita» / «Fallita».
+
+### Corretto
+- La scritta «▲ dato di N giorni fa» accanto a ogni computer misurava l'ultima verifica di Chocolatey, ma diceva che programmi e CVE erano «quelli letti allora». Ora «Elenco programmi letto» è la data vera dell'inventario (scansione dei programmi o agente Wazuh) e la verifica di Chocolatey ha una colonna sua.
+
+## Non rilasciato — Traffico: «Raccolto da» coi nomi, uscite e pubblicazioni usate davvero (01/12/2026)
+
+### Aggiunto
+- **Traffico › Insieme, per coppia**: la colonna «Raccolto da» (prima «Visto da») dice il nome di chi ha raccolto: «▣ nome del collector» per la copia, «⇄ nome dell'apparato» per i flussi. Il filtro «Raccolto da» sceglie un collector o un apparato. Perché: Riccardo, 01/12, «nel traffico si distingua anche chi fa il collect del traffico?».
+- **Traffico › Verso internet**: «Con che indirizzo si esce» (una riga per indirizzo pubblico, un clic apre le macchine interne) e «Pubblicazioni usate davvero» (da fuori si chiama → arriva a), raccontati dal firewall. Ogni pubblicazione dice se in Sicurezza › Esposizione risulta dichiarata. I due riquadri compaiono solo se un apparato manda le traduzioni.
+- **Sicurezza › Esposizione**: sotto la porta di ogni pubblicazione, «usata: N connessioni in 7 giorni» oppure «mai vista in 7 giorni» (solo se un firewall lo racconta).
+
+## Non rilasciato — Flussi dagli apparati: chi ha visto ogni coppia e traduzioni NAT, nei dati (01/12/2026)
+
+### Aggiunto
+- Collector di traffico **0.4.0**: ogni coppia dei flussi dice da quali apparati è passata (`apparati`), e `/v1/nat` dà le traduzioni raccontate da un firewall: con quale indirizzo pubblico esce ogni macchina interna, e le pubblicazioni usate davvero (pubblico e porta → server e porta interni). Perché: Riccardo, 01/12, «nel traffico si distingua anche chi fa il collect del traffico?» → «Anche l'apparato»; e dei campi in più dello Stormshield «Solo applicazione e NAT» (l'applicazione si è rivelata inutile: vale solo «tcp» o «udp»).
+- Collector **0.4.1**: lo Stormshield racconta le pubblicazioni al contrario della norma (destinazione = server interno, «dopo il NAT» = indirizzo pubblico): visto sul vivo il 01/12 con lato interno e pubblico scambiati. Ora decide l'indirizzo: dei due, quello di rete privata è l'interno.
+- IPAM li legge e li tiene: colonna `apparati` su `traffico_coppie` e `traffico_ore`, tabella `traffico_nat` (per giorno, 90 giorni), `GET /api/traffico/nat`. **A schermo non cambia ancora niente**: prima la tavola.
+
+## Non rilasciato — Traffico: l'apparato che manda i flussi si riconosce da ogni suo indirizzo (01/12/2026)
+
+### Corretto
+- In «Apparati che mandano i flussi» il router di core risultava «Non in inventario», col pulsante «Aggiungi agli apparati», pur essendoci (Riccardo, 01/12: «lo hai aggiunto tu ed è il mikrotik»). Perché: i flussi escono con l'indirizzo dell'interfaccia verso il collector, e la pagina confrontava solo l'indirizzo con cui l'apparato è registrato. Ora valgono anche gli indirizzi delle interfacce già lette; così arrivano anche il nome, i nomi delle interfacce e i comandi per i MikroTik.
+
+## Non rilasciato — Cruscotto di monitoraggio: pagina più corta (01/12/2026)
+
+### Modificato
+- Il Cruscotto (`/cliente/monitoring`) è ridisegnato. Perché: Riccardo, «ha aree molto belle ma la pagina è troppo lunga e dispersiva; alcune tabelle occupano inutilmente spazio orizzontale quando hanno solo poche colonne». Con 160 apparati erano sei o sette schermate, quasi tutte tabelle per famiglia a larghezza piena.
+  - Una fascia sola in cima: frase di stato e numeri del mese sulla stessa riga.
+  - Famiglie in una riga di riquadri stretti, coi 30 giorni dentro; il riquadro «Ultimi 30 giorni per famiglia» non c'è più.
+  - Un solo riquadro «Apparati» al posto delle tabelle in fila: si apre su «Da guardare» (fermi e attenzione), le linguette o un clic su una famiglia ne aprono una alla volta; le famiglie con una o due misure vanno su due colonne.
+  - «Problemi aperti» a fianco, su un terzo della larghezza; i quattro grafici in fondo, più bassi.
+  - In stampa restano le tabelle per famiglia, intere.
+- Nei riquadri delle famiglie non si scrive più «di 36 non so, su 80» (Riccardo: «porta a domande»): si contano gli apparati che funzionano. Chi gestisce li trova in DatIA Mon › Apparati col filtro nuovo **«Non so»**. Le famiglie senza numeri propri, come «Altro», mostrano i nomi dei primi apparati.
+- La disposizione composta a mano di questa pagina **riparte da quella di serie** (i riquadri non sono più gli stessi); famiglie e apparati nascosti al cliente restano come sono.
+
+## Non rilasciato — Flussi dagli apparati: tipi di traffico per interfaccia, esportatori in «Ricezione dati» (01/12/2026)
+
+### Aggiunto
+- **Traffico › interfacce di un apparato**: la colonna «Tipi di traffico» dice che cosa è passato da ogni coppia di interfacce (barra per tipo e nome del più grosso). Perché: Riccardo, 01/12, voleva i flussi «separati per tipologia», e per interfaccia mancava perché il collector non teneva la porta. Serve il collector 0.3.0 (`proto` e `porta` in `/v1/apparati`); con uno di prima la cella resta vuota.
+- **Protezione › Chi può collegarsi**: nel gruppo «Ricezione dati» un riquadro «Da fare» propone gli apparati che mandano i flussi (NetFlow, IPFIX, sFlow) a un collector su questa appliance e non sono in elenco. Perché: a filtro acceso i loro flussi verrebbero scartati senza che nessuno lo sappia. Entrano solo col pulsante, poi valgono osservazione, prova e conferma come per ogni altro indirizzo.
+
+### Modificato
+- Collector di traffico **0.3.0**: per ogni coppia di interfacce tiene i 12 servizi più grossi della finestra, il resto in una riga sola; i totali non cambiano. README coi passi per lo Stormshield (dal manuale, non ancora provati).
+
+## Non rilasciato — Porte degli switch: due viste, per switch e per apparato (01/12/2026)
+
+### Modificato
+- La pagina **Porte degli switch** è rifatta in due viste. **Per switch**: l'elenco degli apparati con porte e, per quello scelto, ogni porta con chi c'è attaccato (nome, tipo, IP, VLAN), le porte che vanno a un altro switch e quelle con più apparati. **Per apparato**: si cerca per nome, IP o MAC e si leggono switch e porta. Perché: Riccardo, 01/12: «fornisce dati assolutamente non comprensibili… mi aspetterei un sistema che mi mostra gli apparati e la porta dello switch a cui sono collegati, o gli switch e che device sono collegati». Prima c'erano un elenco di 851 «oggetti», di cui 509 non più in rete, e una scheda «Porte» col solo numero dei MAC.
+- Di serie si vede solo ciò che è in rete adesso e ha una porta; due caselle fanno comparire il resto. «Non so la porta» porta il motivo in parole. Spariscono le sigle Certa / Spiegata / Da capire / Non so dalle tabelle (restano nel dettaglio).
+- La testata dice quanti apparati danno dati sulle porte e quali no: prima un apparato mai letto aveva solo porte «vuote».
+- Ogni apparato porta la data della sua ultima tabella dei MAC: chi è fermo oltre la soglia è segnato «dati vecchi», chi lo è da più di una settimana sta nel gruppo «Non più letti», fuori dai conti. Perché: Riccardo, 01/12: «ci sono dati vecchi»; erano due switch dismessi ancora in archivio e un nodo spento.
+- Nella vista **Per apparato** il tipo è la prima colonna, a parole, e l'elenco si apre ordinato per tipo; c'è la tendina «Tutti i tipi» e il tasto destro filtra per Tipo, Switch, Porta e VLAN come nella pagina Apparati. Perché: Riccardo, 01/12: «è più caotica, servirebbe più chiaro il tipo e i filtri sul tipo e l'uso del tasto destro per i filtri».
+
+### Rimosso
+- La scheda «Rotte» di questa pagina: le rotte stanno già nella scheda del router.
+
+## Non rilasciato — Credenziali: Controller di rete e Password manager a menu, testate a parole (01/12/2026)
+
+### Modificato
+- «Credenziali» e «Controller di rete» stanno dentro **Network**, blocco «Con cosa si legge» (Riccardo, 01/12: «sono parte di network»); «Password manager» (prima scheda «Archivio») è una voce di primo livello; la pagina Credenziali non ha più schede. Perché: i controller hanno un dato loro, e l'archivio delle password è un prodotto a sé (Riccardo, 01/12: «potrebbe stare completamente fuori come VA e altri moduli»). Supera la scelta del 30/11 (Archivio scheda di Credenziali). Gli indirizzi non cambiano.
+- **Credenziali**: due riquadri al posto di titolo, descrizione e «Elenco credenziali» (la stessa cosa detta tre volte): quante voci sono in uso, col filtro sulle non usate, e dove nessuna credenziale entra, con l'elenco. Colonna nuova «Esito delle prove». «Test» si chiama «Prova», come nei controller; «Modifica» ed «Elimina» sono pulsanti scritti.
+- **Controller di rete**: due riquadri, se i controller rispondono e cosa portano.
+
+### Aggiunto
+- `GET /api/credentials/esiti`: su quanti oggetti ogni voce entra o fallisce e chi è rimasto senza un accesso che funziona. Sola lettura di ciò che i giri scrivono già; non prova e non scrive niente.
+
+## Non rilasciato — Topologia: due pagine a menu e testate a parole (01/12/2026)
+
+### Modificato
+- «Porte degli switch» (prima scheda «Porte», pagina «Mappa porte») e «Indirizzi e MAC» (prima scheda «Tabella ARP») sono voci di **Network**, sotto Topologia nel blocco «Com'è collegata». Topologia resta con Mappa, Tavola di cablaggio e, staccata, Dati della mappa. Perché: hanno un dato loro, e in una scheda non si trovavano (Riccardo, 01/12: «nascondere le cose in un tab le rende ancora più difficili»). «Porte degli switch» e non «Porte»: sotto c'è già «Porte e servizi». Gli indirizzi non cambiano.
+- **Mappa**: tre riquadri a parole in cima (apparati collegati e isolati, collegamenti non visti, vicini non riconosciuti), coi numeri che stavano solo in «Dati della mappa»; la barra dei comandi sta su una riga, con le caselle sotto «Mostra», l'orientamento in un menu, Stampa e draw.io sotto «Esporta». «Testa» si legge «Parte da».
+- **Porte degli switch**: tre riquadri al posto della riga «Calcolo acceso · …» e delle quattro tessere con le sigle; «Guarda» e «Quali» filtrano l'elenco.
+- **Indirizzi e MAC**: due riquadri, da dove si legge e da quanto, e quanti MAC hanno cambiato indirizzo, col filtro «Mostra solo questi». Prima la pagina non diceva se la lettura funzionava.
+
+### Aggiunto
+- In «Dati della mappa» gli elenchi «Apparati isolati» e «Vicini annunciati che non riconosco»: prima c'era solo il numero.
+
+## Non rilasciato — Menu Network: Cambiamenti e Classificazione a menu, tre blocchi (01/12/2026)
+
+### Modificato
+- «Cambiamenti» e «Classificazione» (prima scheda «Attribuzione») sono voci di **Network**; «IP esclusi» è una scheda di **Config**; la pagina Apparati non ha più schede in cima. Perché: Riccardo, 01/12: «nascondere le cose in un tab le rende ancora più difficili». Il numero dei cambiamenti da vedere sta ora sulla voce «Cambiamenti». Gli indirizzi non cambiano.
+- Network è diviso in tre blocchi: «Cosa c'è» (Subnet, Apparati, Classificazione, Software, Active Directory), «Com'è collegata» (Topologia), «Cosa succede» (Cambiamenti, Porte e servizi, Traffico, Rete rilevata).
+
+## Non rilasciato — DatIA Mon: «Cruscotto», tolta «Configurazione» (01/12/2026)
+
+### Modificato
+- Nel menu **DatIA Mon** la voce «Pagina del cliente» si chiama **«Cruscotto»** (Riccardo: «non si può né vedere né raccontare»). La voce «Configurazione» non c'è più quando il monitoraggio è acceso: portava alle impostazioni dei moduli, non a una configurazione del monitoraggio; ci si arriva ancora da Impostazioni › Moduli e dal pulsante nel pannello tecnico. A monitoraggio spento l'amministratore vede una voce sola, «Attiva nei moduli».
+
+## Non rilasciato — Menu: «Rete» in tre voci sotto Network, «Honeypot» (01/12/2026)
+
+### Modificato
+- La voce «Rete» di Sicurezza non c'è più: sotto **Network** ci sono tre voci, una per fonte: «Porte e servizi» (le scansioni di IPAM), «Traffico» (collector e flussi degli apparati), «Rete rilevata» (la sonda sul trunk: allarmi, VLAN e indirizzi, apparati annunciati, chi raggiunge cosa). Perché: sono dati di rete, e la fila di sei schede in cima a ogni pagina metteva in fila tre fonti diverse; Riccardo: «si potrebbe separare in voci dedicate». «Porte e servizi» e «Traffico» non hanno più la fila di schede in cima. Il numero degli allarmi segue «Rete rilevata». Gli indirizzi delle pagine non cambiano.
+- «Esche e tentativi» si chiama **«Honeypot»** (Riccardo: «anche se è inglese è più chiaro»).
+
+## Non rilasciato — Traffico: la testata in tre riquadri a parole (01/12/2026)
+
+### Modificato
+- In cima alla pagina Traffico, al posto della riga dei collector («tutti con Zeek», «ultimo contatto … (il più vecchio)», «copertura 99.9% (…)»), della riga degli avvisi e della fascia con un'etichetta per ogni rete in apprendimento, ci sono tre riquadri in una riga: «Collector in ascolto» (quanti rispondono e chi no, da quando), «Dati persi negli ultimi 7 giorni», «Avvisi sospesi: IPAM sta ancora imparando». Perché: Riccardo non capiva più la testata («non le capisco io che sto sviluppando il sistema»). Il secondo e il terzo compaiono solo se hanno qualcosa da dire. Motore, ultimo contatto e copertura restano, collector per collector, nella scheda «Collector e controlli», dove l'elenco di chi è in apprendimento è ora una tabella.
+
+## Non rilasciato — Esposizione: lo Stormshield legge anche il filtro (01/12/2026)
+
+### Modificato
+- Le pubblicazioni NAT dello Stormshield ora passano dalla politica di filtro dello slot attivo, letta in ordine come la legge il firewall: blocchi per paese e per reputazione, aperture solo ad alcune sorgenti, blocco finale. Il voto scende se la pubblicazione è aperta solo a pochi paesi o a sorgenti precise, e il motivo dice chi arriva e cosa incontra prima. Perché: il NAT da solo segnava come aperte a tutti pubblicazioni che il filtro limita (Riccardo: «ci sono molti blocchi geoip e siti precedenti alla pubblicazione»). Amministrazione e SSH tengono conto delle regole implicite, che passano prima del filtro.
+
+## Non rilasciato — Sezione Rete: le voci raggruppate per fonte (01/12/2026)
+
+### Modificato
+- Le schede in cima alle pagine di Rete sono ora in tre gruppi che dicono **chi porta il dato**: «IPAM scansiona» (Porte e servizi), «Sonda sul trunk» (Chi raggiunge cosa, Allarmi di rete, VLAN e indirizzi, Apparati annunciati), «Collector e apparati» (Traffico). Perché: i gruppi di prima («Provate dalla sonda», «Viste in ascolto») dicevano il modo e mescolavano le fonti, e Riccardo non li capiva più («non le capisco io che sto sviluppando il sistema»); la matrice «Chi raggiunge cosa» la fa la sonda sul trunk, non le scansioni. Gli indirizzi delle pagine non cambiano.
+
+## Non rilasciato — Subnet: la mappa delle reti, una casella per indirizzo (01/12/2026)
+
+### Aggiunto
+- **Archivio: il secondo fattore si accende e si spegne dalla pagina** (Riccardo, 01/12: «per la scelta se usare la 2fa vorrei una opzione da attivare, così sarò autosufficiente»). Scheda «Accessi e codice», col codice dell'amministratore dell'archivio; il cambio va nel registro con il nome; la riga nel file d'ambiente resta e, se c'è, vince. Il riquadro dice chi resterebbe fuori perché non ha la verifica in due passaggi.
+- **Pagina Subnet, vista «Mappa»** (Riccardo, 01/12/2026: «una rappresentazione network per network… se una rete sarà maggiore di /24 verrà spezzata nelle zone /24 popolate, nascondendo le altre»). Un blocco per rete, due per riga a schermo largo: nome, VLAN, CIDR, gateway col suo stato, conteggi, ultima scansione, «Scansiona» e il menu «⋯» (apri e modifica, assegna credenziali, esporta CSV, elimina). Sotto, una casella per indirizzo, 64 per riga: così si vede **dove** sono gli host, non solo quanti, e ogni casella occupata apre il suo host. Si è scartata la riga unica (256 caselle da 5 px: le righe dell'offline non si leggono) e la casella da 4 indirizzi del trunk (mescola quattro host). Le reti più grandi di /24 mostrano una griglia per ogni zona /24 con host e contano le vuote, che «Mostra le zone vuote» elenca come intervalli; le reti più piccole hanno solo le caselle che esistono. Stati per forma e luminanza (Riccardo è daltonico): pieno = online, a righe = offline, grigio col bordo = sconosciuto, giallo col bordo scuro = gateway, vuoto = libero.
+- Vista «Elenco»: colonna **Occupazione** con la barra a tratti della Dashboard, e la sua legenda.
+
+### Cambiato
+- **Barra in cima alla pagina Subnet su una riga sola**: schede Mappa | Elenco, i numeri dell'istanza, ricerca (nella Mappa anche per indirizzo IP), ordinamento e «Solo con offline», a destra le azioni. Niente più titolo e sottotitolo visibili: lo spazio in alto serve alle reti.
+- **«Reti viste, da confermare» si apre dal pulsante giallo «Da confermare N»** in cima, non più da un riquadro in fondo alla pagina: sotto la mappa non lo trovava nessuno.
+- Guida della pagina (`docs/manuale/pagine/networks.md`) riscritta sulle due viste, con le schermate rifatte (barra, mappa, menu della rete, tabella, selezione, reti da confermare).
+- Nella mappa il titolo di una zona /24 apre la pagina della subnet con i soli host di quella zona (`?zona=`), e il filtro si toglie come gli altri.
+
+## Non rilasciato — Protezione accanto alle Impostazioni (01/12/2026)
+
+### Cambiato
+- **Menu: «Protezione» sta in fondo, accanto a Impostazioni e Config; sotto Sicurezza resta «Esche e tentativi»** (Riccardo, 01/12/2026: «riguarda più la protezione di IPAM, quindi nelle impostazioni, anche se è importante; al limite le esche e i risultati sono sotto sicurezza»). Stato della protezione, Porte presentate, Chi può collegarsi, Utenti, Sistemi remoti, Moduli e container parlano dell'installazione; Esche e Tentativi e blocchi dicono chi prova a entrare. Gli indirizzi delle pagine non cambiano.
+
+## Non rilasciato — Traffico: tipi di traffico e apparati che mandano i flussi, a schermo (01/12/2026)
+
+### Aggiunto
+- **Tipi di traffico** nella scheda «Chi parla con chi»: una barra e tredici tasselli (File e condivisioni, Backup, Web, Accesso, Controllo remoto, Database, Voce e video, Posta, Nomi e rete, Impianti, Gestione, VPN, Altro) che filtrano reti, host e coppie; fra reti la barra dei tipi e «Il più grosso» al posto dei tre servizi a testo; nelle coppie le colonne «Tipo» e «Visto da» (copia o flussi) col filtro. Perché: Riccardo vuole vedere che cosa passa da una rete all'altra, non solo quanto. Il tipo viene da protocollo e porta: è una stima, e ciò che non si riconosce resta visibile come «Altro». Quattro colori per daltonici per tre trame, sempre col nome accanto.
+- Scheda «Collector e controlli»: colonna «Flussi dagli apparati» per collector, riquadro «Apparati che mandano i flussi» (stato, protocollo, campionamento, ultimo flusso, fine dell'apprendimento), le interfacce dell'apparato scelto e il pannello «Far mandare i flussi a un collector» coi comandi da copiare per i MikroTik. IPAM non scrive sull'apparato.
+- Nella fascia «In apprendimento» compaiono anche le fonti di flussi ancora nei loro 14 giorni.
+
+## Non rilasciato — Flussi dagli apparati: Traffic Flow dei MikroTik letto e comandi proposti (01/12/2026)
+
+### Aggiunto
+- Per un MikroTik in inventario e un collector, IPAM dice com'è messo Traffic Flow (spento, verso altri, verso questo collector, timeout lungo, destinazione disattivata) leggendolo dall'ultima copia della configurazione, e prepara i comandi da copiare per accendere e per togliere, più la riga `ESPORTATORI` per il collector (`GET /api/traffico/apparati/proposta`). Perché: senza, i comandi stavano solo nel README e ognuno li riscriveva a mano. IPAM propone e basta: non scrive sull'apparato.
+- I comandi non disattivano né riattivano mai una destinazione, e per togliere spengono e riaccendono Traffic Flow: è la trappola trovata il 01/12 su RouterOS 7.24, con una prova che lo tiene fermo.
+
+## Non rilasciato — Flussi dagli apparati: apprendimento per fonte e lettura in IPAM (01/12/2026)
+
+### Aggiunto
+- Una fonte di flussi (NetFlow/IPFIX, sFlow) appena arrivata da un collector ha **14 giorni di apprendimento suoi**: le sue righe entrano nelle abitudini ma l'unico avviso che fanno è «host non censito», e non entrano nel giudizio sul volume. Perché: il 01/12 i flussi del router di core di Domarc hanno fatto nascere 10 avvisi in 18 minuti (`vlan_chiuse`, `volume`), perché il router vede traffico che la copia sui nodi non vede. La copia (`mirror`) resta com'era.
+- IPAM legge dal collector gli apparati che mandano flussi e i byte per coppia di interfacce (`traffico_apparati`, `traffico_apparati_porte`, 90 giorni), li lega all'inventario per indirizzo e li espone su `GET /api/traffico/apparati`. Chi non è in inventario resta in elenco; un collector di prima (senza la rotta) non è un errore.
+
+## Non rilasciato — Flussi dagli apparati nel collector di traffico (01/12/2026)
+
+### Aggiunto
+- Collector di traffico: i flussi esportati da router, firewall e switch (NetFlow v5/v9, IPFIX, sFlow) portano ora **l'apparato che li ha mandati e le interfacce d'ingresso e d'uscita**. Perché: Riccardo vuole la stessa struttura dei flussi vista «dagli oggetti di rete», e senza l'apparato due router sulla stessa strada si sommavano. Fra apparati vale il massimo, non la somma. Rotta nuova `GET /v1/apparati`, apparati visti in `/v1/stato`.
+- Elenco chiuso di chi può mandare (`ESPORTATORI` in `collector.env`), applicato tre volte (nftables, file degli ammessi di pmacct, scarto nel servizio): prima `nfacctd` accettava flussi da chiunque arrivasse alla porta. Con l'elenco vuoto i ricevitori non partono.
+- `FLUSSI=netflow,sflow` (tutti e due insieme) e `installa.sh --solo-flussi` per le sedi senza copia del traffico. Col profilo avanzato (Zeek) i file dei flussi ora si leggono: prima restavano nella cartella.
+- Nel README i comandi per MikroTik e la trappola trovata in prova su RouterOS 7.24: disattivare o togliere una destinazione di Traffic Flow non ferma l'invio.
+
+## Non rilasciato — Esposizione verso internet vista dal router (01/12/2026)
+
+### Aggiunto
+- **Archivio: cinque schede, l'uso separato dall'amministrazione** (Riccardo, 01/12: «sono parti separate: la gestione della cartella delle password da quella di amministrazione e di gestione dei gruppi. Usa dei tab»). «Credenziali» per l'uso di tutti i giorni; «Cassette e membri», «Accessi e codice» (il codice dell'amministratore si scrive una volta e si cancella dopo 5 minuti), «Copie e importazione», «Registro» con filtro. Le caselle di codici e password sono testo mascherato: il browser non ci mette più la password salvata.
+- Sicurezza › Esposizione (solo amministratore): cosa i router e i firewall MikroTik e Stormshield aprono verso internet (port forward e pubblicazioni NAT, UPnP, servizi di gestione, DNS e proxy aperti, server VPN), ognuno con un voto (pericolo, attenzione, ok) e il motivo. È una voce a sé per tutta l'installazione, non un riquadro nella scheda dell'apparato (Riccardo, 01/12): le voci uguali su più apparati diventano una riga sola con l'elenco degli apparati, e un apparato che pubblica la stessa cosa su più linee compare una volta con le linee insieme. Si legge dalle ultime copie della configurazione, quindi nessun accesso nuovo agli apparati e nessuna tabella. Vulcan vede l'esposizione da fuori; questa dice cosa gli apparati aprono da dentro. Le prove usano configurazioni inventate (il repo è pubblico).
+
+## Non rilasciato — Avviso al cambio di configurazione e copia dei database prima dell'aggiornamento (30/11/2026)
+
+### Aggiunto
+- Copie della configurazione: interruttore «avvisami quando cambia» accanto alle copie automatiche (spento di serie). Quando una copia automatica trova la configurazione cambiata, parte un messaggio sui canali delle notifiche (email, webhook) con apparato, righe aggiunte e tolte e sezioni toccate, mai i valori: il messaggio esce dall'installazione. Senza avviso, un cambio lo vedeva solo chi apriva la tab.
+- `scripts/update.sh` copia i database che l'app migra (hub, ipam, tenant) in `data/copia-pre-aggiornamento/` prima del riavvio, con `VACUUM INTO` (coerente col servizio acceso). Il ritorno automatico rimetteva la build vecchia ma non i dati; ora c'è la copia per tornare indietro anche con quelli. Una copia sola, sovrascritta; senza sqlite3 o con meno del doppio dello spazio la copia si salta e lo stato dell'aggiornamento lo dice.
+
+### Corretto
+- Nel confronto le sezioni ini dei file Stormshield portano il nome del file (`./ldap [Config]`): da sola `[Config]` compare in decine di file e non diceva dove.
+
+## Non rilasciato — Copie Stormshield più pulite (30/11/2026)
+
+### Corretto
+- Copie della configurazione Stormshield: `UpdPwd` (politica No/Can/Must) e `MinTokenLifeSpan` (durata) non sono più mascherati come segreti, perché sono impostazioni da leggere nel confronto.
+- Confronto fra versioni a tratti, file per file: con più di 3.000 righe cambiate in tutto (il 30/11 sullo Stormshield, 9 file tolti, 3.251 righe) mostrava l'intera configurazione come tolta e riaggiunta. Il tetto ora vale per tratto, e la memoria del confronto non cresce più con la lunghezza del testo.
+- Lo scarico salta le copie di riserva del firewall (`*.orig`, `network.g2.5`) e le pagine HTML di blocco del filtro web: cambiavano senza essere configurazione e sporcavano il confronto.
+
+## Non rilasciato — Dati ESET delle postazioni letti da DA-Link (17/11/2026)
+
+- **Copie della configurazione di router e firewall, con le versioni e il confronto** (Riccardo, 30/11/2026, idea presa da rackward). Prima la tab «Configurazione» dei MikroTik leggeva l'export solo in diretta e non ne teneva copia: non si poteva sapere cosa era cambiato. Ora, per MikroTik e Stormshield in SSH e solo per l'amministratore, «Leggi adesso» salva la configurazione e una versione nuova nasce solo quando qualcosa cambia; il confronto affiancato mostra righe tolte (barrate) e aggiunte (marcate) per sezione. I segreti sono mascherati con 4 cifre di un'impronta HMAC (un segreto cambiato si vede, non si legge); la riga con data e ora dell'export MikroTik si toglie, altrimenti ogni lettura sembrerebbe nuova. Le copie automatiche col giro della scansione automatica nascono spente: le accende l'amministratore dalla tab. Si tengono le ultime 100 versioni per apparato. La lettura non passa dal motore di acquisizione, che per scelta non manda mai comandi di export. Stormshield: letti i file di testo di `/usr/Firewall/ConfigFiles`, non ancora provato su un apparato vero. Provato il 30/11 sul router DA-RT-CORE dell'IPAM 4.8: 530 righe, seconda lettura «uguale»; da lì `password-authentication` (impostazione sì/no) non si maschera più. Stormshield provato lo stesso giorno su SNS EVA2: la shell di `admin` è csh, quindi lo script gira in `/bin/sh`; 1.882 file, 52.334 righe, seconda lettura «uguale»; maschera estesa a `ServerKey` di `./ldap` (campi «…Key» con valore lungo) e tolta da timeout, scadenze, porte e protocolli.
+- **Pannello frontale degli switch: le porte vengono dal catalogo del modello** (Riccardo, 30/11/2026, idea presa da rackward). Prima ogni switch era disegnato allo stesso modo e le SFP si indovinavano dal nome dell'interfaccia. Ora, se il modello è riconosciuto, il pannello mostra il nome di catalogo, quante porte ha per tipo, le gabbie ottiche raggruppate (SFP, SFP+, SFP28…), la classe PoE di ogni tratto e, tratteggiate col «?», le porte previste che lo switch non ha riportato; aggregati e VLAN non sono più disegnati come porte. Gli apparati non riconosciuti restano col disegno generico, marcato «disposizione approssimativa». I dati sono in `data/catalogo-porte.json.gz` (165 kB, 3.953 modelli dalla `devicetype-library` di NetBox, CC0, più le sigle UniFi dal catalogo pubblico Ubiquiti): l'appliance non scarica niente. La disposizione fisica non è nel catalogo: resta rame su due file. Ritocchi dello stesso giorno: la casella «Porte su» conta le prese del pannello (prima contava anche aggregati e VLAN: «29 / 78» su uno switch da 52 porte) e le scritte delle fasce PoE stanno allineate.
+- **Voce VA: rapporto per apparato, scarico in CSV e scheda «Pianificate e ultime»** (Riccardo, 30/11/2026). Il rapporto si legge anche per apparato e si scarica intero coi filtri di adesso; la nuova scheda dice per ogni rete cosa è pianificato, cosa gira e com'è finita l'ultima scansione. Corretta anche la prova del manuale, rotta dalla v0.9.1384: mancava la guida della pagina nuova.
+- **Voce VA: scheda «Rapporto» e schede tutte nella fila in alto** (Riccardo, 30/11/2026: «un suo report delle vulnerabilità dedicato che confluirà comunque sotto findings»). Il rapporto mostra solo ciò che ha trovato il VA di Edge, con la sua gravità e i suoi apparati (`/api/vulnerabilities?motore=edge`), e «Apri in Findings» porta là già sul motore Edge. I tre modi di lanciare una scansione, prima una seconda fila dentro la pagina, sono schede della voce.
+- **Menu: «VA» è una voce a sé, allo stesso livello di Network e Sicurezza** (Riccardo, 30/11/2026: «essendo un pacchetto separato»). Prima era la scheda «VA dall'Edge» dentro Scansioni; ora Scansioni è la sola pagina delle scansioni interne. La voce è grigia sulle installazioni senza Edge. L'indirizzo della pagina non cambia.
+- **Menu: «Credenziali» è una voce a sé, sotto Network e Sicurezza, e «Archivio» è una sua scheda** (Riccardo, 30/11/2026). Prima Credenziali stava dentro Network e l'Archivio dentro Sicurezza e in coda a Protezione: le credenziali si cercavano in tre posti. Gli indirizzi delle pagine non cambiano.
+
+### Corretto
+- **Archivio: il browser non riempie più le caselle delle password** (30/11). Riccardo si è dato l'accesso sull'IPAM e la password provvisoria risultava sbagliata: Chrome ignora `autocomplete="off"` sui campi password e ci mette la password salvata per DA-IPAM. Ora le caselle dell'archivio sono segnate come «password nuova» (ignorata anche da 1Password, LastPass, Bitwarden) e c'è «Mostra quello che scrivo».
+- **Aggiunta in massa a Zabbix: il passo vale anche tra una finestra e l'altra** (26/11). «Riprendi la coda» ripartiva da zero col conto delle chiamate e il centro (10 scritture al minuto) ne rifiutava metà; ora gli istanti delle chiamate stanno nella coda salvata. Le righe appena aggiunte restano visibili come «Aggiunto ora» finché il centro non le mostra, e l'abbinamento con gli host di Zabbix prova anche hostname e nome personale (un apparato che il centro diceva «c'è già» restava «Da aggiungere»).
+- **Collector: «nome conteso» scattava quando rispondeva il server dei nomi** (26/11). DA-DC01 fa da WINS e risponde, anche alle registrazioni orarie, per i nomi degli altri: la stampante `hpe90e6b` sembrava contendersi il nome col controller di dominio, 38 volte in tre giorni. Le risposte col bit «RA» (le dà solo il server dei nomi) non si guardano più; IPv4 e IPv6 si ricordano a parte, perché la stessa macchina risponde in NetBIOS dal suo IPv4 e in LLMNR dal suo `fe80::`.
+- **`rilascia-main.sh` si ferma se non è la copia di `origin/dev`** (26/11). Lanciato da una copia del Mac indietro di 71 commit, il vecchio script aveva pubblicato `main` senza la build firmata per le appliance; ora confronta sé stesso con `origin/dev` e indica il comando da una copia aggiornata.
 - **Protezione: il filtro guarda solo i tentativi di aprire una connessione** (26/11). Acceso sull'hub per nove ore, aveva contato 19.000 pacchetti sulle porte fuori dai gruppi e messo fra chi «resterebbe fuori» 256 indirizzi su ognuna di quattro porte alte: erano le risposte alle scansioni a pacchetti grezzi che partono dalla macchina stessa. Le scansioni non ne soffrivano (lo scanner legge le risposte prima del filtro, provato sul laboratorio), ma l'elenco e i contatori si riempivano di rumore. Ora un pacchetto TCP che non è un SYN e un UDP verso una porta alta passano senza essere contati. In «Chi può collegarsi» il pulsante «Aggiungi il mio» diventa «Aggiungi quello da cui arrivo», con l'avviso che dietro NetBird, una VPN o un NAT è l'indirizzo dell'instradatore.
 
 ### Aggiunto
+- **Archivio: cassette personali e condivise** (Riccardo, 30/11: «gestire le password per utente e condividere quelle che si decide di condividere con uno o più utenti»; ADR 0044). Ogni persona ha una cassetta personale; la Comune è l'archivio di prima; le cassette condivise le crea chi ha l'accesso e ne decide i membri, in sola lettura o in lettura e scrittura. Ogni cassetta ha la sua chiave e la riceve solo chi è membro; togliere un membro rifà la chiave. «Condividi» sposta una voce in un'altra cassetta. Il codice dell'amministratore dell'archivio apre tutte le cassette per ridare l'accesso. Il passaggio dall'archivio di prima avviene da solo alla prima apertura.
+- **Archivio: tipo di accesso per voce e 2FA dei servizi** (Riccardo, 30/11: «il canale di collegamento, web, ssh, api, token, secretkey, nota… ssh key» e «memorizzare anche le 2fa di un servizio»). Ogni voce è Web, SSH, API, Chiave SSH o Nota sicura, con i suoi campi; le chiavi si caricano da file. La 2FA si salva come link `otpauth://` nel campo `otp` (il formato di KeePassXC, KeeWeb e Keepass2Android), anche letta dall'immagine del QR; il codice del momento lo calcola il server e ogni codice dato va nel registro. L'importazione porta le 2FA di KeePassXC e di KeePass 2.47 (`TimeOtp-*`). Le voci SSH si aprono con `ssh://`.
+- **Archivio: l'indirizzo della voce apre il servizio** (Riccardo, 30/11: «avere il link per aprire i servizi»). In elenco e nel dettaglio l'URL è un link che si apre in una scheda nuova, senza dire al servizio da dove si arriva; solo http e https.
+- **Archivio: installazione di prova senza il codice a 6 cifre** (Riccardo, 30/11: «per poter testare la UI dovresti abilitare una opzione per utilizzare l'archivio della password senza 2fa»). Spenta di serie; si accende solo dal file d'ambiente della macchina (`DA_ARCHIVIO_SENZA_SECONDO_FATTORE=1` e riavvio), mai dal browser. Toglie solo il secondo fattore: password principale e codice dell'amministratore restano. Accesa si vede: avviso fisso nella pagina, riga da sistemare nello Stato della protezione, righe nel registro quando viene tolta e rimessa.
+- **Archivio: copie cifrate, storico, cestino, importazione e registro a schermo** (Riccardo, 26/11: «vorrei trovare un sistema per avere una copia cifrata sicura dell'archivio», poi «procedi con tutti i punti»). A ogni apertura e a ogni modifica DA-IPAM fa una copia cifrata dell'archivio verso una **chiave di recupero** che nasce con l'archivio, si vede una volta sola e non resta sulla macchina: chi ruba il disco o le copie non apre niente, e con quella chiave l'archivio rinasce su un'altra macchina con le password di prima (provato). «Scarica una copia» consegna un file KeePass normale protetto da una frase scelta al momento. In più: storico delle versioni con ripristino, spostamento fra gruppi, cestino in due passi, campi segreti in più, generatore, segni «password corta» e «uguale a un'altra» senza mostrarle, importazione di un file .kdbx, registro leggibile dalla pagina, riga «Copia dell'archivio» nello Stato della protezione. Gli allegati non ci sono.
+- **Apparati di DatIA Mon: proponi i modelli, rinomina, segno «a mano», versione dell'agente** (26/11). Dopo la prova della coda 17 apparati su 18 erano entrati con «solo ping», e Riccardo ha chiesto «i modelli devi trovare tutti quelli che possono essere utili»: «Proponi i modelli…» elenca per ogni apparato tutti i modelli utili col perché (quelli a cui manca qualcosa si vedono e non si spuntano); «Rinomina…» con prova a vuoto riga per riga; «✎ a mano» accanto alla famiglia diversa da quella che DA-IPAM darebbe, con «Torna all'automatico»; versione dell'agente con ▲ se più vecchia del centro; «Togli» per modello nella scheda.
+- **Archivio: un archivio KeePass per le persone, separato dalle credenziali che DA-IPAM usa** (Riccardo, 26/11: «un kdbx a disposizione degli utenti finali, slegato da quello di uso di ipam», «una password principale e un 2fa per accedere personale e una registrazione degli accessi»; ADR 0043). Voce «Archivio» sotto Sicurezza, visibile a chiunque sia collegato. Si apre con la propria password principale e il codice a sei cifre, si richiude da solo dopo 10 minuti senza gesti; ad archivio chiuso non si vede nemmeno un titolo. I segreti si chiedono uno per volta («Mostra 30 s», «Copia») e ogni lettura va nel registro. Dare, ridare e togliere l'accesso a una persona si fa solo col **codice dell'amministratore dell'archivio**, mostrato una volta alla creazione e sostituibile: il ruolo nell'installazione, superadmin compreso, non dà nessun potere. Scansioni e giri non lo leggono mai.
+- **DatIA Mon › Apparati: «Sospendi», «Riattiva» e «Togli da Zabbix»** (Riccardo, 26/11: «manca un comando per rimuovere un oggetto da zabbix, alcuni device non sono più presenti e così evitiamo errori, almeno dovremo pensare di metterlo in offline pausa o eliminarlo»). Sospeso = resta in Zabbix con lo storico ma non viene interrogato e non dà allarmi; ha uno stato suo («‖ Sospeso») e il suo filtro. Togliere cancella anche lo storico: la conferma elenca i nomi, chiede una spunta e offre «Sospendi invece». La colonna e il filtro «Non visto da» segnalano chi è in Zabbix ma DA-IPAM non vede più da 14 giorni; niente viene sospeso o tolto da solo. Servono le rotte `stato` e `togli` del centro (DA-Zabbix, stesso giorno).
 - **DatIA Mon › Apparati: l'aggiunta in massa a Zabbix va in coda** (Riccardo, 26/11, sul tetto del centro: «va bene 100»). Prima si sceglievano 50 apparati alla volta e oltre le dieci scritture al minuto le righe finivano in errore. Ora se ne scelgono fino a 500: la finestra va al passo del centro, dice quanto ci vuole e in quanti giorni, si ferma al tetto dei 100 al giorno e lascia «Riprendi la coda» nella pagina. La coda gira nel browser di chi la lancia: niente parte da solo.
 - **DatIA Mon: scheda di lato dell'apparato e schede «Modelli», «Agenti», «Centro e proxy»** (Riccardo, 26/11: «gestione dei modelli e degli agenti, impostazioni varie… senza passare dalla UI di da-zabbix»). Un clic sulla riga apre a destra quello che si sa dell'apparato con le sue azioni. «Modelli» dice quali modelli il centro lascia collegare per famiglia e quanti apparati li hanno; «Agenti» è la stessa tabella ristretta a chi l'agente lo deve avere; «Centro e proxy» dice a quale centro si legge, se si scrive e come stanno i proxy, senza mostrare le chiavi.
 - **DatIA Mon › Apparati: tabella nuova, punto d'ingresso della gestione di Zabbix** (Riccardo, 26/11: «la tabella è quasi un prototipo: non ci sono filtri, colonne modificabili, utilizzo del tasto destro, raggruppamenti gestibili»). Riga di schede della sezione, stato del centro in una riga con l'azione quando manca la chiave (al posto della fascia fissa), filtri per stato, famiglia, rete, marca, modello Zabbix, agente e credenziale, raggruppamento a scelta, colonne scelte e ordinate che restano salvate per utente, tasto destro con le stesse azioni dei pulsanti. Un fatto per colonna: il primo modello e «quanti altri» sono separati. Piano: `docs/superpowers/plans/2026-11-26-apparati-zabbix-punto-di-ingresso.md`.

@@ -26,40 +26,24 @@ function andamento(c: Confronto, meglioSeSale: boolean, testo: (n: number) => st
   return `${sale === meglioSeSale ? "meglio" : "peggio"} del mese prima (${testo(c.precedente)})`;
 }
 
-export function TesseraKpi({ titolo, valore, sotto }: { titolo: string; valore: string; sotto: string }) {
-  return (
-    <div className="flex h-full min-w-0 flex-col justify-center rounded-xl border bg-card px-3.5 py-2">
-      <p className="truncate text-[13px] text-muted-foreground">{titolo}</p>
-      <p className="truncate text-2xl font-bold leading-tight">{valore}</p>
-      <p className="truncate text-[13px] text-muted-foreground">{sotto}</p>
-    </div>
-  );
-}
+export interface NumeroDelMese { titolo: string; valore: string; sotto: string }
 
-export function KpiDisponibilita({ m }: { m: Monitoring }) {
-  const c = m.kpi.disponibilita;
-  if (!c) return null;
-  return <TesseraKpi titolo="Disponibilità 30 giorni" valore={`${virgola(c.corrente)}%`} sotto={andamento(c, true, (n) => `${virgola(n)}%`)} />;
-}
-
-export function KpiIncidenti({ m }: { m: Monitoring }) {
-  const c = m.kpi.incidenti;
-  if (!c) return null;
-  return <TesseraKpi titolo="Incidenti 30 giorni" valore={String(c.corrente)} sotto={andamento(c, false, String)} />;
-}
-
-export function KpiSoluzione({ m }: { m: Monitoring }) {
-  const c = m.kpi.soluzioneMin;
-  if (!c) return null;
+/**
+ * I numeri del mese, per la fascia in cima (01/12/2026: prima erano quattro riquadri su una riga a sé).
+ * Un numero che il centro non sa dare non compare.
+ */
+export function numeriDelMese(m: Monitoring): NumeroDelMese[] {
+  const n: NumeroDelMese[] = [];
+  const d = m.kpi.disponibilita;
+  if (d) n.push({ titolo: "Disponibilità 30 giorni", valore: `${virgola(d.corrente)}%`, sotto: andamento(d, true, (x) => `${virgola(x)}%`) });
+  const i = m.kpi.incidenti;
+  if (i) n.push({ titolo: "Incidenti 30 giorni", valore: String(i.corrente), sotto: andamento(i, false, String) });
   // Mediana (Riccardo, 13/11/2026): il titolo dice cosa vuol dire, senza la parola.
-  return <TesseraKpi titolo="Metà dei problemi si chiude entro" valore={durata(c.corrente)} sotto={andamento(c, false, durata)} />;
-}
-
-export function KpiScadenza({ m }: { m: Monitoring }) {
-  const s = m.kpi.scadenza;
-  if (!s) return null;
-  const valore = s.giorni < 0 ? "scaduto" : s.giorni === 1 ? "1 giorno" : `${s.giorni} giorni`;
-  return <TesseraKpi titolo="Prima scadenza di un certificato" valore={valore} sotto={s.oggetto} />;
+  const t = m.kpi.soluzioneMin;
+  if (t) n.push({ titolo: "Metà dei problemi si chiude entro", valore: durata(t.corrente), sotto: andamento(t, false, durata) });
+  const c = m.kpi.scadenza;
+  if (c) n.push({ titolo: "Prima scadenza di un certificato", valore: c.giorni < 0 ? "scaduto" : c.giorni === 1 ? "1 giorno" : `${c.giorni} giorni`, sotto: c.oggetto });
+  return n;
 }
 
 /** Disponibilità per giorno: una linea, con la scala che parte da poco sotto il minimo (mai sopra il 95%). */
@@ -123,7 +107,8 @@ const TONO: Record<StatoOggetto, "ok" | "attenzione" | "guasto" | "da_verificare
 const NOME_STATO: Record<StatoOggetto, string> = { funziona: "funzionano", attenzione: "da tenere d'occhio", fermo: "fermi", non_so: "non so" };
 
 export function ApparatiPerStato({ m }: { m: Monitoring }) {
-  const ordine: StatoOggetto[] = ["funziona", "attenzione", "fermo", "non_so"];
+  // Senza i «non so» (Riccardo, 01/12/2026): nel Cruscotto portano a domande, si guardano in DatIA Mon › Apparati.
+  const ordine: StatoOggetto[] = ["funziona", "attenzione", "fermo"];
   const tot = ordine.reduce((s, k) => s + m.totali[k], 0);
   if (tot === 0) return null;
   return (

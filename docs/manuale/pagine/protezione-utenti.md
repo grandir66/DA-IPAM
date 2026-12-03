@@ -2,7 +2,7 @@
 percorso: /protezione/utenti
 titolo: Utenti — chi può entrare in DA-IPAM
 versione: 0.9.1367
-aggiornata: 2026-11-26
+aggiornata: 2026-12-02
 ---
 
 ## A cosa serve
@@ -11,12 +11,12 @@ Mostra **chi può entrare in DA-IPAM**, con quale ruolo, se usa la seconda verif
 da dove. Serve a trovare utenze che non servono più e amministratori senza seconda verifica, e a limitare gli
 indirizzi da cui un utente può entrare.
 
-Si arriva dalla scheda **Utenti** di **Sicurezza › Protezione** (le schede sono descritte in
+Si arriva da **Protezione › Utenti e seconda verifica** (il gruppo in fondo al menu, solo per gli amministratori) (le schede sono descritte in
 [Stato della protezione](pagine/protezione.md)). Solo amministratori. Nessuna schermata nel manuale.
 
 ## Le voci della pagina
 
-In cima la riga **Filtro degli accessi** (vedi [Stato della protezione](pagine/protezione.md)) e quattro numeri:
+In cima ci sono i riquadri della pagina, scritti a parole (dal 02/12/2026; lo stato del filtro si legge solo in [Stato della protezione](pagine/protezione.md)). I numeri che riportano:
 **Utenti**, **Amministratori**, **Admin senza seconda verifica**, **Con «Solo da»** (utenti che possono entrare solo da
 un elenco di indirizzi).
 

@@ -12,8 +12,8 @@ l'host ricompaia da solo il giorno dopo perché una fonte «passiva» ne parla a
 lease del DHCP, la sincronizzazione di Active Directory. Finché l'indirizzo è qui, quelle fonti non lo ricreano.
 
 L'esclusione cade da sola se un controllo **attivo** (il ping) trova davvero un apparato acceso su quell'indirizzo:
-vuol dire che c'è qualcosa di vero, e DA-IPAM torna a mostrarlo. Si arriva da **Network › Apparati**, scheda **IP
-esclusi** in cima (le altre schede sono spiegate in [Apparati](pagine/discovery.md)).
+vuol dire che c'è qualcosa di vero, e DA-IPAM torna a mostrarlo. Si arriva da **Config**, scheda **IP
+esclusi** in cima (solo amministratori).
 
 Menu, schede e tabelle funzionano come in tutte le pagine: vedi le [parti comuni dell'interfaccia](../INTERFACCIA.md).
 Questa pagina è un elenco semplice: niente ricerca, niente filtri, niente tasto destro.

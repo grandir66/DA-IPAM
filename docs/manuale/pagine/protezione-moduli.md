@@ -2,7 +2,7 @@
 percorso: /protezione/moduli
 titolo: Moduli e container — immagini, porte e permessi
 versione: 0.9.1367
-aggiornata: 2026-11-26
+aggiornata: 2026-12-02
 ---
 
 ## A cosa serve
@@ -10,12 +10,12 @@ aggiornata: 2026-11-26
 Elenca **i container dei moduli** che girano sulla macchina di DA-IPAM, con l'immagine, le porte e i permessi che
 hanno. Serve a controllare che nessun modulo abbia più accesso del necessario.
 
-Si arriva dalla scheda **Moduli e container** di **Sicurezza › Protezione** (le schede sono descritte in
+Si arriva da **Protezione › Moduli e container** (il gruppo in fondo al menu, solo per gli amministratori) (le schede sono descritte in
 [Stato della protezione](pagine/protezione.md)). Solo amministratori. Nessuna schermata nel manuale.
 
 ## Le voci della pagina
 
-In cima la riga **Filtro degli accessi** (vedi [Stato della protezione](pagine/protezione.md)) e quattro numeri:
+In cima ci sono i riquadri della pagina, scritti a parole (dal 02/12/2026; lo stato del filtro si legge solo in [Stato della protezione](pagine/protezione.md)). I numeri che riportano:
 **Container**, **Con porte pubblicate**, **Sulla rete della macchina**, **Con permessi in più**.
 
 Il pannello **Immagini e porte, modulo per modulo**: le porte pubblicate rispondono alla rete, le interne solo agli

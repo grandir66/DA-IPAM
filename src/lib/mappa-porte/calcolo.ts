@@ -238,7 +238,7 @@ export function ordinePer(colonne: Readonly<Record<string, readonly string[]>>, 
 }
 
 const ORDINE_OGGETTI: Record<string, readonly string[]> = {
-  nome: ["o.nome COLLATE NOCASE"], mac: ["o.mac"], ip: [ipSql("o.ip")], dove: ["o.apparato COLLATE NOCASE", "o.porta COLLATE NOCASE"], vlan: ["o.vlan"],
+  nome: ["o.nome COLLATE NOCASE"], tipo: ["o.tipo COLLATE NOCASE", "o.nome COLLATE NOCASE"], switch: ["o.apparato COLLATE NOCASE", "o.porta COLLATE NOCASE"], porta: ["o.porta COLLATE NOCASE"], mac: ["o.mac"], ip: [ipSql("o.ip")], dove: ["o.apparato COLLATE NOCASE", "o.porta COLLATE NOCASE"], vlan: ["o.vlan"],
   confidenza: ["CASE o.confidenza WHEN 'certa' THEN 0 WHEN 'spiegata' THEN 1 WHEN 'da_capire' THEN 2 ELSE 3 END"], visto: ["o.visto"],
 };
 const ORDINE_PORTE: Record<string, readonly string[]> = {
@@ -254,7 +254,15 @@ const ORDINE_ROTTE: Record<string, readonly string[]> = {
 
 export interface FiltriOggetti {
   q?: string; deviceId?: number; vlan?: number; confidenza?: string; tipoPorta?: string; senzaHost?: boolean; spostati?: boolean; recenti?: boolean; pagina: number; ordine?: Ordine;
+  /** Solo gli oggetti con una porta precisa (vista «Per apparato», 01/12/2026). */
+  conPorta?: boolean;
+  /** Filtri dal tasto destro («Mostra solo questo valore» / «Nascondi questo valore»): colonne dalla lista chiusa `COLONNE_FILTRO`. */
+  valori?: ReadonlyArray<{ colonna: string; valore: string; escludi: boolean }>;
 }
+/** Le colonne che si filtrano per valore, ognuna con la sua espressione: il vuoto è un valore come gli altri. */
+export const COLONNE_FILTRO: Readonly<Record<string, string>> = {
+  tipo: "COALESCE(o.tipo, '')", switch: "COALESCE(o.apparato, '')", porta: "COALESCE(o.porta, '')", vlan: "COALESCE(CAST(o.vlan AS TEXT), '')",
+};
 const simile = (s: string) => `%${s.replace(/[\\%_]/g, "\\$&")}%`;
 
 /** Oggetti per porta mostrati filtrando per un apparato (Riccardo, 08/11: «se gli oggetti sono troppi mostra solo i primi»). */
@@ -265,6 +273,13 @@ export function cercaOggetti(f: FiltriOggetti): { righe: OggettoMappa[]; totale:
   const dove: string[] = [];
   const val: Array<string | number> = [];
   if (f.recenti) dove.push("o.vecchio = 0");
+  if (f.conPorta) dove.push("o.device_id IS NOT NULL");
+  for (const v of f.valori ?? []) {
+    const espressione = COLONNE_FILTRO[v.colonna];
+    if (!espressione) continue;
+    dove.push(`${espressione} ${v.escludi ? "<>" : "="} ? COLLATE NOCASE`);
+    val.push(v.valore);
+  }
   if (f.q) {
     dove.push("(o.nome LIKE ? ESCAPE '\\' OR o.macs LIKE ? ESCAPE '\\' OR o.ips LIKE ? ESCAPE '\\' OR o.apparato LIKE ? ESCAPE '\\' OR o.porta LIKE ? ESCAPE '\\' OR o.ramo LIKE ? ESCAPE '\\')");
     val.push(...Array<string>(6).fill(simile(f.q)));
@@ -322,6 +337,12 @@ export function cercaPorte(f: FiltriPorte): { righe: PortaMappa[]; totale: numbe
 
 export function apparatiDellaMappa(): Array<{ id: number; nome: string }> {
   return (dbTenant().prepare("SELECT DISTINCT device_id AS id, apparato AS nome FROM mappa_porte_porte ORDER BY apparato COLLATE NOCASE").all() as Array<{ id: number; nome: string }>);
+}
+
+/** I tipi degli oggetti in rete adesso, con quanti sono: per la tendina «Tutti i tipi». Il vuoto è «non classificato». */
+export function tipiDellaMappa(): Array<{ tipo: string; quanti: number }> {
+  return dbTenant().prepare("SELECT COALESCE(tipo, '') AS tipo, COUNT(*) AS quanti FROM mappa_porte_oggetti WHERE vecchio = 0 GROUP BY COALESCE(tipo, '') ORDER BY quanti DESC")
+    .all() as Array<{ tipo: string; quanti: number }>;
 }
 
 export function vlanDellaMappa(): number[] {

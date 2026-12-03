@@ -1,0 +1,124 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Patch Management: schede, testata e parole — proposta 01/12/2026</title>
+<style>
+*{box-sizing:border-box}body{margin:0;width:1920px;font:14px/1.35 Signika,"Segoe UI",system-ui,sans-serif;color:#0D2537;background:#EDEDED}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.n{width:26px;height:26px;border-radius:50%;background:#FFD400;border:2px solid #0D2537;color:#0D2537;font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.pagina{display:grid;grid-template-columns:250px 1260px 410px}
+.menu{background:#0D2537;color:#dfe8ee;padding:16px 12px;min-height:1360px}
+.menu .marca{font-weight:700;font-size:17px;color:#fff;margin-bottom:18px}
+.menu .gruppo{font-size:13px;letter-spacing:.08em;color:#9fb6c4;margin:14px 8px 4px;font-weight:600}
+.menu .voce{padding:7px 10px;border-radius:7px;font-size:14.5px;display:flex;align-items:center;gap:8px}
+.menu .voce.qui{background:#00A7E7;color:#0D2537;font-weight:700}
+.menu .voce.nuova{border:2px dashed #FFD400;color:#fff;font-weight:600}
+.menu .sez{font-size:15px;font-weight:600;padding:7px 8px;color:#fff}
+.centro{padding:16px 20px}
+.titolo{font-size:13px;letter-spacing:.1em;font-weight:700;color:#3c4d58;margin:22px 0 8px;display:flex;align-items:center;gap:10px}
+.titolo:first-child{margin-top:0}
+.titolo:after{content:"";flex:1;border-top:2px solid #0D2537;opacity:.25}
+.schede{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.btn{border:1px solid #9fb0bb;background:#fff;border-radius:7px;padding:7px 14px;font-size:14.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn.qui{background:#00A7E7;border-color:#0087bd;font-weight:700}
+.btn.scuro{background:#0D2537;color:#fff;border-color:#0D2537;font-weight:600}
+.stacco{border-left:2px solid #9fb0bb;height:26px;margin:0 6px}
+.tre{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.tess{background:#fff;border:1px solid #cfd8de;border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:flex-start}
+.tess h4{margin:0 0 3px;font-size:13px;letter-spacing:.06em;color:#3c4d58}
+.grande{font-size:20px;font-weight:700;line-height:1.15}
+.tenue{color:#4A6070}.link{color:#006C96;text-decoration:underline}
+.b{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:1px 8px;font-size:13px;border:1px solid #0D2537;font-weight:600;white-space:nowrap}
+.b.ok{background:#1F7A4D;color:#fff;border-color:#1F7A4D}.b.at{background:#FFD400}.b.ne{background:#5B6B77;color:#fff;border-color:#5B6B77}
+.pannello{background:#fff;border:1px solid #cfd8de;border-radius:10px}
+.barra{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #cfd8de}
+.tela{height:250px;position:relative;background:repeating-linear-gradient(0deg,#f6f8f9 0 24px,#fff 24px 25px)}
+.nodo{position:absolute;border:2px solid #0D2537;border-radius:8px;background:#fff;padding:4px 10px;font-size:13px;font-weight:600}
+.filo{position:absolute;border-top:3px solid #0D2537}
+.due{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+table{border-collapse:collapse;width:100%}th{font-size:13px;text-align:left;color:#3c4d58;font-weight:600;padding:6px 12px;border-bottom:2px solid #cfd8de}
+td{padding:6px 12px;border-bottom:1px solid #e3e8ec;font-size:13.5px}
+.note{background:#fff;border-left:2px solid #0D2537;padding:16px 18px;min-height:1360px}
+.note h3{margin:0 0 10px;font-size:16px}
+.note .r{display:flex;gap:10px;margin-bottom:13px;font-size:14px}
+.note .r b{display:block}
+.era{background:#f3f5f6;border:1px dashed #5B6B77;border-radius:8px;padding:6px 10px;font-size:13px;color:#3c4d58;margin-top:8px}
+.num{text-align:right;font-variant-numeric:tabular-nums}.z{color:#8a98a3}
+.sev{display:inline-flex;align-items:center;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:700;border:1px solid #0D2537}
+.sev.c{background:#0D2537;color:#fff}.sev.h{background:#FFD400}
+.nn{width:22px;height:22px;font-size:12px}
+</style></head><body>
+<div class="pagina">
+<div class="menu" style="min-height:1120px">
+  <div class="marca">DA-IPAM</div>
+  <div class="voce">Dashboard</div>
+  <div class="sez">▸ Network</div><div class="sez">▸ Sicurezza</div><div class="sez">VA</div><div class="sez">Password manager</div>
+  <div class="sez">▸ DatIA Mon</div><div class="sez">▸ Inventario</div>
+  <div class="sez">▾ Applicativi</div>
+  <div class="voce qui"><span class="n">1</span>Aggiornamenti</div>
+  <div class="voce">Controllo remoto</div>
+  <div class="gruppo">CONSOLE ESTERNE</div>
+  <div class="voce">MeshCentral</div><div class="voce">Scanner-Edge</div><div class="voce">Wazuh</div>
+</div>
+
+<div class="centro">
+  <div class="titolo">PAGINA «PATCH MANAGEMENT» · COME DIVENTA</div>
+  <div class="schede">
+    <span class="n">2</span>
+    <span class="btn qui">Per computer</span><span class="btn">Per programma</span><span class="btn">Per CVE</span>
+    <span class="stacco"></span><span class="btn">Operazioni fatte</span>
+    <span style="flex:1"></span><span class="btn">? Come si usa</span>
+  </div>
+  <div class="tre">
+    <div class="tess"><span class="n">3</span><div>
+      <h4>COMPUTER WINDOWS SEGUITI</h4>
+      <div class="grande">18 computer</div>
+      <div><span class="b ok">✓ tutti raggiungibili</span> <span class="tenue">con l'accesso Windows (WinRM)</span></div>
+    </div></div>
+    <div class="tess"><span class="n">4</span><div>
+      <h4>ELENCO DEI PROGRAMMI VECCHIO</h4>
+      <div class="grande">N letti da più di 30 giorni</div>
+      <div><span class="b at">▲ N mai letti</span> <span class="tenue">Le CVE valgono per la data della lettura.</span> <span class="link">Quali ▸</span></div>
+    </div></div>
+    <div class="tess"><span class="n">5</span><div>
+      <h4>OPERAZIONI DEGLI ULTIMI 7 GIORNI</h4>
+      <div class="grande">N fallite su N</div>
+      <div class="tenue">Per esempio la preparazione notturna delle 03:00. <span class="link">Guarda ▸</span></div>
+    </div></div>
+  </div>
+
+  <div class="pannello" style="margin-top:12px">
+    <div class="barra"><span class="n">6</span><b>18 computer</b>
+      <span class="btn" style="margin-left:10px;color:#4A6070">Cerca nome, IP, sistema…</span>
+      <span class="btn scuro">● Tutti</span><span class="btn">Con critiche</span><span class="btn">Con critiche o alte</span>
+      <span style="flex:1"></span><span class="btn">Ricalcola le CVE</span><span class="btn">Aggiorna</span></div>
+    <table>
+      <tr><th>Computer</th><th>IP</th><th>Sistema</th><th class="num">Programmi</th><th class="num"><span class="n nn">7</span> Critiche</th><th class="num">Alte</th><th class="num">Medie</th><th class="num">Basse</th><th>Accesso</th><th><span class="n nn">8</span> Elenco programmi letto</th></tr>
+      <tr><td><b>PC-ESEMPIO-01</b></td><td class="mono">192.0.2.155</td><td>Windows 11 Pro</td><td class="num">698</td><td class="num"><span class="sev c">532</span></td><td class="num"><span class="sev h">2.622</span></td><td class="num">1.731</td><td class="num z">117</td><td><span class="b ok">✓ entra</span></td><td><span class="b at">▲ 133 giorni fa</span> <span class="tenue">l'ultima lettura è fallita</span></td></tr>
+      <tr><td><b>SRV-ESEMPIO-02</b></td><td class="mono">192.0.2.2</td><td>Windows Server 2022</td><td class="num">84</td><td class="num"><span class="sev c">327</span></td><td class="num"><span class="sev h">2.903</span></td><td class="num">1.154</td><td class="num z">36</td><td><span class="b ok">✓ entra</span></td><td><span class="b at">▲ 88 giorni fa</span></td></tr>
+      <tr><td><b>NB-ESEMPIO-03</b></td><td class="mono">192.0.2.151</td><td>Windows 11 Pro</td><td class="num">88</td><td class="num"><span class="sev c">74</span></td><td class="num"><span class="sev h">1.469</span></td><td class="num">465</td><td class="num z">—</td><td><span class="b ok">✓ entra</span></td><td><span class="b ne">● mai letto</span></td></tr>
+      <tr><td><b>PC-ESEMPIO-04</b></td><td class="mono">192.0.2.130</td><td>Windows 11 Pro</td><td class="num">177</td><td class="num z">—</td><td class="num z">—</td><td class="num z">—</td><td class="num z">—</td><td><span class="b ok">✓ entra</span></td><td><span class="b ne">● mai letto</span></td></tr>
+    </table>
+  </div>
+  <div class="era">Oggi: tre schede (Panoramica, CVE, Storico); sotto il titolo «Patch Management» con una riga di descrizione; sotto ancora due schede (Device, Software). Sono tre livelli prima dell'elenco. Parole inglesi: Device, Software, Solo Critical, Critical + High, + Medium, Calcola matching, Ultimo probe, Severity, Fix, N/D, Status, Bootstrap, Success (exit 0). Le CVE sono quattro pastiglie in una cella (C 532 · H 2622 · M 1731 · L 117) distinte dal colore.</div>
+
+  <div class="titolo">«OPERAZIONI FATTE» (OGGI «STORICO») · LE PAROLE</div>
+  <div class="pannello"><table>
+    <tr><th>Quando</th><th>Computer</th><th><span class="n nn">9</span> Operazione</th><th>Programma o CVE</th><th>Esito</th><th class="num">Durata</th></tr>
+    <tr><td>20 giorni fa <span class="tenue">11/11 03:00</span></td><td><b>SRV-ESEMPIO-05</b> <span class="mono tenue">192.0.2.26</span></td><td>Preparazione del computer</td><td>—</td><td><span class="b at">▲ Fallita</span></td><td class="num">0 s</td></tr>
+    <tr><td>21 giorni fa <span class="tenue">10/11 03:00</span></td><td><b>SRV-ESEMPIO-06</b> <span class="mono tenue">192.0.2.30</span></td><td>Preparazione del computer</td><td>—</td><td><span class="b ok">✓ Riuscita</span></td><td class="num">8 s</td></tr>
+  </table></div>
+</div>
+
+<div class="note" style="min-height:1120px">
+  <h3>Cosa cambia, oggetto per oggetto</h3>
+  <div class="r"><span class="n">1</span><div><b>La voce si chiama «Aggiornamenti».</b>È la parola del dépliant («Aggiornamenti solo per i pacchetti dei repository autorizzati»). Resta sotto Applicativi. Se preferisci tenere «Patch Management», è una riga.</div></div>
+  <div class="r"><span class="n">2</span><div><b>Una fila sola di schede.</b>Device e Software salgono accanto a CVE: sono tre modi di guardare lo stesso dato. «Storico» diventa «Operazioni fatte», staccata.</div></div>
+  <div class="r"><span class="n">3</span><div><b>Quanti computer sono seguiti</b>e se IPAM ci entra.</div></div>
+  <div class="r"><span class="n">4</span><div><b>Quanto è vecchio il dato.</b>Oggi lo dice una scritta piccola riga per riga («dato di 133 giorni fa»). È la cosa più importante della pagina: le CVE mostrate valgono per quella data.</div></div>
+  <div class="r"><span class="n">5</span><div><b>Le operazioni vanno a buon fine?</b>Nello storico la preparazione delle 03:00 fallisce quasi ogni notte sugli stessi computer, e in testata non si vede.</div></div>
+  <div class="r"><span class="n">6</span><div><b>Una riga di comandi, in italiano.</b>«Calcola matching» diventa «Ricalcola le CVE»; i filtri sono «Con critiche» e «Con critiche o alte».</div></div>
+  <div class="r"><span class="n">7</span><div><b>Una colonna per gravità,</b>coi numeri allineati e ordinabili. Critiche su fondo scuro, alte su giallo, medie e basse senza fondo: si distinguono per luminanza, non per tinta.</div></div>
+  <div class="r"><span class="n">8</span><div><b>«Ultimo probe» diventa «Elenco programmi letto»:</b>da quanto, e se l'ultima lettura è fallita. Un segno solo al posto di tre righe.</div></div>
+  <div class="r"><span class="n">9</span><div><b>Le operazioni a parole:</b>«Preparazione del computer» (bootstrap), «Lettura dei programmi» (probe), «Aggiornamento» (upgrade); esito «Riuscita» o «Fallita».</div></div>
+  <div class="era"><b>In questa tappa:</b> le tre pagine di elenco e «Operazioni fatte». Le tre pagine di dettaglio (un computer, un programma, una CVE: 3.600 righe di codice) hanno le stesse parole inglesi e vanno riviste in una tappa loro.<br><b>Non cambia:</b> gli indirizzi, cosa fanno i pulsanti, come si pianifica un aggiornamento.<br><b>Numeri:</b> dell'IPAM di Domarc il 01/12; «N» dove oggi il dato non è sommato. Nomi e indirizzi di esempio finti.</div>
+</div>
+</div>
+</body></html>

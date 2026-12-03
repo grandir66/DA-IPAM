@@ -1,6 +1,7 @@
 import { getNetworks, getArpSourceDevices } from "@/lib/db";
 import { NetworksListClient } from "./networks-list-client";
-import { RetiProposte } from "./reti-proposte";
+import { hostPerLaMappa } from "@/lib/networks/host-mappa";
+import type { HostMappa } from "@/lib/networks/mappa-reti";
 import { getServerTenantCode } from "@/lib/api-tenant";
 import { withTenant } from "@/lib/db-tenant";
 import { retiProposte, type ReteProposta } from "@/lib/trunk/reti-proposte";
@@ -28,11 +29,19 @@ export default async function NetworksPage() {
   } catch (e) {
     console.error("[subnet] reti proposte dai collector:", e instanceof Error ? e.message : e);
   }
+  // La mappa è una vista in più: se gli host non si leggono restano i blocchi vuoti, e lo dice il registro.
+  let hostMappa: HostMappa[] = [];
+  try {
+    hostMappa = withTenant(tenantCode, () => hostPerLaMappa()) ?? [];
+  } catch (e) {
+    console.error("[subnet] host per la mappa:", e instanceof Error ? e.message : e);
+  }
   return (
     <NetworksListClient
       initialNetworks={networks}
       routers={routers}
-      sottoIntestazione={<RetiProposte proposte={proposte} admin={ruoloAdmin(ruolo)} />}
+      hostMappa={hostMappa}
+      proposte={proposte}
     />
   );
 }

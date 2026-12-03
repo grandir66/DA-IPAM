@@ -23,8 +23,8 @@ il pulsante di avvio resta spento («Solo un amministratore può lanciare un gir
 
 ![Le schede e il tipo di giro](/manuale/scans/tipo.png)
 
-In cima le schede di **Scansioni**: **Interne** (questa pagina) e [VA dall'Edge](pagine/vulnerabilities-scansioni.md),
-le scansioni delle vulnerabilità fatte dallo Scanner-Edge. **Vedi i findings**, accanto al titolo, porta ai
+Le scansioni delle vulnerabilità fatte dallo Scanner-Edge hanno una voce di menu loro,
+[VA](pagine/vulnerabilities-scansioni-rapporto.md). **Vedi i findings**, accanto al titolo, porta ai
 [Findings](pagine/vulnerabilities.md).
 
 Sotto il titolo, la fila **Tipo di giro**; la riga sotto la fila dice che cosa fa il tipo scelto, e la pagina cambia i

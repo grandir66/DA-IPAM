@@ -30,7 +30,7 @@ In cima al menu a sinistra c'è la [Dashboard](pagine/dashboard.md), poi i grupp
 | **DatIA Mon** | Gli apparati monitorati stanno bene? (Zabbix) | [Apparati monitorati](pagine/zabbix.md) |
 | **Inventario** | Di chi è, dove sta, a cosa serve? | [Asset](pagine/inventory.md) |
 | **Network Services** | DNS e DHCP funzionano? | [Panoramica](pagine/network-services.md) |
-| **Applicativi** | Aggiornamenti, controllo remoto e le console dei prodotti collegati | [Patch Management](pagine/patch-management.md) |
+| **Applicativi** | Aggiornamenti, controllo remoto e le console dei prodotti collegati | [Aggiornamenti](pagine/patch-management.md) |
 | **Sistema** | Cosa sta girando, e come è configurata l'installazione? | [Impostazioni](pagine/settings.md) |
 
 I gruppi Inventario, Network Services e Applicativi compaiono, o restano grigi, secondo i moduli accesi.
@@ -66,12 +66,14 @@ Senza il modulo la voce del menu resta grigia.
   [Cambiamenti](pagine/network-changes.md) e [IP esclusi](pagine/excluded-ips.md). Ogni apparato ha la sua
   [scheda](pagine/objects-id.md).
 - [Topologia](pagine/topology.md): la mappa di come sono collegati gli apparati. Le schede sorelle sono la
-  [Tavola di cablaggio](pagine/topology-tavola.md), le [Porte](pagine/port-map.md) degli switch, la
-  [Tabella ARP](pagine/arp-table.md) e i [Dati della mappa](pagine/topology-dati.md).
+  [Tavola di cablaggio](pagine/topology-tavola.md) e i [Dati della mappa](pagine/topology-dati.md).
+- [Porte degli switch](pagine/port-map.md): quale oggetto sta su quale porta, con quanta certezza.
+- [Indirizzi e MAC](pagine/arp-table.md): quale MAC ha quale indirizzo, e quale aveva prima.
 - [Software](pagine/software.md): i programmi installati sui computer.
 - [Active Directory](pagine/active-directory.md): il dominio Windows del cliente (computer, utenti, DNS, DHCP).
-- [Credenziali](pagine/credentials.md): le chiavi con cui DA-IPAM legge gli apparati, con i
-  [Controller di rete](pagine/controllers.md).
+- [Credenziali](pagine/credentials.md): le chiavi con cui DA-IPAM legge gli apparati.
+- [Controller di rete](pagine/controllers.md): i controller UniFi e Omada che DA-IPAM legge.
+- [Password manager](pagine/archivio.md): l'archivio delle password delle persone, un prodotto a sé.
 - Le pagine dei [dispositivi gestiti](pagine/devices.md), dei [router](pagine/devices-id.md) e degli
   [switch](pagine/devices-id.md).
 
@@ -85,6 +87,7 @@ Senza il modulo la voce del menu resta grigia.
 - [Protezione](pagine/protezione.md): come è difesa l'installazione stessa. È visibile solo agli amministratori.
 - [Alert sicurezza](pagine/security-alerts.md): gli allarmi dei computer (Wazuh).
 - [Sicurezza del dominio](pagine/sicurezza-dominio.md): la salute di Active Directory.
+- [ESVA](pagine/esva.md): la posta filtrata per i domini del cliente (solo col modulo acceso).
 
 ## DatIA Mon
 
@@ -100,8 +103,9 @@ La [Panoramica](pagine/network-services.md), il [DNS](pagine/dns.md) e il [DHCP]
 
 ## Applicativi
 
-- [Patch Management](pagine/patch-management.md): aggiornamenti mancanti, [CVE](pagine/patch-management-cve.md) e
-  [storico](pagine/patch-management-history.md).
+- [Aggiornamenti](pagine/patch-management.md) (prima «Patch Management»): le CVE dei computer Windows
+  [per computer](pagine/patch-management.md), [per programma](pagine/patch-management-software.md) e
+  [per CVE](pagine/patch-management-cve.md), e le [operazioni fatte](pagine/patch-management-history.md).
 - [Controllo remoto](pagine/rmm.md): i computer raggiungibili con MeshCentral.
 - Le console dei prodotti collegati (LibreNMS, Graylog, Wazuh e gli altri) si aprono in una scheda nuova del browser.
 

@@ -32,7 +32,8 @@ const ARGON2 = { memoriaByte: 64 * 1024 * 1024, iterazioni: 3, parallelismo: 2 }
 
 const STANDARD: Readonly<Record<string, string>> = { username: "UserName", password: "Password", url: "URL", notes: "Notes" };
 const CAMPI_KEEPASS = new Set(["Title", ...Object.values(STANDARD)]);
-const IN_CHIARO = new Set(["protocollo", "porta", "scadenza", "da-ref"]);
+// `tipo`, `host`, `chiave-id`, `chiave-pubblica`: i campi in vista dei tipi di voce dell'archivio degli utenti (30/11/2026).
+const IN_CHIARO = new Set(["protocollo", "porta", "scadenza", "da-ref", "tipo", "host", "chiave-id", "chiave-pubblica"]);
 const DATO_PERCORSO = "domarc.percorso";
 const DATO_VERSIONE = "domarc.versione";
 
@@ -182,7 +183,9 @@ function controllaPercorso(percorso: string): string[] {
 function controllaValori(valori: ValoriVoce): ValoriVoce {
   const puliti: ValoriVoce = {};
   for (const [campo, valore] of Object.entries(valori)) {
-    if (!CAMPO.test(campo) || campo === "otp") throw new ErroreKdbx("campo", "Nome di campo non valido: [a-z0-9._-], al massimo 64");
+    if (!CAMPO.test(campo)) throw new ErroreKdbx("campo", "Nome di campo non valido: [a-z0-9._-], al massimo 64");
+    // `otp` è il campo della 2FA di KeePassXC: vale solo un link otpauth://, così gli altri programmi lo leggono uguale.
+    if (campo === "otp" && valore !== "" && !/^otpauth:\/\/totp\//i.test(valore)) throw new ErroreKdbx("valore", "Il campo «otp» vuole un link otpauth://totp/…");
     if (typeof valore !== "string") throw new ErroreKdbx("valore", `Il campo «${campo}» non è testo`);
     if (NON_XML.test(valore)) throw new ErroreKdbx("valore", `Il campo «${campo}» ha caratteri che KeePass non può contenere`);
     if (valore !== "") puliti[campo] = valore;

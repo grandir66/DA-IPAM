@@ -30,6 +30,9 @@ import { statoCalcolo } from "@/lib/mappa-porte/calcolo";
 import { getNotificationConfig } from "@/lib/notifications/config";
 import { leggiConfigDalink } from "@/lib/dalink/config";
 import { statoSegnale } from "@/lib/dalink/stato";
+import { contaCollectorAttivi } from "@/lib/traffico/lettura";
+import { statoModuloEset } from "@/lib/integrations/eset-dalink";
+import { statoModuloEsva } from "@/lib/integrations/esva-dalink";
 
 export type Famiglia = "reti" | "apparati" | "moduli" | "appliance";
 export type StatoRiga = "acceso" | "spento" | "da_configurare";
@@ -354,11 +357,16 @@ export const TIMER_DI_SERVER: Readonly<Record<string, string>> = {
   "./src/lib/security/eventi-dc/job": "timer.eventi_dc",
   "./src/lib/servizi-rete/job": "timer.servizi_rete",
   "./src/lib/segmentazione/job": "timer.segmentazione",
+  "./src/lib/traffico/job": "timer.traffico",
+  "./src/lib/integrations/eset-dalink-job": "timer.eset_dalink",
+  "./src/lib/integrations/esva-dalink-job": "timer.esva_dalink",
+  "./src/lib/protezione/tentativi-job": "timer.tentativi_accesso",
   "./src/lib/vuln/proposta/pianificazione-job": "fuori: è il giro delle pianificazioni «Per device», le sue righe sono le pianificazioni (device.<rete>)",
   "./src/lib/cron/scheduler": "fuori: è lo scheduler dei job, le sue righe sono i job",
   "./src/lib/cron/scheduler-defaults": "fuori: correzioni all'avvio, non un giro (in Opzioni › Da file)",
   "./src/lib/vulcan/job": "fuori: deciso il 23/10, spento senza gettone su tutte le appliance (in Opzioni › Notifiche e uscite)",
   "./src/lib/integrations/segreti-migrazione": "fuori: gira una volta all'avvio (copia dei segreti di LibreNMS e Graylog), non è un giro",
+  "./src/lib/archivio-utenti/senza-fattore": "fuori: gira una volta all'avvio (scrive nel registro se il secondo fattore dell'archivio è stato tolto o rimesso dal file d'ambiente), non è un giro",
   "./src/lib/scanner/rilancia-giri": "fuori: gira una volta all'avvio (fa ripartire i giri lanciati a mano interrotti dal riavvio), non è un giro",
   "./src/lib/vault/avvio": "fuori: sblocco del vault all'avvio e cache di DA-Link, solo con DA_VAULT_LOCALE/DA_VAULT_DALINK (spenti di serie, in Opzioni › Da file)",
 };
@@ -504,7 +512,7 @@ async function righeTimer(adesso: Date): Promise<RigaSchedulazione[]> {
     prossimo: dataSqlite(prossimaMappa),
     stato: "acceso",
     esito: calcoloMappa ? esito("ok", `ultimo calcolo ${calcoloMappa.il}`) : esito("neutro", "non ancora calcolata"),
-    dove: { href: "/port-map", etichetta: "Mappa porte ›" },
+    dove: { href: "/port-map", etichetta: "Porte degli switch ›" },
     perche: "Gira sempre: non interroga gli apparati e tocca solo le sue tabelle. I parser sugli apparati, ogni 6 ore, stanno dietro «Tutti i dati per la Mappa porte»",
   });
 
@@ -630,6 +638,65 @@ async function righeTimer(adesso: Date): Promise<RigaSchedulazione[]> {
               : esito("errore", `${oraItaliana(seg.tentato_il, adesso)} · ${taglia(seg.dettaglio ?? seg.esito ?? "errore")}`),
     dove: { href: "/settings/cosa-esce", etichetta: "Cosa esce ›" },
     perche: "Si accende quando c'è il file di DA-Link sull'appliance",
+  });
+
+  // Collector di traffico (20/11): avviato da server.ts, lavora solo per i clienti che hanno un collector attivo.
+  // Mancava dall'elenco: il cancello del 03/12 l'ha trovato (schedulazioni/elenco.test.ts, prova a).
+  const collector = contaCollectorAttivi();
+  righe.push({
+    ...base,
+    id: "timer.traffico",
+    nome: "Lettura dei collector di traffico",
+    cosa: "il ritmo è fisso; parte da solo quando c'è un collector",
+    su: collector === 1 ? "1 collector" : `${collector} collector`,
+    quando: "ogni 5 minuti",
+    prossimo: collector > 0 ? dataSqlite(prossimoOgniMinuti(5, adesso)) : null,
+    stato: collector > 0 ? "acceso" : "spento",
+    esito: collector > 0 ? esito("neutro", "esiti nella pagina Traffico") : esito("neutro", "spento: nessun collector"),
+    dove: { href: "/traffico", etichetta: "Traffico ›" },
+    perche: "Si accende quando al cliente è collegato almeno un collector di traffico",
+  });
+
+  // Dati ESET ed ESVA letti da DA-Link (17/11 e 02/12): interruttore per cliente, spento di serie.
+  const dbCliente = getTenantDb(tenant());
+  const eset = statoModuloEset(dbCliente);
+  const esva = statoModuloEsva(dbCliente);
+  for (const m of [
+    { id: "timer.eset_dalink", nome: "Dati ESET da DA-Link", ogniOre: 6, quando: "ogni 6 ore", st: eset, href: "/eset", etichetta: "Endpoint Security ›" },
+    { id: "timer.esva_dalink", nome: "Dati ESVA da DA-Link", ogniOre: 1, quando: "ogni ora", st: esva, href: "/esva", etichetta: "Mail Security ›" },
+  ]) {
+    righe.push({
+      ...base,
+      id: m.id,
+      nome: m.nome,
+      cosa: "il ritmo è fisso; si accende per cliente dalla pagina del modulo",
+      su: "DA-Link",
+      quando: m.quando,
+      prossimo: null,
+      stato: m.st.acceso ? "acceso" : "spento",
+      esito: !m.st.acceso
+        ? esito("neutro", "spento per questo cliente")
+        : m.st.ultimoErrore
+          ? esito("errore", taglia(m.st.ultimoErrore))
+          : m.st.ultimoOk
+            ? esito("ok", "ultimo giro riuscito")
+            : esito("neutro", "non ancora partito"),
+      dove: { href: m.href, etichetta: m.etichetta },
+      perche: "Si accende quando il modulo è acceso per il cliente e c'è il file di DA-Link sull'appliance",
+    });
+  }
+
+  // Protezione (25/11): tentativi di accesso falliti e avvisi, sempre acceso, per tutta l'appliance.
+  righe.push({
+    ...base,
+    id: "timer.tentativi_accesso",
+    nome: "Tentativi di accesso falliti",
+    cosa: "legge sshd, filtro di rete ed esche; avvisa con le notifiche configurate",
+    quando: "ogni 2 minuti",
+    prossimo: dataSqlite(prossimoOgniMinuti(2, adesso)),
+    stato: "acceso",
+    esito: esito("neutro", "esiti nella pagina Protezione"),
+    dove: { href: "/protezione", etichetta: "Protezione ›" },
   });
   return righe;
 }

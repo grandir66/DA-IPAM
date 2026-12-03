@@ -10,8 +10,8 @@ aggiornata: 2026-11-26
 È l'elenco di **tutti gli apparati e gli host** che DA-IPAM ha trovato nelle reti dell'istanza: PC, telefoni,
 stampanti, server, switch, telecamere, impianti. Ogni riga è un apparato. Quasi tutto il lavoro parte da qui: si
 cerca un apparato, se ne apre la scheda, se ne corregge il nome o la categoria, lo si registra come dispositivo
-gestito, gli si assegna una credenziale. Si arriva da **Network › Apparati** nel menu. Il numero rosso accanto alla
-voce dice quanti cambiamenti aspettano di essere visti nella scheda [Cambiamenti](pagine/network-changes.md).
+gestito, gli si assegna una credenziale. Si arriva da **Network › Apparati** nel menu. I cambiamenti da vedere e gli apparati classificati male hanno le
+loro voci: [Cambiamenti](pagine/network-changes.md) e [Classificazione](pagine/controllo-classificazione.md).
 
 Menu, schede, filtri, colonne, tasto destro e selezione funzionano come in tutte le pagine: sono spiegati una volta
 sola nelle [parti comuni dell'interfaccia](../INTERFACCIA.md). Qui sotto c'è quello che Apparati ha di suo.

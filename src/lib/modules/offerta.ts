@@ -33,6 +33,9 @@ export const OFFERTA_MODULO: Readonly<Record<ModuleKey, Offerta>> = {
   nis2_inventory: "base",
   unifi: "base",
   mdm: "opzione",
+  eset: "opzione",
+  esva: "opzione",
+  password_manager: "opzione",
   appliance: "base",
 };
 

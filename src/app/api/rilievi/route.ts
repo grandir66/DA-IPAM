@@ -12,6 +12,7 @@ import { STATI_TRIAGE, type StatoTriage } from "@/lib/triage/db";
 import { SEVERITIES, type Severity } from "@/lib/severity-style";
 import { exploitPerRotte } from "@/lib/vuln/exploit-feed/archivio";
 import { cvssPerRotte } from "@/lib/rilievi/barre-di-serie";
+import { csvTabella, leggiFiltriTabella, ORDINI_TABELLA, type OrdineTabella } from "@/lib/rilievi/tabella";
 
 export async function GET(request: Request) {
   const session = await requireAuth();
@@ -40,8 +41,22 @@ export async function GET(request: Request) {
       const v = Number(q.get(nome));
       return q.get(nome) && Number.isInteger(v) && v > 0 ? v : undefined;
     };
-    return NextResponse.json(
+    // La «Tabella completa»: `tabella=1`, con `tq` (ricerca), `tf` (filtri, ripetuto), `tordina`, `tverso`, `tpage`.
+    // `formato=csv` scarica le righe filtrate invece della pagina.
+    const csv = q.get("formato") === "csv";
+    const tabella = q.get("tabella") === "1" || csv
+      ? {
+          q: q.get("tq") ?? undefined,
+          filtri: leggiFiltriTabella(q.getAll("tf")),
+          ordina: (ORDINI_TABELLA as readonly string[]).includes(q.get("tordina") ?? "") ? (q.get("tordina") as OrdineTabella) : undefined,
+          verso: q.get("tverso") === "asc" ? ("asc" as const) : q.get("tverso") === "desc" ? ("desc" as const) : undefined,
+          page: intero("tpage"),
+          tutte: csv,
+        }
+      : undefined;
+    const esito =
       elencoRilievi({
+        tabella,
         fonti,
         gravita,
         q: q.get("q") ?? undefined,
@@ -61,7 +76,12 @@ export async function GET(request: Request) {
         verso,
         exploitDi: exploitPerRotte().exploitDi,
         cvssDi: cvssPerRotte(),
-      }),
-    );
+      });
+    if (csv) {
+      return new NextResponse(csvTabella(esito.tabella?.righe ?? []), {
+        headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="findings.csv"', "Cache-Control": "no-store" },
+      });
+    }
+    return NextResponse.json(esito);
   });
 }

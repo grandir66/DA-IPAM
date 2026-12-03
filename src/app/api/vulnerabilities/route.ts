@@ -33,11 +33,16 @@ const QuerySchema = z.object({
   hasCve: z.enum(["true", "false"]).optional(),
   exploit: z.string().optional(),
   sortBy: z
-    .enum(["severity", "cvss", "host_count", "latest_scanned_at", "cve_id", "exploit"])
+    .enum(["severity", "cvss", "host_count", "latest_scanned_at", "cve_id", "exploit", "package"])
     .default("severity"),
   sortDir: z.enum(["asc", "desc"]).default("desc"),
   // Anche le scansioni superate (pulsante della pagina); di base solo l'ultima di ogni rete (27/10/2026).
   precedenti: z.enum(["1", "true"]).optional(),
+  // Solo ciò che ha trovato un motore, con la SUA gravità e i SUOI host (rapporto della voce VA, 30/11/2026).
+  motore: z.enum(["edge"]).optional(),
+  // Una rete e/o una scansione sola (rapporto VA, 03/12/2026).
+  rete: z.coerce.number().int().positive().optional(),
+  scansione: z.coerce.number().int().positive().optional(),
 });
 
 export async function GET(request: Request) {
@@ -90,6 +95,9 @@ export async function GET(request: Request) {
     sortBy: q.sortBy,
     sortDir: q.sortDir,
     precedenti: q.precedenti != null,
+    soloMotore: q.motore,
+    networkId: q.rete,
+    scanRunId: q.scansione,
   };
 
   return withTenantFromSession(() => {

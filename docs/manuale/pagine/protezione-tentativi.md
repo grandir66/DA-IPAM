@@ -1,8 +1,8 @@
 ---
 percorso: /protezione/tentativi
-titolo: Tentativi e blocchi — chi ha provato a entrare senza riuscirci
+titolo: Chi ha provato a entrare — tentativi e blocchi
 versione: 0.9.1367
-aggiornata: 2026-11-26
+aggiornata: 2026-12-02
 ---
 
 ## A cosa serve
@@ -11,7 +11,7 @@ Raccoglie in un elenco solo **chi ha provato a entrare senza riuscirci**: dalla 
 dal filtro degli accessi e dalle [Esche](pagine/protezione-esche.md). Da qui si blocca un indirizzo per un periodo o
 lo si dichiara come nostro, da non bloccare mai.
 
-Si arriva dalla scheda **Tentativi e blocchi** di **Sicurezza › Protezione** (le schede sono descritte in
+Si arriva da **Sicurezza › Honeypot**, che si apre su questa pagina, **Chi ha provato a entrare**; accanto, staccata, la scheda [Esche](pagine/protezione-esche.md) (le schede sono descritte in
 [Stato della protezione](pagine/protezione.md)). Solo amministratori. Nessuna schermata nel manuale.
 
 ## I numeri

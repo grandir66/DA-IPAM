@@ -1,6 +1,6 @@
 [
   { "file": "tabella", "percorso": "/controllers",
-    "ritaglio": ["main h1", "thead", "tbody tr:nth-child(1)"],
+    "ritaglio": ["thead", "tbody tr:nth-child(1)"],
     "segni": [
       { "n": 1, "cerca": "tbody tr:nth-child(1) td:nth-child(1)" },
       { "n": 2, "cerca": "th:has-text('Stato')" },

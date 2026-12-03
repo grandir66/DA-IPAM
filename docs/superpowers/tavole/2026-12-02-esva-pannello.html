@@ -1,0 +1,152 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><title>ESVA in IPAM: voce e quattro pagine — proposta 02/12/2026</title>
+<style>
+*{box-sizing:border-box}body{margin:0;width:1920px;font:14px/1.35 Signika,"Segoe UI",system-ui,sans-serif;color:#0D2537;background:#EDEDED}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.n{width:26px;height:26px;border-radius:50%;background:#FFD400;border:2px solid #0D2537;color:#0D2537;font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.pagina{display:grid;grid-template-columns:250px 1260px 410px}
+.menu{background:#0D2537;color:#dfe8ee;padding:16px 12px;min-height:1700px}
+.menu .marca{font-weight:700;font-size:17px;color:#fff;margin-bottom:18px}
+.menu .voce{padding:7px 10px;border-radius:7px;font-size:14.5px;display:flex;align-items:center;gap:8px}
+.menu .voce.qui{background:#00A7E7;color:#0D2537;font-weight:700}
+.menu .nuove{border:2px dashed #FFD400;border-radius:9px;padding:4px;margin:2px 0 6px}
+.menu .sez{font-size:15px;font-weight:600;padding:7px 8px;color:#fff;display:flex;align-items:center;gap:8px}
+.centro{padding:16px 20px}
+.titolo{font-size:13px;letter-spacing:.1em;font-weight:700;color:#3c4d58;margin:22px 0 8px;display:flex;align-items:center;gap:10px}
+.titolo:first-child{margin-top:0}
+.titolo:after{content:"";flex:1;border-top:2px solid #0D2537;opacity:.25}
+.btn{border:1px solid #9fb0bb;background:#fff;border-radius:7px;padding:6px 13px;font-size:14px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn.qui{background:#00A7E7;border-color:#0087bd;font-weight:700}
+.testa{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.testa h1{margin:0;font-size:24px}
+.cinque{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.tess{background:#fff;border:1px solid #cfd8de;border-radius:10px;padding:10px 12px}
+.tess h4{margin:0 0 3px;font-size:12.5px;letter-spacing:.06em;color:#3c4d58;display:flex;gap:8px;align-items:center}
+.grande{font-size:22px;font-weight:700;line-height:1.15}
+.tenue{color:#4A6070}.link{color:#006C96;text-decoration:underline}
+.b{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:1px 8px;font-size:12.5px;border:1px solid #0D2537;font-weight:600;white-space:nowrap}
+.b.ok{background:#1F7A4D;color:#fff;border-color:#1F7A4D}.b.at{background:#FFD400}.b.al{background:#0D2537;color:#fff}.b.ne{background:#5B6B77;color:#fff;border-color:#5B6B77}
+.pannello{background:#fff;border:1px solid #cfd8de;border-radius:10px}
+.barra{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid #cfd8de}
+.due{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+table{border-collapse:collapse;width:100%}th{font-size:12.5px;text-align:left;color:#3c4d58;font-weight:600;padding:6px 10px;border-bottom:2px solid #cfd8de}
+td{padding:6px 10px;border-bottom:1px solid #e3e8ec;font-size:13.5px}
+.note{background:#fff;border-left:2px solid #0D2537;padding:16px 18px;min-height:1700px}
+.note h3{margin:0 0 10px;font-size:16px}
+.note .r{display:flex;gap:10px;margin-bottom:12px;font-size:14px}
+.note .r b{display:block}
+.era{background:#f3f5f6;border:1px dashed #5B6B77;border-radius:8px;padding:6px 10px;font-size:13px;color:#3c4d58;margin-top:8px}
+.casi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.caso{background:#fff;border:2px dashed #5B6B77;border-radius:10px;padding:10px 12px;font-size:13.5px}
+.caso h5{margin:0 0 6px;font-size:13px;letter-spacing:.05em;color:#3c4d58;display:flex;gap:8px;align-items:center}
+.leg{display:flex;gap:18px;align-items:center;font-size:13px;color:#3c4d58}
+.leg i{display:inline-block;width:28px;vertical-align:middle;margin-right:6px}
+
+.quattro{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.graf{display:flex;align-items:flex-end;gap:5px;height:120px;padding:10px 14px 0}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:1px}
+.col i{display:block}.pu{background:#cfd8de}.sp{background:repeating-linear-gradient(45deg,#FFD400 0 4px,#fff 4px 7px);border:1px solid #0D2537}.vi{background:#0D2537}
+.assi{display:flex;gap:5px;padding:2px 14px 8px;font-size:12.5px;color:#4A6070}.assi span{flex:1;text-align:center}
+.schede{display:flex;gap:6px;margin:0 0 10px}
+</style></head><body>
+<div class="pagina">
+<div class="menu">
+  <div class="marca">DA-IPAM</div>
+  <div class="voce">Dashboard</div>
+  <div class="sez">▸ Network</div><div class="sez">▸ Sicurezza</div><div class="sez">VA</div><div class="sez">▸ ESET</div>
+  <div class="sez"><span class="n">1</span>▾ ESVA</div>
+  <div class="nuove">
+    <div class="voce qui">Panoramica</div>
+    <div class="voce">Messaggi fermati</div>
+    <div class="voce">Quarantena</div>
+    <div class="voce">Domini</div>
+  </div>
+  <div class="sez">Password manager</div><div class="sez">▸ DatIA Mon</div><div class="sez">▸ Inventario</div>
+  <div class="sez" style="margin-top:20px;opacity:.7">Impostazioni</div>
+</div>
+
+<div class="centro">
+  <div class="titolo">VOCE NUOVA «ESVA» · PAGINA «PANORAMICA»</div>
+  <div class="testa"><span class="n">2</span><h1>ESVA</h1>
+    <span class="b ok">✓ dati dell'ESVA letti da Link 22 minuti fa</span>
+    <span class="tenue">filtro della posta · 3 domini del cliente</span>
+    <span style="flex:1"></span><span class="btn">Ultimi 14 giorni ▾</span><span class="btn">? Come si legge</span>
+  </div>
+
+  <div class="quattro">
+    <div class="tess"><h4><span class="n">3</span>POSTA PASSATA</h4><div class="grande">12.840</div><div class="tenue">messaggi in 14 giorni · 9.210 in entrata, 3.630 in uscita</div></div>
+    <div class="tess"><h4><span class="n">4</span>FERMATI</h4><div class="grande">2.318</div><div class="tenue">il 18% della posta in entrata</div><div style="margin-top:5px"><span class="link">Quali ▸</span></div></div>
+    <div class="tess"><h4><span class="n">5</span>VIRUS</h4><div class="grande">6</div><div class="tenue">messaggi con un allegato infetto</div><div style="margin-top:5px"><span class="b al">✕ 6 da guardare</span></div></div>
+    <div class="tess"><h4><span class="n">6</span>IN QUARANTENA</h4><div class="grande">41</div><div class="tenue">messaggi fermi adesso</div><div style="margin-top:5px"><span class="link">Apri ▸</span></div></div>
+    <div class="tess"><h4><span class="n">7</span>DOMINI</h4><div class="grande">3</div><div class="tenue">182 caselle in tutto</div><div style="margin-top:5px"><span class="b at">▲ 1 senza antispoofing</span></div></div>
+  </div>
+
+  <div class="due" style="margin-top:14px">
+    <div class="pannello"><div class="barra"><span class="n">8</span><b>Andamento, giorno per giorno</b><span style="flex:1"></span>
+      <span class="leg"><span><i class="pu" style="height:12px"></i>pulite</span><span><i class="sp" style="height:12px"></i>spam</span><span><i class="vi" style="height:12px"></i>virus e bloccate</span></span></div>
+      <div class="graf"><div class="col"><i class="vi" style="height:0px"></i><i class="sp" style="height:14px"></i><i class="pu" style="height:70px"></i></div><div class="col"><i class="vi" style="height:2px"></i><i class="sp" style="height:18px"></i><i class="pu" style="height:82px"></i></div><div class="col"><i class="vi" style="height:0px"></i><i class="sp" style="height:12px"></i><i class="pu" style="height:76px"></i></div><div class="col"><i class="vi" style="height:0px"></i><i class="sp" style="height:22px"></i><i class="pu" style="height:88px"></i></div><div class="col"><i class="vi" style="height:0px"></i><i class="sp" style="height:6px"></i><i class="pu" style="height:20px"></i></div><div class="col"><i class="vi" style="height:0px"></i><i class="sp" style="height:5px"></i><i class="pu" style="height:14px"></i></div><div class="col"><i class="vi" style="height:3px"></i><i class="sp" style="height:16px"></i><i class="pu" style="height:74px"></i></div><div class="col"><i class="vi" style="height:0px"></i><i class="sp" style="height:15px"></i><i class="pu" style="height:80px"></i></div><div class="col"><i class="vi" style="height:0px"></i><i class="sp" style="height:19px"></i><i class="pu" style="height:79px"></i></div><div class="col"><i class="vi" style="height:0px"></i><i class="sp" style="height:30px"></i><i class="pu" style="height:85px"></i></div><div class="col"><i class="vi" style="height:1px"></i><i class="sp" style="height:13px"></i><i class="pu" style="height:77px"></i></div><div class="col"><i class="vi" style="height:0px"></i><i class="sp" style="height:7px"></i><i class="pu" style="height:22px"></i></div><div class="col"><i class="vi" style="height:0px"></i><i class="sp" style="height:4px"></i><i class="pu" style="height:15px"></i></div><div class="col"><i class="vi" style="height:0px"></i><i class="sp" style="height:17px"></i><i class="pu" style="height:81px"></i></div></div><div class="assi"><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span><span>28</span><span>29</span><span>30</span><span>1</span><span>2</span></div></div>
+    <div class="pannello"><div class="barra"><span class="n">9</span><b>Per dominio</b><span style="flex:1"></span><span class="link">Tutti i domini ▸</span></div>
+      <table><tr><th>Dominio</th><th>Caselle</th><th>Messaggi</th><th>Fermati</th><th>In quarantena</th><th>Protezioni</th></tr>
+      <tr><td class="mono">esempio.it</td><td>140</td><td>10.902</td><td>1.940</td><td>33</td><td><span class="b ok">✓ complete</span></td></tr>
+      <tr><td class="mono">esempio-servizi.it</td><td>38</td><td>1.811</td><td>352</td><td>8</td><td><span class="b ok">✓ complete</span></td></tr>
+      <tr><td class="mono">esempio.eu</td><td>4</td><td>127</td><td>26</td><td>—</td><td><span class="b at">▲ senza antispoofing</span></td></tr></table></div>
+  </div>
+
+  <div class="titolo">PAGINA «MESSAGGI FERMATI»</div>
+  <div class="pannello"><div class="barra"><span class="n">10</span><b>Messaggi fermati</b> <span class="tenue">2.318 in 14 giorni</span><span style="flex:1"></span>
+      <span class="btn">Cerca mittente o dominio…</span><span class="btn">Tipo: tutti ▾</span><span class="btn">Dominio: tutti ▾</span><span class="btn">Scarica in CSV</span></div>
+    <table><tr><th>Quando</th><th>Tipo</th><th>Mittente</th><th>Dominio del cliente</th><th>Esito dell'ESVA</th><th>In quarantena</th></tr>
+    <tr><td>02/12 10:41</td><td><span class="b al">✕ virus</span></td><td class="mono">fatture@mittente-uno.example</td><td class="mono">esempio.it</td><td>Allegato infetto</td><td>sì</td></tr>
+    <tr><td>02/12 10:12</td><td><span class="b at">▲ spam grave</span></td><td class="mono">promo@mittente-due.example</td><td class="mono">esempio.it</td><td>Spam, punteggio alto</td><td>—</td></tr>
+    <tr><td>02/12 09:58</td><td><span class="b ne">● spam</span></td><td class="mono">news@mittente-tre.example</td><td class="mono">esempio-servizi.it</td><td>Spam</td><td>sì</td></tr>
+    <tr><td>02/12 09:30</td><td><span class="b al">✕ bloccata</span></td><td class="mono">info@mittente-quattro.example</td><td class="mono">esempio.eu</td><td>Mittente in lista di blocco</td><td>—</td></tr></table>
+    <div style="padding:8px 12px" class="tenue">pagina 1 · 100 righe per pagina · tasto destro su una cella: «Mostra solo», «Nascondi», «Copia», come nella tabella dei Findings</div></div>
+
+  <div class="due">
+   <div>
+    <div class="titolo">PAGINA «QUARANTENA»</div>
+    <div class="pannello"><div class="barra"><span class="n">11</span><b>In quarantena adesso</b> <span class="tenue">41 messaggi</span></div>
+    <table><tr><th>Dominio</th><th>Fermi</th><th>Mittenti più frequenti</th></tr>
+    <tr><td class="mono">esempio.it</td><td>33</td><td class="mono">mittente-due.example (12) · mittente-tre.example (7) · e altri 9</td></tr>
+    <tr><td class="mono">esempio-servizi.it</td><td>8</td><td class="mono">mittente-cinque.example (5) · e altri 3</td></tr></table>
+    <div style="padding:8px 12px" class="tenue">Solo lettura: il rilascio di un messaggio si fa dall'ESVA.</div></div>
+   </div>
+   <div>
+    <div class="titolo">PAGINA «DOMINI»</div>
+    <div class="pannello"><div class="barra"><span class="n">12</span><b>Domini del cliente sull'ESVA</b> <span class="tenue">3</span></div>
+    <table><tr><th>Dominio</th><th>Consegna a</th><th>Antispoofing</th><th>RBL</th><th>Caselle</th><th>Alias</th><th>Stato</th></tr>
+    <tr><td class="mono">esempio.it</td><td class="mono">posta.esempio.it</td><td>✓ sì</td><td>✓ sì</td><td>140</td><td>61</td><td><span class="b ok">✓ attivo</span></td></tr>
+    <tr><td class="mono">esempio-servizi.it</td><td class="mono">posta.esempio.it</td><td>✓ sì</td><td>✓ sì</td><td>38</td><td>12</td><td><span class="b ok">✓ attivo</span></td></tr>
+    <tr><td class="mono">esempio.eu</td><td class="mono">posta.esempio.it</td><td>✕ no</td><td>✓ sì</td><td>4</td><td>2</td><td><span class="b ok">✓ attivo</span></td></tr></table></div>
+   </div>
+  </div>
+
+  <div class="titolo">QUANDO LA VOCE NON C'È O È FERMA</div>
+  <div class="casi">
+    <div class="caso"><h5><span class="n">13</span>NON ACQUISTATO</h5>La voce «ESVA» non compare nel menu.</div>
+    <div class="caso"><h5>ACQUISTATO, DA COLLEGARE</h5>La pagina dice cosa manca e porta a Impostazioni › Moduli.</div>
+    <div class="caso"><h5>NESSUN DOMINIO DEL CLIENTE</h5>«Sull'ESVA non c'è un dominio legato a questo cliente»: lo si lega in Link.</div>
+    <div class="caso"><h5>LINK NON RISPONDE</h5>Restano gli ultimi dati letti, con l'ora e l'avviso ▲ in testata.</div>
+  </div>
+</div>
+
+<div class="note">
+  <h3>Cosa cambia, oggetto per oggetto</h3>
+  <div class="r"><span class="n">1</span><div><b>Voce «ESVA» nel menu</b>Sotto ESET, quattro pagine. C'è solo se il cliente ha il modulo.</div></div>
+  <div class="r"><span class="n">2</span><div><b>Testata</b>Da quanto sono letti i dati e quanti domini sono del cliente. Un solo selettore del periodo.</div></div>
+  <div class="r"><span class="n">3</span><div><b>Posta passata</b>Tutti i messaggi dei domini del cliente, entrata e uscita.</div></div>
+  <div class="r"><span class="n">4</span><div><b>Fermati</b>Spam, spam grave, virus e bloccate insieme; porta alla pagina dei messaggi.</div></div>
+  <div class="r"><span class="n">5</span><div><b>Virus</b>A parte perché sono i soli da guardare uno per uno.</div></div>
+  <div class="r"><span class="n">6</span><div><b>In quarantena</b>Quanti sono fermi adesso, non nel periodo.</div></div>
+  <div class="r"><span class="n">7</span><div><b>Domini</b>Con l'avviso se una protezione (antispoofing, RBL) è spenta.</div></div>
+  <div class="r"><span class="n">8</span><div><b>Andamento</b>Una colonna per giorno. Tre fasce distinte per luminanza e trama, non per tinta.<div class="era">Radar oggi salva l'andamento solo per l'ESVA intero: per cliente si ricava dai messaggi, e IPAM lo tiene nel suo storico da quando si accende.</div></div></div>
+  <div class="r"><span class="n">9</span><div><b>Per dominio</b>Le stesse somme, una riga per dominio.</div></div>
+  <div class="r"><span class="n">10</span><div><b>Messaggi fermati</b>Elenco completo con ricerca, filtri e CSV. Del messaggio si vedono ora, tipo, mittente, dominio: non oggetto né testo.</div></div>
+  <div class="r"><span class="n">11</span><div><b>Quarantena</b>Per dominio, con i mittenti più frequenti. Solo lettura.</div></div>
+  <div class="r"><span class="n">12</span><div><b>Domini</b>La configurazione letta dall'ESVA, colonne separate.</div></div>
+  <div class="r"><span class="n">13</span><div><b>I quattro stati</b>Come per ESET.</div></div>
+  <h3 style="margin-top:22px">Da dove arrivano i dati</h3>
+  <div class="r"><div>ESVA → DA-Link (raccolta nuova) → IPAM, solo i domini legati al cliente. Radar continua a leggere da sé finché non passa a Link. (Riccardo, 02/12: «Da Link».)</div></div>
+  <h3>Non c'è</h3>
+  <div class="r"><div>Rilascio dalla quarantena, liste di blocco, modifica dei domini: restano sull'ESVA.</div></div>
+</div>
+</div></body></html>

@@ -1,12 +1,12 @@
 /**
  * I dati dei widget della Dashboard, fuori dalla pagina (Riccardo, 12/11/2026: «i widget completi, semplicemente
- * filtrati»): la Dashboard e la casa di /cliente leggono da qui, così un numero ha un conto solo. Il codice è quello
- * che stava in `src/app/(dashboard)/page.tsx`, spostato senza cambiarlo.
+ * filtrati»): la casa a riquadri (Dashboard in `/` e pagina dell'utente «Cliente» in /cliente, una sola dal
+ * 02/12/2026) legge da qui, così un numero ha un conto solo.
  */
-import { getDashboardStats, getNetworks, getKnownHostStats, getOfflineKnownHosts } from "@/lib/db";
+import { getDashboardStats, getNetworks, getKnownHostStats } from "@/lib/db";
 import { getTenantDb, withTenant } from "@/lib/db-tenant";
 import { barreReteDiSerie } from "@/lib/rilievi/barre-di-serie";
-import type { BarraRete } from "@/lib/rilievi/gruppi";
+import { contiDaSistemare, type BarraRete } from "@/lib/rilievi/gruppi";
 import { kpiSicurezza, type KpiSicurezza } from "@/lib/security/kpi-dashboard";
 import { leggiAccessiIndexer, type SerieAccessi } from "@/lib/security/accessi-indexer";
 import { condizioneAssente } from "@/lib/hosts/assenti";
@@ -35,8 +35,7 @@ export async function moduliDashboard(tenantCode: string, ruolo: string | undefi
   // apre il modulo o la configurazione (UI-20). Se non si legge, le righe
   // tornano ad aprire la configurazione, come prima, e l'errore va nel log.
   let moduleStates: ModuleState[] = [];
-  // Il ruolo decide il link di LibreNMS (accesso automatico solo admin, T3-26)
-  // e il collegamento «Vista cliente» accanto al titolo.
+  // Il ruolo decide il link di LibreNMS (accesso automatico solo admin, T3-26).
   try {
     moduleStates = await withTenant(tenantCode, () => resolveModules(tenantCode, ruolo));
   } catch (e) {
@@ -105,7 +104,6 @@ export async function datiDashboard(tenantCode: string, moduleStates: ModuleStat
   const stats = withTenant(tenantCode, () => getDashboardStats());
   const networks = withTenant(tenantCode, () => getNetworks());
   const monitorStats = withTenant(tenantCode, () => getKnownHostStats());
-  const offlineKnown = withTenant(tenantCode, () => getOfflineKnownHosts());
   // KPI di sicurezza (Riccardo, 20/10): solo letture del DB del cliente.
   let sicurezza: KpiSicurezza = { cve: null, accessi: null, healthAd: null };
   try {
@@ -152,9 +150,7 @@ export async function datiDashboard(tenantCode: string, moduleStates: ModuleStat
     barreRete = null;
   }
   const rilieviRete = (barreRete ?? []).slice(0, 6);
-  const daSistemare = barreRete
-    ? { critiche: barreRete.reduce((n, b) => n + b.critical, 0), alte: barreRete.reduce((n, b) => n + b.high, 0), reti: barreRete.length }
-    : null;
+  const daSistemare = barreRete ? contiDaSistemare(barreRete) : null;
   const denom = stats.online_hosts + offlineSplit.recenti + stats.unknown_hosts;
   const healthPct = denom > 0 ? Math.round((stats.online_hosts / denom) * 100) : 0;
   const healthColor =
@@ -162,7 +158,7 @@ export async function datiDashboard(tenantCode: string, moduleStates: ModuleStat
     healthPct >= 70 ? "text-amber-600" :
     "text-destructive";
 
-  return { stats, networks, monitorStats, offlineKnown, sicurezza, accessi, offlineSplit, archiviati, rilieviRete, daSistemare, denom, healthPct, healthColor };
+  return { stats, networks, monitorStats, sicurezza, accessi, offlineSplit, archiviati, rilieviRete, daSistemare, denom, healthPct, healthColor };
 }
 
 export type DatiDashboard = Awaited<ReturnType<typeof datiDashboard>>;

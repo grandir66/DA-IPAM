@@ -11,6 +11,8 @@
  * Query params:
  *   - limit  (default 50, max 200)
  *   - offset (default 0)
+ *   - search, severity (critical|high|medium), lettura=vecchia, ordina (critiche|alte|medie|basse|lettura)
+ *   - riepilogo=1 → solo le somme della testata (`riepilogoPatchDb`)
  *
  * Risposta:
  *   { items: [{ hostId, ip, hostname, customName, osInfo, osFamily,
@@ -24,6 +26,16 @@ import { isAuthError } from "@/lib/api-auth";
 import { patchModuleGuard } from "@/lib/patch/route-guard";
 import { maybeRunLazyMatch } from "@/lib/patch/matcher";
 import { hostConCredenzialeWinrmDb } from "@/lib/patch/credentials";
+import { riepilogoPatchDb, SQL_HOST_CON_INVENTARIO, SQL_LETTURA_PROGRAMMI, SQL_LETTURA_VECCHIA } from "@/lib/patch/riepilogo";
+
+/** Gli ordini che la pagina può chiedere (intestazioni delle colonne): mai testo libero nella query. */
+const ORDINI: Record<string, string> = {
+  critiche: "cve_critical DESC, cve_high DESC",
+  alte: "cve_high DESC, cve_critical DESC",
+  medie: "cve_medium DESC, cve_critical DESC",
+  basse: "cve_low DESC, cve_critical DESC",
+  lettura: "letto_il ASC",
+};
 
 const NO_CACHE_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate",
@@ -44,6 +56,7 @@ interface DeviceListRow {
   cve_total: number;
   last_probe_status: string | null;
   last_probe_at: string | null;
+  letto_il: string | null;
 }
 
 export async function GET(request: Request) {
@@ -66,6 +79,10 @@ export async function GET(request: Request) {
     const rawSeverity = searchParams.get("severity") ?? "all";
     const severity = ["critical", "high", "medium"].includes(rawSeverity) ? rawSeverity : "all";
 
+    // «Quali» del riquadro in testata: solo i computer con l'elenco dei programmi letto da troppo.
+    const soloVecchi = searchParams.get("lettura") === "vecchia";
+    const ordine = ORDINI[searchParams.get("ordina") ?? ""] ?? ORDINI.critiche;
+
     const tenantCode = getCurrentTenantCode();
     if (!tenantCode) {
       return NextResponse.json(
@@ -78,6 +95,16 @@ export async function GET(request: Request) {
     // runFullSyncMatch ora (throttle 60s). Sync, ~50ms.
     maybeRunLazyMatch(db, tenantCode);
 
+    // Le somme della testata: una richiesta a parte, senza l'elenco.
+    if (searchParams.get("riepilogo") === "1") {
+      try {
+        return NextResponse.json(riepilogoPatchDb(db, hostConCredenzialeWinrmDb(db)), { headers: NO_CACHE_HEADERS });
+      } catch (error) {
+        console.error("[patch/device GET] errore riepilogo:", error);
+        return NextResponse.json({ error: "Errore nel calcolo del riepilogo" }, { status: 500 });
+      }
+    }
+
     try {
       // host_with_inventory: host (Windows) con almeno una fonte di inventory:
       //   (a) scan locale diretto su host_id
@@ -88,29 +115,8 @@ export async function GET(request: Request) {
       // WinRM disponibile: hostConCredenzialeWinrmDb, la regola del loader delle patch.
       // last_probe: status/started_at dell'ultima patch_operations action='probe'.
       const sql = `
-        WITH host_with_inventory AS (
-          SELECT DISTINCT ss.host_id AS host_id
-            FROM software_scans ss
-            INNER JOIN hosts h ON h.id = ss.host_id
-           WHERE ss.status = 'ok'
-             AND ss.host_id IS NOT NULL
-             AND LOWER(h.os_family) = 'windows'
-          UNION
-          SELECT DISTINCT h.id AS host_id
-            FROM software_scans ss
-            INNER JOIN network_devices nd ON nd.id = ss.device_id
-            INNER JOIN hosts h ON h.ip = nd.host
-           WHERE ss.status = 'ok'
-             AND ss.device_id IS NOT NULL
-             AND LOWER(h.os_family) = 'windows'
-          UNION
-          SELECT DISTINCT h.id AS host_id
-            FROM wazuh_software ws
-            INNER JOIN wazuh_agent wa ON wa.agent_id = ws.agent_id
-            INNER JOIN hosts h ON h.id = wa.host_id
-           WHERE wa.host_id IS NOT NULL
-             AND LOWER(h.os_family) = 'windows'
-        ),
+        WITH host_with_inventory AS (${SQL_HOST_CON_INVENTARIO}),
+        lettura AS (${SQL_LETTURA_PROGRAMMI}),
         host_cve_counts AS (
           SELECT cu.host_id,
             SUM(CASE WHEN LOWER(cu.severity)='critical' THEN 1 ELSE 0 END) AS cve_critical,
@@ -184,12 +190,14 @@ export async function GET(request: Request) {
           COALESCE(hcc.cve_low, 0)              AS cve_low,
           COALESCE(hcc.cve_total, 0)            AS cve_total,
           lp.last_probe_status                  AS last_probe_status,
-          lp.last_probe_at                      AS last_probe_at
+          lp.last_probe_at                      AS last_probe_at,
+          l.letto_il                            AS letto_il
         FROM host_with_inventory hwi
         INNER JOIN hosts h ON h.id = hwi.host_id
         LEFT JOIN host_cve_counts hcc ON hcc.host_id = h.id
         LEFT JOIN software_count sc ON sc.host_id = h.id
         LEFT JOIN last_probe lp ON lp.host_id = h.id
+        LEFT JOIN lettura l ON l.host_id = h.id
         WHERE LOWER(h.os_family) = 'windows'
           AND (? = '' OR LOWER(COALESCE(h.hostname, '') || ' ' || COALESCE(h.custom_name, '') || ' '
                  || COALESCE(h.ip, '') || ' ' || COALESCE(h.os_info, '')) LIKE ?)
@@ -198,7 +206,8 @@ export async function GET(request: Request) {
                OR (? = 'high' AND COALESCE(hcc.cve_critical, 0) + COALESCE(hcc.cve_high, 0) > 0)
                OR (? = 'medium' AND COALESCE(hcc.cve_critical, 0) + COALESCE(hcc.cve_high, 0)
                                     + COALESCE(hcc.cve_medium, 0) > 0))
-        ORDER BY cve_critical DESC, cve_high DESC, h.hostname ASC, h.id ASC
+          ${soloVecchi ? `AND ${SQL_LETTURA_VECCHIA}` : ""}
+        ORDER BY ${ordine}, h.hostname ASC, h.id ASC
         LIMIT ? OFFSET ?
       `;
 
@@ -224,6 +233,7 @@ export async function GET(request: Request) {
         winrmValidated: conWinrm.has(r.host_id),
         lastProbeStatus: r.last_probe_status,
         lastProbeAt: r.last_probe_at,
+        programmiLettiIl: r.letto_il,
       }));
 
       return NextResponse.json(

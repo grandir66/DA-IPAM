@@ -11,9 +11,14 @@ import { useGiri } from "./giri-context";
 import {
   Activity,
   LayoutDashboard,
+  MailX,
+  MailWarning,
+  AtSign,
+  MailCheck,
   Network,
   Scan,
   Key,
+  LockKeyhole,
   Settings,
   ServerCog,
   Menu,
@@ -22,6 +27,7 @@ import {
   ChevronRight,
   Server,
   Package,
+  Users,
   User,
   Link2,
   FileKey,
@@ -34,8 +40,11 @@ import {
   Siren,
   KeyRound,
   Workflow,
+  ListOrdered,
+  EthernetPort,
   BookOpen,
   ShieldCheck,
+  Earth,
   MonitorSmartphone,
   ExternalLink,
   Bug,
@@ -50,7 +59,10 @@ import {
   type LucideIcon,
   FileCode2,
   Plug,
-  PlusCircle, Settings as IconaImpostazioni,
+  Tags,
+  ArrowLeftRight,
+  Radio,
+  PlusCircle, Settings as IconaImpostazioni, Footprints, ShieldPlus, PackageCheck, Laptop, FileText, Play, CalendarClock, SlidersHorizontal,
 } from "lucide-react";
 import { nomeSezione, voceAccesaDallaSezione } from "@/lib/menu/sezioni";
 import { Suspense, useState, useEffect, useMemo, useRef } from "react";
@@ -98,14 +110,41 @@ const inventorySubItems: readonly SubItem[] = [
 // schede in cima alla pagina (`lib/menu/sezioni.ts`): Attribuzione, Cambiamenti, Anomalie e IP esclusi sotto Discovery; Mappa
 // porte e Tabella ARP sotto Topologia; Controller di rete sotto Credenziali; Sorgenti DHCP sotto DHCP.
 const networkSubItems: readonly SubItem[] = [
-  { href: "/networks", label: "Subnet", icon: Network },
+  // Tre blocchi (Riccardo, 01/12/2026): le pagine che stavano nascoste nelle schede sono salite a menu («nascondere le
+  // cose in un tab le rende ancora più difficili»), e dieci voci in fila si leggono solo se divise.
+  { href: "/networks", label: "Subnet", icon: Network, divider: "Cosa c'è" },
   // «Apparati» dal 12/11/2026 (Riccardo: «la voce discovery dovrebbe essere apparati o devices»): la pagina è l'elenco
   // degli oggetti, non l'azione di scoprirli. L'indirizzo resta /discovery.
   { href: "/discovery", label: "Apparati", icon: Radar },
-  { href: "/topology", label: "Topologia", icon: Workflow },
+  // Prima era la scheda «Attribuzione» di Apparati: gli apparati classificati male, con la correzione proposta.
+  { href: "/controllo-classificazione", label: "Classificazione", icon: Tags },
   { href: "/software", label: "Software", icon: Package },
   { href: "/active-directory", label: "Active Directory", icon: FolderTree },
-  { href: "/credentials", label: "Credenziali", icon: Key },
+  { href: "/topology", label: "Topologia", icon: Workflow, divider: "Com'è collegata" },
+  // Erano schede di Topologia fino al 01/12/2026: hanno un dato loro (quale oggetto su quale porta, quale MAC con quale
+  // indirizzo). «Porte degli switch» e non «Porte»: sotto c'è già «Porte e servizi», che sono le porte TCP.
+  { href: "/port-map", label: "Porte degli switch", icon: EthernetPort },
+  { href: "/arp-table", label: "Indirizzi e MAC", icon: ListOrdered },
+  // Prima era una scheda di Apparati: cosa è cambiato in rete nel tempo. Il numero «da vedere» ora sta qui.
+  { href: "/network-changes", label: "Cambiamenti", icon: History, divider: "Cosa succede" },
+  // Tre voci, una per fonte (Riccardo, 01/12/2026: «riguarda dati di rete», «si potrebbe separare in voci dedicate»):
+  // prima erano la voce «Rete» sotto Sicurezza, con sei schede. Scansioni di IPAM, collector e apparati, sonda sul trunk.
+  { href: "/servizi-rete", label: "Porte e servizi", icon: Plug },
+  { href: "/traffico", label: "Traffico", icon: ArrowLeftRight },
+  { href: "/arp-table/trunk", label: "Rete rilevata", icon: Radio },
+  // Riccardo, 01/12/2026: «credenziali e controller di rete possono tornare dentro network perché sono parte di
+  // network». Dal 30/11 Credenziali era una voce di primo livello; i controller erano una sua scheda fino al 01/12.
+  { href: "/credentials", label: "Credenziali", icon: Key, divider: "Con cosa si legge" },
+  { href: "/controllers", label: "Controller di rete", icon: Router },
+];
+
+// ESVA (02/12/2026, Task V3; tavola del 02/12, oggetto 1): come ESET, un gruppo con quattro voci. C'è solo col modulo
+// `esva` acceso per il cliente.
+const esvaSubItems: readonly SubItem[] = [
+  { href: "/esva", label: "Panoramica", icon: LayoutDashboard },
+  { href: "/esva/fermati", label: "Messaggi fermati", icon: MailX },
+  { href: "/esva/quarantena", label: "Quarantena", icon: MailWarning },
+  { href: "/esva/domini", label: "Domini", icon: AtSign },
 ];
 
 // Sicurezza (Riccardo, 19/10 sera): le viste di sicurezza in un gruppo solo. «Reti dal trunk»
@@ -115,15 +154,39 @@ const networkSubItems: readonly SubItem[] = [
 // diventano grigie senza il modulo che le alimenta (`condizione`).
 const sicurezzaSubItems: readonly SubItem[] = [
   // Dal 12/11/2026 per domanda e non per motore: cosa c'è da sistemare, cosa ho lanciato, com'è esposta la rete.
-  // «Scansioni» = Interne + VA dall'Edge; «Rete» = Servizi di rete + Segmentazione + Reti dal trunk (schede).
+  // «Scansioni» = le interne (il VA dall'Edge è una voce a sé dal 30/11/2026). «Rete» dal 01/12/2026 sta sotto Network, in tre voci.
   { href: "/vulnerabilities", label: "Findings", icon: ShieldAlert },
   { href: "/scans", label: "Scansioni", icon: Scan },
-  { href: "/servizi-rete", label: "Rete", icon: Plug },
-  // Protezione dell'installazione (25/11/2026, ADR 0041): le schede sono solo per gli amministratori.
-  { href: "/protezione", label: "Protezione", icon: ShieldCheck },
+  // Esposizione verso internet (Riccardo, 01/12/2026): voce a sé, per tutti i router e firewall insieme, non nella scheda.
+  { href: "/esposizione", label: "Esposizione", icon: Earth },
+  // «Honeypot» (Riccardo, 01/12/2026: «anche se è inglese è più chiaro»; prima «Esche e tentativi»): qui resta chi prova a entrare. Il resto di Protezione (ADR 0041) riguarda
+  // l'installazione e sta in fondo al menu, accanto a Impostazioni e Config.
+  { href: "/protezione/tentativi", label: "Honeypot", icon: Footprints },
   // Endpoint (Wazuh): grigia senza il modulo che la alimenta (`condizione`).
   { href: "/security-alerts", label: "Alert sicurezza", icon: Siren, condizione: "alert_sicurezza" },
   { href: "/sicurezza-dominio", label: "Sicurezza del dominio", icon: KeyRound },
+];
+
+// ESET (02/12/2026, piano 2026-12-02-eset-esva-in-ipam, Task E4; tavola del 01/12, oggetto 1): un gruppo con cinque
+// voci, perché ognuna ha un dato suo (le schede nascondono). C'è solo col modulo `eset` acceso per il cliente.
+const esetSubItems: readonly SubItem[] = [
+  { href: "/eset", label: "Panoramica", icon: LayoutDashboard },
+  { href: "/eset/incidenti", label: "Incidenti e rilevamenti", icon: Siren },
+  { href: "/eset/vulnerabilita", label: "Vulnerabilità", icon: Bug },
+  { href: "/eset/patch", label: "Patch", icon: PackageCheck },
+  { href: "/eset/macchine", label: "Macchine", icon: Laptop },
+];
+
+// VA (Riccardo, 02/12/2026: le schede diventano voci): i dati, la gestione delle scansioni e la configurazione sono
+// cose diverse e stanno ognuna in una voce. Le tre voci di gestione sono la stessa pagina col suo `?tab=`.
+const VA_SCANSIONI = "/vulnerabilities/scansioni";
+const VA_CONFIGURAZIONE = "/settings/moduli/edge";
+const vaSubItems: readonly SubItem[] = [
+  { href: `${VA_SCANSIONI}/rapporto`, label: "Rapporto", icon: FileText },
+  { href: `${VA_SCANSIONI}?tab=device`, label: "Nuova scansione", icon: Play },
+  { href: `${VA_SCANSIONI}?tab=piano`, label: "Pianificate e ultime", icon: CalendarClock },
+  { href: `${VA_SCANSIONI}?tab=registro`, label: "Registro impianti", icon: ClipboardList },
+  { href: VA_CONFIGURAZIONE, label: "Configurazione", icon: SlidersHorizontal },
 ];
 
 const networkServicesSubItems: readonly SubItem[] = [
@@ -194,16 +257,39 @@ function NavItem({
  * Voce grigia (08/11, Riccardo): manca il modulo che la alimenta. Doppio segnale, testo spento e
  * lucchetto; non si clicca; il motivo nel suggerimento e per i lettori di schermo.
  */
+// Le sei pagine di Protezione, in tre blocchi (Riccardo, 02/12/2026): prima erano sei schede sotto una voce sola. Le
+// esche e chi ha provato a entrare stanno sotto Sicurezza («Honeypot»), con gli stessi indirizzi di `/protezione/…`.
+const protezioneSubItems: readonly SubItem[] = [
+  { href: "/protezione", label: "Stato della protezione", icon: ShieldCheck, divider: "Com'è messa" },
+  { href: "/protezione/accessi", label: "Chi può collegarsi", icon: KeyRound, divider: "Chi entra" },
+  { href: "/protezione/utenti", label: "Utenti e seconda verifica", icon: Users },
+  { href: "/protezione/porte", label: "Porte presentate", icon: Plug, divider: "Cosa espone" },
+  { href: "/protezione/moduli", label: "Moduli e container", icon: Package },
+  { href: "/protezione/sistemi", label: "Sistemi remoti", icon: Globe },
+];
+const E_DI_PROTEZIONE = (percorso: string): boolean => protezioneSubItems.some((v) => v.href === percorso);
+
+function GruppoProtezione({ pathname, collapsed, onNavigate }: { pathname: string; collapsed: boolean; onNavigate: () => void }) {
+  const [aperto, setAperto] = useState(() => E_DI_PROTEZIONE(pathname));
+  return (
+    <NavGroup icon={ShieldCheck} label="Protezione" items={protezioneSubItems} open={aperto || E_DI_PROTEZIONE(pathname)} setOpen={setAperto} collapsed={collapsed} isActive={(href) => pathname === href} onNavigate={onNavigate} />
+  );
+}
+
 interface PropVociImpostazioni { pathname: string; isAdmin: boolean; collapsed: boolean; onNavigate: () => void }
 
 function VociImpostazioni({ tab, pathname, isAdmin, collapsed, onNavigate }: PropVociImpostazioni & { tab: string | null }) {
-  const sezione = pathname.startsWith("/settings") ? nomeSezione(pathname, tab) ?? "Impostazioni" : null;
+  // Anche le pagine di Config che non stanno sotto /settings («IP esclusi», dal 01/12/2026) accendono la loro voce.
+  const nome = nomeSezione(pathname, tab);
+  const sezione = pathname.startsWith("/settings") ? nome ?? "Impostazioni" : nome === "Config" || nome === "Impostazioni" ? nome : null;
   return (
     <>
       <NavItem href="/settings" icon={Settings} label="Impostazioni" active={sezione === "Impostazioni"} collapsed={collapsed} onNavigate={onNavigate} />
       {isAdmin && (
         <NavItem href="/settings?tab=scansione" icon={ClipboardList} label="Config" active={sezione === "Config"} collapsed={collapsed} onNavigate={onNavigate} />
       )}
+      {/* Protezione dell'installazione: qui dal 01/12/2026 (Riccardo), prima era sotto Sicurezza. Solo amministratori. */}
+      {isAdmin && <GruppoProtezione pathname={pathname} collapsed={collapsed} onNavigate={onNavigate} />}
     </>
   );
 }
@@ -463,8 +549,11 @@ export function Sidebar() {
     networkSubItems.some((d) => voceAccesaDallaSezione(pathname, d.href) ?? pathname.startsWith(d.href))
   );
   const [sicurezzaOpen, setSicurezzaOpen] = useState(() =>
-    ["/vulnerabilities", "/security-alerts", "/sicurezza-dominio", "/arp-table/trunk", "/segmentazione", "/traffico", "/servizi-rete", "/scans", "/protezione"].some((h) => pathname.startsWith(h))
+    ["/vulnerabilities", "/security-alerts", "/sicurezza-dominio", "/scans", "/protezione/esche", "/protezione/tentativi", "/esposizione"].some((h) => pathname.startsWith(h))
   );
+  const [vaOpen, setVaOpen] = useState(() => pathname.startsWith(VA_SCANSIONI) || pathname === VA_CONFIGURAZIONE);
+  const [esetOpen, setEsetOpen] = useState(() => pathname.startsWith("/eset"));
+  const [esvaOpen, setEsvaOpen] = useState(() => pathname.startsWith("/esva"));
   const [inventoryOpen, setInventoryOpen] = useState(() =>
     inventorySubItems.some((d) => pathname.startsWith(d.href))
   );
@@ -475,18 +564,21 @@ export function Sidebar() {
   // Cambiamenti da vedere (14/11/2026): il numero accanto ad «Apparati», al posto di quello della vecchia voce Anomalie.
   const [cambiamenti, setCambiamenti] = useState(0);
   const networkItems = useMemo<SubItem[]>(
-    () => networkSubItems.map((v) => (v.href === "/discovery" ? { ...v, badge: cambiamenti, badgeTitolo: "cambiamenti da vedere" } : v)),
-    [cambiamenti],
+    () => networkSubItems.map((v) => (
+      v.href === "/network-changes" ? { ...v, badge: cambiamenti, badgeTitolo: "cambiamenti da vedere" }
+        // Gli allarmi della sonda sul trunk: il numero segue la voce, che ora è «Rete rilevata».
+        : v.href === "/arp-table/trunk" ? { ...v, badge: allarmiRete } : v
+    )),
+    [cambiamenti, allarmiRete],
   );
   // Edge, NIS2 e Wazuh per le voci grigie (08/11); null = non ancora letti: niente grigio.
   const [presenze, setPresenze] = useState<Presenze | null>(null);
   const sicurezzaItems = useMemo<SubItem[]>(
     () => sicurezzaSubItems.map((v) => ({
       ...v,
-      ...(v.href === "/servizi-rete" ? { badge: allarmiRete } : {}),
       ...(v.condizione ? { bloccata: motivoBlocco(v.condizione, presenze) } : {}),
     })),
-    [allarmiRete, presenze],
+    [presenze],
   );
   // Moduli abilitati: fonte unica = registry (/api/modules). Ogni voce di menu
   // dei moduli compare SOLO se il modulo è enabled per il tenant.
@@ -556,10 +648,21 @@ export function Sidebar() {
   };
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
+    // Le voci di VA: «Nuova scansione» vale per i suoi due modi (e per la pagina senza `tab`), le altre per la loro scheda.
+    if (href.startsWith(`${VA_SCANSIONI}?`)) {
+      if (pathname !== VA_SCANSIONI) return false;
+      const aperta = searchParams.get("tab");
+      const voce = new URLSearchParams(href.split("?")[1]).get("tab");
+      return voce === (aperta === "piano" || aperta === "registro" ? aperta : "device");
+    }
+    if (href === VA_CONFIGURAZIONE) return pathname === VA_CONFIGURAZIONE;
     if (href.includes("?")) return attivaConQuery(href);
     // Dentro una sezione (lib/menu/sezioni.ts) si accende solo la sua prima pagina: su «Tabella ARP», Topologia.
     const dallaSezione = voceAccesaDallaSezione(pathname, href);
     if (dallaSezione !== null) return dallaSezione;
+    // «Panoramica» di ESET è la radice del gruppo: si accende solo su sé stessa.
+    if (href === "/eset") return pathname === "/eset";
+    if (href === "/esva") return pathname === "/esva";
     // Su Scansioni VA non si accende anche «Vulnerabilità».
     if (href === "/vulnerabilities" && pathname.startsWith("/vulnerabilities/scansioni")) return false;
     // Sulle Reti dal trunk non si accende anche «Tabella ARP».
@@ -650,6 +753,30 @@ export function Sidebar() {
 
         {/* Sicurezza (Riccardo, 19/10 sera): Vulnerabilità, Alert sicurezza, Health AD */}
         <NavGroup icon={ShieldHalf} label="Sicurezza" items={sicurezzaItems} open={sicurezzaOpen} setOpen={setSicurezzaOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
+        {/* VA (Riccardo, 30/11/2026): pacchetto separato, voce a sé allo stesso livello di Network e Sicurezza; grigia senza
+            Edge. Tolta per errore il 01/12 spostando Credenziali, rimessa il 02/12. */}
+        {motivoBlocco("scansioni_va", presenze)
+          ? <VoceBloccata label="VA" icon={Bug} motivo={motivoBlocco("scansioni_va", presenze) ?? ""} />
+          : <NavGroup icon={Bug} label="VA" items={isAdmin ? vaSubItems : vaSubItems.filter((i) => i.href !== VA_CONFIGURAZIONE)} open={vaOpen} setOpen={setVaOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />}
+        {/* ESET: solo col modulo acceso per il cliente (i moduli si vedono se acquistati, Riccardo 01/12/2026). */}
+        {enabledModules.has("eset") && (
+          <NavGroup icon={ShieldPlus} label="Endpoint Security" items={esetSubItems} open={esetOpen} setOpen={setEsetOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
+        )}
+        {/* ESVA: come ESET, solo col modulo acceso per il cliente (02/12/2026). */}
+        {enabledModules.has("esva") && (
+          <NavGroup icon={MailCheck} label="Mail Security" items={esvaSubItems} open={esvaOpen} setOpen={setEsvaOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
+        )}
+        {/* Aggiornamenti: fuori da «Applicativi» dal 02/12/2026 (Riccardo), voce di primo livello col modulo installato. */}
+        {enabledModules.has("patch_management") && (
+          <NavItem href="/patch-management" icon={PackageCheck} label="Aggiornamenti" active={isActive("/patch-management")} collapsed={collapsed} onNavigate={closeMobile} />
+        )}
+        {/* L'archivio delle password è un prodotto a sé (Riccardo, 01/12/2026: «potrebbe stare completamente fuori come VA
+            e altri moduli»): voce di primo livello. Credenziali e Controller di rete sono tornati dentro Network. */}
+        {/* Modulo opzionale dal 02/12/2026 (Riccardo: «è opzione»): finché i moduli non sono letti la voce resta, per non
+            farla lampeggiare a chi la usa. */}
+        {(moduliMenu.length === 0 || enabledModules.has("password_manager")) && (
+          <NavItem href="/archivio" icon={LockKeyhole} label="Password manager" active={isActive("/archivio")} collapsed={collapsed} onNavigate={closeMobile} />
+        )}
         {/* DATIA MON: monitoraggio (Zabbix), pagina del cliente, aggiunta apparati e configurazione. */}
         {datiaMonItems.length > 0 && (
           <NavGroup icon={Activity} label="DatIA Mon" items={datiaMonItems} open={datiaMonOpen} setOpen={setDatiaMonOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />

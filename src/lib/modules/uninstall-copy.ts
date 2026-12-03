@@ -49,7 +49,7 @@ export interface UninstallCopy {
 export const UNINSTALL_COPY: Record<UninstallableFeature, UninstallCopy> = {
   patch_management: {
     effetto:
-      "La voce «Patch Management» sparisce dal menu e le funzioni del modulo non rispondono più finché non lo reinstalli.",
+      "La voce «Aggiornamenti» sparisce dal menu e le funzioni del modulo non rispondono più finché non lo reinstalli.",
     senzaCasella:
       "Senza la casella, le operazioni di patch con i loro log, le CVE da correggere e i metadati del software restano nel database e ricompaiono se reinstalli il modulo.",
     conCasella:

@@ -12,8 +12,8 @@ cambia sullo stesso indirizzo, un host sconosciuto apparso, porte aperte o chius
 spesso del normale, una latenza molto più alta della media. Ogni riga è un evento da guardare e poi segnare come
 **gestito**.
 
-Si arriva dalla scheda [Cambiamenti](pagine/network-changes.md) (sotto **Network › Apparati**) con il collegamento
-**Disponibilità e latenza anomale**; la scheda in cima resta accesa su «Cambiamenti». Menu, schede e tabelle
+Si arriva dalla pagina [Cambiamenti](pagine/network-changes.md) (**Network › Cambiamenti**) con il collegamento
+**Disponibilità e latenza anomale**; nel menu resta accesa la voce «Cambiamenti». Menu, schede e tabelle
 funzionano come in tutte le pagine: vedi le [parti comuni dell'interfaccia](../INTERFACCIA.md).
 
 ## La barra in cima

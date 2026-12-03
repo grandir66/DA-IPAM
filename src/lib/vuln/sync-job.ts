@@ -434,6 +434,9 @@ export async function runVulnSync(): Promise<{
       "UPDATE vuln_scanners SET last_sync_at = ?, last_error = NULL, consecutive_errors = 0, auto_disabled_at = NULL, updated_at = datetime('now') WHERE id = ?",
     ).run(nowIso(), scanner.id);
 
+    // Una scansione definita non si perde (03/12/2026): dopo ogni importazione si guarda se una rete è bloccata,
+    // scaduta o fallita, e si avvisa. Non lancia.
+    await (await import("./copertura-avviso")).controllaCoperturaVa();
     return { ok: true, newScans, newFindings };
   } catch (e) {
     const msg =

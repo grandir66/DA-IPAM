@@ -261,6 +261,32 @@ export function impostaControllo(d: Database.Database, networkId: number, tipo: 
     ON CONFLICT(network_id, tipo) DO UPDATE SET acceso = excluded.acceso`).run(networkId, tipo, acceso ? 1 : 0);
 }
 
+/**
+ * Apprendimento per fonte (01/12/2026). I flussi esportati dagli apparati (`netflow`, `sflow`) vedono traffico che la
+ * copia non vede: il 01/12 il router di core ha fatto nascere 10 avvisi in 18 minuti. Una fonte di flussi appena
+ * arrivata da un collector ha 14 giorni suoi: le sue righe entrano nelle abitudini, ma l'unico avviso che fanno è
+ * «host non censito» (un fatto, non un'abitudine). La copia (`mirror`) non ha un apprendimento suo: vale quello della rete.
+ */
+export const FONTI_CON_APPRENDIMENTO: ReadonlySet<string> = new Set(["netflow", "sflow"]);
+
+/** Le fonti di quel collector ancora nei loro 14 giorni, rispetto a `inizio`. Chi non c'è ancora si registra qui. */
+export function fontiInApprendimento(d: Database.Database, collectorId: number, inizio: string, viste: Iterable<string> = []): Set<string> {
+  for (const fonte of viste) {
+    if (!FONTI_CON_APPRENDIMENTO.has(fonte)) continue;
+    if (d.prepare("SELECT 1 FROM traffico_fonti WHERE collector_id = ? AND fonte = ?").get(collectorId, fonte)) continue;
+    // Una fonte già presente nelle coppie (letta prima di questa tabella) parte da quando è arrivata davvero.
+    const gia = d.prepare("SELECT MIN(prima_vista) FROM traffico_coppie WHERE collector_id = ? AND fonte = ?").pluck().get(collectorId, fonte) as string | null;
+    d.prepare("INSERT OR IGNORE INTO traffico_fonti (collector_id, fonte, prima_vista) VALUES (?, ?, ?)").run(collectorId, fonte, gia && gia < inizio ? gia : inizio);
+  }
+  const soglia = quattordiciGiorniPrima(inizio);
+  return new Set(d.prepare("SELECT fonte FROM traffico_fonti WHERE collector_id = ? AND prima_vista > ?").pluck().all(collectorId, soglia) as string[]);
+}
+
+/** Da una fonte in apprendimento passa solo ciò che è un fatto e non un'abitudine. */
+export function soloAvvisiDiFonteNuova(anomalie: AnomaliaNuova[]): AnomaliaNuova[] {
+  return anomalie.filter((a) => a.tipo === "non_censito");
+}
+
 /** `inizio` meno 14 giorni, nello stesso formato (`AAAA-MM-GG HH:MM:SS`, UTC). */
 function quattordiciGiorniPrima(inizio: string): string {
   const t = Date.parse(inizio.replace(" ", "T") + "Z") - GIORNI_APPRENDIMENTO * 86_400_000;
@@ -296,7 +322,7 @@ export function creaRegistratore(): DopoFinestra {
     }
   }
 
-  return (d: Database.Database, inizio: string, righe: RigaCollector[]) => {
+  return (d: Database.Database, inizio: string, righe: RigaCollector[], fontiNuove?: Set<string>) => {
     const haAbitudine = d.prepare("SELECT 1 FROM traffico_abitudini WHERE client = ? AND server = ? AND proto = ? AND porta = ?");
     const porteDi = d.prepare("SELECT DISTINCT porta FROM traffico_abitudini WHERE server = ?").pluck();
     const reteVista = d.prepare("SELECT prima_vista FROM traffico_reti WHERE network_id = ?").pluck();
@@ -321,7 +347,13 @@ export function creaRegistratore(): DopoFinestra {
       }
       if (prima > soglia) retiInApprendimento.add(rete);
     }
-    scriviAnomalie(d, inizio, valutaFinestra({ coppie: righe, abitudini, serverNoti, retiInApprendimento, reteDi, impianti, censiti, chiuse }));
+    // Le righe di una fonte in apprendimento si valutano a parte e ne resta solo «non censito».
+    const acerba = (r: RigaCollector): boolean => fontiNuove !== undefined && fontiNuove.has(r.fonte ?? "mirror");
+    const contesto = { abitudini, serverNoti, retiInApprendimento, reteDi, impianti, censiti, chiuse };
+    const mature = righe.filter((r) => !acerba(r));
+    const acerbe = righe.filter(acerba);
+    scriviAnomalie(d, inizio, valutaFinestra({ coppie: mature, ...contesto }));
+    if (acerbe.length > 0) scriviAnomalie(d, inizio, soloAvvisiDiFonteNuova(valutaFinestra({ coppie: acerbe, ...contesto })));
     for (const r of righe) nuovaAbitudine.run(r.client, r.server, r.proto, r.porta, inizio);
   };
 }
@@ -332,14 +364,25 @@ export function creaRegistratore(): DopoFinestra {
  * visto da due punti di ascolto). Ritorna quante ne ha scritte.
  */
 export function calcolaVolumi(d: Database.Database, giorno: string): number {
-  const righe = d.prepare(`
-    SELECT giorno, ip, MAX(byte) AS byte FROM (
-      SELECT giorno, collector_id, fonte, ip, SUM(byte) AS byte FROM (
-        SELECT giorno, collector_id, fonte, client AS ip, byte FROM traffico_coppie WHERE giorno BETWEEN date(?, '-14 days') AND ?
-        UNION ALL
-        SELECT giorno, collector_id, fonte, server AS ip, byte FROM traffico_coppie WHERE giorno BETWEEN date(?, '-14 days') AND ?)
-      WHERE ip NOT IN ('esterno', 'diffusione') GROUP BY giorno, collector_id, fonte, ip)
-    GROUP BY giorno, ip`).all(giorno, giorno, giorno, giorno) as { giorno: string; ip: string; byte: number }[];
+  const perFonte = d.prepare(`
+    SELECT giorno, collector_id, fonte, ip, SUM(byte) AS byte FROM (
+      SELECT giorno, collector_id, fonte, client AS ip, byte FROM traffico_coppie WHERE giorno BETWEEN date(?, '-14 days') AND ?
+      UNION ALL
+      SELECT giorno, collector_id, fonte, server AS ip, byte FROM traffico_coppie WHERE giorno BETWEEN date(?, '-14 days') AND ?)
+    WHERE ip NOT IN ('esterno', 'diffusione') GROUP BY giorno, collector_id, fonte, ip`).all(giorno, giorno, giorno, giorno) as
+    { giorno: string; collector_id: number; fonte: string; ip: string; byte: number }[];
+  // Una fonte di flussi ancora in apprendimento non entra nel giudizio: né oggi né nei giorni prima (vedi `fontiInApprendimento`).
+  const soglia = quattordiciGiorniPrima(`${giorno} 23:59:59`);
+  const acerbe = new Set((d.prepare("SELECT collector_id, fonte FROM traffico_fonti WHERE prima_vista > ?").all(soglia) as { collector_id: number; fonte: string }[])
+    .map((f) => `${f.collector_id}|${f.fonte}`));
+  const massimi = new Map<string, { giorno: string; ip: string; byte: number }>();
+  for (const r of perFonte) {
+    if (acerbe.has(`${r.collector_id}|${r.fonte}`)) continue;
+    const k = `${r.giorno}|${r.ip}`;
+    const m = massimi.get(k);
+    if (!m || r.byte > m.byte) massimi.set(k, { giorno: r.giorno, ip: r.ip, byte: r.byte });
+  }
+  const righe = [...massimi.values()];
   const oggi = new Map<string, number>();
   const prima = new Map<string, number[]>();
   for (const r of righe) {

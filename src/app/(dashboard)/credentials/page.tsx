@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,7 +19,8 @@ import { DEFAULT_PORTS } from "@/lib/credentials/porte";
 import type { UsiCredenziale } from "@/lib/credentials/usi";
 import { fetchJson } from "@/lib/fetch-json";
 import { LoadError } from "@/components/shared/load-error";
-import { IntestazionePagina } from "@/components/shared/console";
+import { COLLEGAMENTO_TESTATA, RiquadroTestata, SEGNO_ATTENZIONE, SEGNO_OK, conta } from "@/components/shared/riquadro-testata";
+import type { EsitiCredenziali } from "@/lib/credentials/esiti";
 import { DirittiAccount } from "@/components/credentials/diritti-account";
 import {
   Table,
@@ -29,7 +30,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Trash2, Pencil, ShieldCheck } from "lucide-react";
+import { Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { WinRMSetupGuideDialog } from "@/components/shared/winrm-setup-guide-dialog";
 import { useEAdmin } from "@/hooks/use-e-admin";
@@ -56,6 +57,17 @@ type FinestraUsi =
   | { stato: "pronta"; voce: Credential; usi: UsiCredenziale; totale: number }
   | { stato: "errore"; voce: Credential; messaggio: string };
 
+/** Su quanti oggetti la voce è entrata e su quanti l'ultima prova è fallita: lo scrivono i giri, qui si legge. */
+function EsitoProve({ esito }: { esito: { funziona: number; fallita: number } | undefined }) {
+  if (!esito || (esito.funziona === 0 && esito.fallita === 0)) return <span className="text-[13px] text-muted-foreground">mai provata</span>;
+  return (
+    <span className="flex flex-wrap items-center gap-1.5">
+      {esito.funziona > 0 && <span className={SEGNO_OK}>✓ entra su {esito.funziona.toLocaleString("it-IT")}</span>}
+      {esito.fallita > 0 && <span className={SEGNO_ATTENZIONE}>▲ fallita su {esito.fallita.toLocaleString("it-IT")}</span>}
+    </span>
+  );
+}
+
 export default function CredentialsPage() {
   // da-vault: «Mostra password» solo per gli admin e solo con un interruttore del vault acceso.
   const eAdmin = useEAdmin();
@@ -72,6 +84,10 @@ export default function CredentialsPage() {
   const [testPort, setTestPort] = useState("");
   const [finestraUsi, setFinestraUsi] = useState<FinestraUsi>({ stato: "chiusa" });
   const [eliminando, setEliminando] = useState(false);
+  // Testata (01/12/2026): dove le voci entrano e dove no, e il filtro sulle voci che nessuno usa.
+  const [esiti, setEsiti] = useState<EsitiCredenziali | null>(null);
+  const [soloNonUsate, setSoloNonUsate] = useState(false);
+  const [senzaAccessoAperto, setSenzaAccessoAperto] = useState(false);
   // Voce Windows di cui si guardano i diritti: il dettaglio sta sotto l'elenco, non in una finestra.
   const [voceDiritti, setVoceDiritti] = useState<Credential | null>(null);
   const dettaglioDiritti = useRef<HTMLDivElement>(null);
@@ -79,6 +95,7 @@ export default function CredentialsPage() {
   // no-store: la GET ha una cache di 60 s, e dopo una modifica o
   // un'eliminazione l'elenco (e la colonna «Usata da») tornerebbe com'era.
   const fetchCredentials = useCallback(async () => {
+    void fetchJson<EsitiCredenziali>("/api/credentials/esiti", { cache: "no-store" }).then((r) => { if (r.ok) setEsiti(r.data); });
     const esito = await fetchJson<Credential[]>("/api/credentials", { cache: "no-store" });
     if (esito.ok) {
       setCredentials(esito.data);
@@ -200,19 +217,47 @@ export default function CredentialsPage() {
     }
   };
 
+  const nonUsate = credentials.filter((c) => c.usi_totale === 0).length;
+  const inUso = credentials.length - nonUsate;
+  const mostrate = soloNonUsate ? credentials.filter((c) => c.usi_totale === 0) : credentials;
+
   return (
-    <div className="space-y-6">
-      <IntestazionePagina
-        titolo="Credenziali riutilizzabili"
-        sottotitolo="L'archivio delle credenziali: accesso agli apparati (SSH, SNMP, Windows, API), controller UniFi e Omada, Active Directory."
-      />
+    <div className="space-y-4">
+      {/* Il nome lo dice già il menu: il titolo resta per i lettori di schermo. */}
+      <h1 className="sr-only">Credenziali</h1>
+      {/* Testata a parole (Riccardo, 01/12/2026, tavola di Credenziali). Prima: titolo, descrizione, «Elenco
+          credenziali» e un'altra riga, la stessa cosa detta tre volte, e niente che dicesse quali voci funzionano. */}
+      <div className="grid gap-3 xl:grid-cols-2">
+        <RiquadroTestata titolo="Credenziali in archivio" grande={caricamento.fase === "pronto" ? `${inUso.toLocaleString("it-IT")} di ${credentials.length.toLocaleString("it-IT")} in uso` : "—"}>
+          {caricamento.fase !== "pronto" ? null : nonUsate === 0 && !soloNonUsate ? (
+            <span className={SEGNO_OK}>✓ Tutte servono a qualcosa</span>
+          ) : (
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className={SEGNO_ATTENZIONE}>▲ {conta(nonUsate, "non usata da nessuno", "non usate da nessuno")}</span>
+              <button type="button" className={COLLEGAMENTO_TESTATA} aria-pressed={soloNonUsate} onClick={() => setSoloNonUsate((v) => !v)}>
+                {soloNonUsate ? "✕ Mostra tutte" : "Mostra solo queste ▸"}
+              </button>
+            </span>
+          )}
+        </RiquadroTestata>
+        <RiquadroTestata titolo="Dove nessuna credenziale entra" grande={esiti ? conta(esiti.senzaAccessoTotale, "oggetto", "oggetti") : "—"}>
+          {esiti && esiti.senzaAccessoTotale === 0 ? (
+            <span className={SEGNO_OK}>✓ Dove è stata provata una credenziale, almeno una entra</span>
+          ) : esiti ? (
+            <span>
+              <span className="text-muted-foreground">Hanno una credenziale assegnata, ma l&apos;ultima prova è fallita e nessun&apos;altra entra.</span>{" "}
+              <button type="button" className={COLLEGAMENTO_TESTATA} onClick={() => setSenzaAccessoAperto(true)}>Quali ▸</button>
+            </span>
+          ) : null}
+        </RiquadroTestata>
+      </div>
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle>Elenco credenziali</CardTitle>
-            <CardDescription>Una voce in uso non si elimina e non cambia tipo: «Usata da» dice dove serve.</CardDescription>
-          </div>
+          <p className="text-sm">
+            <span className="font-semibold">{soloNonUsate ? "Solo le credenziali non usate" : conta(credentials.length, "credenziale", "credenziali")}</span>
+            <span className="ml-2 text-muted-foreground">Una voce in uso non si elimina e non cambia tipo: «Usata da» dice dove serve.</span>
+          </p>
           {eAdmin && (
             <Button onClick={openCreate}>
               <Plus className="h-4 w-4 mr-2" />
@@ -229,7 +274,7 @@ export default function CredentialsPage() {
           <Dialog open={testDialogOpen} onOpenChange={(open) => { setTestDialogOpen(open); if (!open) setTestCredId(null); }}>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Test connessione</DialogTitle>
+                <DialogTitle>Prova la credenziale su un apparato</DialogTitle>
               </DialogHeader>
               <p className="text-sm text-muted-foreground">
                 Inserisci l&apos;indirizzo IP o hostname del dispositivo su cui provare le credenziali.
@@ -256,7 +301,7 @@ export default function CredentialsPage() {
                     Annulla
                   </Button>
                   <Button onClick={handleTest} disabled={!testHost.trim() || testingId !== null}>
-                    {testingId ? "Test in corso..." : "Esegui test"}
+                    {testingId ? "Prova in corso…" : "Prova"}
                   </Button>
                 </div>
               </div>
@@ -276,14 +321,15 @@ export default function CredentialsPage() {
                 <TableRow>
                   <TableHead>Nome</TableHead>
                   <TableHead>Tipo</TableHead>
-                  <TableHead>Username</TableHead>
+                  <TableHead>Utente</TableHead>
                   <TableHead>Porta</TableHead>
                   <TableHead>Usata da</TableHead>
-                  {eAdmin && <TableHead className="w-[100px]">Azioni</TableHead>}
+                  <TableHead>Esito delle prove</TableHead>
+                  {eAdmin && <TableHead className="w-[360px]"><span className="sr-only">Azioni</span></TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {credentials.map((c) => (
+                {mostrate.map((c) => (
                   <TableRow key={c.id}>
                     <TableCell className="font-medium">{c.name}</TableCell>
                     <TableCell>{c.etichetta}</TableCell>
@@ -306,11 +352,12 @@ export default function CredentialsPage() {
                         <span className="text-muted-foreground">—</span>
                       )}
                     </TableCell>
+                    <TableCell><EsitoProve esito={esiti?.perVoce[c.id]} /></TableCell>
                     {eAdmin && <TableCell>
-                      <div className="flex gap-2">
+                      <div className="flex gap-1.5">
                         {c.credential_type === "windows" && (
                           <Button
-                            variant={voceDiritti?.id === c.id ? "secondary" : "ghost"}
+                            variant={voceDiritti?.id === c.id ? "secondary" : "outline"}
                             size="sm"
                             onClick={() => apriDiritti(c)}
                             title="Cosa può fare questo account e cosa va abilitato"
@@ -320,26 +367,13 @@ export default function CredentialsPage() {
                           </Button>
                         )}
                         {TIPI_CON_PROVA.has(c.credential_type) && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => openTestDialog(c)}
-                            disabled={testingId === c.id}
-                            title="Test connessione su host"
-                          >
-                            {testingId === c.id ? "..." : "Test"}
+                          <Button variant="outline" size="sm" onClick={() => openTestDialog(c)} disabled={testingId === c.id} title="Prova la credenziale su un apparato a scelta">
+                            {testingId === c.id ? "…" : "Prova"}
                           </Button>
                         )}
-                        <Button variant="ghost" size="icon" onClick={() => void openEdit(c)} title="Modifica">
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => void handleDelete(c)}
-                          title={c.usi_totale > 0 ? "In uso: mostra dove" : "Elimina"}
-                        >
-                          <Trash2 className="h-4 w-4 text-destructive" />
+                        <Button variant="outline" size="sm" onClick={() => void openEdit(c)}>Modifica</Button>
+                        <Button variant="outline" size="sm" onClick={() => void handleDelete(c)} title={c.usi_totale > 0 ? "In uso: mostra dove" : undefined}>
+                          {c.usi_totale > 0 ? "Dove è usata" : "Elimina"}
                         </Button>
                       </div>
                     </TableCell>}
@@ -387,6 +421,33 @@ export default function CredentialsPage() {
       </Dialog>
 
       {/* v0.2.649: guida WinRM apribile dal form credenziali (type=windows) */}
+      <Dialog open={senzaAccessoAperto} onOpenChange={setSenzaAccessoAperto}>
+        <DialogContent className="sm:max-w-3xl">
+          <DialogHeader><DialogTitle>Dove nessuna credenziale entra</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Hanno almeno una credenziale assegnata, l&apos;ultima prova è fallita e nessun&apos;altra è riuscita. Apri la scheda per vedere quali credenziali ha e riprovarle.
+          </p>
+          <div className="max-h-[60vh] overflow-y-auto">
+            <Table>
+              <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>IP</TableHead><TableHead>Ultimo errore</TableHead><TableHead /></TableRow></TableHeader>
+              <TableBody>
+                {(esiti?.senzaAccesso ?? []).map((o) => (
+                  <TableRow key={`${o.tipo}:${o.id}`}>
+                    <TableCell className="font-medium">{o.nome}</TableCell>
+                    <TableCell className="font-mono text-[13px]">{o.ip ?? "—"}</TableCell>
+                    <TableCell className="max-w-96 truncate text-[13px] text-muted-foreground" title={o.errore ?? undefined}>{o.errore?.split("\n")[0] ?? "—"}</TableCell>
+                    <TableCell><Link className={COLLEGAMENTO_TESTATA} href={o.tipo === "host" ? `/hosts/${o.id}` : `/devices/${o.id}`}>Apri ▸</Link></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            {esiti && esiti.senzaAccessoTotale > esiti.senzaAccesso.length && (
+              <p className="mt-2 text-sm text-muted-foreground">+ altri {esiti.senzaAccessoTotale - esiti.senzaAccesso.length}</p>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <WinRMSetupGuideDialog open={winrmGuideOpen} onOpenChange={setWinrmGuideOpen} />
     </div>
   );

@@ -2,15 +2,15 @@
 percorso: /networks
 titolo: Subnet — le reti che DA-IPAM tiene d'occhio
 versione: 0.9.1367
-aggiornata: 2026-11-26
+aggiornata: 2026-12-01
 ---
 
 ## A cosa serve
 
-È l'elenco delle **reti (subnet)** dell'istanza: ogni riga è una rete con il suo indirizzo, la VLAN, quanti host
-contiene e quanti rispondono. DA-IPAM scansiona solo le reti che stanno qui: per far vedere una rete nuova si aggiunge
-da questa pagina. Un clic su una riga apre la [pagina della subnet](pagine/networks-id.md), con tutti i suoi host.
-Si arriva da **Network › Subnet** nel menu.
+Sono le **reti (subnet)** dell'istanza. DA-IPAM scansiona solo le reti che stanno qui: per far vedere una rete nuova
+la si aggiunge da questa pagina. La pagina ha due viste: **Mappa**, un blocco per rete con una casella per ogni
+indirizzo, ed **Elenco**, la tabella con la selezione e le azioni su più reti. Si arriva da **Network › Subnet** nel
+menu.
 
 Menu, tabelle e selezione funzionano come in tutte le pagine: vedi le [parti comuni dell'interfaccia](../INTERFACCIA.md).
 Qui sotto c'è quello che Subnet ha di suo.
@@ -19,30 +19,58 @@ Qui sotto c'è quello che Subnet ha di suo.
 
 ![La barra di Subnet](/manuale/networks/barra.png)
 
-1. `icona:search` **Cerca per nome, CIDR, posizione…**: filtra le righe mentre scrivi; `icona:x` cancella la ricerca.
-2. `tasto:plus` **Aggiungi Rete**: apre la finestra [Nuova Rete](#nuova-rete).
+Una riga sola, da sinistra a destra:
 
-## La tabella
+1. **Mappa** e **Elenco**: le due viste. Quella scelta resta la stessa alla prossima apertura.
+2. I numeri dell'istanza: reti, host, online, offline, sconosciuti.
+3. `icona:search` la ricerca. Nella Mappa filtra mentre scrivi per nome, CIDR, VLAN, posizione o **indirizzo IP**
+   (anche solo l'inizio: `192.168.4.`); nell'Elenco cerca per nome, CIDR e posizione al tasto Invio. `icona:x` la
+   cancella.
+4. Solo nella Mappa: **Ordina** (nome, VLAN, CIDR, più host, più offline, ultima scansione) e **Solo con offline**,
+   che lascia le reti con almeno un host che non risponde.
+5. **Da confermare** col numero, in giallo: apre le [reti viste, da confermare](#proposte). C'è solo se ce ne sono.
+6. `tasto:plus` **Aggiungi Rete**: apre la finestra [Nuova Rete](#nuova-rete).
+
+## La vista Mappa {#mappa}
+
+![I blocchi delle reti nella Mappa](/manuale/networks/mappa.png)
+
+Ogni rete è un blocco; a schermo largo stanno due per riga. Sopra i blocchi c'è la legenda delle caselle.
+
+1. In testa: il **nome** (un clic apre la [pagina della subnet](pagine/networks-id.md)), la VLAN, il CIDR, il gateway
+   col suo stato, quanti host sono online, offline e sconosciuti, il totale e da quanto è passata l'ultima scansione.
+2. Sotto, la griglia: **una casella = un indirizzo**, 64 caselle per riga. Una rete /24 ha quattro righe; una rete più
+   piccola ha solo le caselle che esistono.
+   Passando sopra una casella si legge l'indirizzo, il nome e lo stato. Un clic su una casella occupata apre la
+   scheda dell'host; una casella libera non fa niente.
+3. `tasto:scan` **Scansiona** cerca subito gli host di quella rete.
+4. Il pulsante **⋯** ha **Apri e modifica**, **Assegna credenziali**, **Esporta CSV host** ed **Elimina la rete**.
+
+![Il menu ⋯ di una rete](/manuale/networks/menu-rete.png)
+
+**Scansiona** e **⋯** sono azioni da **amministratore**: chi è in sola lettura non le vede.
+
+**Reti più grandi di /24.** Il blocco prende tutta la riga e mostra una griglia per ogni zona /24 che ha almeno un
+host, col suo indirizzo e i suoi conteggi; un clic sull'indirizzo della zona apre la pagina della subnet con i soli
+host di quella zona. Le zone senza host non si disegnano: in fondo al blocco c'è scritto quante
+sono, e **Mostra le zone vuote** le elenca come intervalli di indirizzi. Oltre 32 zone con host le altre si vedono
+nella pagina della subnet.
+
+## La vista Elenco {#elenco}
 
 ![La tabella delle reti](/manuale/networks/tabella.png)
 
 1. La casella nell'intestazione seleziona tutte le reti; quella su ogni riga, la riga sola (vedi
    [Più reti insieme](#selezione)).
-2. **Host**: quanti indirizzi conosce DA-IPAM in quella rete.
-3. **Online** (numero verde) e **Offline** (numero rosso): quanti host rispondono e quanti no, all'ultimo giro.
+2. **Occupazione**: una barra lunga quanto la rete rispetto alla più grande dell'elenco, divisa in online, offline e
+   sconosciuti.
+3. **Host**: quanti indirizzi conosce DA-IPAM in quella rete. **Online** e **Offline**: quanti rispondono e quanti no,
+   all'ultimo giro.
 4. **Ultima Scansione**: data e ora dell'ultimo giro su quella rete, oppure «Mai».
 5. `icona:trash` elimina la rete **con tutti i suoi host**, dopo una conferma.
 
-| Colonna | Che cosa dice |
-|---|---|
-| **Nome** | Il nome della rete. All'apertura l'elenco è ordinato per nome (`icona:arrow-up`). |
-| **CIDR** | L'indirizzo della rete con la maschera. |
-| **VLAN** | Il numero della VLAN. |
-| **Posizione** | La sede. |
-| **Host**, **Online**, **Offline** | I conteggi. |
-| **Ultima Scansione** | L'ultimo giro. |
-
-Ogni intestazione con `icona:arrow-up-down` ordina con un clic. Un clic sulla riga apre la pagina della subnet.
+Ogni intestazione con `icona:arrow-up-down` ordina con un clic. Un clic sulla riga apre la pagina della subnet. Se le
+reti sono più di 25, le pagine si cambiano dalla barra in cima.
 
 Il cestino si vede anche in sola lettura, ma eliminare una rete spetta a un **amministratore**.
 
@@ -50,7 +78,7 @@ Il cestino si vede anche in sola lettura, ma eliminare una rete spetta a un **am
 
 ![La barra della selezione](/manuale/networks/selezione.png)
 
-Spunta le caselle a sinistra: sopra la tabella compare la barra con quante reti sono scelte e quante non hanno un
+Nella vista **Elenco** spunta le caselle a sinistra: sopra la barra in cima compare la barra con quante reti sono scelte e quante non hanno un
 router (quelle vengono ignorate).
 
 1. `tasto:key` **Assegna credenziali**: dà le stesse credenziali SSH o SNMP ai router e agli switch di tutte le reti
@@ -83,28 +111,35 @@ router (quelle vengono ignorate).
 
 **Crea Rete** la salva. Al primo giro della scansione la rete si riempie.
 
-## Le reti viste, da confermare
+## Le reti viste, da confermare {#proposte}
+
+Sono le reti che DA-IPAM ha sentito passare (dalla sonda trunk o dai collector) ma che non sono ancora fra le subnet.
+Il pulsante giallo **Da confermare** in cima alla pagina ne dice il numero e apre la lista: per ogni rete l'indirizzo,
+la VLAN, il gateway e quanti indirizzi sono stati visti; **Porta … in DA-IPAM** la aggiunge con i suoi host. Le reti con
+un indirizzo solo stanno in fondo, chiuse: di solito sono schede configurate male, non reti vere. **Chiudi ▴** o un
+altro clic sul pulsante richiude.
 
 ![Le reti viste, da confermare](/manuale/networks/proposte.png)
-
-Sotto l'elenco: le reti che DA-IPAM ha sentito passare (dalla sonda trunk o dai collector) ma che non sono ancora
-nell'elenco, col numero. **Apri ▾** mostra la lista: per ogni rete l'indirizzo, la VLAN, il gateway e quanti indirizzi
-sono stati visti; **Porta … in DA-IPAM** la aggiunge con i suoi host. Le reti con un indirizzo solo stanno in fondo,
-chiuse: di solito sono schede configurate male, non reti vere. **Chiudi ▴** richiude.
 
 ## Come si fa
 
 - **Aggiungere una rete**: `tasto:plus` **Aggiungi Rete**, scrivi indirizzo e nome, scegli il router ARP, **Crea
   Rete**.
-- **Portare dentro le reti che DA-IPAM ha già sentito**: **Reti viste, da confermare** › **Apri ▾**, poi **Porta … in
+- **Portare dentro le reti che DA-IPAM ha già sentito**: **Da confermare** in cima alla pagina, poi **Porta … in
   DA-IPAM** per quelle vere.
-- **Dare la community SNMP a tutti gli switch di più reti**: spunta le reti, `tasto:key` **Assegna credenziali**,
+- **Dare la community SNMP a tutti gli switch di più reti**: nella vista **Elenco** spunta le reti, `tasto:key` **Assegna credenziali**,
   scegli la credenziale SNMP, **Applica**.
-- **Vedere quale rete ha più host spenti**: ordina per **Offline**.
-- **Togliere una rete dismessa**: `icona:trash` sulla sua riga e conferma: spariscono anche i suoi host.
+- **Vedere quale rete ha più host spenti**: nella Mappa **Ordina** › **Più offline**; nell'Elenco ordina per **Offline**.
+- **Trovare un indirizzo libero in una rete**: nella Mappa cerca le caselle vuote e passa sopra per leggere l'indirizzo.
+- **Sapere in che rete sta un indirizzo**: scrivilo nella ricerca della Mappa.
+- **Togliere una rete dismessa**: **⋯** › **Elimina la rete** sul suo blocco, oppure `icona:trash` sulla sua riga
+  nell'Elenco, e conferma: spariscono anche i suoi host.
 
 ## Cosa vogliono dire i segni
 
+- Caselle della Mappa e tratti della barra: **pieno scuro** = online, **a righe** = offline, **grigio pieno** =
+  sconosciuto (l'host è noto ma non ha mai risposto), **giallo col bordo scuro** = gateway, **vuoto** = indirizzo
+  libero. La legenda sta sopra i blocchi e sotto la tabella.
 - Numero **verde** in «Online», **rosso** in «Offline». Le colonne hanno anche il nome, non serve il colore.
 - **▲ indirizzi pubblici** fra le reti proposte: la rete non è privata, controlla che sia davvero da scansionare.
 
@@ -115,4 +150,5 @@ stanno in [Schedulazioni](pagine/settings-schedulazioni.md).
 
 ## Se la pagina è vuota
 
-«Nessuna rete configurata»: premi **Aggiungi Rete** per la prima. Se la ricerca non trova niente, cancella il testo.
+«Nessuna rete configurata»: premi **Aggiungi Rete** per la prima. «Nessuna rete trovata» nella Mappa: cancella la
+ricerca o togli **Solo con offline**.

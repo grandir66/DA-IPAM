@@ -182,6 +182,7 @@ export const NOMI_FASI: Record<string, string> = {
   pull: "scaricamento del codice",
   install: "installazione delle dipendenze",
   build: "build dell'applicazione",
+  copia_database: "copia dei database",
   scambio: "passaggio alla build nuova",
   riavvio: "riavvio del servizio",
   salute: "controllo che l'app risponda",

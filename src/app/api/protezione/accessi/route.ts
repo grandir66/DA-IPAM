@@ -4,6 +4,7 @@ import { requireAdmin, isAuthError } from "@/lib/api-auth";
 import { anteprimaPolitica } from "@/lib/protezione/anteprima";
 import { SECONDI_PROVA, annulla, conferma, osserva, politicaInVigore, prova, provaAVuoto, spegni, statoFiltro, vistiFuori, type EsitoAzione } from "@/lib/protezione/esecutore";
 import { erroriPolitica, type Politica } from "@/lib/protezione/politica";
+import { esportatoriSuQuestaAppliance, type EsportatoreLocale } from "@/lib/traffico/esportatori-locali";
 import { scriviRegistroProtezione, type RigaRegistroProtezione } from "@/lib/protezione/registro-protezione";
 
 export const dynamic = "force-dynamic";
@@ -27,13 +28,21 @@ const schema = z.discriminatedUnion("azione", [
   z.object({ azione: z.enum(["conferma", "annulla", "spegni"]) }),
 ]);
 
-/** Stato del filtro, politica in vigore, chi è stato visto restare fuori, e l'indirizzo di chi guarda. */
+/** Stato del filtro, politica in vigore, chi è stato visto restare fuori, gli apparati che mandano i flussi qui, e l'indirizzo di chi guarda. */
 export async function GET(request: Request) {
   const sessione = await requireAdmin();
   if (isAuthError(sessione)) return sessione;
   try {
     const [stato, visti] = await Promise.all([statoFiltro(), vistiFuori()]);
-    return NextResponse.json({ stato, politica: politicaInVigore(), visti, tuoIndirizzo: chiamante(request), secondiProva: SECONDI_PROVA });
+    // Flussi dagli apparati (01/12): chi manda a un collector su questa appliance va proposto per «Ricezione dati».
+    // Solo una proposta a schermo: se la lettura fallisce la pagina del filtro resta intera.
+    let esportatori: EsportatoreLocale[] = [];
+    try {
+      esportatori = esportatoriSuQuestaAppliance();
+    } catch (e) {
+      console.warn("[protezione] esportatori dei flussi non letti:", e instanceof Error ? e.message : e);
+    }
+    return NextResponse.json({ stato, politica: politicaInVigore(), visti, esportatori, tuoIndirizzo: chiamante(request), secondiProva: SECONDI_PROVA });
   } catch (e) {
     console.error("[protezione] stato del filtro:", e);
     return NextResponse.json({ error: "Stato del filtro non letto" }, { status: 500 });

@@ -1,0 +1,186 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Dashboard unica a riquadri, anche senza accesso — proposta 02/12/2026</title>
+<style>
+*{box-sizing:border-box}body{margin:0;width:1920px;font:14px/1.35 Signika,"Segoe UI",system-ui,sans-serif;color:#0D2537;background:#EDEDED}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.n{width:26px;height:26px;border-radius:50%;background:#FFD400;border:2px solid #0D2537;color:#0D2537;font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.pagina{display:grid;grid-template-columns:230px 1280px 410px}
+.menu{background:#0D2537;color:#dfe8ee;padding:16px 12px;min-height:2050px}
+.menu .marca{font-weight:700;font-size:17px;color:#fff;margin-bottom:18px}
+.menu .voce{padding:7px 10px;border-radius:7px;font-size:14.5px;display:flex;align-items:center;gap:8px}
+.menu .voce.qui{background:#00A7E7;color:#0D2537;font-weight:700}
+.menu .via{text-decoration:line-through;opacity:.55;border:2px dashed #FFD400}
+.centro{padding:16px 20px}
+.titolo{font-size:13px;letter-spacing:.1em;font-weight:700;color:#3c4d58;margin:26px 0 10px;display:flex;align-items:center;gap:10px}
+.titolo:first-child{margin-top:0}
+.titolo:after{content:"";flex:1;border-top:2px solid #0D2537;opacity:.25}
+.btn{border:1px solid #9fb0bb;background:#fff;border-radius:7px;padding:6px 13px;font-size:14px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn.qui{background:#00A7E7;border-color:#0087bd;font-weight:700}
+.btn.scuro{background:#0D2537;color:#fff;border-color:#0D2537}
+.testa{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.testa h1{margin:0;font-size:24px}.spinta{margin-left:auto}
+.griglia{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+.rq{background:#fff;border:1px solid #cfd8de;border-radius:10px;padding:10px 12px;min-height:118px}
+.rq h4{margin:0 0 6px;font-size:13px;letter-spacing:.05em;color:#3c4d58;display:flex;gap:8px;align-items:center}
+.rq h4 .apri{margin-left:auto;font-weight:400;letter-spacing:0;color:#006C96;text-decoration:underline}
+.rq.nuovo{border:2px solid #0D2537}
+.rq.spento{border:2px dashed #5B6B77;background:#f3f5f6;color:#4A6070}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c6{grid-column:span 6}.c12{grid-column:span 12}
+.tre{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.num{font-size:24px;font-weight:700;line-height:1.1}.et{font-size:12.5px;color:#4A6070}
+.fila{display:flex;gap:26px;align-items:baseline}
+.tenue{color:#4A6070}.link{color:#006C96;text-decoration:underline}
+.b{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:1px 8px;font-size:12.5px;border:1px solid #0D2537;font-weight:600;white-space:nowrap}
+.b.ok{background:#1F7A4D;color:#fff;border-color:#1F7A4D}.b.at{background:#FFD400}.b.al{background:#0D2537;color:#fff}.b.ne{background:#5B6B77;color:#fff;border-color:#5B6B77}
+.barre{display:flex;align-items:flex-end;gap:5px;height:54px;margin-top:6px}.barre i{flex:1;background:#00A7E7;border-radius:2px 2px 0 0}
+.pannello{background:#fff;border:1px solid #cfd8de;border-radius:10px}
+.barra{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid #cfd8de}
+.lib{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px}
+.lv{border:1px solid #cfd8de;border-radius:8px;padding:8px 10px;font-size:13.5px;display:flex;gap:8px;align-items:flex-start}
+.lv b{display:block}.lv .q{width:18px;height:18px;border:2px solid #0D2537;border-radius:4px;flex:none;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.lv .q.si{background:#0D2537;color:#fff}
+.lv.no{background:#f3f5f6;border-style:dashed;color:#4A6070}
+.gr{grid-column:1/-1;font-size:12.5px;letter-spacing:.08em;font-weight:700;color:#3c4d58;margin-top:4px}
+.schermo{background:#0D2537;border-radius:12px;padding:14px}
+.schermo .fin{background:#EDEDED;border-radius:8px;padding:14px 16px}
+.url{background:#fff;border:1px solid #9fb0bb;border-radius:7px;padding:6px 10px;flex:1}
+.note{background:#fff;border-left:2px solid #0D2537;padding:16px 18px;min-height:2050px}
+.note h3{margin:0 0 10px;font-size:16px}
+.note .r{display:flex;gap:10px;margin-bottom:12px;font-size:14px}
+.note .r b{display:block}
+.era{background:#f3f5f6;border:1px dashed #5B6B77;border-radius:8px;padding:6px 10px;font-size:13px;color:#3c4d58;margin-top:8px}
+</style></head><body>
+<div class="pagina">
+
+<div class="menu">
+  <div class="marca">DA-IPAM</div>
+  <div class="voce qui">▦ Dashboard <span class="n">1</span></div>
+  <div class="voce via">◉ Vista cliente</div>
+  <div class="voce">Reti</div><div class="voce">Apparati</div><div class="voce">Findings</div>
+  <div class="voce">VA</div><div class="voce">ESET</div><div class="voce">ESVA</div><div class="voce">Aggiornamenti</div>
+  <div class="voce">DHCP</div><div class="voce">DatIA Mon</div><div class="voce">Sistema</div>
+</div>
+
+<div class="centro">
+
+  <div class="titolo">A · LA DASHBOARD, UGUALE PER TUTTI</div>
+  <div class="testa">
+    <h1>Dashboard</h1>
+    <span class="tenue">70791 · aggiornata alle 10:42</span>
+    <span class="spinta"></span>
+    <span class="btn">Configurazione guidata</span>
+    <span class="btn qui">✎ Componi <span class="n">2</span></span>
+    <span class="btn">◱ Senza accesso <span class="n">7</span></span>
+  </div>
+
+  <div class="griglia">
+    <div class="rq c12" style="min-height:74px"><h4>NUMERI DELLA RETE</h4>
+      <div class="fila"><span><span class="num">96</span> <span class="et">health</span></span><span><span class="num">14</span> <span class="et">subnet</span></span><span><span class="num">364</span> <span class="et">host</span></span><span><span class="num">41</span> <span class="et">offline</span></span><span><span class="num">7</span> <span class="et">assenti</span></span><span><span class="num">22</span> <span class="et">monitorati</span></span></div></div>
+    <div class="rq c12" style="min-height:74px"><h4>SICUREZZA <span class="n">3</span></h4>
+      <div class="fila"><span><span class="num">12</span> <span class="et">critiche da sistemare</span></span><span><span class="num">58</span> <span class="et">alte</span></span><span><span class="num">214</span> <span class="et">accessi falliti 24 h</span></span><span><span class="num">3</span> <span class="et">alert</span></span><span class="tenue">gli stessi conti di Findings: i kernel non in uso non contano</span></div></div>
+
+    <div class="rq c6" style="min-height:190px"><h4>STATO HOST NEL TEMPO <span class="apri">Reti →</span></h4><div class="barre" style="height:120px"><i style="height:70%"></i><i style="height:74%"></i><i style="height:72%"></i><i style="height:80%"></i><i style="height:78%"></i><i style="height:82%"></i><i style="height:76%"></i><i style="height:84%"></i><i style="height:80%"></i><i style="height:86%"></i><i style="height:83%"></i><i style="height:88%"></i></div></div>
+    <div class="rq c6" style="min-height:190px"><h4>SUBNET <span class="apri">Vedi tutte →</span></h4><div class="tenue">Online e offline per ogni rete, come oggi</div></div>
+
+    <div class="rq nuovo c3"><h4>ESET <span class="n">4</span><span class="apri">Apri →</span></h4>
+      <div class="tre"><div><div class="num">46</div><div class="et">macchine</div></div><div><div class="num">3</div><div class="et">con rilevamenti</div></div><div><div class="num">9</div><div class="et">CVE critiche</div></div></div></div>
+    <div class="rq nuovo c3"><h4>ESVA <span class="apri">Apri →</span></h4>
+      <div class="tre"><div><div class="num">8.494</div><div class="et">messaggi 14 gg</div></div><div><div class="num">1.064</div><div class="et">fermati</div></div><div><div class="num">188</div><div class="et">in quarantena</div></div></div></div>
+    <div class="rq nuovo c3"><h4>AGGIORNAMENTI <span class="apri">Apri →</span></h4>
+      <div class="tre"><div><div class="num">17</div><div class="et">macchine indietro</div></div><div><div class="num">5</div><div class="et">patch critiche</div></div><div><div class="num">2</div><div class="et">da riavviare</div></div></div></div>
+    <div class="rq nuovo c3"><h4>VA <span class="apri">Apri →</span></h4>
+      <div class="tre"><div><div class="num">28/11</div><div class="et">ultima scansione</div></div><div><div class="num">4</div><div class="et">critiche</div></div><div><div class="num">21</div><div class="et">alte</div></div></div></div>
+
+    <div class="rq nuovo c3"><h4>DHCP <span class="apri">Apri →</span></h4>
+      <div class="tre"><div><div class="num">6</div><div class="et">ambiti</div></div><div><div class="num">71%</div><div class="et">indirizzi usati</div></div><div><div class="num">1</div><div class="et">quasi pieno</div></div></div></div>
+    <div class="rq nuovo c3"><h4>DATIA MON <span class="apri">Apri →</span></h4>
+      <div class="tre"><div><div class="num">31</div><div class="et">apparati</div></div><div><div class="num">2</div><div class="et">problemi aperti</div></div><div><div class="num">0</div><div class="et">gravi</div></div></div></div>
+    <div class="rq nuovo c3"><h4>HONEYPOT <span class="apri">Apri →</span></h4>
+      <div class="tre"><div><div class="num">0</div><div class="et">contatti 24 h</div></div><div><div class="num">2</div><div class="et">in 30 giorni</div></div><div><div class="num">3</div><div class="et">esche attive</div></div></div></div>
+    <div class="rq spento c3"><h4>DNS <span class="n">5</span></h4>Modulo spento: il riquadro non c'è nella dashboard e nella libreria compare in grigio.</div>
+  </div>
+
+  <div class="titolo">B · «COMPONI», SOLO PER L'AMMINISTRATORE</div>
+  <div class="pannello">
+    <div class="barra">
+      <b>Sto componendo:</b>
+      <span class="btn qui">Dashboard di tutti</span>
+      <span class="btn">Dashboard senza accesso</span> <span class="n">6</span>
+      <span class="spinta"></span>
+      <span class="tenue">trascina per spostare, tira l'angolo per allargare</span>
+      <span class="btn">Annulla</span><span class="btn scuro">Salva</span>
+    </div>
+    <div class="lib">
+      <div class="gr">RETE</div>
+      <div class="lv"><span class="q si">✓</span><span><b>Numeri della rete</b>Health, subnet, host, offline</span></div>
+      <div class="lv"><span class="q si">✓</span><span><b>Stato host nel tempo</b>24 ore, 7 o 30 giorni</span></div>
+      <div class="lv"><span class="q si">✓</span><span><b>Subnet</b>Online e offline per rete</span></div>
+      <div class="lv"><span class="q"></span><span><b>Transizioni recenti</b>Chi si è acceso o spento</span></div>
+      <div class="gr">SICUREZZA</div>
+      <div class="lv"><span class="q si">✓</span><span><b>Sicurezza</b>Critiche, alte, accessi, alert</span></div>
+      <div class="lv"><span class="q"></span><span><b>Accessi falliti per utente</b>Gli account che sbagliano di più</span></div>
+      <div class="lv"><span class="q"></span><span><b>Rischio del dominio</b>Punteggio e rilievi gravi</span></div>
+      <div class="lv"><span class="q"></span><span><b>Certificati</b>Scaduti o in scadenza</span></div>
+      <div class="gr">MODULI — UNO PER OGNI MODULO ACCESO</div>
+      <div class="lv"><span class="q si">✓</span><span><b>ESET</b>Macchine, rilevamenti, CVE</span></div>
+      <div class="lv"><span class="q si">✓</span><span><b>ESVA</b>Messaggi, fermati, quarantena</span></div>
+      <div class="lv"><span class="q si">✓</span><span><b>Aggiornamenti</b>Macchine indietro, patch critiche</span></div>
+      <div class="lv no"><span class="q"></span><span><b>DNS</b>Modulo spento · <span class="link">Accendilo in Moduli</span></span></div>
+    </div>
+  </div>
+
+  <div class="titolo">C · LA DASHBOARD SENZA ACCESSO</div>
+  <div class="pannello" style="margin-bottom:12px">
+    <div class="barra">
+      <b>Dashboard senza accesso</b> <span class="n">7</span>
+      <span class="b ne">■ Spenta</span>
+      <span class="btn scuro">Accendi</span>
+      <span class="spinta"></span>
+      <span class="tenue">chi ha l'indirizzo la vede senza nome e password</span>
+    </div>
+    <div class="barra" style="border-bottom:0">
+      <span class="tenue">Indirizzo</span>
+      <span class="url mono">https://&lt;questo-ipam&gt;/vetrina/k7Qm…x2Rf9a (43 caratteri)</span> <span class="n">8</span>
+      <span class="btn">Copia</span><span class="btn">Apri</span><span class="btn">↻ Cambia chiave</span>
+      <span class="tenue">aperta l'ultima volta: mai</span>
+    </div>
+  </div>
+
+  <div class="schermo">
+    <div style="color:#dfe8ee;font-size:13px;margin-bottom:8px;display:flex;gap:10px;align-items:center">Come la vede chi apre l'indirizzo: nessun menu, nessun pulsante <span class="n">9</span></div>
+    <div class="fin">
+      <div class="testa"><h1 style="font-size:20px">70791 · stato della rete</h1><span class="tenue">aggiornata alle 10:42 · si ricarica da sola ogni 5 minuti</span></div>
+      <div class="griglia">
+        <div class="rq c12" style="min-height:70px"><h4>NUMERI DELLA RETE</h4><div class="fila"><span><span class="num">96</span> <span class="et">health</span></span><span><span class="num">364</span> <span class="et">host</span></span><span><span class="num">41</span> <span class="et">offline</span></span><span><span class="num">12</span> <span class="et">critiche da sistemare</span></span></div></div>
+        <div class="rq c4"><h4>ESVA</h4><div class="tre"><div><div class="num">8.494</div><div class="et">messaggi</div></div><div><div class="num">1.064</div><div class="et">fermati</div></div><div><div class="num">188</div><div class="et">quarantena</div></div></div></div>
+        <div class="rq c4"><h4>AGGIORNAMENTI</h4><div class="tre"><div><div class="num">17</div><div class="et">macchine indietro</div></div><div><div class="num">5</div><div class="et">critiche</div></div><div><div class="num">2</div><div class="et">da riavviare</div></div></div></div>
+        <div class="rq spento c4"><h4>NON OFFERTI QUI <span class="n">10</span></h4>Transizioni, accessi per utente, apparati nuovi, subnet: portano nomi o indirizzi.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="note">
+  <h3>Oggetti</h3>
+  <div class="r"><span class="n">1</span><span><b>Una voce sola: «Dashboard»</b>È la casa a riquadri che oggi sta in «Vista cliente». La voce «Vista cliente» sparisce dal menu; le sue pagine interne (reti, apparati, dominio) restano dove sono.<div class="era">Oggi: due pagine con gli stessi riquadri e gli stessi conti, una fissa e una componibile.</div></span></div>
+  <div class="r"><span class="n">2</span><span><b>«Componi» lo vede solo l'amministratore</b>Tutti gli altri vedono la stessa dashboard, senza poterla spostare. È già così in «Vista cliente»: non cambia.</span></div>
+  <div class="r"><span class="n">3</span><span><b>Conti uguali a Findings</b>Le CVE dei kernel non in uso escono dai numeri di «Sicurezza» e dai report. È la tua decisione 1 di stamattina, fatta qui.</span></div>
+  <div class="r"><span class="n">4</span><span><b>Un riquadro per modulo</b>Tre numeri e «Apri →» verso la pagina del modulo. Bordo scuro in tavola = riquadro nuovo. Sette da scrivere: ESET, ESVA, Aggiornamenti, VA, DHCP, DatIA Mon, Honeypot; DNS se lo vuoi. I numeri in tavola sono d'esempio: quelli veri li prendo dalle pagine dei moduli.</span></div>
+  <div class="r"><span class="n">5</span><span><b>Modulo spento = riquadro assente</b>Nella dashboard non lascia un buco. Nella libreria resta in grigio col rimando a Moduli, così si sa che esiste.</span></div>
+  <div class="r"><span class="n">6</span><span><b>Due composizioni, stesso strumento</b>In «Componi» si sceglie quale si sta sistemando: quella di tutti o quella senza accesso. La libreria è raggruppata: Rete, Sicurezza, Moduli.</span></div>
+  <div class="r"><span class="n">7</span><span><b>Interruttore, nasce spenta</b>Finché è spenta l'indirizzo risponde «pagina non trovata», come se non esistesse. Accendere e spegnere finisce nel registro delle azioni con chi e quando.</span></div>
+  <div class="r"><span class="n">8</span><span><b>Indirizzo con la chiave</b>La chiave si vede intera solo qui, a un amministratore. «Cambia chiave» rende inutile l'indirizzo di prima all'istante. Troppi tentativi con chiavi sbagliate dallo stesso indirizzo vengono fermati.</span></div>
+  <div class="r"><span class="n">9</span><span><b>Pagina nuda, sola lettura</b>Niente menu, niente collegamenti, niente pulsanti: buona per uno schermo a parete o per il cliente. Nessun'altra pagina e nessuna API si apre con quella chiave.</span></div>
+  <div class="r"><span class="n">10</span><span><b>Solo riquadri fatti di numeri</b>Ogni riquadro dichiara se ha una forma «solo numeri». Quelli con nomi di macchine, utenti o indirizzi non compaiono nella libreria della dashboard senza accesso: non si possono mettere nemmeno per sbaglio.</span></div>
+
+  <h3 style="margin-top:22px">Cosa NON cambia</h3>
+  <div class="r"><span>La libreria dei 16 riquadri di oggi, la griglia a 12 colonne, il salvataggio per cliente. I pulsanti «Configurazione guidata» e «Pulizia host» restano in testa.</span></div>
+
+  <h3 style="margin-top:22px">Tappe</h3>
+  <div class="r"><span><b>1 · Dashboard unica</b>«/» mostra la casa, via la pagina vecchia e la voce «Vista cliente», conti allineati a Findings.</span></div>
+  <div class="r"><span><b>2 · Riquadri dei moduli</b>I sette riquadri, con la libreria a gruppi.</span></div>
+  <div class="r"><span><b>3 · Senza accesso</b>Composizione, interruttore, chiave, pagina nuda. Tocca l'autenticazione: controlli completi, nasce spenta.</span></div>
+</div>
+
+</div>
+</body></html>

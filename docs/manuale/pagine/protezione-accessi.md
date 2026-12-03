@@ -2,7 +2,7 @@
 percorso: /protezione/accessi
 titolo: Chi può collegarsi — il filtro degli accessi alla macchina
 versione: 0.9.1367
-aggiornata: 2026-11-26
+aggiornata: 2026-12-03
 ---
 
 ## A cosa serve
@@ -11,7 +11,7 @@ Decide **da quali indirizzi si arriva alle porte della macchina**, gruppo di por
 filtro che lo fa rispettare. È pensata per non chiudersi fuori: prima si osserva chi arriva, poi si prova per poco
 tempo, poi si conferma.
 
-Si arriva dalla scheda **Chi può collegarsi** di **Sicurezza › Protezione** (le schede sono descritte in
+Si arriva da **Protezione › Chi può collegarsi** (il gruppo in fondo al menu, solo per gli amministratori) (le schede sono descritte in
 [Stato della protezione](pagine/protezione.md)). Solo amministratori. Nessuna schermata nel manuale.
 
 Finché non si preme **Metti in osservazione** o **Applica in prova**, quello che si cambia nella pagina è una
@@ -50,6 +50,11 @@ Per ogni gruppo:
 - il campo per aggiungerne uno (un indirizzo singolo o una rete) con **Aggiungi**, e **Aggiungi il mio (…)** per
   aggiungere l'indirizzo da cui stai guardando;
 - **Apri a tutti**, per i gruppi che devono restare pubblici, o **Chiudi: solo l'elenco** per tornare all'elenco.
+
+Nel gruppo **Ricezione dati**, se su questa appliance c'è anche un collector del traffico, un riquadro **Da fare**
+elenca i router e i firewall che gli mandano i flussi (NetFlow, IPFIX, sFlow) e non sono ancora nell'elenco.
+**Ammetti in Ricezione dati** li mette nella bozza; poi valgono i gesti di sempre (osservazione, prova, conferma).
+Niente entra nel filtro da solo. I flussi si vedono in **Network › Traffico** › **Collector e controlli**.
 
 Durante una prova gli elenchi non si cambiano. Quando la bozza è diversa dalla politica in vigore, la pagina lo dice
 con ▲.

@@ -19,6 +19,8 @@ LETTURE = {"/v1/coppie": archivio.leggi_coppie, "/v1/fatti": archivio.leggi_fatt
            "/v1/identita": archivio.leggi_identita,
            "/v1/esterni": archivio.leggi_esterni, "/v1/nomi-ip": archivio.leggi_nomi_ip,
            "/v1/connessioni": archivio.leggi_connessioni,
+           "/v1/apparati": archivio.leggi_apparati,  # flussi esportati dagli apparati, per coppia di interfacce
+           "/v1/nat": archivio.leggi_nat,  # traduzioni NAT raccontate dagli apparati (uscita e pubblicazioni)
            "/v1/accessi": archivio.leggi_accessi}  # vuota finché sul collector ACCESSI non è 1
 
 
@@ -82,6 +84,9 @@ def crea_server(percorso_db: str, gettone: str, nome: str, avviato: str,
                             # l'ultima finestra in cui il tetto sulle righe ha tagliato del dettaglio ("" = mai)
                             "finestra_tagliata": archivio.leggi_stato(db, "finestra_tagliata", ""),
                             "scartati": int(archivio.leggi_stato(db, "zeek_scartati", "0") or 0),
+                            # flussi dagli apparati (01/12): chi manda, e quante righe sono arrivate da chi non è dichiarato
+                            "apparati": archivio.stato_apparati(db),
+                            "flussi_rifiutati": int(archivio.leggi_stato(db, "flussi_rifiutati", "0") or 0),
                         })
                     elif url.path in LETTURE:
                         q = parse_qs(url.query)

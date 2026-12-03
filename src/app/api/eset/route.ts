@@ -27,12 +27,13 @@ function stato() {
   const db = getTenantDb(tenant);
   assicuraSchemaEset(db);
   const giro = db.prepare("SELECT iniziato, finito, esito, macchine, vulnerabilita, software, dettaglio FROM eset_giro ORDER BY id DESC LIMIT 1").get() ?? null;
-  const macchine = (db.prepare("SELECT COUNT(*) AS n FROM eset_macchina").get() as { n: number }).n;
+  // Le ferme (versione 2 del contratto) non contano qui, come quando non arrivavano.
+  const macchine = (db.prepare("SELECT COUNT(*) AS n FROM eset_macchina WHERE COALESCE(ferma, 0) = 0").get() as { n: number }).n;
   const daAbbinare = db
     .prepare(
       `SELECT m.uuid, m.nome, m.hostname, m.ip_locale, m.seriale, m.console, m.ultimo_contatto, COALESCE(a.per, 'nessuno') AS per, COALESCE(a.a_mano, 0) AS a_mano
          FROM eset_macchina m LEFT JOIN eset_abbinamento a ON a.macchina_uuid = m.uuid
-        WHERE a.host_id IS NULL ORDER BY m.nome COLLATE NOCASE LIMIT 500`,
+        WHERE a.host_id IS NULL AND COALESCE(m.ferma, 0) = 0 ORDER BY m.nome COLLATE NOCASE LIMIT 500`,
     )
     .all() as Array<{ uuid: string; nome: string; hostname: string | null; ip_locale: string | null; seriale: string | null; console: string | null; ultimo_contatto: string | null; per: string; a_mano: number }>;
   const perMotivo = db.prepare("SELECT per, COUNT(*) AS n FROM eset_abbinamento WHERE host_id IS NOT NULL GROUP BY per").all() as Array<{ per: string; n: number }>;

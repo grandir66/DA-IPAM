@@ -2,6 +2,7 @@
 
 Configurazione da variabili d'ambiente (systemd le carica da /etc/collector-traffico/collector.env):
 MIRROR_IF, RETI_INTERNE (aggiunte, separate da virgola), MIRROR_DOPPIO=1, NOME, DATI, CONF,
+FLUSSI (no | netflow | sflow | netflow,sflow) ed ESPORTATORI (gli apparati ammessi a mandare flussi, separati da virgola),
 SONDE_NOTE (indirizzi che scandiscono per mestiere, separati da virgola: il loro traffico non si conta),
 PROFILO (avanzato = registri di Zeek in DATI/zeek; leggero = file di pmacct in DATI/in).
 """
@@ -15,7 +16,7 @@ import sys
 import threading
 import time
 
-from . import api, archivio, piega, zeek_adattatore
+from . import api, apparati, archivio, piega, zeek_adattatore
 
 OGNI_S = 30
 # Un file più giovane di così può essere ancora in scrittura da parte di pmacct.
@@ -55,25 +56,45 @@ def contatori_scheda(scheda: str, testo: str) -> tuple[int, int] | None:
 
 
 def giro(db, cartella_in: str, reti: list[str], doppio: bool, adesso: float | None = None, tetto_esterni: int = 0,
-         sonde: frozenset[str] = frozenset()) -> int:
-    """Un giro: ogni file pronto diventa una finestra, poi si cancella. Ritorna le righe scritte."""
+         sonde: frozenset[str] = frozenset(), esportatori: frozenset[str] | None = None,
+         solo_fonti: tuple[str, ...] | None = None) -> int:
+    """Un giro: ogni file pronto diventa una finestra, poi si cancella. Ritorna le righe scritte.
+    `esportatori`: gli apparati ammessi a mandare flussi (None = non si filtra: file senza apparato, prove).
+    `solo_fonti`: si prendono solo i file di quelle fonti, gli altri restano dove sono."""
     adesso = time.time() if adesso is None else adesso
     scritte = 0
     for nome in sorted(os.listdir(cartella_in)):
         percorso = os.path.join(cartella_in, nome)
+        fonte = fonte_da_nome(nome)
+        if solo_fonti is not None and fonte not in solo_fonti:
+            continue
+        dagli_apparati: list[dict] = []
         try:
             mtime = os.path.getmtime(percorso)
             if not os.path.isfile(percorso) or adesso - mtime < FERMO_DA_S:
                 continue
             with open(percorso, encoding="utf-8", errors="replace") as f:
                 righe = piega.da_pmacct(f.read())
-            coppie = [c for c in piega.piega(righe, reti) if not piega.rumore_di_sonda(c["client"], c["server"], c["proto"], c["porta"], sonde)]
+            if fonte != "mirror" and any("apparato" in r for r in righe):
+                if esportatori is not None:
+                    righe, rifiutate = apparati.solo_ammessi(righe, esportatori)
+                    archivio.aggiungi_stato(db, "flussi_rifiutati", rifiutate)
+                dagli_apparati = righe
+                # Due apparati sulla stessa strada vedono lo stesso flusso: il massimo, non la somma.
+                grezze = apparati.coppie_massimo(righe, reti)
+            else:
+                grezze = piega.piega(righe, reti)
+            coppie = [c for c in grezze if not piega.rumore_di_sonda(c["client"], c["server"], c["proto"], c["porta"], sonde)]
         except OSError:
             continue
-        fonte = fonte_da_nome(nome)
         # Il raddoppio è del mirror (entrata e uscita copiate): i flussi esportati dagli apparati non c'entrano.
         if doppio and fonte == "mirror":
             coppie = piega.dimezza(coppie)
+        if dagli_apparati:
+            archivio.scrivi_apparati(db, inizio_da_nome(nome, mtime), fonte, apparati.porte(dagli_apparati), apparati.visti(dagli_apparati))
+            tradotti = apparati.nat(dagli_apparati)
+            if tradotti:
+                archivio.scrivi_nat(db, inizio_da_nome(nome, mtime), fonte, tradotti)
         scritte += archivio.scrivi_finestra(db, inizio_da_nome(nome, mtime), coppie, fonte=fonte)
         # Le destinazioni esterne solo dal mirror: i flussi campionati dello stesso tratto le conterebbero due volte.
         if tetto_esterni > 0 and fonte == "mirror":
@@ -103,6 +124,9 @@ def main() -> int:
     reti = piega.RETI_INTERNE_DI_SERIE + [r for r in os.environ.get("RETI_INTERNE", "").split(",") if r.strip()]
     sonde = piega.sonde_note(os.environ.get("SONDE_NOTE", ""))
     doppio = os.environ.get("MIRROR_DOPPIO", "0") == "1"
+    # Flussi dagli apparati: elenco chiuso. Vuoto = nessuna riga di flussi entra, qualunque cosa arrivi.
+    esportatori = apparati.ammessi(os.environ.get("ESPORTATORI", ""))
+    flussi = tuple(apparati.fonti_accese(os.environ.get("FLUSSI", "no")))
     # Quanti indirizzi esterni tenere per host e finestra; 0 (o ESTERNI=0) li spegne.
     try:
         tetto_esterni = 0 if os.environ.get("ESTERNI", "1") == "0" else max(0, int(os.environ.get("ESTERNI_PER_HOST", str(piega.ESTERNI_PER_HOST))))
@@ -135,15 +159,18 @@ def main() -> int:
         certificato=os.path.join(conf, "cert.pem"), chiave=os.path.join(conf, "chiave.pem"),
     )
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    print(f"collector: avviato, scheda in mirror {'presente' if scheda else 'NON configurata'}", flush=True)
+    print(f"collector: avviato, scheda in mirror {'presente' if scheda else 'NON configurata'}, "
+          f"flussi dagli apparati {'/'.join(flussi) if flussi else 'spenti'} ({len(esportatori)} dichiarati)", flush=True)
 
     ultimo_sfoltimento = 0.0
     while True:
         try:
             if profilo == "avanzato":
                 scritte = zeek_adattatore.giro_zeek(db, cartella_zeek, reti, tetto_esterni, sonde=sonde) if os.path.isdir(cartella_zeek) else 0
+                if flussi:  # con Zeek la copia la conta lui: dalla cartella di pmacct si prendono solo i flussi degli apparati
+                    scritte += giro(db, cartella_in, reti, False, sonde=sonde, esportatori=esportatori, solo_fonti=flussi)
             else:
-                scritte = giro(db, cartella_in, reti, doppio, tetto_esterni=tetto_esterni, sonde=sonde)
+                scritte = giro(db, cartella_in, reti, doppio, tetto_esterni=tetto_esterni, sonde=sonde, esportatori=esportatori)
             if scritte:
                 print(f"collector: {scritte} coppie archiviate", flush=True)
             if profilo == "avanzato":

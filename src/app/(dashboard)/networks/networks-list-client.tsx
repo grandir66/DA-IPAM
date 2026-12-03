@@ -3,7 +3,7 @@ import { useEAdmin } from "@/hooks/use-e-admin";
 import { useLatestRequest } from "@/hooks/use-latest-request";
 import { parseDbDate } from "@/lib/db-date";
 
-import { useState, useCallback, useEffect, useRef, type ReactNode } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -45,6 +45,29 @@ import { Plus, Trash2, Network, Key, Scan, X, Search, Router, Download } from "l
 import { toast } from "sonner";
 import type { NetworkWithStats } from "@/types";
 import { siAgganciaDaSola } from "@/lib/credentials/tipi";
+import { cn } from "@/lib/utils";
+import { Vuoto } from "@/components/shared/console";
+import { SCHEDA_ACCESA, SCHEDA_BASE, SCHEDA_SPENTA } from "@/components/shared/forma-scheda";
+import { BarraOccupazione, LegendaSubnet } from "@/components/dashboard/barre-subnet";
+import { ordinaReti, reteTrovata, type HostMappa, type OrdineMappa } from "@/lib/networks/mappa-reti";
+import type { ReteProposta } from "@/lib/trunk/reti-proposte";
+import { LegendaMappa, MappaReti } from "./mappa-reti";
+import { RetiProposte } from "./reti-proposte";
+
+type Vista = "mappa" | "elenco";
+const VISTE: Array<{ valore: Vista; titolo: string; descrizione: string }> = [
+  { valore: "mappa", titolo: "Mappa", descrizione: "Un blocco per rete, una casella per indirizzo" },
+  { valore: "elenco", titolo: "Elenco", descrizione: "La tabella delle reti: selezione, azioni di gruppo, ordinamento" },
+];
+const ORDINI: Array<{ valore: OrdineMappa; testo: string }> = [
+  { valore: "nome", testo: "Nome" },
+  { valore: "vlan", testo: "VLAN" },
+  { valore: "cidr", testo: "CIDR" },
+  { valore: "host", testo: "Più host" },
+  { valore: "offline", testo: "Più offline" },
+  { valore: "scansione", testo: "Ultima scansione" },
+];
+const CHIAVE_VISTA = "da-ipam:subnet:vista";
 
 interface NetworkWithRouter extends NetworkWithStats {
   router_id?: number | null;
@@ -59,8 +82,10 @@ interface Credential {
 interface NetworksListClientProps {
   initialNetworks: (NetworkWithStats & { router_id?: number | null })[];
   routers: { id: number; name: string; host: string }[];
-  /** Riquadro fra l'intestazione e l'elenco: le reti viste dal trunk da confermare (09/11). */
-  sottoIntestazione?: ReactNode;
+  /** Gli host di tutte le reti, per la vista «Mappa» (01/12/2026). */
+  hostMappa: HostMappa[];
+  /** Le reti viste dal trunk o dai collector, da confermare (09/11): le apre il pulsante «Da confermare». */
+  proposte: ReteProposta[];
 }
 
 const ROUTER_VENDOR_OPTIONS = [
@@ -81,9 +106,25 @@ const ROUTER_PROTOCOL_OPTIONS = [
   { value: "api", label: "API REST" },
 ] as const;
 
-export function NetworksListClient({ initialNetworks, routers: initialRouters, sottoIntestazione }: NetworksListClientProps) {
+export function NetworksListClient({ initialNetworks, routers: initialRouters, hostMappa, proposte }: NetworksListClientProps) {
   const eAdmin = useEAdmin();
   const router = useRouter();
+  // Mappa di serie (Riccardo, 01/12/2026); la scelta resta nel browser. Si legge dopo il primo disegno:
+  // il server non la conosce, e leggerla subito farebbe divergere le due rese.
+  const [vista, setVistaStato] = useState<Vista>("mappa");
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(CHIAVE_VISTA) === "elenco") setVistaStato("elenco");
+    } catch { /* archivio del browser non disponibile: resta la mappa */ }
+  }, []);
+  const setVista = (v: Vista) => {
+    setVistaStato(v);
+    try { window.localStorage.setItem(CHIAVE_VISTA, v); } catch { /* idem */ }
+  };
+  const [ordineMappa, setOrdineMappa] = useState<OrdineMappa>("nome");
+  const [soloOffline, setSoloOffline] = useState(false);
+  const [proposteAperte, setProposteAperte] = useState(false);
+  const [inScansione, setInScansione] = useState<number | null>(null);
   const [networks, setNetworks] = useState<NetworkWithRouter[]>((initialNetworks ?? []) as NetworkWithRouter[]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
@@ -291,6 +332,7 @@ export function NetworksListClient({ initialNetworks, routers: initialRouters, s
       if (res.ok) {
         toast.success(data.message);
         refreshNetworks();
+        router.refresh();
       } else {
         toast.error(data.error || "Errore nella scansione");
       }
@@ -300,8 +342,9 @@ export function NetworksListClient({ initialNetworks, routers: initialRouters, s
     setScanning(false);
   }
 
-  async function handleExportCsv() {
-    if (selectedIds.size === 0) {
+  async function handleExportCsv(soloQueste?: number[]) {
+    const daEsportare = soloQueste ?? Array.from(selectedIds);
+    if (daEsportare.length === 0) {
       toast.error("Seleziona almeno una subnet");
       return;
     }
@@ -310,7 +353,7 @@ export function NetworksListClient({ initialNetworks, routers: initialRouters, s
       const res = await fetch("/api/networks/export-csv", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ network_ids: Array.from(selectedIds) }),
+        body: JSON.stringify({ network_ids: daEsportare }),
       });
       if (!res.ok) {
         let msg = "Export non riuscito";
@@ -456,6 +499,7 @@ export function NetworksListClient({ initialNetworks, routers: initialRouters, s
     setNewNetworkRouterId("");
     setNetworkCredentialIds([]);
     refreshNetworks();
+    router.refresh();
 
     // Se è stato assegnato un router, verifica subito reachability + credenziali
     // e scarica ARP/DHCP, così l'utente ha conferma immediata senza lanciare una scan.
@@ -499,6 +543,39 @@ export function NetworksListClient({ initialNetworks, routers: initialRouters, s
     }
   }
 
+  /** «Scansiona» sul blocco di una rete: lo stesso giro di scoperta che lancia la pagina della rete. */
+  async function handleScansionaRete(id: number) {
+    const nome = initialNetworks.find((n) => n.id === id)?.name ?? "rete";
+    setInScansione(id);
+    try {
+      const res = await fetch("/api/scans/trigger", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ network_id: id, scan_type: "network_discovery" }),
+      });
+      if (res.ok) {
+        toast.success(`Scansione di ${nome} avviata: la mappa si aggiorna a giro finito`);
+      } else {
+        const d = (await res.json().catch(() => null)) as { error?: unknown } | null;
+        toast.error(typeof d?.error === "string" ? d.error : "Errore nell'avvio della scansione");
+      }
+    } catch {
+      toast.error("Errore nell'avvio della scansione");
+    }
+    setInScansione(null);
+  }
+
+  // La mappa lavora su tutte le reti (arrivano dal server, senza pagine) e filtra nel browser mentre si scrive.
+  const totali = useMemo(() => initialNetworks.reduce(
+    (t, n) => ({ host: t.host + n.total_hosts, online: t.online + n.online_count, offline: t.offline + n.offline_count, sconosciuti: t.sconosciuti + n.unknown_count }),
+    { host: 0, online: 0, offline: 0, sconosciuti: 0 },
+  ), [initialNetworks]);
+  const retiMappa = useMemo(
+    () => ordinaReti(initialNetworks.filter((n) => (!soloOffline || n.offline_count > 0) && reteTrovata(n, searchInput, hostMappa)), ordineMappa),
+    [initialNetworks, hostMappa, searchInput, soloOffline, ordineMappa],
+  );
+  const maxHost = Math.max(1, ...networks.map((n) => n.total_hosts));
+
   async function handleDelete(id: number, name: string) {
     if (!confirm(`Eliminare la rete "${name}" e tutti gli host associati?`)) return;
 
@@ -506,14 +583,15 @@ export function NetworksListClient({ initialNetworks, routers: initialRouters, s
     if (res.ok) {
       toast.success("Rete eliminata");
       refreshNetworks();
+      router.refresh();
     } else {
       toast.error("Errore nell'eliminazione");
     }
   }
 
   return (
-    <div className="space-y-6">
-      {eAdmin && selectedIds.size > 0 && (
+    <div className="space-y-3">
+      {eAdmin && vista === "elenco" && selectedIds.size > 0 && (
         <Card size="sm">
           <CardContent className="py-3 flex items-center justify-between gap-4">
             <CardDescription>
@@ -533,7 +611,7 @@ export function NetworksListClient({ initialNetworks, routers: initialRouters, s
                 <Scan className="h-4 w-4 mr-2" />
                 {scanning ? "Scansione..." : "Scansiona dispositivi"}
               </Button>
-              <Button variant="outline" size="sm" onClick={handleExportCsv} disabled={exportingCsv || !eAdmin} title={eAdmin ? undefined : "Le esportazioni le scarica solo un amministratore"}>
+              <Button variant="outline" size="sm" onClick={() => handleExportCsv()} disabled={exportingCsv || !eAdmin} title={eAdmin ? undefined : "Le esportazioni le scarica solo un amministratore"}>
                 <Download className="h-4 w-4 mr-2" />
                 {exportingCsv ? "Export…" : "Esporta CSV host"}
               </Button>
@@ -545,7 +623,7 @@ export function NetworksListClient({ initialNetworks, routers: initialRouters, s
         </Card>
       )}
 
-      <Dialog open={assignDialogOpen} onOpenChange={setAssignDialogOpen}>
+      <Dialog open={assignDialogOpen} onOpenChange={(o) => { setAssignDialogOpen(o); if (!o && vista === "mappa") clearSelection(); }}>
         <DialogContent className={DIALOG_PANEL_WIDE_CLASS}>
           <DialogHeader className="shrink-0 border-b border-border/50 px-4 pt-4 pb-3">
             <DialogTitle>Assegna credenziali alle reti selezionate</DialogTitle>
@@ -574,32 +652,67 @@ export function NetworksListClient({ initialNetworks, routers: initialRouters, s
         </DialogContent>
       </Dialog>
 
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-x-3">
-            <h1 className="text-xl font-bold tracking-tight">Subnet</h1>
-            {/* Paginazione nella riga del titolo (Riccardo, 20/10). */}
-            <Pagination inTesta page={page} totalPages={totalPages} onPageChange={handlePageChange} />
-          </div>
-          <p className="text-muted-foreground text-sm mt-0.5">Gestisci le subnet monitorate</p>
+      {/* Una riga sola, divisa in aree (STILE-UI): schede · numeri · ricerca e ordine · azioni a destra. */}
+      <h1 className="sr-only">Subnet</h1>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div role="tablist" aria-label="Vista delle subnet" className="flex items-center gap-2">
+          {VISTE.map((v) => (
+            <button key={v.valore} type="button" role="tab" aria-selected={vista === v.valore} title={v.descrizione} onClick={() => setVista(v.valore)}
+              className={cn(SCHEDA_BASE, vista === v.valore ? SCHEDA_ACCESA : SCHEDA_SPENTA)}>
+              {v.titolo}
+            </button>
+          ))}
         </div>
-        <div className="flex items-center gap-2 flex-1 max-w-sm">
+        <span className="h-6 w-px bg-border" aria-hidden />
+        <div className="flex items-baseline gap-3 text-sm text-muted-foreground">
+          {([[initialNetworks.length, "reti"], [totali.host, "host"], [totali.online, "online"], [totali.offline, "offline"], [totali.sconosciuti, "sconosciuti"]] as const).map(([n, parola]) => (
+            <span key={parola}><b className="font-mono text-base tabular-nums text-foreground">{n}</b> {parola}</span>
+          ))}
+        </div>
+        <span className="h-6 w-px bg-border" aria-hidden />
+        <div className="flex w-80 items-center gap-1">
           <div className="relative flex-1">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Cerca per nome, CIDR, posizione..."
+              placeholder={vista === "mappa" ? "Cerca nome, CIDR, VLAN, posizione, IP…" : "Cerca per nome, CIDR, posizione..."}
+              aria-label="Cerca fra le subnet"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") handleSearchSubmit(); }}
               className="pl-8"
             />
           </div>
-          {search && (
-            <Button variant="ghost" size="icon-sm" onClick={() => { setSearchInput(""); setSearch(""); }}>
+          {(search || searchInput) && (
+            <Button variant="ghost" size="icon-sm" aria-label="Cancella la ricerca" onClick={() => { setSearchInput(""); setSearch(""); }}>
               <X className="h-4 w-4" />
             </Button>
           )}
         </div>
+        {vista === "mappa" ? (
+          <>
+            <label className="flex items-center gap-1.5 text-sm">
+              <span className="text-muted-foreground">Ordina</span>
+              <select value={ordineMappa} onChange={(e) => setOrdineMappa(e.target.value as OrdineMappa)}
+                className="h-9 rounded-md border border-input bg-card px-2 text-sm font-medium">
+                {ORDINI.map((o) => <option key={o.valore} value={o.valore}>{o.testo}</option>)}
+              </select>
+            </label>
+            <label className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-input bg-card px-2.5 text-sm font-medium">
+              <Checkbox checked={soloOffline} onCheckedChange={(v) => setSoloOffline(v === true)} />
+              Solo con offline
+            </label>
+          </>
+        ) : (
+          <Pagination inTesta page={page} totalPages={totalPages} onPageChange={handlePageChange} />
+        )}
+        <span className="flex-1" />
+        {proposte.length > 0 && (
+          <Button variant="outline" aria-expanded={proposteAperte} onClick={() => setProposteAperte((v) => !v)}
+            className="border-[#C9A800] bg-[#FFD400] text-[#0D2537] hover:bg-[#FFD400]/85 hover:text-[#0D2537]"
+            title="Reti viste dalla sonda trunk o dai collector e non ancora in DA-IPAM">
+            Da confermare <b className="font-mono tabular-nums">{proposte.length}</b>
+          </Button>
+        )}
         <Dialog
           open={dialogOpen}
           onOpenChange={(open) => {
@@ -805,7 +918,29 @@ export function NetworksListClient({ initialNetworks, routers: initialRouters, s
         </Dialog>
       </div>
 
-      {networks.length === 0 ? (
+      {proposteAperte && <RetiProposte proposte={proposte} admin={eAdmin} aperto onChiudi={() => setProposteAperte(false)} />}
+
+      {vista === "mappa" && initialNetworks.length > 0 ? (
+        <>
+          <LegendaMappa />
+          {retiMappa.length === 0 ? (
+            <Vuoto titolo="Nessuna rete trovata" testo="Nessuna rete corrisponde alla ricerca o al filtro «Solo con offline»." />
+          ) : (
+            <MappaReti
+              reti={retiMappa}
+              host={hostMappa}
+              azioni={{
+                admin: eAdmin,
+                inScansione,
+                onScansiona: handleScansionaRete,
+                onAssegna: (id) => { setSelectedIds(new Set([id])); setAssignDialogOpen(true); },
+                onEsporta: (id) => { void handleExportCsv([id]); },
+                onElimina: handleDelete,
+              }}
+            />
+          )}
+        </>
+      ) : networks.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center">
             <Network className="h-12 w-12 mx-auto text-muted-foreground/40 mb-4" />
@@ -839,6 +974,7 @@ export function NetworksListClient({ initialNetworks, routers: initialRouters, s
                 <SortableTableHead columnId="location" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSortColumn}>
                   Posizione
                 </SortableTableHead>
+                <TableHead className="w-[22%]">Occupazione</TableHead>
                 <SortableTableHead columnId="total_hosts" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSortColumn} className="text-center">
                   Host
                 </SortableTableHead>
@@ -876,6 +1012,7 @@ export function NetworksListClient({ initialNetworks, routers: initialRouters, s
                   </TableCell>
                   <TableCell>{net.vlan_id ?? "—"}</TableCell>
                   <TableCell className="text-muted-foreground">{net.location || "—"}</TableCell>
+                  <TableCell><BarraOccupazione rete={net} max={maxHost} /></TableCell>
                   <TableCell className="text-center">{net.total_hosts}</TableCell>
                   <TableCell className="text-center text-success font-medium">{net.online_count}</TableCell>
                   <TableCell className="text-center text-destructive font-medium">{net.offline_count}</TableCell>
@@ -903,8 +1040,7 @@ export function NetworksListClient({ initialNetworks, routers: initialRouters, s
           </Table>
         </Card>
       )}
-
-      {sottoIntestazione}
+      {vista === "elenco" && networks.length > 0 && <LegendaSubnet />}
 
     </div>
   );

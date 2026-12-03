@@ -5,6 +5,8 @@ import { parseDbDate } from "@/lib/db-date";
 import { fetchJson } from "@/lib/fetch-json";
 import { LoadError } from "@/components/shared/load-error";
 import { TempoRelativo } from "@/components/shared/console";
+import { COLLEGAMENTO_TESTATA, RiquadroTestata, SEGNO_ATTENZIONE, SEGNO_OK, conta } from "@/components/shared/riquadro-testata";
+import type { RiepilogoMacIp } from "@/lib/db-tenant";
 import { BottoneCopia } from "@/components/shared/copia";
 
 import { useEffect, useState, useCallback, useMemo } from "react";
@@ -37,6 +39,12 @@ import { SoloAdmin } from "@/components/shared/solo-admin";
 /** Tetto della lista: oltre, la pagina lo dice (UI-5) invece di tagliare in silenzio. */
 const ARP_LIMIT = 500;
 
+/** Da chi arriva una riga, a parole: le sigle (ARP, DHCP) restano nella colonna. */
+const FONTE_A_PAROLE: Record<string, string> = { arp: "router", switch: "switch", dhcp: "DHCP", host: "scansioni" };
+const GIORNO = 24 * 3600 * 1000;
+/** L'ultima lettura è più vecchia di un giorno? Fuori dal componente: legge l'ora. */
+const letturaVecchia = (s: string): boolean => Date.now() - parseDbDate(s).getTime() > GIORNO;
+
 const SOURCE_LABELS: Record<string, string> = {
   arp: "ARP",
   dhcp: "DHCP",
@@ -54,6 +62,8 @@ export default function ArpTablePage() {
   const [q, setQ] = useState("");
   const [networkId, setNetworkId] = useState<string>("");
   const [source, setSource] = useState<string>("");
+  const [soloCambiati, setSoloCambiati] = useState(false);
+  const [riepilogo, setRiepilogo] = useState<RiepilogoMacIp | null>(null);
 
   const nextSignal = useLatestRequest();
 
@@ -65,6 +75,7 @@ export default function ArpTablePage() {
       if (networkId) params.set("network_id", networkId);
       if (source) params.set("source", source);
       if (q.trim()) params.set("q", q.trim());
+      if (soloCambiati) params.set("cambiati", "1");
       // uno in più del tetto: se arriva, la lista è davvero troncata
       params.set("limit", String(ARP_LIMIT + 1));
       const r = await fetchJson<MacIpMapping[]>(`/api/mac-ip-mapping?${params}`, { signal });
@@ -86,7 +97,8 @@ export default function ArpTablePage() {
     } finally {
       if (!signal.aborted) setLoading(false);
     }
-  }, [networkId, source, q, nextSignal]);
+    void fetchJson<RiepilogoMacIp>("/api/mac-ip-mapping?riepilogo=1").then((r) => { if (r.ok) setRiepilogo(r.data); });
+  }, [networkId, source, q, soloCambiati, nextSignal]);
 
   /**
    * Forza il poll ARP/DHCP reale sul router: interroga il dispositivo via SSH/SNMP
@@ -166,11 +178,34 @@ export default function ArpTablePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Tabella ARP cumulativa</h1>
-        <p className="text-muted-foreground mt-1">
-          Mapping MAC–IP da router, switch, DHCP e host. Aggiornata automaticamente quando un MAC cambia indirizzo.
-        </p>
+      {/* Il nome lo dice già il menu («Indirizzi e MAC», dal 01/12/2026; prima «Tabella ARP», scheda di Topologia). */}
+      <h1 className="sr-only">Indirizzi e MAC</h1>
+      {/* Testata a parole (Riccardo, 01/12/2026, tavola di Topologia): prima c'erano solo titolo e una riga di
+          descrizione, e niente diceva se la lettura funziona. */}
+      <div className="grid gap-3 xl:grid-cols-2">
+        <RiquadroTestata
+          titolo="Da dove leggo"
+          grande={riepilogo ? (riepilogo.perFonte.length > 0 ? `Da ${riepilogo.perFonte.map((f) => FONTE_A_PAROLE[f.fonte] ?? f.fonte).join(", ")}` : "Ancora niente") : "—"}
+        >
+          {riepilogo?.ultimaLettura ? (
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              {letturaVecchia(riepilogo.ultimaLettura)
+                ? <span className={SEGNO_ATTENZIONE}>▲ nessuna lettura nuova, l&apos;ultima <TempoRelativo data={riepilogo.ultimaLettura} /></span>
+                : <span className={SEGNO_OK}>✓ ultima lettura <TempoRelativo data={riepilogo.ultimaLettura} /></span>}
+              <span className="text-muted-foreground">{conta(riepilogo.totale, "MAC in tabella", "MAC in tabella")}</span>
+            </span>
+          ) : riepilogo ? (
+            <span className="text-muted-foreground">La tabella si riempie con la lettura dei router, del DHCP e con le scansioni.</span>
+          ) : null}
+        </RiquadroTestata>
+        <RiquadroTestata titolo="Hanno cambiato indirizzo" grande={riepilogo ? `${conta(riepilogo.cambiati7, "MAC", "MAC")} in 7 giorni` : "—"}>
+          <span className="text-muted-foreground">{riepilogo ? `${riepilogo.cambiati.toLocaleString("it-IT")} da sempre. ` : ""}Lo stesso MAC visto prima con un altro indirizzo: quello di prima è nell&apos;ultima colonna.</span>{" "}
+          {(soloCambiati || (riepilogo?.cambiati ?? 0) > 0) && (
+            <button type="button" className={COLLEGAMENTO_TESTATA} aria-pressed={soloCambiati} onClick={() => setSoloCambiati((v) => !v)}>
+              {soloCambiati ? "✕ Mostra tutti" : "Mostra solo questi ▸"}
+            </button>
+          )}
+        </RiquadroTestata>
       </div>
 
       <Card>
@@ -178,7 +213,7 @@ export default function ArpTablePage() {
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
             <CardTitle className="flex items-center gap-2">
               <ListOrdered className="h-5 w-5" />
-              Mapping MAC–IP
+              {soloCambiati ? "Solo chi ha cambiato indirizzo" : "Indirizzi e MAC"}
             </CardTitle>
             <div className="flex flex-wrap gap-2">
               <div className="relative">
@@ -205,7 +240,7 @@ export default function ArpTablePage() {
               </Select>
               <Select value={source} onValueChange={(v) => setSource(v ?? "")}>
                 <SelectTrigger className="w-32">
-                  <SelectValue placeholder="Sorgente" />
+                  <SelectValue placeholder="Letto da" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="">Tutte</SelectItem>
@@ -265,22 +300,22 @@ export default function ArpTablePage() {
                       IP
                     </SortableTableHead>
                     <SortableTableHead columnId="source" sortColumn={sortColumn} sortDirection={sortDirection} onSort={onSort}>
-                      Sorgente
+                      Letto da
                     </SortableTableHead>
                     <SortableTableHead columnId="network_name" sortColumn={sortColumn} sortDirection={sortDirection} onSort={onSort}>
                       Rete
                     </SortableTableHead>
                     <SortableTableHead columnId="hostname" sortColumn={sortColumn} sortDirection={sortDirection} onSort={onSort}>
-                      Hostname
+                      Nome
                     </SortableTableHead>
                     <SortableTableHead columnId="vendor" sortColumn={sortColumn} sortDirection={sortDirection} onSort={onSort}>
                       Vendor
                     </SortableTableHead>
                     <SortableTableHead columnId="last_seen" sortColumn={sortColumn} sortDirection={sortDirection} onSort={onSort}>
-                      Ultimo visto
+                      Visto
                     </SortableTableHead>
                     <SortableTableHead columnId="previous_ip" sortColumn={sortColumn} sortDirection={sortDirection} onSort={onSort}>
-                      IP precedente
+                      IP di prima
                     </SortableTableHead>
                   </TableRow>
                 </TableHeader>
@@ -296,7 +331,7 @@ export default function ArpTablePage() {
                       <TableCell className="font-medium">{m.hostname ?? "—"}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">{m.vendor ?? "—"}</TableCell>
                       <TableCell className="text-sm text-muted-foreground"><TempoRelativo data={m.last_seen} /></TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
+                      <TableCell className="text-[13px] text-muted-foreground">
                         {m.previous_ip ? <BottoneCopia valore={m.previous_ip}><span className="font-mono">{m.previous_ip}</span></BottoneCopia> : "—"}
                       </TableCell>
                     </TableRow>

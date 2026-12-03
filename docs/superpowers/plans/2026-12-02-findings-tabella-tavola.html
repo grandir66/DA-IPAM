@@ -1,0 +1,127 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Findings: tabella completa — proposta 02/12/2026</title>
+<style>
+*{box-sizing:border-box}body{margin:0;width:1920px;font:14px/1.35 Signika,"Segoe UI",system-ui,sans-serif;color:#0D2537;background:#EDEDED}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.n{width:26px;height:26px;border-radius:50%;background:#FFD400;border:2px solid #0D2537;color:#0D2537;font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.pagina{display:grid;grid-template-columns:250px 1260px 410px}
+.menu{background:#0D2537;color:#dfe8ee;padding:16px 12px;min-height:1360px}
+.menu .marca{font-weight:700;font-size:17px;color:#fff;margin-bottom:18px}
+.menu .gruppo{font-size:13px;letter-spacing:.08em;color:#9fb6c4;margin:14px 8px 4px;font-weight:600}
+.menu .voce{padding:7px 10px;border-radius:7px;font-size:14.5px;display:flex;align-items:center;gap:8px}
+.menu .voce.qui{background:#00A7E7;color:#0D2537;font-weight:700}
+.menu .voce.nuova{border:2px dashed #FFD400;color:#fff;font-weight:600}
+.menu .sez{font-size:15px;font-weight:600;padding:7px 8px;color:#fff}
+.centro{padding:16px 20px}
+.titolo{font-size:13px;letter-spacing:.1em;font-weight:700;color:#3c4d58;margin:22px 0 8px;display:flex;align-items:center;gap:10px}
+.titolo:first-child{margin-top:0}
+.titolo:after{content:"";flex:1;border-top:2px solid #0D2537;opacity:.25}
+.schede{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.btn{border:1px solid #9fb0bb;background:#fff;border-radius:7px;padding:7px 14px;font-size:14.5px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn.qui{background:#00A7E7;border-color:#0087bd;font-weight:700}
+.btn.scuro{background:#0D2537;color:#fff;border-color:#0D2537;font-weight:600}
+.stacco{border-left:2px solid #9fb0bb;height:26px;margin:0 6px}
+.tre{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.tess{background:#fff;border:1px solid #cfd8de;border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:flex-start}
+.tess h4{margin:0 0 3px;font-size:13px;letter-spacing:.06em;color:#3c4d58}
+.grande{font-size:20px;font-weight:700;line-height:1.15}
+.tenue{color:#4A6070}.link{color:#006C96;text-decoration:underline}
+.b{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:1px 8px;font-size:13px;border:1px solid #0D2537;font-weight:600;white-space:nowrap}
+.b.ok{background:#1F7A4D;color:#fff;border-color:#1F7A4D}.b.at{background:#FFD400}.b.ne{background:#5B6B77;color:#fff;border-color:#5B6B77}
+.pannello{background:#fff;border:1px solid #cfd8de;border-radius:10px}
+.barra{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #cfd8de}
+.tela{height:250px;position:relative;background:repeating-linear-gradient(0deg,#f6f8f9 0 24px,#fff 24px 25px)}
+.nodo{position:absolute;border:2px solid #0D2537;border-radius:8px;background:#fff;padding:4px 10px;font-size:13px;font-weight:600}
+.filo{position:absolute;border-top:3px solid #0D2537}
+.due{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+table{border-collapse:collapse;width:100%}th{font-size:13px;text-align:left;color:#3c4d58;font-weight:600;padding:6px 12px;border-bottom:2px solid #cfd8de}
+td{padding:6px 12px;border-bottom:1px solid #e3e8ec;font-size:13.5px}
+.note{background:#fff;border-left:2px solid #0D2537;padding:16px 18px;min-height:1360px}
+.note h3{margin:0 0 10px;font-size:16px}
+.note .r{display:flex;gap:10px;margin-bottom:13px;font-size:14px}
+.note .r b{display:block}
+.era{background:#f3f5f6;border:1px dashed #5B6B77;border-radius:8px;padding:6px 10px;font-size:13px;color:#3c4d58;margin-top:8px}
+.num{text-align:right;font-variant-numeric:tabular-nums}.z{color:#8a98a3}
+.sev{white-space:nowrap;display:inline-flex;align-items:center;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:700;border:1px solid #0D2537}
+.sev.c{background:#0D2537;color:#fff}.sev.h{background:#FFD400}
+.nn{width:22px;height:22px;font-size:12px}
+
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #0D2537;border-radius:6px;padding:2px 8px;font-size:13px;background:#fff;font-weight:600}
+.menu-dx{position:absolute;left:150px;top:290px;width:270px;background:#fff;border:2px solid #0D2537;border-radius:8px;box-shadow:0 6px 18px rgba(13,37,55,.25);font-size:14px;z-index:3}
+.menu-dx div{padding:7px 12px;border-bottom:1px solid #e3e8ec}.menu-dx div:last-child{border-bottom:0}.menu-dx .su{background:#EAF6FC;font-weight:600}
+.mac{display:inline-flex;border:1px solid #6b7c88;border-radius:6px;padding:1px 8px;font-weight:600;background:#fff;white-space:nowrap}
+td.sel{outline:2px solid #00A7E7;outline-offset:-2px}
+</style></head><body>
+<div class="pagina">
+<div class="menu" style="min-height:1060px">
+  <div class="marca">DA-IPAM</div>
+  <div class="voce">Dashboard</div>
+  <div class="sez">▸ Network</div>
+  <div class="sez">▾ Sicurezza</div>
+  <div class="voce qui">Findings</div>
+  <div class="voce">Scansioni</div><div class="voce">Esposizione</div><div class="voce">Honeypot</div><div class="voce">Alert sicurezza</div><div class="voce">Sicurezza del dominio</div>
+  <div class="sez">Password manager</div><div class="sez">▸ DatIA Mon</div><div class="sez">▸ Inventario</div><div class="sez">▸ Applicativi</div>
+</div>
+
+<div class="centro" style="position:relative">
+  <div class="titolo">FINDINGS · VISTA NUOVA «TABELLA COMPLETA»</div>
+  <div class="schede">
+    <span class="btn">Cosa aggiornare</span><span class="btn">Per host</span><span class="btn">Per rete</span><span class="btn">Per CVE</span>
+    <span class="n">1</span><span class="btn qui">Tabella completa</span>
+    <span class="stacco"></span><span class="btn">Potenziali, da verificare</span>
+    <span style="flex:1"></span><span class="btn">? Come si usa</span>
+  </div>
+  <div class="era" style="margin:0 0 10px">I tre riquadri in cima restano quelli delle altre viste (Da sistemare · Da fare per prime · Da dove arrivano i dati): qui non sono ridisegnati.</div>
+
+  <div class="pannello">
+    <div class="barra"><span class="n">2</span><b>N righe</b> <span class="tenue">di N</span>
+      <span class="btn" style="margin-left:10px;color:#4A6070;min-width:330px"><span class="n nn">3</span> Cerca un valore qualunque: programma, macchina, IP, CVE…</span>
+      <span class="n nn">4</span><span class="chip">Programma: Google Chrome ✕</span><span class="chip">Gravità: Critica, Alta ✕</span><span class="link">Togli i filtri</span>
+      <span style="flex:1"></span><span class="n nn">8</span><span class="btn">Scarica in CSV</span></div>
+    <table>
+      <tr><th><span class="n nn">5</span> Programma ⇅</th><th>Versione</th><th><span class="n nn">6</span> Macchina ⇅</th><th>IP</th><th>Rete ⇅</th><th>CVE ⇅</th><th>Gravità ▼</th><th>Sfruttata ⇅</th><th>Vista da</th><th>A che punto</th><th>Vista ⇅</th></tr>
+<tr><td class="sel"><b>Google Chrome</b></td><td class="mono">122.0.6261.95</td><td><span class="mac">PC-ESEMPIO-01</span></td><td class="mono">192.0.2.155</td><td>Rete dei PC</td><td class="mono">CVE-2026-00011</td><td><span class="sev c">Critica</span></td><td><span class="sev h">▲ sfruttata</span></td><td>Wazuh, ESET</td><td><span class="b ne">● da rivedere</span></td><td class="tenue">13 min fa</td></tr>
+<tr><td><b>Google Chrome</b></td><td class="mono">122.0.6261.95</td><td><span class="mac">SRV-ESEMPIO-02</span></td><td class="mono">192.0.2.2</td><td>Rete server</td><td class="mono">CVE-2026-00011</td><td><span class="sev c">Critica</span></td><td><span class="sev h">▲ sfruttata</span></td><td>Wazuh</td><td><span class="b ne">● da rivedere</span></td><td class="tenue">13 min fa</td></tr>
+<tr><td><b>Google Chrome</b></td><td class="mono">150.0.7871.125</td><td><span class="mac">NB-ESEMPIO-03</span></td><td class="mono">192.0.2.151</td><td>Rete dei PC</td><td class="mono">CVE-2026-00011</td><td><span class="sev c">Critica</span></td><td><span class="sev h">▲ sfruttata</span></td><td>Wazuh, ESET</td><td><span class="b ne">● da rivedere</span></td><td class="tenue">13 min fa</td></tr>
+<tr><td><b>Google Chrome</b></td><td class="mono">122.0.6261.95</td><td><span class="mac">PC-ESEMPIO-01</span></td><td class="mono">192.0.2.155</td><td>Rete dei PC</td><td class="mono">CVE-2026-00012</td><td><span class="sev h">Alta</span></td><td>exploit pubblico</td><td>Wazuh</td><td><span class="b ne">● da rivedere</span></td><td class="tenue">13 min fa</td></tr>
+<tr><td><b>Microsoft Windows Server 2022 Standard</b></td><td class="mono">10.0.20348.2461</td><td><span class="mac">SRV-ESEMPIO-05</span></td><td class="mono">192.0.2.26</td><td>Rete server</td><td class="mono">CVE-2026-00021</td><td><span class="sev c">Critica</span></td><td><span class="sev h">▲ sfruttata</span></td><td>Wazuh</td><td><span class="b ne">● da rivedere</span></td><td class="tenue">13 min fa</td></tr>
+<tr><td><b>Java</b></td><td class="mono">8u461</td><td><span class="mac">SRV-ESEMPIO-06</span></td><td class="mono">192.0.2.30</td><td>Rete server</td><td class="mono">CVE-2026-00031</td><td><span class="sev h">Alta</span></td><td><span class="sev h">▲ sfruttata</span></td><td>Wazuh, ESET</td><td><span class="b ne">● da rivedere</span></td><td class="tenue">13 min fa</td></tr>
+<tr><td><b>Kernel Linux</b></td><td class="mono">6.8.0-151-generic</td><td><span class="mac">SRV-ESEMPIO-07</span></td><td class="mono">192.0.2.40</td><td>Rete di gestione</td><td class="mono">CVE-2026-00041</td><td><span class="sev h">Alta</span></td><td><span class="z">—</span></td><td>Wazuh</td><td><span class="b ne">● da rivedere</span></td><td class="tenue">13 min fa</td></tr>
+<tr><td><b>rsync</b></td><td class="mono">3.4.1</td><td><span class="mac">SRV-ESEMPIO-07</span></td><td class="mono">192.0.2.40</td><td>Rete di gestione</td><td class="mono">CVE-2026-00002</td><td><span class="sev c">Critica</span></td><td><span class="z">—</span></td><td>Wazuh</td><td><span class="b ne">● da rivedere</span></td><td class="tenue">13 min fa</td></tr>
+    </table>
+    <div style="padding:8px 14px;font-size:13px;display:flex;gap:12px;align-items:center" class="tenue"><span>1–100 di N</span><span class="btn">‹ Precedente</span><span class="btn">Successiva ›</span><span style="flex:1"></span><span>Una riga = una CVE su una macchina. In cima le sfruttate attivamente, poi per gravità.</span></div>
+  </div>
+
+  <div class="menu-dx">
+    <div class="su"><span class="n nn">7</span> &nbsp;Tasto destro su «Google Chrome»</div>
+    <div>Mostra solo <b>Google Chrome</b></div>
+    <div>Nascondi <b>Google Chrome</b></div>
+    <div>Copia «Google Chrome»</div>
+    <div>Apri in «Cosa aggiornare» ▸</div>
+  </div>
+
+  <div class="titolo" style="margin-top:26px">LO STESSO TASTO DESTRO SULLE ALTRE COLONNE</div>
+  <div class="pannello"><table>
+    <tr><th>Colonna</th><th>«Mostra solo» e «Nascondi» valgono per</th><th>In più</th></tr>
+    <tr><td><b>Programma</b></td><td>quel programma, in tutte le versioni</td><td>Apri in «Cosa aggiornare»</td></tr>
+    <tr><td><b>Versione</b></td><td>quella versione di quel programma</td><td>—</td></tr>
+    <tr><td><b>Macchina</b>, <b>IP</b></td><td>quella macchina</td><td>Apri la scheda della macchina</td></tr>
+    <tr><td><b>Rete</b></td><td>quella rete</td><td>—</td></tr>
+    <tr><td><b>CVE</b></td><td>quella CVE, su tutte le macchine</td><td>Apri la CVE (prova, rimedio, nota)</td></tr>
+    <tr><td><b>Gravità</b>, <b>Sfruttata</b>, <b>Vista da</b>, <b>A che punto</b></td><td>quel valore</td><td>—</td></tr>
+  </table></div>
+</div>
+
+<div class="note" style="min-height:1060px">
+  <h3>Cosa c'è, oggetto per oggetto</h3>
+  <div class="r"><span class="n">1</span><div><b>Una vista in più, nella stessa fila.</b>«Tabella completa»: tutto quello che c'è, senza raggruppare. Nome mio: se preferisci «Tutto» o «Riga per riga», è una parola.</div></div>
+  <div class="r"><span class="n">2</span><div><b>Una riga = una CVE su una macchina.</b>È la differenza da «Per CVE», dove una CVE è una riga sola con «e altri 10». Qui ogni macchina ha la sua riga, col suo nome.</div></div>
+  <div class="r"><span class="n">3</span><div><b>Ricerca su qualunque valore:</b>programma, versione, nome o indirizzo della macchina, rete, codice della CVE, fonte. Cerca su tutte le righe, non sulla pagina caricata.</div></div>
+  <div class="r"><span class="n">4</span><div><b>I filtri accesi si leggono in cima,</b>uno per etichetta, e si tolgono uno per uno o tutti insieme.</div></div>
+  <div class="r"><span class="n">5</span><div><b>Ogni colonna si ordina</b>con un clic sull'intestazione. Di serie: sfruttate attivamente in cima, poi per gravità.</div></div>
+  <div class="r"><span class="n">6</span><div><b>La macchina è una colonna sua,</b>col nome in un riquadro; un clic apre la sua scheda.</div></div>
+  <div class="r"><span class="n">7</span><div><b>Tasto destro su una cella:</b>«Mostra solo», «Nascondi», «Copia», e dove serve un collegamento. È lo stesso gesto di «Porte degli switch».</div></div>
+  <div class="r"><span class="n">8</span><div><b>Scarica in CSV</b>le righe filtrate. Non l'hai chiesto: lo propongo perché è la tabella da portare in riunione o al cliente. Si toglie con un no.</div></div>
+  <div class="era"><b>Da sapere:</b> le righe sono tante (una CVE su dieci macchine sono dieci righe): ricerca, filtri, ordine e pagine li fa il server, 100 righe per volta. Vale la stessa regola delle altre viste: critiche, alte e medie degli ultimi 30 giorni.<br><b>Non cambia:</b> le altre viste e i numeri in cima.<br><b>Da decidere:</b> se le CVE condensate (quelle senza exploit) devono esserci di serie o comparire solo togliendo un filtro «Solo sfruttate o con exploit». In tavola ci sono tutte, come hai chiesto.<br><b>Numeri:</b> «N» perché questo conto oggi non esiste. Nomi, indirizzi e CVE di esempio finti.</div>
+</div>
+</div>
+</body></html>

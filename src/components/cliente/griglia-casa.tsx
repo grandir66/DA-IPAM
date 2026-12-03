@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, type CSSProperties, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, EyeOff, GripVertical, Minus, MoveHorizontal, MoveVertical, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Pannello } from "@/components/shared/console";
 import {
-  ALTEZZA_MAX, ALTEZZA_MIN, LARGHEZZE, RIGA_PX, allarga, alza, disposizionePredefinita, sposta, spostaPrima,
+  ACCENSIONE_MODULI, ALTEZZA_MAX, ALTEZZA_MIN, GRUPPI_RIQUADRI, LARGHEZZE, RIGA_PX, allarga, alza, disposizionePredefinita, sposta, spostaPrima,
   type RiquadroCasa, type VoceDisposizione,
 } from "@/lib/cliente/casa";
 
@@ -33,13 +34,22 @@ export function GrigliaCasa({
   iniziale,
   riquadri,
   libreria,
+  spenti = [],
+  predefinita,
   modifica,
   endpoint = "/api/vista-cliente/casa",
   uscita = "/cliente",
+  perChi = "per tutti",
 }: {
+  /** Per chi è la pagina che si compone: lo dice la fascia azzurra («per tutti», «per chi la apre senza accesso»). */
+  perChi?: string;
   iniziale: VoceDisposizione[];
   riquadri: ContenutoRiquadro[];
   libreria: readonly RiquadroCasa[];
+  /** I riquadri col modulo spento (02/12/2026): non si rendono; nella libreria stanno in grigio col rimando. */
+  spenti?: readonly string[];
+  /** «Torna a quella predefinita»: di serie tutta la libreria; la dashboard senza accesso riparte vuota. */
+  predefinita?: VoceDisposizione[];
   modifica: boolean;
   /** Dove si salva la disposizione (13/11/2026: anche DATIA MONITORING è componibile). */
   endpoint?: string;
@@ -56,8 +66,16 @@ export function GrigliaCasa({
   const perId = new Map(riquadri.map((r) => [r.id, r]));
   const nomeDi = (id: string) => libreria.find((r) => r.id === id)?.titolo ?? id;
   // Fuori dalla modifica si vedono solo i riquadri mostrati che hanno qualcosa da dire.
-  const inGriglia = voci.filter((v) => v.visibile && (modifica || perId.get(v.id)?.contenuto != null));
-  const nascosti = voci.filter((v) => !v.visibile);
+  const spento = new Set(spenti);
+  const inGriglia = voci.filter((v) => v.visibile && !spento.has(v.id) && (modifica || perId.get(v.id)?.contenuto != null));
+  const visibili = new Set(voci.filter((v) => v.visibile).map((v) => v.id));
+  // Da aggiungere: i nascosti e quelli della libreria che la disposizione non ha ancora (la vetrina nasce vuota).
+  const nascosti = libreria.filter((r) => !spento.has(r.id) && !visibili.has(r.id));
+  const visibile = visibili;
+  // La libreria a gruppi (Rete · Sicurezza · Moduli); una libreria senza gruppi (il cruscotto) resta un elenco solo.
+  const gruppi = libreria.some((r) => r.gruppo)
+    ? GRUPPI_RIQUADRI.map((g) => ({ titolo: g.titolo, riquadri: libreria.filter((r) => r.gruppo === g.id) })).filter((g) => g.riquadri.length > 0)
+    : [{ titolo: null, riquadri: [...libreria] }];
 
   async function salva() {
     setSalvo(true);
@@ -87,13 +105,13 @@ export function GrigliaCasa({
       {modifica && (
         <div className="nascosto-stampa flex flex-wrap items-center gap-2 rounded-xl border border-primary bg-selezione px-3.5 py-2.5">
           <p className="min-w-0 flex-1 text-sm">
-            <span className="font-semibold">Stai componendo la casa di questo cliente.</span>{" "}
+            <span className="font-semibold">Stai componendo questa pagina {perChi}.</span>{" "}
             Trascina un riquadro sopra un altro per cambiargli posto. Sopra ogni riquadro: le frecce lo spostano, ↔ ne cambia la larghezza, ↕ l&apos;altezza, l&apos;occhio barrato lo nasconde.
           </p>
           <Button type="button" disabled={salvo} onClick={() => void salva()}>
             {salvo ? "Salvo…" : "Salva la disposizione"}
           </Button>
-          <Button type="button" variant="outline" disabled={salvo} onClick={() => setVoci(disposizionePredefinita(libreria))}>
+          <Button type="button" variant="outline" disabled={salvo} onClick={() => setVoci(predefinita ?? disposizionePredefinita(libreria))}>
             Torna a quella predefinita
           </Button>
           <Button type="button" variant="outline" disabled={salvo} onClick={() => router.push(uscita)}>
@@ -146,7 +164,10 @@ export function GrigliaCasa({
                   </Button>
                 </div>
               )}
-              {!modifica && r?.nudo ? <div className="min-h-0 flex-1">{r.contenuto}</div> : (
+              {r?.nudo ? (
+                // In «Componi» resta com'è, senza cornice col titolo: alta una riga, la cornice la copriva tutta.
+                <div className={modifica ? "pointer-events-none min-h-0 flex-1 overflow-hidden" : "min-h-0 flex-1"}>{r.contenuto}</div>
+              ) : (
               <Pannello titolo={r?.titolo ?? nomeDi(v.id)} azioni={modifica ? undefined : r?.azioni} className="min-h-0 flex-1" corpoClassName="overflow-auto p-3">
                 {r?.contenuto ?? <p className="text-sm text-muted-foreground">Oggi senza dati per questo cliente: fuori dalla modifica non compare.</p>}
               </Pannello>
@@ -157,28 +178,44 @@ export function GrigliaCasa({
       </div>
 
       {modifica && (
-        <Pannello titolo="Riquadri nascosti" conteggio={nascosti.length} sottotitolo="La libreria: da qui si rimettono nella casa." className="nascosto-stampa">
-          {nascosti.length === 0 ? (
-            <p className="text-sm">Sono tutti nella casa.</p>
-          ) : (
-            <ul>
-              {nascosti.map((v) => {
-                const r = libreria.find((x) => x.id === v.id);
-                return (
-                  <li key={v.id} className="flex items-center gap-3 border-b py-2 last:border-b-0">
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-semibold">{r?.titolo ?? v.id}</span>
-                      <span className="block text-[13px] text-muted-foreground">{r?.cosa}</span>
-                    </span>
-                    <Button type="button" variant="outline" onClick={() => setVoci((p) => p.map((x) => (x.id === v.id ? { ...x, visibile: true } : x)))}>
-                      <Plus aria-hidden />
-                      Aggiungi
-                    </Button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+        <Pannello titolo="Libreria" conteggio={`${nascosti.length} da aggiungere`} sottotitolo="I riquadri di questa pagina, per gruppo: da qui si rimettono quelli nascosti." className="nascosto-stampa">
+          <div className="space-y-3">
+            {gruppi.map((g) => (
+              <div key={g.titolo ?? "tutti"}>
+                {g.titolo && <p className="mb-1 text-[13px] font-bold uppercase tracking-wider text-cian-testo">{g.titolo}</p>}
+                <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
+                  {g.riquadri.map((r) => {
+                    const fermo = spento.has(r.id);
+                    const dentro = !fermo && visibile.has(r.id);
+                    return (
+                      <li key={r.id} className={`flex items-start gap-2 rounded-lg border px-2.5 py-2 ${fermo ? "border-dashed bg-muted/40 text-muted-foreground" : "bg-card"}`}>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-semibold">{r.titolo}</span>
+                          {fermo ? (
+                            <span className="block text-[13px]">
+                              Modulo spento ·{" "}
+                              <Link href={r.accensione ?? ACCENSIONE_MODULI} className="font-medium text-cian-testo underline">
+                                {r.accensione ? "Accendilo nella sua pagina" : "Accendilo in Moduli"}
+                              </Link>
+                            </span>
+                          ) : (
+                            <span className="block text-[13px] text-muted-foreground">{r.cosa}</span>
+                          )}
+                        </span>
+                        {dentro && <span className="shrink-0 text-[13px] font-semibold" title="È già nella pagina">✓ nella pagina</span>}
+                        {!fermo && !dentro && (
+                          <Button type="button" variant="outline" size="sm" onClick={() => setVoci((p) => (p.some((x) => x.id === r.id) ? p.map((x) => (x.id === r.id ? { ...x, visibile: true } : x)) : [...p, { id: r.id, l: r.l, a: r.a, visibile: true }]))}>
+                            <Plus aria-hidden />
+                            Aggiungi
+                          </Button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
         </Pannello>
       )}
     </div>

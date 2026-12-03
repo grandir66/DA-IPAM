@@ -3,6 +3,8 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronRight, Search } from "lucide-react";
+import { COLLEGAMENTO_TESTATA, RiquadroTestata, SEGNO_ATTENZIONE, SEGNO_OK, conta } from "@/components/shared/riquadro-testata";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { EsetDaAbbinare } from "./eset-da-abbinare";
 import { Input } from "@/components/ui/input";
@@ -13,7 +15,6 @@ import {
   BadgeGravita,
   BarraGravita,
   DatoDettaglio,
-  Etichetta,
   LegendaGravita,
   Pannello,
   TempoRelativo,
@@ -25,24 +26,33 @@ import { useEAdmin } from "@/hooks/use-e-admin";
 import { toast } from "sonner";
 import { fetchJson } from "@/lib/fetch-json";
 import { FONTI_RILIEVO_UI, MOTORI_RILIEVO, MOTORI_RILIEVO_UI, type ElencoRilievi, type MotoreRilievo, type RilievoUnito } from "@/lib/rilievi/tipi";
-import type { GruppoRilievi, IndicatoriRilievi, Raggruppamento } from "@/lib/rilievi/gruppi";
+import { eNomeDiTest, nomeSoftware, versioneSoftware, type GruppoRilievi, type IndicatoriRilievi, type Raggruppamento } from "@/lib/rilievi/gruppi";
 import { STATI_TRIAGE, type StatoTriage } from "@/lib/triage/db";
 import { SEVERITIES, type Severity } from "@/lib/severity-style";
 import { EpssCell } from "@/components/shared/vuln-badges";
 import { SortableTableHead, type SortDirection } from "@/components/shared/sortable-table-head";
 import { CvePotenziali } from "./cve-potenziali";
+import { TabellaCompleta } from "./tabella-completa";
 import { StatoFeedExploit } from "./stato-feed-exploit";
 import { cn } from "@/lib/utils";
 import { BarraFiltri, PannelloFiltri, type FiltroAcceso } from "@/components/shared/barra-filtri";
 import { FILA_SCHEDE, SCHEDA_ACCESA, SCHEDA_BASE, SCHEDA_SPENTA } from "@/components/shared/forma-scheda";
 
-type Vista = "cve" | Raggruppamento;
+/** Il segno neutro (●): né bene né male, non ancora guardato. */
+const SEGNO_NEUTRO = "inline-flex items-center gap-1 rounded-md border border-[#5B6B77] bg-[#5B6B77] px-1.5 py-0.5 text-[13px] font-semibold whitespace-nowrap text-white";
 
-/** I collegamenti di prima (`?vista=host`) aprono il raggruppamento giusto della pagina unica. */
+/** «potenziali» non è un raggruppamento: è la vista staccata delle CVE dedotte, non viste. */
+type Vista = "cve" | Raggruppamento | "tabella" | "potenziali";
+const eGruppo = (v: Vista): v is Raggruppamento => v === "software" || v === "host" || v === "rete";
+
+/**
+ * La pagina si apre su «Cosa aggiornare» (Riccardo, 02/12/2026, tavola `docs/superpowers/plans/2026-12-02-findings-tavola.html`):
+ * una riga per CVE erano 401 pagine. `?vista=` apre una vista precisa; una ricerca nell'indirizzo apre «Per CVE».
+ */
 function vistaDaIndirizzo(): Vista {
-  if (typeof window === "undefined") return "cve";
+  if (typeof window === "undefined") return "software";
   const v = new URLSearchParams(window.location.search).get("vista");
-  return v === "host" || v === "software" || v === "rete" ? v : "cve";
+  return v === "host" || v === "software" || v === "rete" || v === "cve" || v === "tabella" || v === "potenziali" ? v : "software";
 }
 
 const PER_PAGINA = 50;
@@ -59,7 +69,6 @@ export function FindingsClient() {
       {/* Il titolo sta nella barra unica dell'elenco (13/11/2026); qui solo finché l'elenco non è montato. */}
       {!vistaIniziale && <h1 className="text-xl font-bold tracking-tight">Findings</h1>}
       {vistaIniziale && <ElencoFindings vistaIniziale={vistaIniziale} />}
-      <CvePotenziali />
     </div>
   );
 }
@@ -74,14 +83,16 @@ interface RilievoRete {
   total: number;
 }
 
+/** Quattro modi di guardare lo stesso dato: schede, non voci di menu. La prima è quella da cui si lavora. */
 const VISTE: ReadonlyArray<readonly [Vista, string]> = [
-  ["cve", "Rilievo"],
   ["software", "Cosa aggiornare"],
-  ["host", "Host"],
-  ["rete", "Rete"],
+  ["host", "Per host"],
+  ["rete", "Per rete"],
+  ["cve", "Per CVE"],
+  // Tutto, senza raggruppare: una riga per rilievo su una macchina (`tabella-completa.tsx`).
+  ["tabella", "Tabella completa"],
 ];
-const NOME_GRUPPO: Record<Raggruppamento, string> = { software: "Cosa aggiornare", host: "Host", rete: "Rete" };
-const FASCIA_CHIUSA = "da-ipam.findings.fascia-chiusa";
+const NOME_GRUPPO: Record<Raggruppamento, string> = { software: "Cosa fare", host: "Host", rete: "Rete" };
 const OS_FAMIGLIE = ["Windows", "Linux", "Apple", "Unknown"] as const;
 type OsFamiglia = (typeof OS_FAMIGLIE)[number];
 const NOME_OS: Record<OsFamiglia, string> = { Windows: "Windows", Linux: "Linux", Apple: "Apple", Unknown: "Sistema non noto" };
@@ -89,7 +100,9 @@ type OrdineElenco = "gravita" | "epss" | "host" | "visto" | "titolo";
 
 function ElencoFindings({ vistaIniziale }: { vistaIniziale: Vista }) {
   const admin = useEAdmin();
-  const [motore, setMotore] = useState<MotoreRilievo>("tutti");
+  // `?motore=edge`: il rapporto della voce VA apre Findings già sul suo motore (30/11/2026).
+  const [motore, setMotore] = useState<MotoreRilievo>(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("motore") === "edge" ? "edge" : "tutti");
   const [gravita, setGravita] = useState<Set<Severity>>(new Set());
   const [q, setQ] = useState("");
   const [cerca, setCerca] = useState("");
@@ -106,25 +119,8 @@ function ElencoFindings({ vistaIniziale }: { vistaIniziale: Vista }) {
   const [verso, setVerso] = useState<SortDirection>("desc");
   // Le potenziali dal software di ESET: calcolate, non viste. Di serie non si mostrano (17/11/2026).
   const [potenziali, setPotenziali] = useState(false);
-  const [fasciaChiusa, setFasciaChiusa] = useState(false);
+  const [fontiAperte, setFontiAperte] = useState(false);
   const [filtriAperti, setFiltriAperti] = useState(false);
-  useEffect(() => {
-    try {
-      setFasciaChiusa(window.localStorage.getItem(FASCIA_CHIUSA) === "1");
-    } catch {
-      // senza archivio del browser la fascia resta aperta
-    }
-  }, []);
-  function alternaFascia() {
-    setFasciaChiusa((v) => {
-      try {
-        window.localStorage.setItem(FASCIA_CHIUSA, v ? "0" : "1");
-      } catch {
-        // come sopra
-      }
-      return !v;
-    });
-  }
   const [dati, setDati] = useState<ElencoRilievi | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
   const [aperti, setAperti] = useState<Set<string>>(new Set());
@@ -141,7 +137,7 @@ function ElencoFindings({ vistaIniziale }: { vistaIniziale: Vista }) {
     if (q.trim()) sp.set("q", q.trim());
     sp.set("page", String(page));
     sp.set("pageSize", String(PER_PAGINA));
-    if (vista !== "cve") sp.set("raggruppa", vista);
+    if (eGruppo(vista)) sp.set("raggruppa", vista);
     if (exploit.size) sp.set("exploit", [...exploit].join(","));
     if (stato.size) sp.set("stato", [...stato].join(","));
     if (rete) sp.set("rete", String(rete.id));
@@ -325,52 +321,71 @@ function ElencoFindings({ vistaIniziale }: { vistaIniziale: Vista }) {
 
   return (
     <div className="space-y-4">
-      {!!dati?.nonDisponibili.length && (
-        <p role="status" className="text-[13px]">Fonti non disponibili · {dati.nonDisponibili.map((f) => FONTI_RILIEVO_UI[f].nome).join(", ")}</p>
-      )}
-      {!!dati?.parziali.length && (
-        <p role="status" className="text-[13px] text-muted-foreground">Risultati e contatori parziali · {dati.parziali.map((f) => FONTI_RILIEVO_UI[f].nome).join(", ")}</p>
-      )}
-      <EsetDaAbbinare alCambio={() => void load()} />
-
-      {/* Una barra sola divisa in aree (Riccardo, 13/11/2026: «intestazione enorme con testo», poi «dividere la barra
-          superiore in aree»): titolo · cosa compare (la nota intera al passaggio del mouse) · stato dei dati sugli
-          exploit · e a destra l'azione della pagina. */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <h1 className="text-xl font-bold tracking-tight">Findings</h1>
-        <span
-          className="cursor-help border-l pl-4 text-[13px] text-muted-foreground underline decoration-dotted underline-offset-2"
-          title="Solo rilievi critici, alti e medi di scansioni degli ultimi 30 giorni: i bassi, gli informativi e gli host non scansionati di recente non compaiono."
-        >
-          Critici, alti e medi degli ultimi 30 giorni
-        </span>
-        <div className="border-l pl-4">
-          <StatoFeedExploit errorePagina={null} onAggiornato={() => void load()} />
+      {/* Le viste: una fila sola, in cima. «Potenziali» è staccata: sono dedotte, non viste. */}
+      <div className={cn(FILA_SCHEDE, "gap-2")}>
+        <div role="tablist" aria-label="Vista" className="flex shrink-0 items-center gap-2">
+          {VISTE.map(([v, nome]) => (
+            <button key={v} type="button" role="tab" aria-selected={vista === v} onClick={() => { setVista(v); setPage(1); }} className={cn(SCHEDA_BASE, vista === v ? SCHEDA_ACCESA : SCHEDA_SPENTA)}>
+              {nome}
+            </button>
+          ))}
+          <span className="mx-1 h-6 border-l-2" aria-hidden />
+          <button type="button" role="tab" aria-selected={vista === "potenziali"} onClick={() => setVista("potenziali")} className={cn(SCHEDA_BASE, vista === "potenziali" ? SCHEDA_ACCESA : SCHEDA_SPENTA)}>
+            Potenziali, da verificare
+          </button>
         </div>
-        <Button className="ml-auto" variant="default" size="sm" nativeButton={false} render={<Link href="/scans" />}>
-          Lancia un giro
-        </Button>
       </div>
 
-      <FasciaIndicatori
-        chiusa={fasciaChiusa}
-        onAlterna={alternaFascia}
+      <TestataFindings
         numeri={dati?.indicatori ?? null}
-        daRivedere={conteggiTriage.da_fare}
-        totale={triTot}
-        reti={dati?.perRete ?? []}
+        rilievi={triTot}
         filtrata={filtriAttivi > 0 || motore !== "tutti"}
-        reteScelta={rete?.id ?? null}
-        onDaRivedere={() => { setStato(new Set<StatoTriage>(["da_fare"])); setPage(1); setVista("cve"); }}
-        onSfruttate={() => { setExploit(new Set<"kev" | "edb">(["kev"])); setPage(1); setVista("cve"); }}
+        incomplete={dati ? [...dati.nonDisponibili, ...dati.parziali].map((f) => FONTI_RILIEVO_UI[f].nome) : []}
+        caricata={!!dati}
+        fontiAperte={fontiAperte}
+        onFonti={() => setFontiAperte((v) => !v)}
+        onSfruttate={() => { setExploit(new Set<"kev" | "edb">(["kev"])); setPage(1); if (vista === "potenziali") setVista("software"); }}
         onAggiornamenti={() => { setGravita(new Set<Severity>(["Critical"])); setPage(1); setVista("software"); }}
-        onHost={(o) => { if (o.ospite != null) setOspite({ id: o.ospite, nome: o.nome }); setPage(1); setVista("cve"); }}
-        onRete={(r) => { setRete(rete?.id === r.network_id ? null : { id: r.network_id, nome: r.network_name }); setPage(1); }}
       />
+      {fontiAperte && (
+        <div className="space-y-2 rounded-xl border bg-card px-3.5 py-2.5 text-[13px]">
+          {!!dati?.nonDisponibili.length && <p role="status">▲ Fonti che non rispondono: {dati.nonDisponibili.map((f) => FONTI_RILIEVO_UI[f].nome).join(", ")}. I loro rilievi mancano dall&apos;elenco.</p>}
+          {!!dati?.parziali.length && <p role="status">▲ Fonti lette solo in parte: {dati.parziali.map((f) => FONTI_RILIEVO_UI[f].nome).join(", ")}. Elenco e numeri sono parziali.</p>}
+          <p>
+            Rilievi per fonte: {MOTORI_RILIEVO.filter((m) => m !== "tutti").map((m) => `${MOTORI_RILIEVO_UI[m].nome} ${MOTORI_RILIEVO_UI[m].fonti.reduce((a, x) => a + perFonte[x], 0).toLocaleString("it-IT")}`).join(" · ")}.
+            {" "}La somma supera il totale ({(dati?.totaleGlobale ?? 0).toLocaleString("it-IT")}) quando la stessa CVE è vista da più fonti.
+          </p>
+          {dati?.kernel && dati.kernel.righe > 0 && (
+            <p>
+              Kernel Linux: si sa quale kernel gira per {dati.kernel.conAvviatoNoto.toLocaleString("it-IT")} rilievi su {dati.kernel.righe.toLocaleString("it-IT")} (lo dice
+              l&apos;agente Wazuh); {dati.kernel.nonAvviate.toLocaleString("it-IT")} stanno su un kernel installato ma non avviato. Una CVE va fra i «kernel vecchi» solo se
+              non tocca nessun kernel avviato.
+            </p>
+          )}
+          <EsetDaAbbinare alCambio={() => void load()} />
+          <StatoFeedExploit errorePagina={null} onAggiornato={() => void load()} />
+        </div>
+      )}
 
+      {vista === "potenziali" ? (
+        <div className="space-y-3">
+          <label className="flex items-center gap-2 rounded-xl border bg-card px-3.5 py-2.5 text-sm" title="Vulnerabilità calcolate dalla versione dei programmi che ESET elenca: non le ha viste l'agente, sono meno certe.">
+            <Checkbox checked={potenziali} onCheckedChange={(c) => { setPotenziali(!!c); setPage(1); }} />
+            Mostra nelle altre viste anche le potenziali calcolate dal software che ESET elenca
+            <span className="text-[13px] text-muted-foreground">(restano fuori dai numeri in cima)</span>
+          </label>
+          <CvePotenziali />
+        </div>
+      ) : vista === "tabella" ? (
+        <TabellaCompleta
+          potenziali={potenziali}
+          onProgramma={(nome) => { setCerca(nome); setQ(nome); setPage(1); setVista("software"); }}
+          onCve={(codice) => { setCerca(codice); setQ(codice); setPage(1); setVista("cve"); }}
+        />
+      ) : (
       <Pannello
-        titolo="Elenco"
-        conteggio={totale}
+        titolo={eGruppo(vista) ? VISTE.find(([v]) => v === vista)?.[1] ?? "Elenco" : "Rilievi"}
+        conteggio={eGruppo(vista) ? (dati?.gruppi?.filter((g) => vista !== "software" || g.tipo === "software").length ?? 0) : totale}
         azioni={
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
@@ -384,59 +399,38 @@ function ElencoFindings({ vistaIniziale }: { vistaIniziale: Vista }) {
                     setPage(1);
                   }
                 }}
-                placeholder="Cerca IP, titolo, rete"
+                placeholder="Cerca programma, host, CVE…"
                 aria-label="Cerca"
                 className="h-8 w-56 pl-8 sm:w-64"
               />
             </div>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setAperti(dati ? new Set(dati.data.map((r) => r.id)) : new Set())}
-            >
-              Espandi tutto
+            <Button type="button" size="sm" variant={exploit.has("kev") ? "default" : "outline"} aria-pressed={exploit.has("kev")} onClick={() => alterna(setExploit, "kev")}>
+              Sfruttate attivamente
             </Button>
-            <LegendaGravita />
+            <Select value={motore} onValueChange={(m) => { setMotore(m as MotoreRilievo); setPage(1); }}>
+              <SelectTrigger className="h-8 w-52" aria-label="Fonte">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {MOTORI_RILIEVO.map((m) => (
+                  <SelectItem key={m} value={m}>
+                    {m === "tutti" ? "Fonte: tutte" : `${MOTORI_RILIEVO_UI[m].nome} · ${MOTORI_RILIEVO_UI[m].fonti.reduce((a, x) => a + perFonte[x], 0).toLocaleString("it-IT")}`}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {vista === "cve" && (
+              <Button type="button" size="sm" variant="outline" onClick={() => setAperti(dati ? new Set(dati.data.map((r) => r.id)) : new Set())}>
+                Espandi tutto
+              </Button>
+            )}
+            <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/scans" />}>
+              Lancia una scansione
+            </Button>
           </div>
         }
       >
         <div className="space-y-3">
-          {/* Fonte come tab segmentati su una riga sua (Riccardo, 10/11): «Tutti» è la vista
-              comune, gli altri separano per motore (Trunk e Giri sono IPAM/Nety; CVE è Edge+Wazuh). */}
-          {/* Scheletro comune (13/11/2026): la fonte è la fila di schede della pagina; i filtri rapidi stanno nel
-              pannello «Filtri» e, accesi, sono etichette; «Raggruppa per» è il cambio di vista, a destra. Prima erano
-              tre file di pulsanti. */}
-          {/* Due gruppi di schede sulla stessa riga (Riccardo, 13/11/2026: «lista e griglia sono due tab per me», e
-              «sì, anche quello» per «Raggruppa per»): come si raggruppa l'elenco, poi da quale fonte. */}
-          <div className={cn(FILA_SCHEDE, "gap-3")}>
-            <div role="tablist" aria-label="Raggruppa per" className="flex shrink-0 items-center gap-2">
-              <span className="text-[13px] text-muted-foreground">Raggruppa per</span>
-              {VISTE.map(([v, nome]) => (
-                <button key={v} type="button" role="tab" aria-selected={vista === v} onClick={() => { setVista(v); setPage(1); }} className={cn(SCHEDA_BASE, vista === v ? SCHEDA_ACCESA : SCHEDA_SPENTA)}>
-                  {nome}
-                </button>
-              ))}
-            </div>
-            <div role="tablist" aria-label="Fonte" className="flex shrink-0 items-center gap-2 border-l pl-3">
-              <span className="text-[13px] text-muted-foreground">Fonte</span>
-            {MOTORI_RILIEVO.map((m) => {
-                const conteggio = m === "tutti" ? (dati?.totaleGlobale ?? 0) : MOTORI_RILIEVO_UI[m].fonti.reduce((a, x) => a + perFonte[x], 0);
-                return (
-                  <button key={m} type="button" role="tab" aria-selected={motore === m} onClick={() => { setMotore(m); setPage(1); if (m === "eset") setVista("software"); }} className={cn(SCHEDA_BASE, motore === m ? SCHEDA_ACCESA : SCHEDA_SPENTA)}>
-                    {MOTORI_RILIEVO_UI[m].nome}
-                    {dati ? <span className="tabular-nums opacity-80">{conteggio}</span> : null}
-                  </button>
-                );
-              })}
-              {(motore === "eset" || motore === "tutti") && perFonte.eset + perFonte.eset_sw > 0 || potenziali ? (
-                <label className="flex items-center gap-1.5 text-[13px]" title="Vulnerabilità calcolate dalla versione dei programmi che ESET elenca: non le ha viste l'agente, sono meno certe.">
-                  <Checkbox checked={potenziali} onCheckedChange={(c) => { setPotenziali(!!c); setPage(1); }} />
-                  Anche le potenziali dal software
-                </label>
-              ) : null}
-            </div>
-          </div>
           <BarraFiltri
             accesi={filtriAccesi}
             onApri={() => setFiltriAperti(true)}
@@ -513,16 +507,32 @@ function ElencoFindings({ vistaIniziale }: { vistaIniziale: Vista }) {
             <p className="p-6 text-center text-[13px] text-muted-foreground">Caricamento…</p>
           ) : dati.data.length === 0 ? (
             <Vuoto
-              titolo="Nessun finding"
-              testo="Lancia un giro di rete o una scansione VA. I certificati scaduti e gli allarmi del trunk compaiono da soli."
+              titolo={filtriAttivi > 0 || motore !== "tutti" ? "Nessun rilievo con questi filtri" : "Nessun rilievo"}
+              testo={filtriAttivi > 0 || motore !== "tutti" ? "Togli i filtri o cambia fonte per rivederli tutti." : "Lancia un giro di rete o una scansione VA. I certificati scaduti e gli allarmi del trunk compaiono da soli."}
               azione={
                 <Button size="sm" nativeButton={false} render={<Link href="/scans" />}>
-                  Lancia un giro
+                  Lancia una scansione
                 </Button>
               }
             />
-          ) : vista !== "cve" ? (
-            <GruppiRilievi per={vista} gruppi={dati.gruppi ?? []} admin={admin} onPrendi={(g) => void prendiInCarico(g)} onApri={apriGruppo} />
+          ) : eGruppo(vista) ? (
+            <>
+              {vista === "rete" && (
+                <BarrePerRete
+                  reti={dati.perRete ?? []}
+                  reteScelta={rete?.id ?? null}
+                  onRete={(r) => { setRete(rete?.id === r.network_id ? null : { id: r.network_id, nome: r.network_name }); setPage(1); }}
+                />
+              )}
+              <GruppiRilievi
+                per={vista}
+                gruppi={dati.gruppi ?? []}
+                admin={admin}
+                onPrendi={(g) => void prendiInCarico(g)}
+                onApri={apriGruppo}
+                onDaGuardare={(g) => { setExploit(new Set<"kev" | "edb">(["kev", "edb"])); apriGruppo(g); }}
+              />
+            </>
           ) : (
             <>
               {dati.totalPages > 1 && (
@@ -541,14 +551,15 @@ function ElencoFindings({ vistaIniziale }: { vistaIniziale: Vista }) {
                         />
                       </TableHead>
                     )}
-                    <TableHead>Stato</TableHead>
-                    <SortableTableHead columnId="titolo" sortColumn={ordina} sortDirection={verso} onSort={ordinaPer}>Rilievo</SortableTableHead>
-                    <TableHead>Software</TableHead>
-                    <TableHead>Fonte</TableHead>
+                    <TableHead className="w-36">A che punto</TableHead>
+                    <SortableTableHead columnId="titolo" sortColumn={ordina} sortDirection={verso} onSort={ordinaPer}>CVE o rilievo</SortableTableHead>
+                    <TableHead>Programma</TableHead>
+                    <TableHead className="w-44">Versione</TableHead>
+                    <TableHead className="w-32" title="Le fonti che vedono questo rilievo: la stessa CVE può arrivare da più fonti">Vista da</TableHead>
                     <SortableTableHead columnId="gravita" sortColumn={ordina} sortDirection={verso} onSort={ordinaPer}>Gravità</SortableTableHead>
-                    <SortableTableHead columnId="epss" sortColumn={ordina} sortDirection={verso} onSort={ordinaPer} title="Probabilità che la CVE venga sfruttata nei prossimi 30 giorni">EPSS</SortableTableHead>
+                    <SortableTableHead columnId="epss" sortColumn={ordina} sortDirection={verso} onSort={ordinaPer} title="Probabilità che la CVE venga sfruttata nei prossimi 30 giorni">Probabilità d&apos;uso</SortableTableHead>
                     <SortableTableHead columnId="host" sortColumn={ordina} sortDirection={verso} onSort={ordinaPer}>Dove</SortableTableHead>
-                    <SortableTableHead columnId="visto" sortColumn={ordina} sortDirection={verso} onSort={ordinaPer}>Visto</SortableTableHead>
+                    <SortableTableHead columnId="visto" sortColumn={ordina} sortDirection={verso} onSort={ordinaPer}>Vista</SortableTableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -568,10 +579,30 @@ function ElencoFindings({ vistaIniziale }: { vistaIniziale: Vista }) {
               </Table>
             </>
           )}
+          {dati && !errore && (
+            <p className="text-[13px] text-muted-foreground">
+              In elenco: rilievi critici, alti e medi visti da una scansione negli ultimi 30 giorni. Restano fuori i bassi, gli informativi e gli host
+              non scansionati da più di 30 giorni{vista === "cve" ? "" : "; i kernel Linux installati ma non avviati non entrano nei numeri in cima"}.
+            </p>
+          )}
         </div>
       </Pannello>
+      )}
     </div>
   );
+}
+
+/**
+ * Programma e versione di un'etichetta «nome versione», per le due colonne di «Per CVE». Il kernel porta la versione nel
+ * nome del pacchetto e lì resta; il nome di un test di scansione («Debian: Security Advisory (DSA-…)») non è un
+ * programma con una versione: si scrive intero.
+ */
+function programmaDi(etichetta: string | null | undefined): { nome: string | null; versione: string | null } {
+  if (!etichetta) return { nome: null, versione: null };
+  const nome = nomeSoftware(etichetta);
+  if (!nome || eNomeDiTest(nome)) return { nome: etichetta, versione: null };
+  if (nome === "Kernel Linux") return { nome: etichetta.split(" ")[0], versione: etichetta.split(" ")[1] ?? null };
+  return { nome, versione: versioneSoftware(etichetta) };
 }
 
 /** Slug del controllo dall'id del rilievo (es. «giro:smb-signing:…» → «smb-signing»); null per CVE/trunk. */
@@ -622,8 +653,12 @@ function Riga({
             {slug && <span className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[13px] text-muted-foreground">{slug}</span>}
           </span>
         </TableCell>
-        <TableCell className="max-w-[22rem] truncate text-[13px]" title={r.pacchetto ?? undefined}>{r.pacchetto ?? <span className="text-muted-foreground">—</span>}</TableCell>
-        <TableCell className="text-[13px]">{FONTI_RILIEVO_UI[r.fonte].nome}</TableCell>
+        <TableCell className="max-w-[22rem] truncate text-[13px]" title={r.pacchetto ?? undefined}>
+          {programmaDi(r.pacchetto).nome ?? <span className="text-muted-foreground">—</span>}
+          {r.kernelNonAvviato && <span className="ml-1 text-muted-foreground">(non avviato)</span>}
+        </TableCell>
+        <TableCell className="truncate font-mono text-[13px]">{programmaDi(r.pacchetto).versione ?? <span className="text-muted-foreground">—</span>}</TableCell>
+        <TableCell className="text-[13px]">{[...new Set((r.fonti ?? [r.fonte]).map((f) => FONTI_RILIEVO_UI[f].nome.split(" · ")[0]))].join(", ")}</TableCell>
         <TableCell>
           <BadgeGravita gravita={r.gravita} />
         </TableCell>
@@ -641,10 +676,10 @@ function Riga({
       {aperto && (
         <TableRow>
           <TableCell />
-          <TableCell colSpan={admin ? 9 : 8}>
+          <TableCell colSpan={admin ? 10 : 9}>
             <div className="space-y-3">
               <div className="rounded-lg border bg-card p-3">
-                <p className="mb-2 text-[13px] font-bold uppercase tracking-wider text-cian-testo">Triage</p>
+                <p className="mb-2 text-[13px] font-bold uppercase tracking-wider text-cian-testo">A che punto</p>
                 <EditorTriage
                   chiave={r.chiaveTriage}
                   admin={admin}
@@ -674,125 +709,167 @@ function Riga({
   );
 }
 
-/** La fascia in testata: quattro numeri che dicono dove guardare e le barre per rete della Dashboard. Si richiude. */
-function FasciaIndicatori({
-  chiusa,
-  onAlterna,
+/** La testata a parole: quanto c'è da fare, da dove cominciare, se i numeri sono completi. */
+function TestataFindings({
   numeri,
-  daRivedere,
-  totale,
-  reti,
+  rilievi,
   filtrata,
-  reteScelta,
-  onDaRivedere,
+  incomplete,
+  caricata,
+  fontiAperte,
+  onFonti,
   onSfruttate,
   onAggiornamenti,
-  onHost,
-  onRete,
 }: {
-  chiusa: boolean;
-  onAlterna: () => void;
   numeri: IndicatoriRilievi | null;
-  daRivedere: number;
-  totale: number;
-  reti: RilievoRete[];
-  /** Con un filtro acceso i numeri sono quelli della vista filtrata: la fascia lo dice. */
+  rilievi: number;
+  /** Con un filtro acceso i numeri sono quelli della vista filtrata: la testata lo dice. */
   filtrata: boolean;
-  reteScelta: number | null;
-  onDaRivedere: () => void;
+  /** I nomi delle fonti che non rispondono o sono lette in parte. */
+  incomplete: string[];
+  caricata: boolean;
+  fontiAperte: boolean;
+  onFonti: () => void;
   onSfruttate: () => void;
   onAggiornamenti: () => void;
-  onHost: (h: NonNullable<IndicatoriRilievi["hostPiuEsposto"]>) => void;
-  onRete: (r: RilievoRete) => void;
 }) {
-  const casella = "rounded-lg border bg-card px-3 py-2 text-left hover:bg-muted disabled:hover:bg-card";
+  const prese = numeri ? numeri.cose - numeri.coseDaRivedere : 0;
   return (
-    <div className="rounded-xl border bg-card">
-      <button type="button" onClick={onAlterna} aria-expanded={!chiusa} className="flex w-full items-center gap-2 px-3 py-1.5 text-[13px] text-muted-foreground">
-        {chiusa ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-        Dove guardare{filtrata ? " · con i filtri scelti" : ""}
-        {chiusa && numeri && (
-          <span className="text-foreground">
-            · <strong className="font-mono">{daRivedere}</strong> da rivedere · <strong className="font-mono">{numeri.kev}</strong> sfruttate attivamente
+    <div className="grid gap-3 lg:grid-cols-3">
+      <RiquadroTestata titolo={filtrata ? "Da sistemare, con i filtri scelti" : "Da sistemare"} grande={numeri ? conta(numeri.cose, "cosa da aggiornare", "cose da aggiornare") : "…"}>
+        {numeri && (
+          <span>
+            {numeri.cose === 0 ? null : prese === 0
+              ? <span className={SEGNO_NEUTRO}>● nessuna presa in carico</span>
+              : numeri.coseDaRivedere === 0
+                ? <span className={SEGNO_OK}>✓ tutte prese in carico o riviste</span>
+                : <span className={SEGNO_ATTENZIONE}>▲ {numeri.coseDaRivedere} ancora da rivedere</span>}{" "}
+            <span className="text-muted-foreground">{conta(rilievi, "rilievo", "rilievi")} in tutto</span>
           </span>
         )}
-      </button>
-      {!chiusa && (
-        <div className="grid gap-3 px-3 pb-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-          <div className="grid grid-cols-2 gap-2">
-            <button type="button" className={casella} onClick={onDaRivedere}>
-              <span className="block text-[13px] text-muted-foreground">Da rivedere</span>
-              <span className="block font-mono text-xl font-semibold">{numeri ? daRivedere : "…"}</span>
-              <span className="block text-[13px] text-muted-foreground">{totale - daRivedere} di {totale} già decisi</span>
-            </button>
-            <button type="button" className={casella} onClick={onSfruttate} disabled={!numeri || numeri.kev === 0}>
-              <span className="block text-[13px] text-muted-foreground">Sfruttate attivamente</span>
-              <span className="block font-mono text-xl font-semibold">{numeri ? numeri.kev : "…"}</span>
-              <span className="block text-[13px] text-muted-foreground">{numeri ? `su ${numeri.kevHost} host` : " "}</span>
-            </button>
-            <button type="button" className={casella} onClick={onAggiornamenti} disabled={!numeri || numeri.aggiornamentiPerMeta === 0}>
-              <span className="block text-[13px] text-muted-foreground">Aggiornamenti che pesano</span>
-              <span className="block font-mono text-xl font-semibold">{numeri ? numeri.aggiornamentiPerMeta : "…"}</span>
-              <span className="block text-[13px] text-muted-foreground">
-                {numeri ? `chiudono metà dei ${numeri.criticiConSoftware} critici con un software` : " "}
-              </span>
-            </button>
-            <button type="button" className={casella} onClick={() => numeri?.hostPiuEsposto && onHost(numeri.hostPiuEsposto)} disabled={!numeri?.hostPiuEsposto}>
-              <span className="block text-[13px] text-muted-foreground">Host più esposto</span>
-              <span className="block truncate font-mono text-xl font-semibold">{numeri?.hostPiuEsposto ? numeri.hostPiuEsposto.nome : numeri ? "nessuno" : "…"}</span>
-              <span className="block text-[13px] text-muted-foreground">{numeri?.hostPiuEsposto ? `${numeri.hostPiuEsposto.critici} rilievi critici` : " "}</span>
-            </button>
-          </div>
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[13px] text-muted-foreground">
-              <span>Cose da sistemare per rete: un pacchetto o un rilievo per host, non le singole CVE. Un clic filtra l&apos;elenco</span>
-              <LegendaGravita />
-            </div>
-            {reti.length === 0 ? (
-              <p className="text-[13px] text-muted-foreground">Nessun rilievo sulle reti con questi filtri.</p>
-            ) : (
-              reti.slice(0, 7).map((r) => (
-                <button
-                  key={r.network_id}
-                  type="button"
-                  aria-pressed={reteScelta === r.network_id}
-                  onClick={() => onRete(r)}
-                  className={`flex w-full items-center gap-3 rounded-md px-1 text-left hover:bg-muted ${reteScelta === r.network_id ? "bg-muted ring-1 ring-foreground" : ""}`}
-                >
-                  <span className="w-40 shrink-0 truncate text-[13px] font-medium" title={r.network_name}>{r.network_name}</span>
-                  {/* A tutta larghezza come in Dashboard: accorciate, i numeri dentro le barre si sovrapponevano. */}
-                  <BarraGravita className="flex-1" conteggi={{ Critical: r.critical, High: r.high, Medium: r.medium, Low: r.low }} />
-                  <span className="w-14 shrink-0 text-right font-mono text-[13px] tabular-nums">{r.total}</span>
-                </button>
-              ))
+      </RiquadroTestata>
+      <RiquadroTestata titolo="Da fare per prime" grande={numeri ? (numeri.kev === 0 ? "Nessuna CVE sfruttata attivamente" : `${numeri.kev.toLocaleString("it-IT")} CVE sfruttate attivamente`) : "…"}>
+        {numeri && (
+          <span>
+            {numeri.kev > 0 && (
+              <>
+                <span className={SEGNO_ATTENZIONE}>▲ su {numeri.kevHost} host</span>{" "}
+                <button type="button" className={COLLEGAMENTO_TESTATA} onClick={onSfruttate}>Mostrale ▸</button>{" "}
+              </>
             )}
-          </div>
-        </div>
-      )}
+            {numeri.aggiornamentiPerMeta > 0 && (
+              <>
+                <span className="text-muted-foreground">
+                  {conta(numeri.aggiornamentiPerMeta, "aggiornamento chiude", "aggiornamenti chiudono")} metà dei {numeri.criticiConSoftware.toLocaleString("it-IT")} critici.
+                </span>{" "}
+                <button type="button" className={COLLEGAMENTO_TESTATA} onClick={onAggiornamenti}>Quali ▸</button>
+              </>
+            )}
+          </span>
+        )}
+      </RiquadroTestata>
+      <RiquadroTestata
+        titolo="Da dove arrivano i dati"
+        grande={!caricata ? "…" : incomplete.length === 0 ? "Tutte le fonti rispondono" : conta(incomplete.length, "fonte incompleta", "fonti incomplete")}
+      >
+        {caricata && (
+          <span>
+            {incomplete.length === 0
+              ? <span className={SEGNO_OK}>✓ numeri completi</span>
+              : <span className={SEGNO_ATTENZIONE}>▲ numeri parziali: {incomplete.join(", ")}</span>}{" "}
+            <button type="button" className={COLLEGAMENTO_TESTATA} onClick={onFonti} aria-expanded={fontiAperte}>
+              {fontiAperte ? "Chiudi ▾" : "ESET, exploit e fonti ▸"}
+            </button>
+          </span>
+        )}
+      </RiquadroTestata>
     </div>
   );
 }
 
-/** I rilievi raccolti per software, host o rete: stesse colonne, una riga per gruppo. */
+/** Le barre della vista «Per rete»: una tacca per ogni cosa da sistemare su un host. Un clic filtra per quella rete. */
+function BarrePerRete({ reti, reteScelta, onRete }: { reti: RilievoRete[]; reteScelta: number | null; onRete: (r: RilievoRete) => void }) {
+  if (reti.length === 0) return null;
+  return (
+    <div className="space-y-1.5 rounded-lg border bg-card p-3">
+      <div className="flex items-center justify-between text-[13px] text-muted-foreground">
+        <span>Cose da sistemare per rete: un pacchetto o un rilievo per host, non le singole CVE. Un clic filtra per quella rete.</span>
+        <LegendaGravita />
+      </div>
+      {reti.slice(0, 10).map((r) => (
+        <button
+          key={r.network_id}
+          type="button"
+          aria-pressed={reteScelta === r.network_id}
+          onClick={() => onRete(r)}
+          className={`flex w-full items-center gap-3 rounded-md px-1 text-left hover:bg-muted ${reteScelta === r.network_id ? "bg-muted ring-1 ring-foreground" : ""}`}
+        >
+          <span className="w-48 shrink-0 truncate text-[13px] font-medium" title={r.network_name}>{r.network_name}</span>
+          <BarraGravita className="flex-1" conteggi={{ Critical: r.critical, High: r.high, Medium: r.medium, Low: r.low }} />
+          <span className="w-14 shrink-0 text-right font-mono text-[13px] tabular-nums">{r.total}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Una macchina in un riquadro suo: il nome apre la scheda dell'host; `conIp` scrive sotto l'indirizzo. */
+function Macchina({ m, conIp }: { m: { host_id: number | null; nome: string; ip: string }; conIp?: boolean }) {
+  const dentro = (
+    <>
+      <span className="font-semibold">{m.nome}</span>
+      {conIp && m.ip && m.ip !== m.nome && <span className="ml-1.5 font-mono text-muted-foreground">{m.ip}</span>}
+    </>
+  );
+  const classe = "inline-flex items-center rounded-md border border-[#0D2537]/40 bg-card px-2 py-0.5 text-[13px] whitespace-nowrap";
+  return m.host_id != null
+    ? <Link href={`/hosts/${m.host_id}`} className={cn(classe, "hover:bg-muted")} title={`Apri la scheda di ${m.nome}`}>{dentro}</Link>
+    : <span className={classe}>{dentro}</span>;
+}
+
+/** Il nome di un gruppo come cosa da fare: «Aggiorna Google Chrome», non «Google Chrome». */
+function cosaFare(g: GruppoRilievi): string {
+  if (g.tipo === "kernel_vecchio") return "Togli i kernel Linux vecchi";
+  if (g.tipo !== "software") return g.nome;
+  return g.nome === "Kernel Linux" ? "Aggiorna il kernel Linux in uso" : `Aggiorna ${g.nome}`;
+}
+
+/** Un numero di una colonna: zero è un trattino; `forte` gli dà il fondo (scuro per le critiche, giallo per il resto). */
+function Numero({ n, forte }: { n: number; forte?: "scuro" | "giallo" }) {
+  if (n === 0) return <span className="text-muted-foreground">—</span>;
+  const fondo = forte === "scuro" ? "bg-[#0D2537] text-white font-bold" : forte === "giallo" ? "bg-[#FFD400] text-[#0D2537] font-bold" : "";
+  return <span className={cn("inline-block min-w-10 rounded-md px-1.5 py-0.5 text-right tabular-nums", fondo)}>{forte === "giallo" ? "▲ " : ""}{n.toLocaleString("it-IT")}</span>;
+}
+
+type ColonnaGruppi = "" | "nome" | "host" | "kev" | "edb" | "altre" | "critici" | "alti" | "medi" | "rivisti";
+
+/**
+ * I rilievi raccolti per software, host o rete: una riga per gruppo, una colonna per numero. Per «Cosa aggiornare» un
+ * prodotto è una riga qualunque sia la versione, e le sue CVE non si elencano: si mostrano una per una solo le
+ * sfruttate attivamente e quelle con exploit pubblico; le altre sono un numero, «chiuse aggiornando» (Riccardo, 02/12/2026).
+ */
 function GruppiRilievi({
   per,
   gruppi,
   admin,
   onPrendi,
   onApri,
+  onDaGuardare,
 }: {
   per: Raggruppamento;
   gruppi: GruppoRilievi[];
   admin: boolean;
   onPrendi: (g: GruppoRilievi) => void;
   onApri: (g: GruppoRilievi) => void;
+  /** Apre «Per CVE» sulle sole sfruttate e con exploit del gruppo. */
+  onDaGuardare: (g: GruppoRilievi) => void;
 }) {
   const [aperti, setAperti] = useState<Set<string>>(new Set());
   // Senza una colonna scelta vale l'ordine del server: sfruttate attivamente, poi i più critici.
-  const [colonna, setColonna] = useState<"" | "nome" | "critici" | "host" | "rivisti">("");
+  const [colonna, setColonna] = useState<ColonnaGruppi>("");
   const [versoGruppi, setVersoGruppi] = useState<SortDirection>("desc");
   function ordinaGruppi(c: string) {
-    const nuova = c as typeof colonna;
+    const nuova = c as ColonnaGruppi;
     if (nuova === colonna) setVersoGruppi((v) => (v === "asc" ? "desc" : "asc"));
     else {
       setColonna(nuova);
@@ -800,124 +877,186 @@ function GruppiRilievi({
     }
   }
   const su = versoGruppi === "asc" ? 1 : -1;
-  const valore = (g: GruppoRilievi): number =>
-    colonna === "critici" ? g.gravita.Critical * 1e6 + g.gravita.High : colonna === "host" ? g.host : g.rilievi - g.triage.da_fare;
+  const valore = (g: GruppoRilievi): number => {
+    switch (colonna) {
+      case "host": return g.host;
+      case "kev": return g.kev;
+      case "edb": return g.edb;
+      case "altre": return g.rilievi - g.daGuardare;
+      case "critici": return per === "software" ? g.criticiCondensati : g.gravita.Critical;
+      case "alti": return g.gravita.High;
+      case "medi": return g.gravita.Medium;
+      default: return g.rilievi - g.triage.da_fare;
+    }
+  };
   const ordinati =
     colonna === ""
       ? gruppi
       : [...gruppi].sort((a, b) => (colonna === "nome" ? a.nome.localeCompare(b.nome) * su : (valore(a) - valore(b)) * su) || a.nome.localeCompare(b.nome));
-  const daRivedere = gruppi.filter((g) => g.triage.da_fare > 0).length;
+  const testa = (id: ColonnaGruppi, nome: string, title?: string) => (
+    <SortableTableHead columnId={id} sortColumn={colonna} sortDirection={versoGruppi} onSort={ordinaGruppi} className="w-28 text-right" title={title}>{nome}</SortableTableHead>
+  );
+  const colonne = per === "software" ? 9 : per === "host" ? 8 : 9;
   return (
-    <>
-      <p className="text-[13px] text-muted-foreground">
-        <strong className="font-mono text-foreground">{gruppi.length}</strong> gruppi, {daRivedere} con rilievi ancora da rivedere. In cima
-        quelli con CVE sfruttate attivamente, poi quelli con più rilievi critici.
-      </p>
-      <Table fissa>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-8" />
-            <SortableTableHead columnId="nome" sortColumn={colonna} sortDirection={versoGruppi} onSort={ordinaGruppi}>{NOME_GRUPPO[per]}</SortableTableHead>
-            <SortableTableHead columnId="critici" sortColumn={colonna} sortDirection={versoGruppi} onSort={ordinaGruppi} className="w-72">Gravità</SortableTableHead>
-            {per !== "host" && <SortableTableHead columnId="host" sortColumn={colonna} sortDirection={versoGruppi} onSort={ordinaGruppi} className="w-24" title="Host distinti toccati dal gruppo">Host</SortableTableHead>}
-            <SortableTableHead columnId="rivisti" sortColumn={colonna} sortDirection={versoGruppi} onSort={ordinaGruppi} className="w-40">Rivisti</SortableTableHead>
-            <TableHead className="w-44">Azione sul gruppo</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {ordinati.map((g) => {
-            const aperto = aperti.has(g.chiave);
-            const decisi = g.rilievi - g.triage.da_fare;
-            return (
-              <Fragment key={g.chiave}>
+    <Table fissa>
+      <TableHeader>
+        <TableRow>
+          <TableHead className="w-8" />
+          <SortableTableHead columnId="nome" sortColumn={colonna} sortDirection={versoGruppi} onSort={ordinaGruppi}>{NOME_GRUPPO[per]}</SortableTableHead>
+          {per !== "host" && <SortableTableHead columnId="host" sortColumn={colonna} sortDirection={versoGruppi} onSort={ordinaGruppi} className="w-[26rem]" title="Le macchine toccate; un clic sull'intestazione ordina per quante sono">Macchine</SortableTableHead>}
+          {per === "software" && <TableHead className="w-28 text-right" title="Quante versioni diverse sono installate">Versioni installate</TableHead>}
+          {testa("kev", "Sfruttate", "CVE sfruttate attivamente (CISA KEV): da guardare una per una")}
+          {testa("edb", "Con exploit", "CVE con un exploit pubblico (Exploit-DB): da guardare una per una")}
+          {per === "software" ? (
+            <>
+              {testa("altre", "Altre CVE", "Le altre CVE del prodotto: si chiudono con l'aggiornamento e non si elencano")}
+              {testa("critici", "di cui critiche")}
+            </>
+          ) : (
+            <>
+              {testa("critici", "Critiche")}
+              {testa("alti", "Alte")}
+              {testa("medi", "Medie")}
+            </>
+          )}
+          <SortableTableHead columnId="rivisti" sortColumn={colonna} sortDirection={versoGruppi} onSort={ordinaGruppi} className="w-52">A che punto</SortableTableHead>
+          <TableHead className="w-40" />
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {ordinati.map((g) => {
+          const aperto = aperti.has(g.chiave);
+          const decisi = g.rilievi - g.triage.da_fare;
+          const altre = g.rilievi - g.daGuardare;
+          const vecchio = g.tipo === "kernel_vecchio";
+          return (
+            <Fragment key={g.chiave}>
+              <TableRow className={vecchio ? "bg-muted/40" : undefined}>
+                <TableCell>
+                  <button
+                    type="button"
+                    aria-label={aperto ? `Chiudi ${g.nome}` : `Apri ${g.nome}`}
+                    aria-expanded={aperto}
+                    onClick={() =>
+                      setAperti((prev) => {
+                        const n = new Set(prev);
+                        if (n.has(g.chiave)) n.delete(g.chiave);
+                        else n.add(g.chiave);
+                        return n;
+                      })
+                    }
+                  >
+                    {aperto ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                  </button>
+                </TableCell>
+                <TableCell>
+                  <span className="font-medium">{per === "software" ? cosaFare(g) : g.nome}</span>
+                  {vecchio && <span className="ml-2 text-[13px] text-muted-foreground">installati ma non avviati</span>}
+                  {g.dettaglio && <span className="ml-2 font-mono text-[13px] text-muted-foreground">{g.dettaglio}</span>}
+                </TableCell>
+                {per !== "host" && (
+                  <TableCell className="whitespace-normal">
+                    <span className="flex flex-wrap items-center gap-1">
+                      <span className="mr-1 font-semibold tabular-nums">{g.host}</span>
+                      {(g.macchine ?? []).slice(0, 3).map((m) => <Macchina key={`${m.host_id}-${m.ip}`} m={m} />)}
+                      {g.host > 3 && (
+                        <button type="button" className="text-[13px] text-muted-foreground underline underline-offset-2" onClick={() => setAperti((prev) => new Set(prev).add(g.chiave))}>
+                          e altre {g.host - Math.min(3, g.macchine?.length ?? 0)}
+                        </button>
+                      )}
+                    </span>
+                  </TableCell>
+                )}
+                {per === "software" && <TableCell className="text-right tabular-nums">{g.numeroVersioni ? g.numeroVersioni : <span className="text-muted-foreground">—</span>}</TableCell>}
+                <TableCell className="text-right"><Numero n={g.kev} forte="giallo" /></TableCell>
+                <TableCell className="text-right"><Numero n={g.edb} /></TableCell>
+                {per === "software" ? (
+                  <>
+                    <TableCell className="text-right"><Numero n={altre} /></TableCell>
+                    <TableCell className="text-right">{vecchio ? <span className="text-[13px] text-muted-foreground">non contate</span> : <Numero n={g.criticiCondensati} forte="scuro" />}</TableCell>
+                  </>
+                ) : (
+                  <>
+                    <TableCell className="text-right"><Numero n={g.gravita.Critical} forte="scuro" /></TableCell>
+                    <TableCell className="text-right"><Numero n={g.gravita.High} /></TableCell>
+                    <TableCell className="text-right"><Numero n={g.gravita.Medium} /></TableCell>
+                  </>
+                )}
+                <TableCell className="text-[13px]">
+                  {g.triage.da_fare === g.rilievi
+                    ? <span className={SEGNO_NEUTRO}>{vecchio ? "● non in uso" : "● da rivedere"}</span>
+                    : g.triage.da_fare === 0 && g.triage.in_corso === 0
+                      ? <span className={SEGNO_OK}>✓ rivisto</span>
+                      : <span className={SEGNO_ATTENZIONE}>▲ in corso</span>}
+                  {decisi > 0 && g.triage.da_fare > 0 && <span className="ml-1.5 text-muted-foreground">{decisi.toLocaleString("it-IT")} di {g.rilievi.toLocaleString("it-IT")}</span>}
+                </TableCell>
+                <TableCell>
+                  {admin && (g.tipo === "software" || vecchio) && g.chiaviDaFare.length > 0 ? (
+                    <Button type="button" size="sm" variant="outline" onClick={() => onPrendi(g)}>
+                      Prendi in carico
+                    </Button>
+                  ) : g.filtro ? (
+                    <Button type="button" size="sm" variant="ghost" onClick={() => onApri(g)}>
+                      Vedi le CVE ▸
+                    </Button>
+                  ) : null}
+                </TableCell>
+              </TableRow>
+              {aperto && (
                 <TableRow>
-                  <TableCell>
-                    <button
-                      type="button"
-                      aria-label={aperto ? `Chiudi ${g.nome}` : `Apri ${g.nome}`}
-                      aria-expanded={aperto}
-                      onClick={() =>
-                        setAperti((prev) => {
-                          const n = new Set(prev);
-                          if (n.has(g.chiave)) n.delete(g.chiave);
-                          else n.add(g.chiave);
-                          return n;
-                        })
-                      }
-                    >
-                      {aperto ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                    </button>
-                  </TableCell>
-                  <TableCell>
-                    <div className="font-medium">{g.nome}{g.dettaglio && <span className="ml-2 font-mono text-[13px] font-normal text-muted-foreground">{g.dettaglio}</span>}</div>
-                    <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
-                      <span>{g.rilievi} {g.rilievi === 1 ? "rilievo" : "rilievi"}</span>
-                      {g.kev > 0 && <Etichetta>▲ {g.kev} {g.kev === 1 ? "sfruttata" : "sfruttate"} attivamente</Etichetta>}
-                      {g.edb > 0 && <Etichetta>{g.edb} con exploit pubblico</Etichetta>}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {SEVERITIES.filter((s) => s !== "Low" && (g.gravita[s as keyof typeof g.gravita] ?? 0) > 0).map((s) => (
-                        <BadgeGravita key={s} gravita={s} conteggio={g.gravita[s as keyof typeof g.gravita]} />
-                      ))}
-                    </div>
-                  </TableCell>
-                  {per !== "host" && <TableCell className="font-mono">{g.host}</TableCell>}
-                  <TableCell className="text-[13px]">
-                    <span className="font-mono">{decisi}</span> di <span className="font-mono">{g.rilievi}</span>
-                    {g.triage.in_corso > 0 && <span className="text-muted-foreground"> · {g.triage.in_corso} in corso</span>}
-                  </TableCell>
-                  <TableCell>
-                    {admin && g.tipo === "software" && g.chiaviDaFare.length > 0 ? (
-                      <Button type="button" size="sm" variant="outline" onClick={() => onPrendi(g)}>
-                        Prendi in carico
-                      </Button>
-                    ) : (
-                      <Button type="button" size="sm" variant="ghost" onClick={() => onApri(g)} disabled={!g.filtro}>
-                        {g.filtro ? "Apri l'elenco" : "Riga per riga"}
-                      </Button>
+                  <TableCell />
+                  <TableCell colSpan={colonne} className="space-y-1 bg-muted/40 text-[13px] break-words whitespace-normal">
+                    {!!g.macchine?.length && per !== "host" && (
+                      <div>
+                        <p className="mb-1 font-semibold">{vecchio ? "Su quali macchine" : "Macchine da sistemare"}: {g.host}</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {g.macchine.map((m) => <Macchina key={`${m.host_id}-${m.ip}`} m={m} conIp />)}
+                          {g.host > g.macchine.length && <span className="self-center text-muted-foreground">e altre {g.host - g.macchine.length}</span>}
+                        </div>
+                      </div>
                     )}
+                    {g.daGuardare > 0 && (
+                      <div>
+                        <p className="mb-1">
+                          <span className="font-semibold">CVE da guardare una per una: {g.daGuardare}</span>{" "}
+                          <span className="text-muted-foreground">({g.kev} sfruttate attivamente, {g.edb} con exploit pubblico)</span>{" "}
+                          {g.filtro && <button type="button" className={COLLEGAMENTO_TESTATA} onClick={() => onDaGuardare(g)}>Aprile ▸</button>}
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {g.titoliDaGuardare.map((t) => <span key={t} className="rounded-md border bg-card px-2 py-0.5 font-mono">{t}</span>)}
+                          {g.daGuardare > g.titoliDaGuardare.length && <span className="self-center text-muted-foreground">e altre {g.daGuardare - g.titoliDaGuardare.length}</span>}
+                        </div>
+                      </div>
+                    )}
+                    {per === "software" && g.tipo === "software" && altre > 0 && (
+                      <p>
+                        <span className="font-semibold">Le altre {altre.toLocaleString("it-IT")} si chiudono con l&apos;aggiornamento</span> e non si elencano.{" "}
+                        {g.filtro && <button type="button" className={COLLEGAMENTO_TESTATA} onClick={() => onApri(g)}>Mostrale lo stesso ▸</button>}
+                      </p>
+                    )}
+                    {vecchio && (
+                      <p>
+                        Sono kernel rimasti sul disco: sull&apos;host ne gira un altro. Le loro {g.rilievi.toLocaleString("it-IT")} CVE si chiudono togliendo i
+                        pacchetti (su Debian e Ubuntu, <span className="font-mono">apt autoremove --purge</span>) e non entrano nei numeri in cima.
+                      </p>
+                    )}
+                    {per !== "software" && g.daGuardare === 0 && (
+                      <p className="font-mono">{g.anteprima.join(" · ")}{g.rilievi > g.anteprima.length ? ` · e altri ${g.rilievi - g.anteprima.length}` : ""}</p>
+                    )}
+                    {!!g.versioni?.length && (
+                      <p>
+                        <span className="font-semibold">{vecchio ? "Pacchetti" : "Versioni installate"}:</span> {g.versioni.join(" · ")}
+                        {(g.numeroVersioni ?? 0) > g.versioni.length ? ` · e altre ${(g.numeroVersioni ?? 0) - g.versioni.length}` : ""}
+                      </p>
+                    )}
+                    {!g.filtro && g.tipo !== "kernel_vecchio" && <p className="text-muted-foreground">Questi si rivedono dalla vista «Per CVE».</p>}
                   </TableCell>
                 </TableRow>
-                {aperto && (
-                  <TableRow>
-                    <TableCell />
-                    <TableCell colSpan={per === "host" ? 4 : 5} className="bg-muted/40 text-[13px]">
-                      {!!g.nomiHost?.length && (
-                        <p className="mb-1">
-                          <span className="font-semibold">Su {g.host} {g.host === 1 ? "host" : "host"}:</span> {g.nomiHost.join(", ")}
-                          {g.host > g.nomiHost.length ? ` e altri ${g.host - g.nomiHost.length}` : ""}
-                        </p>
-                      )}
-                      {!!g.versioni?.length && (
-                        <p className="mb-1">
-                          <span className="font-semibold">Versioni installate:</span> {g.versioni.join(" · ")}
-                        </p>
-                      )}
-                      <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono">
-                        {g.anteprima.map((t) => (
-                          <span key={t}>{t}</span>
-                        ))}
-                      </div>
-                      {g.rilievi > g.anteprima.length && (
-                        <p className="mt-1 text-muted-foreground">e altri {g.rilievi - g.anteprima.length}.</p>
-                      )}
-                      {g.filtro ? (
-                        <Button type="button" size="sm" variant="ghost" className="mt-1" onClick={() => onApri(g)}>
-                          Vedi tutti nell&apos;elenco per rilievo ›
-                        </Button>
-                      ) : (
-                        <p className="mt-1 text-muted-foreground">Questi si rivedono dalla vista «Rilievo».</p>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                )}
-              </Fragment>
-            );
-          })}
-        </TableBody>
-      </Table>
-    </>
+              )}
+            </Fragment>
+          );
+        })}
+      </TableBody>
+    </Table>
   );
 }

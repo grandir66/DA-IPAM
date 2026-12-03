@@ -4525,6 +4525,8 @@ export function getMacIpMappings(opts?: {
   source?: import("./db").MacIpMappingSource;
   q?: string;
   limit?: number;
+  /** Solo i MAC che hanno avuto un altro indirizzo prima di questo. */
+  cambiati?: boolean;
 }): import("@/types").MacIpMapping[] {
   let sql = `
     SELECT m.*, n.name as network_name, nd.name as source_device_name
@@ -4548,6 +4550,7 @@ export function getMacIpMappings(opts?: {
     sql += " AND (m.mac_display LIKE ? OR m.mac_normalized LIKE ? OR m.ip LIKE ? OR m.hostname LIKE ?)";
     params.push(q, qNorm, q, q);
   }
+  if (opts?.cambiati) sql += " AND m.previous_ip IS NOT NULL AND m.previous_ip <> ''";
   sql += " ORDER BY m.last_seen DESC";
   if (opts?.limit) {
     sql += " LIMIT ?";

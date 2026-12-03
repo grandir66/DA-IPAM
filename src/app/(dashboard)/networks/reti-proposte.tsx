@@ -27,12 +27,19 @@ const MASCHERA: Record<ReteProposta["maschera"], string> = {
  * confermare»). Per quelle dei soli collector vedi `PortaRete`; per quelle del trunk la conferma è lo stesso «Porta in DA-IPAM» della pagina «Reti dal trunk»:
  * crea la rete, giro ARP sulla VLAN, host dentro.
  */
-export function RetiProposte({ proposte, admin }: { proposte: ReteProposta[]; admin: boolean }) {
+export function RetiProposte({ proposte, admin, aperto: apertoDaFuori, onChiudi }: {
+  proposte: ReteProposta[];
+  admin: boolean;
+  /** Dal 01/12/2026 lo apre il pulsante «Da confermare» della pagina Subnet: se passato, comanda lui. */
+  aperto?: boolean;
+  onChiudi?: () => void;
+}) {
   const router = useRouter();
   const [inCorso, setInCorso] = useState<string | null>(null);
   const [fatte, setFatte] = useState<Set<string>>(new Set());
   // Chiuso di serie (Riccardo, 20/11/2026): l'elenco delle reti viste non deve stare sempre sopra le subnet.
-  const [aperto, setAperto] = useState(false);
+  const [apertoQui, setAperto] = useState(false);
+  const aperto = apertoDaFuori ?? apertoQui;
   const [daPortare, setDaPortare] = useState<ReteProposta | null>(null);
   const chiave = (p: ReteProposta) => `${p.sede ?? ""}|${p.vid}|${p.cidr}`;
   // Le reti pubbliche in fondo: di solito sono la WAN, non una rete del cliente.
@@ -88,7 +95,7 @@ export function RetiProposte({ proposte, admin }: { proposte: ReteProposta[]; ad
           variant="outline"
           onClick={() => { if (p.sede) setDaPortare(p); else void conferma(p); }}
           disabled={inCorso !== null || p.maschera === "incerta"}
-          title={p.maschera === "incerta" ? "La maschera è incerta: correggila in Sicurezza › Rete › VLAN e indirizzi" : undefined}
+          title={p.maschera === "incerta" ? "La maschera è incerta: correggila in Network › Rete rilevata › VLAN e indirizzi" : undefined}
         >
           Porta {p.cidr} in DA-IPAM
         </Button>
@@ -103,7 +110,7 @@ export function RetiProposte({ proposte, admin }: { proposte: ReteProposta[]; ad
       sottotitolo="Sentite dalla sonda trunk o dai collector e non ancora in DA-IPAM: confermandole entrano con i loro host"
       className={aperto ? undefined : "[&>header]:border-b-0"}
       azioni={
-        <Button size="sm" variant="outline" aria-expanded={aperto} onClick={() => setAperto((v) => !v)}>
+        <Button size="sm" variant="outline" aria-expanded={aperto} onClick={() => (onChiudi ? onChiudi() : setAperto((v) => !v))}>
           {aperto ? "Chiudi ▴" : "Apri ▾"}
         </Button>
       }

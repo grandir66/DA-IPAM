@@ -2,11 +2,12 @@ import { NextResponse } from "next/server";
 import { requireAuth, isAuthError } from "@/lib/api-auth";
 import { withTenantFromSession } from "@/lib/api-tenant";
 import { NO_STORE } from "@/lib/controllers/route-helpers";
-import { insiemeTraffico, PERIODI, VISTE, type Vista } from "@/lib/traffico/insieme";
+import { FONTI_VISTA, insiemeTraffico, PERIODI, RACCOLTO, VISTE, type FonteVista, type Vista } from "@/lib/traffico/insieme";
+import { eTipo } from "@/lib/traffico/tipi-traffico";
 
 const CHIAVE_RETE = /^(\d{1,9}|esterno|diffusione|nessuna|o:\d{1,3}(\.\d{1,3}){3}\/\d{1,2})$/;
 
-/** GET /api/traffico/insieme?giorni=&vista=&rete=&da=&a=&cerca=&pagina= — il traffico sulla rete intera:
+/** GET /api/traffico/insieme?giorni=&vista=&rete=&da=&a=&cerca=&tipo=&fonte=&raccolto=&pagina= — il traffico sulla rete intera:
  * fra reti, per host o per coppia, coi numeri del periodo e i nomi più chiesti. */
 export async function GET(req: Request) {
   const s = await requireAuth();
@@ -24,9 +25,17 @@ export async function GET(req: Request) {
       if (v && !CHIAVE_RETE.test(v)) return NextResponse.json({ error: "Rete non valida" }, { status: 400 });
       reti[k] = v || undefined;
     }
+    const tipo = q.get("tipo") ?? "";
+    if (tipo && !eTipo(tipo)) return NextResponse.json({ error: "Tipo di traffico non valido" }, { status: 400 });
+    const fonte = q.get("fonte") ?? "";
+    if (fonte && !(FONTI_VISTA as readonly string[]).includes(fonte)) return NextResponse.json({ error: "Fonte non valida" }, { status: 400 });
+    const raccolto = q.get("raccolto") ?? "";
+    if (raccolto && !RACCOLTO.test(raccolto)) return NextResponse.json({ error: "Filtro «Raccolto da» non valido" }, { status: 400 });
     try {
       return NextResponse.json(
         insiemeTraffico({
+          raccolto: raccolto || undefined,
+          tipo: tipo || undefined, fonte: (fonte || undefined) as FonteVista | undefined,
           vista: vista as Vista, giorni, pagina: Number.isFinite(pagina) ? pagina : 1,
           rete: reti.rete, da: reti.da, a: reti.a, cerca: (q.get("cerca") ?? "").slice(0, 80),
         }),

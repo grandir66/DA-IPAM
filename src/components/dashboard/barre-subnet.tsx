@@ -8,7 +8,7 @@ import type { NetworkWithStats } from "@/types";
  * offline arancio a righe, sconosciuti grigio chiaro (`--host-*` in globals.css): Riccardo è
  * daltonico, si separano per luminanza e forma (prima verde/rosso: 7,4 di distanza).
  */
-const TRAMA_OFFLINE = "repeating-linear-gradient(135deg, var(--host-offline) 0 3px, var(--card) 3px 5px)";
+export const TRAMA_OFFLINE = "repeating-linear-gradient(135deg, var(--host-offline) 0 3px, var(--card) 3px 5px)";
 
 /** `hrefRete`: dove porta una riga; di serie alla pagina della rete (la vista cliente passa la sua). */
 export function BarreSubnet({ reti, hrefRete = (id) => `/networks/${id}` }: { reti: NetworkWithStats[]; hrefRete?: (id: number) => string }) {
@@ -40,6 +40,18 @@ export function BarreSubnet({ reti, hrefRete = (id) => `/networks/${id}` }: { re
         );
       })}
     </div>
+  );
+}
+
+/** La sola barra di una rete, per la colonna «Occupazione» dell'elenco delle subnet (01/12/2026). */
+export function BarraOccupazione({ rete, max }: { rete: NetworkWithStats; max: number }) {
+  const quota = (n: number) => (n / Math.max(1, max)) * 100;
+  return (
+    <span className="flex h-3 overflow-hidden rounded-sm" title={`${rete.online_count} online / ${rete.offline_count} offline / ${rete.unknown_count} sconosciuti`}>
+      {rete.online_count > 0 && <span className="bg-[var(--host-online)]" style={{ width: `${quota(rete.online_count)}%` }} />}
+      {rete.offline_count > 0 && <span style={{ width: `${quota(rete.offline_count)}%`, background: TRAMA_OFFLINE }} />}
+      {rete.unknown_count > 0 && <span className="bg-[var(--host-sconosciuto)]" style={{ width: `${quota(rete.unknown_count)}%` }} />}
+    </span>
   );
 }
 

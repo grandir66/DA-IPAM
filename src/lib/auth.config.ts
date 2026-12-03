@@ -1,6 +1,8 @@
 import type { NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { recinto } from "./cliente/recinto";
+import { percorsoVetrina } from "./vetrina/percorso";
+import { frenoVetrina, indirizzoRichiesta } from "./vetrina/freno";
 
 /**
  * Auth config that does NOT import db.ts or bcrypt.
@@ -143,9 +145,21 @@ export const authConfig: NextAuthConfig = {
       }
       return session;
     },
-    authorized({ auth, request: { nextUrl, method } }) {
+    authorized({ auth, request: { nextUrl, method, headers } }) {
       const isLoggedIn = !!auth?.user;
       const pathname = nextUrl.pathname;
+
+      // Dashboard senza accesso (02/12/2026, ADR 0045): si apre SOLO la pagina /vetrina/<chiave>, nessuna API.
+      // Chiave, cliente e «spenta» li decide la pagina (404 identico); qui solo il freno ai tentativi (429).
+      if (percorsoVetrina(pathname)) {
+        if (frenoVetrina().bloccato(indirizzoRichiesta(headers))) {
+          return new Response("Troppi tentativi: riprova fra qualche minuto.", {
+            status: 429,
+            headers: { "Retry-After": "600", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" },
+          });
+        }
+        return true;
+      }
 
       // Allow auth API, setup, login, e installer dell'agente d'inventario.
       // (L'installatore dell'agente Python remoto non c'è più dalla v0.9.811.)

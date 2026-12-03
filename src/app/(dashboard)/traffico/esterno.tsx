@@ -1,5 +1,6 @@
 "use client";
 
+import { Traduzioni } from "./traduzioni";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -267,6 +268,7 @@ export function Esterno({ admin }: { admin: boolean }) {
           </Table>
         )}
       </Pannello>
+      <Traduzioni giorni={giorni} />
       {daNominare && (
         <DaiUnNome
           rete={{ chiave: `${daNominare.chiave}/32`, nome: daNominare.a_mano ? daNominare.nome : null, nota: "" }}

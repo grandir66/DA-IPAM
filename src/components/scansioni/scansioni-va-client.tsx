@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Loader2, RotateCw, Search } from "lucide-react";
 import { AvanzamentoDellaRete } from "@/components/networks/subnet-edge-avanzamento";
@@ -16,16 +17,15 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import {
   BarraStato,
-  IntestazionePagina,
   InCorso,
   Pannello,
-  SchedePagina,
   TesseraNumero,
   VoceSelezionabile,
   Vuoto,
 } from "@/components/shared/console";
 import { LoadError } from "@/components/shared/load-error";
 import { PerDevice } from "./per-device";
+import { PianificateEUltime } from "./pianificate";
 import { RegistroImpianti, RiquadroConsenso } from "./impianti-consenso";
 import { Stato } from "./stato-va";
 import { ScheduleBuilder, type ScheduleBuilderValue } from "@/components/networks/schedule-builder";
@@ -173,7 +173,10 @@ export function ScansioniVaClient() {
   const [errore, setErrore] = useState<string | null>(null);
   const [caricamento, setCaricamento] = useState(true);
 
-  const [scheda, setScheda] = useState<"device" | "profilo" | "registro">("device");
+  // Le schede stanno nella fila in alto (`lib/menu/sezioni.ts`, 30/11/2026): qui si legge solo quale è aperta.
+  const router = useRouter();
+  const tab = useSearchParams()?.get("tab");
+  const scheda: "device" | "profilo" | "registro" | "piano" = tab === "profilo" || tab === "registro" || tab === "piano" ? tab : "device";
   const [perConsenso, setPerConsenso] = useState<ReteScansione | null>(null);
   const [voce, setVoce] = useState<IdVoce>("bilanciato");
   const [ambito, setAmbito] = useState<EdgeTargetingMode>("full_subnet");
@@ -321,13 +324,7 @@ export function ScansioniVaClient() {
     });
   };
 
-  const intestazione = (
-    <IntestazionePagina
-      titolo="Scansioni VA"
-      sottotitolo="Un gruppo per tipo di device, o un profilo solo su più reti."
-      azioni={<Link href="/vulnerabilities#vulnerabilita" className="text-sm text-cian-testo hover:underline">Rapporti in Vulnerabilità ›</Link>}
-    />
-  );
+  const intestazione = <h1 className="sr-only">VA: nuova scansione</h1>;
 
   if (!quadro) {
     return (
@@ -370,16 +367,6 @@ export function ScansioniVaClient() {
       />
       {errore && <LoadError what="lo stato aggiornato" message={errore} onRetry={() => void leggi()} />}
 
-      <SchedePagina
-        etichetta="Come scansionare"
-        scelta={scheda}
-        onScegli={setScheda}
-        voci={[
-          { valore: "device", titolo: "Per device", descrizione: "Un gruppo per tipo di device, anche nella stessa rete." },
-          { valore: "profilo", titolo: "Un profilo solo", descrizione: "Lo stesso profilo su più reti." },
-          { valore: "registro", titolo: "Registro impianti", descrizione: "Consensi e scansioni sulle reti con impianti." },
-        ]}
-      />
 
       {perConsenso && (
         <RiquadroConsenso
@@ -393,7 +380,7 @@ export function ScansioniVaClient() {
         />
       )}
 
-      {scheda === "registro" ? <RegistroImpianti /> : scheda === "device" ? <PerDevice quadro={quadro} amministratore={amministratore} onRileggi={leggi} nomeUtente={session?.user?.name ?? session?.user?.email ?? "chi è entrato"} /> : (<>
+      {scheda === "piano" ? <PianificateEUltime reti={quadro.reti} /> : scheda === "registro" ? <RegistroImpianti /> : scheda === "device" ? <PerDevice quadro={quadro} amministratore={amministratore} onRileggi={leggi} nomeUtente={session?.user?.name ?? session?.user?.email ?? "chi è entrato"} /> : (<>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <TesseraNumero titolo="Reti scelte" valore={scelteValide.length} qualifica={`su ${quadro.reti.length}`} />
         <TesseraNumero
@@ -499,7 +486,7 @@ export function ScansioniVaClient() {
               </thead>
               <tbody>
                 {visibili.map(({ r, c }) => (
-                  <RigaRete key={r.id} r={r} c={c} scelta={scelte.has(r.id) && !c.blocca} onCambia={() => cambiaRete(r.id)} voci={quadro.voci} onPerDevice={() => setScheda("device")} comandi={comandiDi(r)} />
+                  <RigaRete key={r.id} r={r} c={c} scelta={scelte.has(r.id) && !c.blocca} onCambia={() => cambiaRete(r.id)} voci={quadro.voci} onPerDevice={() => router.push("/vulnerabilities/scansioni?tab=device")} comandi={comandiDi(r)} />
                 ))}
                 {visibili.length === 0 && (
                   <tr><td colSpan={9} className="px-3 py-4 text-center text-muted-foreground">Nessuna rete corrisponde alla ricerca.</td></tr>

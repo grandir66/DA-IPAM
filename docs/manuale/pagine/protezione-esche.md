@@ -2,16 +2,16 @@
 percorso: /protezione/esche
 titolo: Esche — finti servizi per scoprire chi esplora la rete
 versione: 0.9.1367
-aggiornata: 2026-11-26
+aggiornata: 2026-12-02
 ---
 
 ## A cosa serve
 
 Accende sulla macchina dei **finti servizi** che non servono a nessuno. Nessuno ha un motivo buono per collegarsi a
 quelle porte: chi lo fa sta cercando qualcosa che non dovrebbe, e compare in
-[Tentativi e blocchi](pagine/protezione-tentativi.md).
+[Chi ha provato a entrare](pagine/protezione-tentativi.md).
 
-Si arriva dalla scheda **Esche** di **Sicurezza › Protezione** (le schede sono descritte in
+Si arriva da **Sicurezza › Honeypot**, scheda **Esche** (la seconda, staccata: la prima è [Chi ha provato a entrare](pagine/protezione-tentativi.md)) (le schede sono descritte in
 [Stato della protezione](pagine/protezione.md)). Solo amministratori. Nessuna schermata nel manuale.
 
 Le scelte si fanno qui e si applicano con un pulsante solo: finché non si preme **Applica** niente cambia.
@@ -40,7 +40,7 @@ In fondo, quando le scelte sono cambiate, compare «▲ Le scelte sono cambiate:
 ## Come si fa
 
 - **Accendere le esche**: **Accendi** sulle esche che vuoi, poi **Applica**.
-- **Vedere chi le ha toccate**: guarda **Contatti (24 ore)**, poi [Tentativi e blocchi](pagine/protezione-tentativi.md)
+- **Vedere chi le ha toccate**: guarda **Contatti (24 ore)**, poi [Chi ha provato a entrare](pagine/protezione-tentativi.md)
   per l'indirizzo e il nome provato.
 - **Rallentare chi scansiona**: **Risposte lente: no** diventa **sì** con un clic, poi **Applica**.
 - **Spegnere un'esca**: **Spegni** sulla sua riga e **Applica**.

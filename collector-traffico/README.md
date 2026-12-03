@@ -38,7 +38,7 @@ Rilanciarlo con l'altro profilo cambia profilo senza toccare l'archivio.
 Stampa l'impronta del certificato e dice dove sta il gettone (`/etc/collector-traffico/gettone`),
 senza stamparlo. Configurazione in `/etc/collector-traffico/collector.env`: `MIRROR_IF`, `NOME`,
 `RETI_INTERNE` (aggiunte alle private), `MIRROR_DOPPIO=1` se ogni pacchetto arriva due volte (vedi «I casi del piano»),
-`FLUSSI=no|netflow|sflow`.
+`FLUSSI=no|netflow|sflow|netflow,sflow`, `ESPORTATORI=` (chi può mandare i flussi).
 
 ## API
 
@@ -176,16 +176,104 @@ dopo 10 secondi, rifiutata, SYN ripetuti) e una riga per servizio, con `client` 
 tempo fra SYN e SYN-ACK (minimo e mediano, in millisecondi). Rotta `GET /v1/connessioni?dopo=`; `CONNESSIONI=0` spegne.
 Sono indizi: se in una finestra non passa nessuna risposta (copia di una sola direzione) i «senza risposta» non si scrivono.
 
-## NetFlow e sFlow
+## Flussi dagli apparati: NetFlow, IPFIX, sFlow (01/12/2026)
 
-Seconda sorgente, spenta di serie: `FLUSSI=netflow` (UDP 2055, `nfacctd`) oppure `FLUSSI=sflow` (UDP 6343,
-`sfacctd`) in `/etc/collector-traffico/collector.env`, poi si rilancia `installa.sh`. Stesso conteggio e
-stessa cartella del mirror; il prefisso del file (`netflow-`, `sflow-`, `mirror-`) dice la fonte, che arriva
-fino a IPAM nella colonna `fonte`. I flussi campionati non si sommano al mirror dello stesso tratto: IPAM
-prende il massimo fra le fonti, come fra due collector.
+Seconda sorgente, **spenta di serie**: router, firewall e switch mandano al collector le loro statistiche di
+flusso. Piano: `docs/superpowers/plans/2026-12-01-raccolta-flussi-netflow-sflow.md`.
 
-**Da fare con Riccardo**: i comandi per accendere l'esportazione su uno switch e su un firewall che Domarc
-usa davvero, e la prova con un apparato vero. Finora il percorso è provato solo con un file di esempio.
+| Cosa | Dov'è |
+|---|---|
+| NetFlow v5/v9 e IPFIX | `nfacctd`, UDP 2055, `nfacctd-collector.service` |
+| sFlow | `sfacctd`, UDP 6343, `sfacctd-collector.service` |
+| Cosa accendere | `FLUSSI=no \| netflow \| sflow \| netflow,sflow` in `/etc/collector-traffico/collector.env` |
+| Chi può mandare | `ESPORTATORI=` nello stesso file: indirizzi singoli separati da virgola |
+| Filtro | `collector-flussi-filtro.service` carica `/etc/collector-traffico/flussi.nft` (tabella `inet collector_flussi`) |
+
+Dopo aver cambiato `FLUSSI` o `ESPORTATORI` si rilancia `installa.sh`: riscrive il file degli ammessi di pmacct
+(`esportatori.lst`) e le regole del filtro, e accende solo le fonti chieste.
+
+**Chiuso di serie, tre volte.** Le due porte UDP rispondono solo agli indirizzi di `ESPORTATORI` (nftables); pmacct
+rifiuta chi non è nel file degli ammessi; il servizio Python scarta le righe di un apparato non dichiarato e le
+conta (`flussi_rifiutati` in `/v1/stato`). Con `FLUSSI` acceso ed `ESPORTATORI` vuoto i ricevitori **non partono**
+e `installa.sh` lo dice.
+
+**Come si conta.** Stesso conteggio e stessa cartella del mirror; il prefisso del file (`netflow-`, `sflow-`) dice
+la fonte, che arriva fino a IPAM nella colonna `fonte`. In più ogni riga porta l'apparato che l'ha mandata e le
+interfacce d'ingresso e d'uscita (ifIndex SNMP):
+
+- le coppie si piegano apparato per apparato e fra gli apparati vale **il massimo, non la somma** (due router sulla
+  stessa strada vedono lo stesso flusso); fra mirror e flussi dello stesso tratto il massimo lo prende IPAM;
+- `GET /v1/apparati?dopo=` dà, per finestra, apparato, coppia di interfacce e **servizio** (`proto`, `porta`: la
+  porta del servizio come nelle coppie, 0 sopra la 32768): byte, pacchetti, flussi. Dalla 0.3.0; serve a IPAM per
+  dire che tipo di traffico passa da un'interfaccia. Per ogni coppia di interfacce restano i 12 servizi più grossi
+  della finestra, il resto si somma in una riga con `proto` e `porta` a 0: il totale della coppia non cambia. Un
+  archivio di prima prende le due colonne da solo (le righe vecchie restano a 0);
+- dalla 0.4.0 ogni coppia dei flussi porta `apparati`: gli indirizzi di **tutti** gli apparati che l'hanno vista
+  nella finestra (al più 8, separati da virgola), non solo di quello che ha vinto col massimo;
+- dalla 0.4.0 `GET /v1/nat?dopo=` dà le traduzioni raccontate da chi fa NAT (campi «dopo il NAT» del suo modello):
+  `uscita` = macchina interna → indirizzo pubblico con cui esce (una riga per coppia, senza porte);
+  `entrata` = pubblicazione usata davvero, indirizzo e porta pubblici → server e porta interni. Si conta solo il
+  verso di chi apre la connessione; al più 3.000 righe per finestra, le più grosse. Lo Stormshield racconta le
+  pubblicazioni al contrario (destinazione = server interno, «dopo il NAT» = pubblico): dei due indirizzi quello di
+  rete privata è l'interno (0.4.1);
+- `/v1/stato` elenca gli apparati visti (`apparati`: indirizzo, fonte, prima e ultima finestra, versione del
+  protocollo, campionamento dichiarato). Un apparato dichiarato che tace si riconosce da `ultimo_visto`.
+
+I flussi campionati (1 pacchetto su N) si riportano al totale col tasso dichiarato dall'apparato: è una stima.
+Col profilo avanzato la copia la conta Zeek e dalla cartella di pmacct si prendono solo i file dei flussi.
+
+**Collector «solo flussi».** Dove la copia del traffico non c'è (il router fa da uscita internet e basta):
+`bash /opt/collector-traffico/installa.sh --solo-flussi [nome]`. Nessuna scheda in mirror, niente Zeek, niente
+ascolto: restano archivio, API e i ricevitori.
+
+### Stormshield (SNS)
+
+Dal manuale SNS 4.8.10 (modulo **Notifiche → Log - Syslog - IPFIX**, scheda IPFIX). Provato il 01/12 con un
+firewall vero: `nfacctd` 1.7.7 lo decodifica.
+
+1. Oggetti: un oggetto host per il collector; un oggetto servizio UDP 2055 (di serie c'è solo `ipfix` = 4739).
+2. Notifiche → Log - Syslog - IPFIX → IPFIX: acceso, collector = l'oggetto host, protocollo **UDP**, porta =
+   l'oggetto a 2055. Un solo collector (in TCP anche uno di riserva, che qui non serve).
+3. Sul collector: l'indirizzo con cui il firewall esce verso il collector in `ESPORTATORI`, `FLUSSI=netflow`,
+   poi `installa.sh`.
+
+Nella copia della configurazione è la sezione `[Ipfix]` di `Communication/config` (`State`, `Collector`, `Port`,
+`Refresh` = ogni quanti secondi rimanda il modello, 300 di serie: dopo un riavvio del collector i primi minuti si
+perdono).
+
+Cosa porta il modello (letto il 01/12): byte, pacchetti, protocollo, porte, indirizzi, interfaccia d'ingresso e
+d'uscita, verso del flusso, evento del firewall, inizio e fine, nome dell'applicazione, nome dell'utente e, per i
+flussi tradotti, indirizzi e porte dopo il NAT. Il collector tiene solo ciò che chiede l'aggregazione di
+`nfacctd` (apparato, interfacce, indirizzi, protocollo, porte e, dalla 0.4.0, indirizzi e porte dopo il NAT):
+**utente e applicazione non si salvano** (l'applicazione vale solo «tcp» o «udp», e `nfacctd` 1.7.7 non la estrae).
+
+### MikroTik (RouterOS)
+
+Indirizzi di esempio. `<collector>` è questo collector, `<router>` l'indirizzo del router scritto in `ESPORTATORI`.
+
+```
+/ip traffic-flow target add dst-address=<collector> port=2055 version=ipfix src-address=<router> v9-template-timeout=1m
+/ip traffic-flow set interfaces=all cache-entries=16k active-flow-timeout=1m inactive-flow-timeout=15s enabled=yes
+```
+
+- `active-flow-timeout=1m`: coi 30 minuti di serie un flusso lungo arriva tutto insieme e la finestra mostra un picco finto.
+- Vede solo il traffico che passa dalla CPU del router: quello commutato in hardware non compare.
+- **Una destinazione si aggiunge una volta e non si disattiva né riattiva mai** (visto il 01/12 su RouterOS 7.24):
+  `target disable` non ferma l'invio, `target enable` ne fa partire un secondo (record doppi, totali gonfiati) e
+  nemmeno `target remove` lo ferma. Per fermare davvero: `/ip traffic-flow set enabled=no`, poi `enabled=yes`
+  (pochi secondi di buco verso tutti i collector).
+- Misura su un router di core (4 core ARM, RouterOS 7.24), 5 minuti: 100.000 record, 62 coppie di interfacce,
+  circa 6.300 coppie dopo la piega; carico del router invariato aggiungendo la destinazione. Modello IPFIX con
+  indirizzi, porte, byte, pacchetti, interfacce, MAC, bit TCP, tempi e indirizzi dopo il NAT.
+
+- Con `nfacctd` 1.7.7 vero e lo stesso router (01/12): 60.000-77.000 flussi a finestra, circa 100 Mbit/s, 540-560 coppie
+  dopo la piega; `nfacctd` occupa 98 MB, il servizio Python 62 MB di picco. Il collector deve stare **nella stessa sede**
+  dell'apparato, non dietro una VPN.
+- **In IPAM una fonte nuova fa nascere avvisi** (`volume`, `vlan_chiuse`): il router vede traffico fra le VLAN che la
+  copia non vede. Finché IPAM non ha l'apprendimento per fonte, si accende sapendolo.
+
+**Non ancora provato**: NAT su un router d'uscita; FastTrack; campionamento; Stormshield (IPFIX, UDP, da
+puntare alla 2055); sFlow da uno switch.
 
 ## Su un nodo Proxmox: copia dell'uplink (DA-PX-04, 20/11/2026)
 

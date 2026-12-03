@@ -27,7 +27,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import Link from "next/link";
 import { LoadError } from "@/components/shared/load-error";
+import { COLLEGAMENTO_TESTATA, RiquadroTestata, SEGNO_ATTENZIONE, SEGNO_OK, conta } from "@/components/shared/riquadro-testata";
 import { fetchJson } from "@/lib/fetch-json";
 import type { NetworkControllerView } from "@/lib/controllers/types";
 import { ControllerDetail } from "./controller-detail";
@@ -65,6 +67,41 @@ type Line = { tone: keyof typeof LINE_CLASS; text: string };
 type Confirm = { kind: "sync" | "delete"; controller: NetworkControllerView };
 
 const COLUMNS = 11;
+
+function TestataController({ controllers }: { controllers: NetworkControllerView[] }) {
+  const accesi = controllers.filter((c) => c.enabled);
+  const guasti = accesi.filter((c) => c.lastOk === false);
+  const maiLetti = accesi.filter((c) => c.lastRunAt === null);
+  const rispondono = accesi.filter((c) => c.lastOk === true);
+  const letture = rispondono.map((c) => c.lastRunAt).filter((x): x is string => !!x).sort();
+  const spenti = controllers.length - accesi.length;
+  const somma = (f: (c: NetworkControllerView) => number | null) => controllers.reduce((t, c) => t + (f(c) ?? 0), 0);
+  return (
+    <div className="grid gap-3 xl:grid-cols-2">
+      <RiquadroTestata titolo="Controller letti" grande={accesi.length === 0 ? "Nessuno acceso" : `${rispondono.length} di ${accesi.length} ${rispondono.length === 1 ? "risponde" : "rispondono"}`}>
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          {guasti.slice(0, 2).map((c) => (
+            <span key={c.id} className={SEGNO_ATTENZIONE} title={c.lastMessage ?? undefined}>▲ {c.name}: ultima lettura fallita</span>
+          ))}
+          {guasti.length > 2 && <span className="text-muted-foreground">e altri {guasti.length - 2}</span>}
+          {guasti.length === 0 && letture[0] && <span className={SEGNO_OK}>✓ ultima lettura {formatRome(letture[0])}</span>}
+          {maiLetti.length > 0 && <span className="text-muted-foreground">{conta(maiLetti.length, "mai letto", "mai letti")}</span>}
+          {spenti > 0 && <span className="text-muted-foreground">{conta(spenti, "spento", "spenti")}</span>}
+        </span>
+      </RiquadroTestata>
+      <RiquadroTestata
+        titolo="Cosa portano"
+        grande={`${conta(somma((c) => c.lastDevices), "apparato", "apparati")}, ${conta(somma((c) => c.lastPorts), "porta", "porte")}, ${conta(somma((c) => c.lastNeighbors), "vicino", "vicini")}`}
+      >
+        <span className="text-muted-foreground">Finiscono in </span>
+        <Link href="/topology" className={COLLEGAMENTO_TESTATA}>Topologia</Link>
+        <span className="text-muted-foreground"> e in </span>
+        <Link href="/port-map" className={COLLEGAMENTO_TESTATA}>Porte degli switch</Link>
+        <span className="text-muted-foreground">.</span>
+      </RiquadroTestata>
+    </div>
+  );
+}
 
 export function ControllersPage() {
   const { data: session } = useSession();
@@ -206,15 +243,18 @@ export function ControllersPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Controller di rete</h1>
-        {isAdmin && (
+      {/* Il nome lo dice già il menu («Controller di rete» è una voce sua dal 01/12/2026; prima scheda di Credenziali). */}
+      <h1 className="sr-only">Controller di rete</h1>
+      {/* Testata a parole (Riccardo, 01/12/2026, tavola di Credenziali): se i controller rispondono e cosa portano. */}
+      {controllers && controllers.length > 0 && <TestataController controllers={controllers} />}
+      {isAdmin && (
+        <div className="flex justify-end">
           <Button onClick={() => setDialog({ controller: null })}>
             <Plus className="h-4 w-4 mr-1" />
             Aggiungi controller
           </Button>
-        )}
-      </div>
+        </div>
+      )}
 
       {loadError ? (
         <LoadError what="i controller di rete" message={loadError} onRetry={() => void load()} />

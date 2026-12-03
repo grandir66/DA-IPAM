@@ -7,16 +7,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { LoadError } from "@/components/shared/load-error";
 import { Pagination } from "@/components/shared/pagination";
-import { BarraStato, Etichetta, Pannello, SchedePagina, TempoRelativo, TesseraNumero, Vuoto } from "@/components/shared/console";
+import { Pannello, SchedePagina, TempoRelativo, TesseraNumero, Vuoto } from "@/components/shared/console";
 import { useParteGuida } from "@/components/shared/parte-guida";
 import { fetchJson } from "@/lib/fetch-json";
-import { parseDbDate } from "@/lib/db-date";
 import type { AnomaliaTraffico, StatoAnomalia } from "@/lib/traffico/anomalie";
 import { fraseAnomalia, GRAVITA, macAnomalia, NOME_TIPO, protoPorta, TIPI } from "@/lib/traffico/frasi";
-import type { CollectorQuadro, NomeDiIp, QuadroTraffico } from "@/lib/traffico/quadro";
+import type { NomeDiIp, QuadroTraffico } from "@/lib/traffico/quadro";
 import { cn } from "@/lib/utils";
 import { CLASSE_GRAVITA, Indirizzo, SegnoGravita } from "./pezzi";
 import { CollectorEControlli } from "./collector-controlli";
+import { TestataTraffico } from "./testata";
 import { Insieme } from "./insieme";
 import { RetiViste } from "./reti-viste";
 import { Esterno } from "./esterno";
@@ -36,10 +36,6 @@ type FiltroStato = StatoAnomalia | "";
 
 const NOME_STATO: Record<StatoAnomalia, string> = { nuova: "Nuove", vista: "Viste", normale: "Normali" };
 const TUTTI = "tutti";
-
-function giornoBreve(s: string): string {
-  return parseDbDate(s).toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit" });
-}
 
 export function TrafficoClient({ iniziale, admin }: { iniziale: Dati; admin: boolean }) {
   const [dati, setDati] = useState<Dati>(iniziale);
@@ -103,22 +99,7 @@ export function TrafficoClient({ iniziale, admin }: { iniziale: Dati; admin: boo
           azione={admin ? <Button size="sm" onClick={() => setScheda("collector")}>Registra un collector</Button> : undefined}
         />
       ) : (
-        <StatoCollector collector={q.collector} />
-      )}
-
-      {q.apprendimento.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-[#C9A800] bg-card px-4 py-2.5 text-sm" role="status">
-          <span className="font-semibold" title="Nei primi 14 giorni di una rete si impara chi parla con chi: collegamenti e porte nuove non vengono segnalati. Il resto sì.">
-            In apprendimento
-          </span>
-          {q.apprendimento.map((r) => (
-            <span key={r.network_id} className="flex items-center gap-1.5">
-              <Etichetta tono="ruolo" mono={false}>{r.nome}</Etichetta>
-              {r.cidr && <span className="font-mono text-[13px]">{r.cidr}</span>}
-              <span className="text-[13px] text-muted-foreground">fino al {giornoBreve(r.fino_al)}</span>
-            </span>
-          ))}
-        </div>
+        <TestataTraffico quadro={q} onElenco={admin ? () => setScheda("collector") : undefined} />
       )}
 
       <SchedePagina<Scheda>
@@ -153,7 +134,7 @@ export function TrafficoClient({ iniziale, admin }: { iniziale: Dati; admin: boo
       ) : scheda === "accessi" && admin && accessiAccesi ? (
         <Accessi />
       ) : scheda === "collector" && admin ? (
-        <CollectorEControlli onCambio={() => { void carica(); ricontrollaAccessi(); }} />
+        <CollectorEControlli onCambio={() => { void carica(); ricontrollaAccessi(); }} reti={q.apprendimento} fonti={q.fonti_in_apprendimento} />
       ) : (
         <>
         <div className="grid grid-cols-3 gap-3">
@@ -251,55 +232,6 @@ export function TrafficoClient({ iniziale, admin }: { iniziale: Dati; admin: boo
           )}
         </Pannello>
         </>
-      )}
-    </div>
-  );
-}
-
-const SETTE_GIORNI = 7 * 24 * 3600 * 1000;
-
-function oraBreve(s: string): string {
-  const d = parseDbDate(s);
-  const oggi = d.toDateString() === new Date().toDateString();
-  return d.toLocaleString("it-IT", oggi ? { hour: "2-digit", minute: "2-digit" } : { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-}
-
-/** Cosa c'è da sapere di un collector, in una frase; `null` se va tutto bene. */
-function problemaCollector(c: CollectorQuadro): string | null {
-  if (!c.attivo) return "spento";
-  if (c.freno === 1) return "Zeek fermo per il disco pieno";
-  if (c.ultimo_errore) return c.ultimo_errore;
-  if (c.ultimo_buco && Date.now() - parseDbDate(c.ultimo_buco).getTime() < SETTE_GIORNI) return `dati persi il ${giornoBreve(c.ultimo_buco)}`;
-  return null;
-}
-
-/** Lo stato dei collector in una riga, come nelle altre pagine di Rete: l'elenco intero sta nella scheda «Collector e controlli» (Riccardo, 23/11). */
-function StatoCollector({ collector }: { collector: CollectorQuadro[] }) {
-  const accesi = collector.filter((c) => c.attivo);
-  const contatti = accesi.map((c) => c.ultimo_contatto).filter((x): x is string => !!x).sort();
-  const piuVecchio = contatti[0] ?? null;
-  const coperture = accesi.filter((c) => c.copertura !== null).sort((a, b) => (a.copertura ?? 0) - (b.copertura ?? 0));
-  const peggiore = coperture[0];
-  const problemi = collector.map((c) => ({ c, p: problemaCollector(c) })).filter((x): x is { c: CollectorQuadro; p: string } => x.p !== null);
-  const zeek = accesi.filter((c) => c.motore === "zeek").length;
-  const motori = zeek === accesi.length ? (zeek ? "tutti con Zeek" : "sonda leggera") : `${zeek} con Zeek, ${accesi.length - zeek} leggeri`;
-  const pct = (v: number) => `${(v * 100).toFixed(v >= 0.9995 ? 0 : 1)}%`;
-  return (
-    <div className="space-y-2">
-      <BarraStato
-        acceso={accesi.length > 0}
-        titolo="Collector"
-        stato={`${accesi.length} di ${collector.length} accesi`}
-        dettagli={[
-          ...(accesi.length ? [motori] : []),
-          piuVecchio ? `ultimo contatto ${oraBreve(piuVecchio)}${accesi.length > 1 ? " (il più vecchio)" : ""}` : "nessun contatto",
-          ...(peggiore?.copertura != null ? [`copertura ${pct(peggiore.copertura)}${peggiore.copertura < 0.9995 ? ` (${peggiore.nome})` : ""}`] : []),
-        ]}
-      />
-      {problemi.length > 0 && (
-        <p className="text-[13px]" role="status">
-          ▲ {problemi.map((x) => `${x.c.nome}: ${x.p}`).join(" · ")}
-        </p>
       )}
     </div>
   );

@@ -2,7 +2,7 @@
 percorso: /credentials
 titolo: Credenziali — l'archivio degli accessi agli apparati
 versione: 0.9.1367
-aggiornata: 2026-11-26
+aggiornata: 2026-12-01
 ---
 
 ## A cosa serve
@@ -12,9 +12,19 @@ Linux, community SNMP, account Windows per WinRM e WMI, chiavi API, controller U
 credenziale si scrive una volta qui e poi si assegna a quante reti e apparati si vuole. Le password non si vedono mai:
 nell'elenco compaiono solo i pallini, e non tornano mai al browser.
 
-Si arriva da **Network › Credenziali**. In cima ci sono due schede: **Credenziali** (questa pagina) e
-[Controller di rete](pagine/controllers.md). Menu, schede e tabelle funzionano come in tutte le pagine: vedi le
-[parti comuni dell'interfaccia](../INTERFACCIA.md). Qui non ci sono ricerca, filtri né tasto destro.
+Si arriva da **Network › Credenziali**, nel blocco «Con cosa si legge». La pagina non ha più schede:
+[Controller di rete](pagine/controllers.md) è la voce accanto, e [Password manager](pagine/archivio.md) è una voce a sé
+fuori da Network. Menu e tabelle funzionano come in tutte
+le pagine: vedi le [parti comuni dell'interfaccia](../INTERFACCIA.md). Qui non ci sono ricerca né tasto destro.
+
+## I due riquadri in cima
+
+1. **Credenziali in archivio**: quante sono in uso sul totale. Se qualcuna non è usata da nessuno lo dice il segno
+   giallo ▲, e **Mostra solo queste ▸** le lascia sole nell'elenco (**✕ Mostra tutte** rimette le altre): sono le
+   candidate a essere eliminate.
+2. **Dove nessuna credenziale entra**: quanti host e apparati hanno una credenziale assegnata, l'ultima prova è
+   fallita e nessun'altra è riuscita. **Quali ▸** apre l'elenco con nome, indirizzo, ultimo errore e **Apri ▸** verso
+   la scheda. I numeri vengono dalle prove che i giri fanno da soli: la pagina non prova niente quando si apre.
 
 ## L'elenco delle credenziali
 
@@ -24,32 +34,33 @@ Si arriva da **Network › Credenziali**. In cima ci sono due schede: **Credenzi
 2. **Tipo**: che cos'è la credenziale (l'elenco dei tipi è sotto).
 3. **Usata da**: quante reti, apparati, host, controller o domini la usano. Un clic sul numero apre
    [Dove è usata](#dove-usata). Un trattino: non la usa nessuno.
-4. **Test**: prova la credenziale su un apparato (solo per SSH, SNMP e Windows). Vedi [Il test](#test).
-5. `icona:pencil` **Modifica**: riapre la finestra con i dati della credenziale.
-6. `icona:trash` **Elimina**: toglie la credenziale, dopo una conferma. Se è in uso apre invece **Dove è usata**:
-   una credenziale in uso **non si elimina e non cambia tipo**, prima va tolta da lì.
+4. **Prova**: prova la credenziale su un apparato a scelta (solo per SSH, SNMP e Windows). Vedi [La prova](#test).
+5. **Modifica**: riapre la finestra con i dati della credenziale.
+6. **Elimina**: toglie la credenziale, dopo una conferma. Se è in uso il pulsante si chiama **Dove è usata** e apre
+   quell'elenco: una credenziale in uso **non si elimina e non cambia tipo**, prima va tolta da lì.
 
 | Colonna | Che cosa dice |
 |---|---|
 | **Nome** | Il nome dato alla credenziale. |
 | **Tipo** | SSH (password o chiave), SNMP v1/v2c, SNMP v3, Windows (WinRM e WMI), API (token o utente), Controller UniFi, Controller Omada, Active Directory. |
-| **Username** | Sempre nascosto dai pallini; un trattino se il tipo non ha utente (SNMP v1/v2c). |
+| **Utente** | Sempre nascosto dai pallini; un trattino se il tipo non ha utente (SNMP v1/v2c). |
 | **Porta** | La porta scritta a mano, oppure **standard** (22 per SSH, 161 per SNMP, 5985 per WinRM). Controller e Active Directory hanno la porta nella loro configurazione: trattino. |
 | **Usata da** | Il numero degli usi, o un trattino. |
-| **Azioni** | Diritti, Test, Modifica, Elimina. |
+| **Esito delle prove** | **✓ entra su N**: su quanti host e apparati è entrata. **▲ fallita su N**: su quanti l'ultima prova è fallita. «mai provata» se nessun giro l'ha ancora usata. |
+| (pulsanti) | Diritti, Prova, Modifica, Elimina o Dove è usata. |
 
 Per gli account **Windows**, un amministratore vede anche `tasto:shield-check` **Diritti** («Cosa può fare questo
 account e cosa va abilitato»): sotto l'elenco si apre un riquadro con i diritti che l'account ha e quelli che
 mancano per leggere i computer.
 
-I pulsanti **Nuova credenziale**, Test, Modifica ed Elimina si vedono anche in sola lettura, ma salvare, provare ed
+I pulsanti **Nuova credenziale**, Prova, Modifica ed Elimina li vede solo un **amministratore**: salvare, provare ed
 eliminare spettano a un **amministratore**.
 
 ## La finestra della credenziale {#finestra}
 
 ![La finestra Nuova credenziale](/manuale/credentials/nuova.png)
 
-Si apre con **Nuova credenziale** o con `icona:pencil`. I campi cambiano col tipo:
+Si apre con **Nuova credenziale** o con **Modifica**. I campi cambiano col tipo:
 
 - **Nome** (per esempio «Admin MikroTik») e **Tipo**;
 - per SSH, **Metodo**: utente e password, oppure chiave privata con la sua **passphrase**;

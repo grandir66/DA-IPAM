@@ -12,8 +12,8 @@ collegarsi ai servizi già noti delle altre reti: il risultato è una tabella «
 controllare che firewall e VLAN separino davvero quello che deve restare separato, per esempio che la rete degli
 ospiti non arrivi ai server.
 
-Si arriva da **Sicurezza › Rete**, scheda **Chi raggiunge cosa** nel gruppo **Provate dalla sonda** (le schede di Rete
-sono descritte in [Reti dal trunk](pagine/arp-table-trunk.md)). Tabelle e schede funzionano come nelle altre pagine:
+Si arriva da **Network › Rete rilevata**, scheda **Chi raggiunge cosa** (le schede sono descritte in
+[Reti dal trunk](pagine/arp-table-trunk.md)). Tabelle e schede funzionano come nelle altre pagine:
 vedi le [parti comuni dell'interfaccia](../INTERFACCIA.md).
 
 ## La misura e i numeri

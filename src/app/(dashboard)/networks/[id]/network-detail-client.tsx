@@ -232,6 +232,12 @@ export function NetworkDetailClient({
   const [filterStatus, setFilterStatus] = useState<string>("");
   const [filterClassification, setFilterClassification] = useState<string>("");
   const [filterKnownOnly, setFilterKnownOnly] = useState(false);
+  /** Zona /24 scelta dalla mappa della pagina Subnet (`?zona=10.20.1`, 01/12/2026): restano gli host di quei 256 indirizzi. */
+  const [filtroZona, setFiltroZona] = useState<string | null>(null);
+  useEffect(() => {
+    const z = new URLSearchParams(window.location.search).get("zona");
+    if (z && /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(z)) setFiltroZona(z);
+  }, []);
   /** Filtri sì/no aggiunti il 12/11/2026. Dichiarati QUI, prima di `filteredHosts` che li legge: messi più sotto, la pagina
    *  cadeva a ogni resa («Cannot access before initialization», 0.9.1222 e 0.9.1223 su DTS) (Riccardo: «i filtri attivabili potrebbero essere di più»). */
   const [filterApparato, setFilterApparato] = useState(false);
@@ -518,6 +524,7 @@ export function NetworkDetailClient({
   const produttori = useMemo(() => produttoriTrovati(hosts), [hosts]);
   const filteredHosts = hosts.filter((h) => {
     if (filterStatus && h.status !== filterStatus) return false;
+    if (filtroZona && !h.ip.startsWith(`${filtroZona}.`)) return false;
     if (filterClassification) {
       if (filterClassification === "__empty__") {
         if (h.classification) return false;
@@ -574,6 +581,7 @@ export function NetworkDetailClient({
   if (filterProduttore) filtriAttivi.push({ chiave: "produttore", testo: `Produttore: ${filterProduttore === PRODUTTORE_IGNOTO ? "non si sa" : filterProduttore}`, togli: () => setFilterProduttore("") });
   if (filterForma) filtriAttivi.push({ chiave: "forma", testo: filterForma === FORMA_IGNOTA ? "Fisico o virtuale: non si sa" : FORME.find((x) => x.valore === filterForma)?.etichetta ?? filterForma, togli: () => setFilterForma("") });
   if (filterFunzione) filtriAttivi.push({ chiave: "funzione", testo: `Funzione: ${etichettaFunzione(filterFunzione)}`, togli: () => setFilterFunzione("") });
+  if (filtroZona) filtriAttivi.push({ chiave: "zona", testo: `Zona: ${filtroZona}.0/24`, togli: () => setFiltroZona(null) });
   if (filterKnownOnly) filtriAttivi.push({ chiave: "conosciuti", testo: "Solo conosciuti", togli: () => setFilterKnownOnly(false) });
   if (filterApparato) filtriAttivi.push({ chiave: "apparato", testo: "È un apparato", togli: () => setFilterApparato(false) });
   if (filterAd) filtriAttivi.push({ chiave: "ad", testo: "In Active Directory", togli: () => setFilterAd(false) });

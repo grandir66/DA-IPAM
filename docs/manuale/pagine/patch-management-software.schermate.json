@@ -1,0 +1,3 @@
+[
+  {"file": "elenco", "percorso": "/patch-management/software", "attesa": 3000, "ritaglio": ["input[placeholder^='Cerca il nome']", "main button:has-text('Aggiorna')", "main thead", "main tbody tr:nth-child(4)"]}
+]

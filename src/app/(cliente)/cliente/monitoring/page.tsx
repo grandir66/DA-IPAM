@@ -1,45 +1,24 @@
-import { Check, CircleHelp, TriangleAlert, Wrench, X } from "lucide-react";
+import { Wrench } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { GrigliaCasa, type ContenutoRiquadro } from "@/components/cliente/griglia-casa";
 import { GestioneVisibilita } from "@/components/cliente/monitoring/gestione-visibilita";
-import {
-  ApparatiPerStato, GraficoDisponibilita, GraficoIncidenti, KpiDisponibilita, KpiIncidenti, KpiScadenza, KpiSoluzione, SpazioPiuPieno,
-} from "@/components/cliente/monitoring/kpi";
+import { Apparati } from "@/components/cliente/monitoring/apparati";
+import { ApparatiPerStato, GraficoDisponibilita, GraficoIncidenti, numeriDelMese, SpazioPiuPieno } from "@/components/cliente/monitoring/kpi";
+import { ICONA_STATO as ICONA, Stato, TONO_STATO as TONO } from "@/components/cliente/monitoring/stato";
 import { leggiDisposizione, disposizionePredefinita, type VoceDisposizione } from "@/lib/cliente/casa";
 import { CHIAVE_MONITORING, RIQUADRI_MONITORING } from "@/lib/cliente/monitoring-riquadri";
 import { nelCliente } from "@/lib/cliente/contesto";
 import { PaginaModulo } from "@/components/cliente/pagina-modulo";
 import { Pannello, Vuoto } from "@/components/shared/console";
-import { STILE_STATO, type ToniStato } from "@/components/shared/stile-stato-modulo";
+import { STILE_STATO } from "@/components/shared/stile-stato-modulo";
 import { contestoCliente } from "@/lib/cliente/contesto";
-import {
-  ETICHETTA_STATO,
-  testoMisura,
-  type FamigliaMostrata,
-  type Monitoring,
-  type OggettoMostrato,
-  type StatoOggetto,
-} from "@/lib/cliente/monitoring";
+import { testoMisura, type FamigliaMostrata, type Monitoring, type OggettoMostrato, type StatoOggetto } from "@/lib/cliente/monitoring";
 import { leggiMonitoring, schedaMonitoring, TITOLO_MONITORING } from "@/lib/cliente/schede/monitoring";
 import { daQuanto } from "@/lib/cliente/testi";
 import { FUSO_UTENTI } from "@/lib/db-date";
 
 export const dynamic = "force-dynamic";
-
-/** Forma e luminanza diverse per ogni stato: si leggono anche senza i colori (Riccardo è daltonico). */
-const TONO: Record<StatoOggetto, ToniStato> = { funziona: "ok", attenzione: "attenzione", fermo: "guasto", non_so: "da_verificare" };
-const ICONA = { funziona: Check, attenzione: TriangleAlert, fermo: X, non_so: CircleHelp } as const;
-
-function Stato({ stato, testo }: { stato: StatoOggetto; testo?: string }) {
-  const Icona = ICONA[stato];
-  return (
-    <span className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[13px] font-semibold ${STILE_STATO[TONO[stato]].classi}`}>
-      <Icona className="size-3.5" aria-hidden />
-      {testo ?? ETICHETTA_STATO[stato]}
-    </span>
-  );
-}
 
 function oraItaliana(iso: string | null): string {
   if (!iso) return "ora non nota";
@@ -54,21 +33,27 @@ function eta(s: number): string {
   return minuti < 60 ? `${minuti} minuti fa` : `${Math.round(minuti / 60)} ore fa`;
 }
 
+/** La fascia in cima: la frase di stato e, accanto, i numeri del mese (01/12/2026: una riga sola al posto di due). */
 function Fascia({ m }: { m: Monitoring }) {
   const Icona = ICONA[m.stato];
   return (
-    <section className="flex h-full flex-wrap items-center gap-3 rounded-xl border bg-card px-4 py-3">
-      <span className={`inline-flex size-9 shrink-0 items-center justify-center rounded-lg border ${STILE_STATO[TONO[m.stato]].classi}`}>
-        <Icona className="size-5" aria-hidden />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-lg font-bold leading-tight">{m.frase}</p>
-        {m.sottofrase && <p className="text-[13px] text-muted-foreground">{m.sottofrase}</p>}
+    <section className="flex h-full items-stretch overflow-x-auto rounded-xl border bg-card">
+      <div className="flex min-w-[18rem] flex-[1.6] items-center gap-3 px-4 py-2">
+        <span className={`inline-flex size-9 shrink-0 items-center justify-center rounded-lg border ${STILE_STATO[TONO[m.stato]].classi}`}>
+          <Icona className="size-5" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <p className="truncate text-lg font-bold leading-tight">{m.frase}</p>
+          {m.sottofrase && <p className="truncate text-[13px] text-muted-foreground">{m.sottofrase}</p>}
+        </div>
       </div>
-      <div className="text-right text-[13px]">
-        <p className="text-muted-foreground">Ultima lettura</p>
-        <p className="font-mono">{oraItaliana(m.lettoAlle)} · {eta(m.etaS)}</p>
-      </div>
+      {numeriDelMese(m).map((n) => (
+        <div key={n.titolo} className="flex min-w-[11rem] flex-1 flex-col justify-center border-l px-4 py-1">
+          <p className="truncate text-[13px] text-muted-foreground">{n.titolo}</p>
+          <p className="truncate text-2xl font-bold leading-tight">{n.valore}</p>
+          <p className="truncate text-[13px] text-muted-foreground">{n.sotto}</p>
+        </div>
+      ))}
     </section>
   );
 }
@@ -77,30 +62,57 @@ function contoFamiglia(f: FamigliaMostrata): { stato: StatoOggetto; testo: strin
   const tutti = f.oggetti.length;
   if (f.conta.fermo > 0) return { stato: "fermo", testo: `${f.conta.fermo} ${f.conta.fermo === 1 ? "fermo" : "fermi"} di ${tutti}` };
   if (f.conta.attenzione > 0) return { stato: "attenzione", testo: `${f.conta.attenzione} attenzione di ${tutti}` };
-  if (f.conta.non_so > 0) return { stato: "non_so", testo: `di ${f.conta.non_so} non so, su ${tutti}` };
-  return { stato: "funziona", testo: `${tutti} di ${tutti}` };
+  // «Non so» qui non si scrive (Riccardo, 01/12/2026: «di 36 non so, su 80» porta a domande): si contano quelli
+  // che funzionano. Chi gestisce li trova in DatIA Mon › Apparati, filtro «Non so».
+  if (f.conta.funziona > 0) return { stato: "funziona", testo: f.conta.non_so > 0 ? `${f.conta.funziona} ${f.conta.funziona === 1 ? "funziona" : "funzionano"}` : `${tutti} di ${tutti}` };
+  return { stato: "non_so", testo: "senza dati recenti" };
 }
 
-function RiquadroFamiglia({ f }: { f: FamigliaMostrata }) {
+/** Per le famiglie senza numeri propri («Altro»): i nomi dei primi apparati, dal peggiore, col loro segno. */
+function primiApparati(f: FamigliaMostrata): Array<{ riga: string; nome: string; segno: string }> {
+  const peso: Record<StatoOggetto, number> = { fermo: 0, attenzione: 1, funziona: 2, non_so: 3 };
+  return [...f.oggetti].sort((x, y) => peso[x.stato] - peso[y.stato]).slice(0, 2).map((o) => ({ riga: o.riga, nome: o.nome, segno: STILE_STATO[TONO[o.stato]].segno }));
+}
+
+const MINUTI_GIORNO = 1440;
+
+/** Un riquadro stretto per famiglia: stato, due numeri e i suoi 30 giorni (un segmento per giorno). Un clic apre la famiglia in «Apparati». */
+function RiquadroFamiglia({ f, giorni }: { f: FamigliaMostrata; giorni: string[] }) {
   const conto = contoFamiglia(f);
   return (
-    <a href={`#famiglia-${f.codice}`} className="flex min-w-0 flex-col gap-2 rounded-xl border bg-card px-3.5 py-3 hover:border-[var(--vc-cian)]">
-      <p className="truncate text-sm font-bold">{f.etichetta}</p>
-      <div><Stato stato={conto.stato} testo={conto.testo} /></div>
-      <dl className="space-y-0.5 text-[13px]">
-        {f.sintesi.map((r) => (
+    <a href={`#famiglia-${f.codice}`} title={`Apri ${f.etichetta} in «Apparati»`} className="flex min-w-0 flex-col gap-1 overflow-hidden rounded-xl border bg-card px-3 py-1.5 hover:border-[var(--vc-cian)]">
+      <p className="truncate text-sm font-bold leading-tight">{f.etichetta}</p>
+      <div className="min-w-0"><Stato stato={conto.stato} testo={conto.testo} /></div>
+      <dl className="text-[13px] leading-snug">
+        {f.sintesi.slice(0, 2).map((r) => (
           <div key={r.etichetta} className="flex justify-between gap-2">
-            <dt className="truncate text-muted-foreground">{r.etichetta}</dt>
-            <dd className="shrink-0 font-mono">{r.valore}</dd>
+            <dt className="max-w-[60%] shrink-0 truncate text-muted-foreground" title={r.etichetta}>{r.etichetta}</dt>
+            <dd className="truncate font-mono" title={r.valore}>{r.valore}</dd>
           </div>
         ))}
-        {f.disponibilita30 !== null && (
-          <div className="flex justify-between gap-2">
-            <dt className="truncate text-muted-foreground">Senza fermi, 30 giorni</dt>
-            <dd className="shrink-0 font-mono">{String(f.disponibilita30).replace(".", ",")}%</dd>
+        {f.sintesi.length === 0 && primiApparati(f).map((o) => (
+          <div key={o.riga} className="flex gap-1.5">
+            <dt className="shrink-0 text-muted-foreground" aria-hidden>{o.segno}</dt>
+            <dd className="truncate" title={o.nome}>{o.nome}</dd>
           </div>
-        )}
+        ))}
+        {f.sintesi.length === 0 && f.oggetti.length > 2 && <div className="text-muted-foreground">e altri {f.oggetti.length - 2}</div>}
       </dl>
+      {f.fermoPerGiorno && (
+        <div className="mt-auto flex items-center gap-2" title="Ultimi 30 giorni: un segmento per giorno, scuro quando c'è stato un fermo">
+          <div className="flex h-2 flex-1 gap-px">
+            {f.fermoPerGiorno.map((minuti, i) => (
+              // Luminanza: chiaro = nessun fermo, scuro pieno = fermo. Sotto 5 minuti resta chiaro.
+              <span
+                key={giorni[i] ?? i}
+                title={`${giorni[i] ?? ""}: ${minuti === 0 ? "nessun fermo" : `${Math.min(minuti, MINUTI_GIORNO)} minuti di fermo`}`}
+                className={`flex-1 rounded-[1px] ${minuti >= 5 ? "bg-[var(--vc-acceso)]" : "bg-[var(--vc-barra-fondo)]"}`}
+              />
+            ))}
+          </div>
+          <span className="shrink-0 font-mono text-[13px] text-muted-foreground">{f.disponibilita30 === null ? "–" : `${String(f.disponibilita30).replace(".", ",")}%`}</span>
+        </div>
+      )}
     </a>
   );
 }
@@ -162,67 +174,40 @@ function SchedaFamiglia({ f }: { f: FamigliaMostrata }) {
   );
 }
 
-const MINUTI_GIORNO = 1440;
-
-function Storico({ m }: { m: Monitoring }) {
-  const righe = m.famiglie.filter((f) => f.fermoPerGiorno !== null);
-  if (righe.length === 0) return <p className="text-sm">Dato non disponibile</p>;
-  return (
-    <div className="space-y-2">
-      {righe.map((f) => (
-        <div key={f.codice} className="grid grid-cols-[11rem_minmax(0,1fr)_4.5rem] items-center gap-3 text-sm">
-          <span className="truncate">{f.etichetta}</span>
-          <div className="flex h-5 gap-px">
-            {f.fermoPerGiorno!.map((minuti, i) => {
-              // Luminanza: chiaro = nessun fermo, scuro pieno = fermo. Sotto 5 minuti resta chiaro con un segno.
-              const fermo = minuti >= 5;
-              return (
-                <span
-                  key={m.giorni[i] ?? i}
-                  title={`${m.giorni[i] ?? ""}: ${minuti === 0 ? "nessun fermo" : `${Math.min(minuti, MINUTI_GIORNO)} minuti di fermo`}`}
-                  className={`flex-1 rounded-[2px] ${fermo ? "bg-[var(--vc-acceso)]" : "bg-[var(--vc-barra-fondo)]"}`}
-                />
-              );
-            })}
-          </div>
-          <span className="text-right font-mono text-[13px]">{f.disponibilita30 === null ? "–" : `${String(f.disponibilita30).replace(".", ",")}%`}</span>
-        </div>
-      ))}
-      <p className="text-[13px] text-muted-foreground">Un segmento per giorno, dal più vecchio a oggi. Chiaro: nessun fermo. Scuro: almeno un apparato non rispondeva.</p>
-    </div>
-  );
-}
-
 function Famiglie({ m }: { m: Monitoring }) {
   if (m.famiglie.length === 0) return null;
   return (
-    <div className="grid h-full gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-8">
-      {m.famiglie.map((f) => <RiquadroFamiglia key={f.codice} f={f} />)}
+    // Due righe di riquadri larghi (Riccardo, 01/12/2026: su una riga sola «non si legge nulla»); fino a 7 famiglie, una.
+    <div className="grid h-full auto-rows-fr gap-2 overflow-auto" style={{ gridTemplateColumns: `repeat(${m.famiglie.length > 7 ? Math.ceil(m.famiglie.length / 2) : m.famiglie.length}, minmax(9rem, 1fr))` }}>
+      {m.famiglie.map((f) => <RiquadroFamiglia key={f.codice} f={f} giorni={m.giorni} />)}
     </div>
   );
 }
 
+/** Riga su due righe: il riquadro è largo un terzo (01/12/2026), il dettaglio va sotto. */
 function Problemi({ m, ora }: { m: Monitoring; ora: Date }) {
   if (m.problemi.length === 0) return <p className="text-sm">Nessun problema aperto.</p>;
   return (
     <div>
       {m.problemi.map((p) => (
-        <div key={p.eventid} className="flex flex-wrap items-center gap-2 border-b py-2 text-sm last:border-b-0">
-          <Stato stato={p.grave ? "fermo" : "attenzione"} testo={p.grave ? "Grave" : "Medio"} />
+        <div key={p.eventid} className="flex items-start gap-2 border-b py-1.5 text-sm last:border-b-0">
+          <span className="w-[4.75rem] shrink-0"><Stato stato={p.grave ? "fermo" : "attenzione"} testo={p.grave ? "Grave" : "Medio"} /></span>
           <span className="min-w-0 flex-1">
-            <span className="text-muted-foreground">{p.famiglia} · </span>
             <span className="font-medium">{p.nomeOggetto}</span>: {p.frase}
             {p.quante > 1 && <span className="text-muted-foreground"> · {p.quante} volte</span>}
-          </span>
-          <span className="text-[13px] text-muted-foreground">{p.dal ? daQuanto(new Date(p.dal), ora) : ""}</span>
-          {p.presoInCarico ? (
-            <span className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[13px] ${STILE_STATO.da_verificare.classi}`}>
-              <Wrench className="size-3.5" aria-hidden />
-              Domarc ci sta lavorando
+            <span className="flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">
+              {p.famiglia}
+              {p.dal && <span>· {daQuanto(new Date(p.dal), ora)}</span>}
+              {p.presoInCarico ? (
+                <span className={`inline-flex items-center gap-1 rounded-md border px-1.5 text-[13px] ${STILE_STATO.da_verificare.classi}`}>
+                  <Wrench className="size-3.5" aria-hidden />
+                  Domarc ci sta lavorando
+                </span>
+              ) : (
+                <span>· non ancora preso in carico</span>
+              )}
             </span>
-          ) : (
-            <span className="text-[13px] text-muted-foreground">Non ancora preso in carico</span>
-          )}
+          </span>
         </div>
       ))}
     </div>
@@ -261,22 +246,18 @@ export default async function PaginaMonitoring({ searchParams }: { searchParams:
   const inModifica = c.amministratore && componi;
   // Cosa disegna ogni riquadro della libreria (`monitoring-riquadri.ts`); null = oggi non c'è niente da dire.
   const contenuti: ContenutoRiquadro[] = [
-    { id: "fascia", titolo: "Stato in una frase", azioni: null, nudo: true, contenuto: <Fascia m={m} /> },
-    { id: "kpi-disponibilita", titolo: "Disponibilità 30 giorni", azioni: null, nudo: true, contenuto: m.kpi.disponibilita ? <KpiDisponibilita m={m} /> : null },
-    { id: "kpi-incidenti", titolo: "Incidenti 30 giorni", azioni: null, nudo: true, contenuto: m.kpi.incidenti ? <KpiIncidenti m={m} /> : null },
-    { id: "kpi-soluzione", titolo: "Tempo di soluzione", azioni: null, nudo: true, contenuto: m.kpi.soluzioneMin ? <KpiSoluzione m={m} /> : null },
-    { id: "kpi-scadenza", titolo: "Prima scadenza", azioni: null, nudo: true, contenuto: m.kpi.scadenza ? <KpiScadenza m={m} /> : null },
+    { id: "fascia", titolo: "Stato e numeri del mese", azioni: null, nudo: true, contenuto: <Fascia m={m} /> },
     { id: "famiglie", titolo: "Famiglie", azioni: null, nudo: true, contenuto: m.famiglie.length ? <Famiglie m={m} /> : null },
+    { id: "apparati", titolo: `Apparati · ${tutti}`, azioni: null, contenuto: tutti ? <Apparati famiglie={m.famiglie} /> : null },
+    { id: "problemi", titolo: `Problemi aperti · ${m.problemi.length}`, azioni: null, contenuto: <Problemi m={m} ora={c.ora} /> },
     { id: "grafico-disponibilita", titolo: "Disponibilità per giorno", azioni: null, contenuto: m.serie ? <GraficoDisponibilita serie={m.serie} /> : null },
     { id: "grafico-incidenti", titolo: "Incidenti per settimana", azioni: null, contenuto: m.serie ? <GraficoIncidenti serie={m.serie} /> : null },
     { id: "stati", titolo: "Apparati per stato", azioni: null, contenuto: tutti ? <ApparatiPerStato m={m} /> : null },
     { id: "spazio", titolo: "Spazio più pieno", azioni: null, contenuto: m.spazio.length ? <SpazioPiuPieno m={m} /> : null },
-    { id: "problemi", titolo: `Problemi aperti · ${m.problemi.length}`, azioni: null, contenuto: <Problemi m={m} ora={c.ora} /> },
-    { id: "storico", titolo: "Ultimi 30 giorni per famiglia", azioni: null, contenuto: m.famiglie.some((f) => f.fermoPerGiorno) ? <Storico m={m} /> : null },
   ];
   const uscita = "/cliente/monitoring";
   return (
-    <PaginaModulo titolo={TITOLO_MONITORING} contesto={`${tutti} apparati sotto controllo`}>
+    <PaginaModulo titolo={TITOLO_MONITORING} contesto={`${tutti} apparati sotto controllo · ultima lettura ${oraItaliana(m.lettoAlle)}, ${eta(m.etaS)}`}>
       <GrigliaCasa
         key={inModifica ? "modifica" : "vista"}
         iniziale={disposizione}
@@ -295,7 +276,8 @@ export default async function PaginaMonitoring({ searchParams }: { searchParams:
           <span className="ml-2 text-muted-foreground">Sposta, ridimensiona, nascondi i riquadri e scegli famiglie e apparati che vede il cliente. Lo vedi solo tu.</span>
         </p>
       )}
-      {!inModifica && m.famiglie.map((f) => <SchedaFamiglia key={f.codice} f={f} />)}
+      {/* A schermo l'elenco è il riquadro «Apparati»; in stampa restano le tabelle per famiglia, intere. */}
+      {!inModifica && <div className="solo-stampa space-y-4">{m.famiglie.map((f) => <SchedaFamiglia key={f.codice} f={f} />)}</div>}
     </PaginaModulo>
   );
 }

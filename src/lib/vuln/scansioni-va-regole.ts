@@ -12,6 +12,7 @@ import type { EdgeAssessmentProfile } from "@/lib/vuln/edge-profiles";
 import type { EdgeScanProfile, EdgeTargetingMode } from "@/lib/vuln/edge-subnet-bridge";
 import { contaModuli, vocePaginaDelProfilo, type VoceScansione } from "@/lib/vuln/profili-assessment-testi";
 import { FUSO_UTENTI, parseDbDate } from "@/lib/db-date";
+import type { Copertura } from "@/lib/vuln/copertura-va";
 
 export type IdVoce = "veloce" | "bilanciato" | "profondo" | "formale";
 export type ModoScansione = "immediata" | "pianificata" | "finestra";
@@ -109,6 +110,12 @@ export interface ReteScansione {
   /** Data dell'ultima VA come la scrive la sonda (UTC); `null` = nessuna. */
   ultimaVa: string | null;
   ultimaVaStato: string | null;
+  /** Perché l'ultima VA non è finita bene, come lo scrive la sonda; null se è finita o non c'è. */
+  ultimaVaErrore?: string | null;
+  /** La sentinella di Edge ha fermato la rete: finché non si sblocca a mano non parte più niente (03/12/2026). */
+  blocco?: { ip: string; motivo: string; bloccata_at: string } | null;
+  /** Se la rete ha la scansione che doveva avere, deciso da IPAM (`copertura-va.ts`). */
+  copertura?: Copertura;
   attivita: Attivita;
   piano: PianoRete | null;
   assessmentId: string | null;
@@ -207,6 +214,10 @@ const EVENTI: Record<string, { nome: string; segno: string; tono: "ok" | "in_cor
   scansione_rifiutata: { nome: "Scansione rifiutata", segno: "●", tono: "spento" },
   impianto_muto: { nome: "Impianto muto, giro fermato", segno: "✕", tono: "errore" },
   giro_fermato: { nome: "Giro fermato", segno: "✕", tono: "errore" },
+  // Edge dal 03/12/2026: la rete non si blocca più dopo il primo giro, e una pianificata che non parte lascia la riga.
+  impianto_muto_si_continua: { nome: "Impianto muto, il giro continua", segno: "▲", tono: "avviso" },
+  impianti_fermati: { nome: "Impianti fermati, la rete riparte senza", segno: "✕", tono: "errore" },
+  pianificata_non_partita: { nome: "Pianificata non partita", segno: "✕", tono: "errore" },
   rete_sbloccata: { nome: "Rete sbloccata", segno: "●", tono: "ok" },
 };
 

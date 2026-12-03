@@ -1,781 +1,371 @@
 "use client";
-import { parseDbDate } from "@/lib/db-date";
 
 /**
- * Patch Management — Home hub asset-first (F12 PR3).
+ * Aggiornamenti — «Per computer» (Riccardo, 01/12/2026, tavola
+ * `docs/superpowers/plans/2026-12-01-aggiornamenti-tavola.html`).
  *
- * Sostituisce la vecchia lista CVE (spostata in `/patch-management/cve`).
- * Due tab:
- *   - Device (default): host Windows con software inventory + counter CVE
- *     per severity. Fetch `GET /api/patch/device`.
- *   - Software: software dedup per (name, version) con CVE/Choco/patchable.
- *     Fetch `GET /api/patch/software` (search/onlyWithCve/onlyPatchable
- *     server-side).
+ * Prima qui c'erano tre livelli sopra l'elenco: le schede della sezione, il titolo con la descrizione e altre due
+ * schede (Device, Software). Ora le schede sono una fila sola («Per computer», «Per programma», «Per CVE» e, staccata,
+ * «Operazioni fatte», in `lib/menu/sezioni.ts`) e in cima c'è la testata a parole: quanti computer sono seguiti e se
+ * IPAM ci entra, quanto è vecchio l'elenco dei programmi, quante operazioni sono fallite.
  *
- * Link "Filtra per CVE →" in header punta a `/patch-management/cve`
- * (lista classica per chi vuole partire dal CVE).
- *
- * Drill-down click riga:
- *   - Device → `/patch-management/device/[hostId]` (F13)
- *   - Software → `/patch-management/software/[softwareKey]` (F14)
- *
- * Se modulo non installato → 404 dal backend → toast + empty state.
+ * L'elenco è `GET /api/patch/device` (ricerca, gravità, ordine e «letti da troppo» li applica il server); le somme
+ * della testata `?riepilogo=1`. Un clic sul nome apre `/patch-management/device/[hostId]`.
  */
-
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useEAdmin } from "@/hooks/use-e-admin";
 import { toast } from "sonner";
-import {
-  AlertCircle,
-  Loader2,
-  Package,
-  PackageSearch,
-  RefreshCw,
-  Rocket,
-  Search,
-  ServerCog,
-  ShieldCheck,
-  ShieldQuestion,
-  Sparkles,
-  Wand2,
-} from "lucide-react";
-import {
-  HostActionModal,
-  type HostActionOperation,
-} from "@/components/patch/host-action-modal";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Loader2, RefreshCw, Rocket, Search, Sparkles, Wand2, X } from "lucide-react";
+import { parseDbDate } from "@/lib/db-date";
+import { fetchJson } from "@/lib/fetch-json";
+import { useEAdmin } from "@/hooks/use-e-admin";
+import { HostActionModal, type HostActionOperation } from "@/components/patch/host-action-modal";
+import { CambioPagina, ModuloNonInstallato, NumeroGravita, RIGHE_PER_PAGINA } from "@/components/patch/parti-elenco";
+import { LoadError } from "@/components/shared/load-error";
+import { TempoRelativo, Vuoto } from "@/components/shared/console";
+import { COLLEGAMENTO_TESTATA, RiquadroTestata, SEGNO_ATTENZIONE, SEGNO_OK, conta } from "@/components/shared/riquadro-testata";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 
-// ─── tipi ────────────────────────────────────────────────────────────────
-interface DeviceItem {
+interface Computer {
   hostId: number;
   ip: string | null;
   hostname: string | null;
   customName: string | null;
   osInfo: string | null;
-  osFamily: string | null;
   softwareCount: number;
   cveCritical: number;
   cveHigh: number;
   cveMedium: number;
   cveLow: number;
-  cveTotal: number;
   winrmValidated: boolean;
   lastProbeStatus: string | null;
   lastProbeAt: string | null;
+  programmiLettiIl: string | null;
 }
 
-interface DeviceListResponse {
-  items: DeviceItem[];
-  limit: number;
-  offset: number;
+interface Riepilogo {
+  computer: number;
+  senzaAccesso: number;
+  lettiDaTroppo: number;
+  operazioni7g: number;
+  fallite7g: number;
 }
 
-interface SoftwareItem {
-  name: string;
-  version: string | null;
-  publisher: string | null;
-  hostCount: number;
-  cveCount: number;
-  chocoId: string | null;
-  patchable: boolean;
+type Soglia = "all" | "critical" | "high";
+type Ordine = "critiche" | "alte" | "medie" | "basse";
+
+/** Oltre quanti giorni l'elenco dei programmi è vecchio (lo stesso numero di `lib/patch/riepilogo.ts`). */
+const GIORNI_LETTURA_VECCHIA = 30;
+const MASSIMO_SCELTI = 50;
+
+function giorniDa(data: string | null): number | null {
+  if (!data) return null;
+  const t = parseDbDate(data).getTime();
+  return Number.isNaN(t) ? null : Math.floor((Date.now() - t) / 86_400_000);
 }
 
-interface SoftwareListResponse {
-  items: SoftwareItem[];
-  limit: number;
-  offset: number;
-}
+const nomeDi = (c: Computer): string => c.customName || c.hostname || `computer n. ${c.hostId}`;
 
-const PAGE_SIZE = 50;
-const NULL_VERSION_TOKEN = "__NULL__";
-
-type SeverityThreshold = "all" | "critical" | "high" | "medium";
-
-function encodeSoftwareKey(name: string, version: string | null): string {
-  const v = version ?? NULL_VERSION_TOKEN;
-  return `${encodeURIComponent(name)}|${encodeURIComponent(v)}`;
-}
-
-function formatProbeStatus(status: string | null): {
-  label: string;
-  variant: "default" | "secondary" | "outline" | "destructive";
-} {
-  if (!status) return { label: "Mai", variant: "outline" };
-  const s = status.toLowerCase();
-  if (s === "ok" || s === "success" || s === "completed")
-    return { label: "OK", variant: "default" };
-  if (s === "error" || s === "failed")
-    return { label: "Errore", variant: "destructive" };
-  if (s === "running" || s === "pending")
-    return { label: status, variant: "secondary" };
-  return { label: status, variant: "outline" };
-}
-
-/** Oltre quanti giorni un probe è un dato vecchio: i conteggi accanto valgono per allora, non per oggi. */
-const PROBE_VECCHIO_DOPO_GIORNI = 30;
-
-/** Età del probe in giorni, o null se non si sa. */
-function giorniDalProbe(iso: string | null): number | null {
-  if (!iso) return null;
-  const t = parseDbDate(iso).getTime();
-  if (Number.isNaN(t)) return null;
-  return Math.floor((Date.now() - t) / 86_400_000);
-}
-
-function formatDate(iso: string | null): string {
-  if (!iso) return "—";
-  try {
-    const d = parseDbDate(iso);
-    if (Number.isNaN(d.getTime())) return "—";
-    return d.toLocaleString("it-IT", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  } catch {
-    return "—";
+/** L'ultima verifica di Chocolatey a parole, con un segno: ✓ pronto, ▲ fallita, ● mai fatta. */
+function Chocolatey({ c }: { c: Computer }) {
+  const s = (c.lastProbeStatus ?? "").toLowerCase();
+  if (!s) return <span className="text-muted-foreground">● mai verificato</span>;
+  if (s === "success" || s === "ok" || s === "completed") return <span>✓ pronto</span>;
+  if (s === "failed" || s === "error") {
+    return (
+      <span className={SEGNO_ATTENZIONE} title="L'ultima verifica di Chocolatey su questo computer è fallita">
+        ▲ fallita <TempoRelativo data={c.lastProbeAt} />
+      </span>
+    );
   }
+  if (s === "running" || s === "queued") return <span className="text-muted-foreground">verifica in corso</span>;
+  if (s === "reboot_pending") return <span>▲ serve un riavvio</span>;
+  return <span className="text-muted-foreground">verifica annullata</span>;
 }
 
-// ─── home ────────────────────────────────────────────────────────────────
-export default function PatchManagementHomePage() {
-  // Sola lettura (26/11/2026): «Calcola matching» e le azioni bulk sugli host solo all'amministratore;
-  // il server le rifiuta già, qui si tolgono i pulsanti.
+export default function AggiornamentiPerComputerPage() {
+  // Sola lettura (26/11/2026): ricalcolo e azioni su più computer solo all'amministratore; il server le rifiuta già.
   const admin = useEAdmin();
-  const [matchingBusy, setMatchingBusy] = useState(false);
-  // Bump per forzare il refresh dei tab dopo "Calcola matching" (rimonta sub-tree).
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [righe, setRighe] = useState<Computer[]>([]);
+  const [carica, setCarica] = useState(true);
+  const [errore, setErrore] = useState<string | null>(null);
+  const [senzaModulo, setSenzaModulo] = useState(false);
+  const [riepilogo, setRiepilogo] = useState<Riepilogo | null>(null);
 
-  const handleRunMatching = useCallback(async () => {
-    setMatchingBusy(true);
-    try {
-      const res = await fetch("/api/patch/matcher/run", { method: "POST" });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        const msg =
-          typeof body?.error === "string"
-            ? body.error
-            : `HTTP ${res.status}`;
-        toast.error(`Matching fallito: ${msg}`);
-        return;
-      }
-      const data = (await res.json()) as {
-        softwareWithChoco: number;
-        cveTargetsWritten: number;
-        durationMs: number;
-      };
-      toast.success(
-        `Matching completato in ${(data.durationMs / 1000).toFixed(1)}s: ` +
-          `${data.softwareWithChoco} software con choco_id, ${data.cveTargetsWritten} CVE→fix mappati`
-      );
-      setRefreshKey((k) => k + 1);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Errore matching";
-      toast.error(msg);
-    } finally {
-      setMatchingBusy(false);
-    }
-  }, []);
+  const [scritto, setScritto] = useState("");
+  const [cerca, setCerca] = useState("");
+  const [soglia, setSoglia] = useState<Soglia>("all");
+  const [soloVecchi, setSoloVecchi] = useState(false);
+  const [ordine, setOrdine] = useState<Ordine>("critiche");
+  const [inizio, setInizio] = useState(0);
 
-  return (
-    <div className="space-y-6 p-6">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <PackageSearch className="h-6 w-6" />
-            Patch Management
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Gestione patch per host Windows. Esplora per device o per software
-            installato; entra nel dettaglio per pianificare un&apos;operazione.
-          </p>
-        </div>
-        {admin && (
-        <div className="flex items-center gap-2 flex-wrap">
-          <Button
-            variant="default"
-            size="sm"
-            onClick={handleRunMatching}
-            disabled={matchingBusy}
-            title="Calcola match CVE↔software e popola choco_id dal dizionario per tutto il tenant"
-          >
-            {matchingBusy ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-            ) : (
-              <Sparkles className="h-4 w-4 mr-2" />
-            )}
-            Calcola matching
-          </Button>
-        </div>
-        )}
-      </div>
+  const [scelti, setScelti] = useState<Set<number>>(new Set());
+  const [finestra, setFinestra] = useState<{ titolo: string; operazioni: HostActionOperation[] } | null>(null);
+  const [lancio, setLancio] = useState(false);
+  const [ricalcolo, setRicalcolo] = useState(false);
+  const [wazuh, setWazuh] = useState<{ pronto: boolean; manager: string | null }>({ pronto: false, manager: null });
 
-      {/* Tabs (key bump → refetch dopo matching) */}
-      <Tabs key={refreshKey} defaultValue="device" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="device" className="px-4 py-1.5 text-sm">
-            <ServerCog className="h-4 w-4 mr-1.5" />
-            Device
-          </TabsTrigger>
-          <TabsTrigger value="software" className="px-4 py-1.5 text-sm">
-            <Package className="h-4 w-4 mr-1.5" />
-            Software
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="device" className="space-y-4">
-          <DeviceTab />
-        </TabsContent>
-
-        <TabsContent value="software" className="space-y-4">
-          <SoftwareTab />
-        </TabsContent>
-      </Tabs>
-    </div>
-  );
-}
-
-// ─── DeviceTab ───────────────────────────────────────────────────────────
-const MAX_BULK_SELECTION = 50;
-
-function DeviceTab() {
-  const admin = useEAdmin();
-  const [items, setItems] = useState<DeviceItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [moduleMissing, setModuleMissing] = useState(false);
-
-  const [searchInput, setSearchInput] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [severityThreshold, setSeverityThreshold] =
-    useState<SeverityThreshold>("all");
-  const [offset, setOffset] = useState(0);
-
-  // Ricerca e soglia le applica il server (UI-4). La pagina torna alla prima
-  // nello stesso passo in cui cambia il filtro: niente richiesta doppia.
+  // La ricerca parte 350 ms dopo l'ultimo tasto e riporta alla prima pagina nello stesso passo.
   useEffect(() => {
     const id = setTimeout(() => {
-      if (searchInput !== searchQuery) {
-        setSearchQuery(searchInput);
-        setOffset(0);
-      }
+      if (scritto !== cerca) { setCerca(scritto); setInizio(0); }
     }, 350);
     return () => clearTimeout(id);
-  }, [searchInput, searchQuery]);
+  }, [scritto, cerca]);
 
-  const chooseSeverity = (s: SeverityThreshold) => {
-    setSeverityThreshold(s);
-    setOffset(0);
-  };
-
-  // Selezione bulk multi-host (cap MAX_BULK_SELECTION).
-  // Solo host con winrmValidated=true sono selezionabili.
-  const [selected, setSelected] = useState<Set<number>>(new Set());
-
-  // Modal esecuzione bulk (riusa HostActionModal con polling 2s).
-  const [modalOpen, setModalOpen] = useState(false);
-  const [modalTitle, setModalTitle] = useState("");
-  const [modalOps, setModalOps] = useState<HostActionOperation[]>([]);
-  const [bulkBusy, setBulkBusy] = useState(false);
-
-  // Stato config Wazuh manager (per abilitare bottone "Installa Wazuh").
-  const [wazuhConfigured, setWazuhConfigured] = useState(false);
-  const [wazuhManagerHost, setWazuhManagerHost] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/patch/install-wazuh", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: { configured?: boolean; managerHost?: string | null } | null) => {
-        if (cancelled || !data) return;
-        setWazuhConfigured(!!data.configured);
-        setWazuhManagerHost(data.managerHost ?? null);
-      })
-      .catch(() => {
-        // Network/auth fail: lascia disabilitato il bottone
-      });
-    return () => {
-      cancelled = true;
-    };
+  const leggiRiepilogo = useCallback(() => {
+    void fetchJson<Riepilogo>("/api/patch/device?riepilogo=1", { cache: "no-store" }).then((r) => { if (r.ok) setRiepilogo(r.data); });
   }, []);
 
-  const fetchDevices = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    setModuleMissing(false);
-    try {
-      const params = new URLSearchParams();
-      params.set("limit", String(PAGE_SIZE));
-      params.set("offset", String(offset));
-      if (searchQuery.trim()) params.set("search", searchQuery.trim());
-      if (severityThreshold !== "all") params.set("severity", severityThreshold);
-      const res = await fetch(`/api/patch/device?${params.toString()}`, {
-        cache: "no-store",
+  const leggi = useCallback(async () => {
+    setCarica(true);
+    const p = new URLSearchParams({ limit: String(RIGHE_PER_PAGINA), offset: String(inizio), ordina: ordine });
+    if (cerca.trim()) p.set("search", cerca.trim());
+    if (soglia !== "all") p.set("severity", soglia);
+    if (soloVecchi) p.set("lettura", "vecchia");
+    const r = await fetchJson<{ items: Computer[] }>(`/api/patch/device?${p.toString()}`, { cache: "no-store" });
+    setCarica(false);
+    if (r.ok) { setRighe(r.data.items ?? []); setErrore(null); setSenzaModulo(false); return; }
+    setRighe([]);
+    if (r.status === 404) { setSenzaModulo(true); setErrore(null); } else setErrore(r.message);
+  }, [inizio, ordine, cerca, soglia, soloVecchi]);
+
+  useEffect(() => { void leggi(); }, [leggi]);
+  useEffect(() => { leggiRiepilogo(); }, [leggiRiepilogo]);
+
+  useEffect(() => {
+    let via = false;
+    void fetchJson<{ configured?: boolean; managerHost?: string | null }>("/api/patch/install-wazuh", { cache: "no-store" }).then((r) => {
+      if (!via && r.ok) setWazuh({ pronto: !!r.data.configured, manager: r.data.managerHost ?? null });
+    });
+    return () => { via = true; };
+  }, []);
+
+  // Cambiata la pagina, restano scelti solo i computer ancora in elenco.
+  useEffect(() => {
+    setScelti((prima) => new Set([...prima].filter((id) => righe.some((c) => c.hostId === id))));
+  }, [righe]);
+
+  const scegliSoglia = (s: Soglia) => { setSoglia(s); setInizio(0); };
+  const scegliOrdine = (o: Ordine) => { setOrdine(o); setInizio(0); };
+  const mostraVecchi = (si: boolean) => { setSoloVecchi(si); setInizio(0); };
+
+  const sceglibili = righe.filter((c) => c.winrmValidated);
+  const tuttiScelti = sceglibili.length > 0 && sceglibili.every((c) => scelti.has(c.hostId));
+
+  const scegli = (c: Computer, si: boolean) => {
+    if (!c.winrmValidated) return;
+    setScelti((prima) => {
+      const poi = new Set(prima);
+      if (!si) { poi.delete(c.hostId); return poi; }
+      if (poi.size >= MASSIMO_SCELTI) { toast.warning(`Al massimo ${MASSIMO_SCELTI} computer per volta`); return prima; }
+      poi.add(c.hostId);
+      return poi;
+    });
+  };
+
+  const ricalcola = async () => {
+    setRicalcolo(true);
+    const r = await fetchJson<{ softwareWithChoco: number; cveTargetsWritten: number; durationMs: number }>("/api/patch/matcher/run", { method: "POST" });
+    setRicalcolo(false);
+    if (!r.ok) { toast.error(`Ricalcolo fallito: ${r.message}`); return; }
+    toast.success(
+      `Ricalcolo fatto in ${(r.data.durationMs / 1000).toFixed(1)} s: ${r.data.softwareWithChoco} programmi con il loro pacchetto, ${r.data.cveTargetsWritten} CVE con un aggiornamento`,
+    );
+    void leggi();
+    leggiRiepilogo();
+  };
+
+  // Una richiesta per computer, in fila, con 200 ms fra l'una e l'altra per non aprire troppe sessioni Windows insieme.
+  const lancia = async (indirizzo: string, titolo: string) => {
+    const bersagli = righe.filter((c) => scelti.has(c.hostId));
+    if (bersagli.length === 0) return;
+    setLancio(true);
+    const operazioni: HostActionOperation[] = [];
+    for (const c of bersagli) {
+      const r = await fetchJson<{ operationId?: number }>(indirizzo, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hostId: c.hostId }),
       });
-      if (res.status === 404) {
-        setModuleMissing(true);
-        setItems([]);
-        toast.error(
-          "Modulo Patch Management non installato. Vai a Impostazioni → Moduli per installarlo."
-        );
-        return;
+      if (!r.ok) {
+        toast.error(`${nomeDi(c)}: ${r.message}`);
+        if (r.status === 404) break;
+      } else if (typeof r.data.operationId === "number") {
+        operazioni.push({ operationId: r.data.operationId, hostId: c.hostId, hostLabel: nomeDi(c) });
       }
-      if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as
-          | { error?: string }
-          | null;
-        throw new Error(body?.error ?? `HTTP ${res.status}`);
-      }
-      const data = (await res.json()) as DeviceListResponse;
-      setItems(data.items ?? []);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Errore caricamento device";
-      setError(msg);
-      toast.error(msg);
-    } finally {
-      setLoading(false);
+      await new Promise((fatto) => setTimeout(fatto, 200));
     }
-  }, [offset, searchQuery, severityThreshold]);
-
-  useEffect(() => {
-    void fetchDevices();
-  }, [fetchDevices]);
-
-  // Reset selezione quando cambia la pagina
-  useEffect(() => {
-    setSelected((prev) => {
-      const valid = new Set(items.map((d) => d.hostId));
-      const next = new Set<number>();
-      for (const id of prev) if (valid.has(id)) next.add(id);
-      return next;
-    });
-  }, [items]);
-
-  // ---- Selezione bulk ----
-  const toggleHost = (host: DeviceItem, checked: boolean) => {
-    if (!host.winrmValidated) return;
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (checked) {
-        if (next.size >= MAX_BULK_SELECTION) {
-          toast.warning(
-            `Limite massimo: ${MAX_BULK_SELECTION} host selezionabili per batch`
-          );
-          return prev;
-        }
-        next.add(host.hostId);
-      } else {
-        next.delete(host.hostId);
-      }
-      return next;
-    });
+    setLancio(false);
+    if (operazioni.length > 0) setFinestra({ titolo: `${titolo} (${conta(operazioni.length, "computer", "computer")})`, operazioni });
   };
 
-  const selectableHosts = items.filter((d) => d.winrmValidated);
-  const allSelectableSelected =
-    selectableHosts.length > 0 &&
-    selectableHosts.every((d) => selected.has(d.hostId));
-
-  const toggleAll = (checked: boolean) => {
-    if (checked) {
-      const next = new Set<number>();
-      for (const d of selectableHosts) {
-        if (next.size >= MAX_BULK_SELECTION) break;
-        next.add(d.hostId);
-      }
-      if (selectableHosts.length > MAX_BULK_SELECTION) {
-        toast.warning(
-          `Selezionati i primi ${MAX_BULK_SELECTION} di ${selectableHosts.length} (limite batch)`
-        );
-      }
-      setSelected(next);
-    } else {
-      setSelected(new Set());
-    }
-  };
-
-  // ---- Bulk launch ----
-  // Lancia N POST sequenziali (throttle 200ms) verso un endpoint e apre il
-  // HostActionModal aggregando tutte le operations.
-  const launchBulk = useCallback(
-    async (params: {
-      endpoint: string;
-      body?: (host: DeviceItem) => Record<string, unknown>;
-      title: string;
-      label: (host: DeviceItem) => string;
-    }) => {
-      const targets = items.filter((d) => selected.has(d.hostId));
-      if (targets.length === 0) return;
-      setBulkBusy(true);
-      const ops: HostActionOperation[] = [];
-      try {
-        for (const host of targets) {
-          try {
-            const payload = params.body?.(host) ?? { hostId: host.hostId };
-            const res = await fetch(params.endpoint, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload),
-            });
-            if (res.status === 404) {
-              toast.error("Modulo Patch Management non installato.");
-              break;
-            }
-            if (!res.ok) {
-              const body = (await res.json().catch(() => null)) as
-                | { error?: string }
-                | null;
-              toast.error(
-                `${host.hostname ?? host.hostId}: ${body?.error ?? `HTTP ${res.status}`}`
-              );
-              continue;
-            }
-            const data = (await res.json()) as { operationId?: number };
-            if (typeof data.operationId === "number") {
-              ops.push({
-                operationId: data.operationId,
-                hostId: host.hostId,
-                hostLabel: params.label(host),
-              });
-            }
-          } catch (err) {
-            const msg = err instanceof Error ? err.message : String(err);
-            toast.error(`${host.hostname ?? host.hostId}: ${msg}`);
-          }
-          // Throttle anti-WinRM-burst
-          await new Promise((r) => setTimeout(r, 200));
-        }
-        if (ops.length > 0) {
-          setModalOps(ops);
-          setModalTitle(`${params.title} (${ops.length} host)`);
-          setModalOpen(true);
-        }
-      } finally {
-        setBulkBusy(false);
-      }
-    },
-    [items, selected]
+  const intestazione = (o: Ordine, nome: string) => (
+    <TableHead className="w-24 text-right">
+      <button type="button" onClick={() => scegliOrdine(o)} className={cn("font-medium hover:underline", ordine === o && "font-bold")} title="Ordina per questa colonna">
+        {nome}{ordine === o ? " ▼" : ""}
+      </button>
+    </TableHead>
   );
 
-  const handleBulkBootstrap = () =>
-    launchBulk({
-      endpoint: "/api/patch/bootstrap",
-      title: "Bootstrap Chocolatey",
-      label: (h) => h.customName || h.hostname || `host #${h.hostId}`,
-    });
-
-  const handleBulkInstallWazuh = () =>
-    launchBulk({
-      endpoint: "/api/patch/install-wazuh",
-      title: "Install Wazuh agent",
-      label: (h) => h.customName || h.hostname || `host #${h.hostId}`,
-    });
-
-  const handleModalClose = () => {
-    setModalOpen(false);
-    // Ricarica device list per riflettere lastProbeStatus / inventory aggiornato
-    void fetchDevices();
-  };
-
-  // I filtri li applica il server: la lista è già quella giusta.
-  const filtered = items;
-
-  const pageIndex = Math.floor(offset / PAGE_SIZE) + 1;
+  const filtri = cerca.trim() !== "" || soglia !== "all" || soloVecchi;
 
   return (
-    <>
-      {/* Filtri */}
-      <Card>
-        <CardContent className="pt-6 flex flex-wrap items-center gap-3">
-          <div className="relative max-w-sm flex-1 min-w-[220px]">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Cerca hostname, IP, OS..."
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              className="pl-8"
-            />
-          </div>
+    <div className="space-y-3 p-6">
+      {/* Testata a parole: cosa funziona e cosa no */}
+      {!senzaModulo && (
+        <div className="grid gap-3 lg:grid-cols-3">
+          <RiquadroTestata titolo="Computer Windows seguiti" grande={riepilogo ? conta(riepilogo.computer, "computer", "computer") : "—"}>
+            {riepilogo && riepilogo.computer > 0 && (riepilogo.senzaAccesso === 0
+              ? <span className={SEGNO_OK}>✓ IPAM entra in tutti con l&apos;accesso Windows (WinRM)</span>
+              : <span className={SEGNO_ATTENZIONE}>▲ in {riepilogo.senzaAccesso} IPAM non entra: manca l&apos;accesso Windows</span>)}
+            {riepilogo && riepilogo.computer === 0 && <span className="text-muted-foreground">Nessun computer Windows ha ancora un elenco dei programmi.</span>}
+          </RiquadroTestata>
+          <RiquadroTestata
+            titolo="Elenco dei programmi vecchio"
+            grande={riepilogo ? `${riepilogo.lettiDaTroppo.toLocaleString("it-IT")} ${riepilogo.lettiDaTroppo === 1 ? "letto" : "letti"} da più di ${GIORNI_LETTURA_VECCHIA} giorni` : "—"}
+          >
+            {riepilogo && (riepilogo.lettiDaTroppo === 0
+              ? <span className={SEGNO_OK}>✓ programmi e CVE sono di questo mese</span>
+              : (
+                <span>
+                  <span className={SEGNO_ATTENZIONE}>▲ le CVE valgono per la data della lettura</span>{" "}
+                  <button type="button" className={COLLEGAMENTO_TESTATA} onClick={() => mostraVecchi(true)}>Quali ▸</button>
+                </span>
+              ))}
+          </RiquadroTestata>
+          <RiquadroTestata
+            titolo="Operazioni degli ultimi 7 giorni"
+            grande={riepilogo ? (riepilogo.operazioni7g === 0 ? "nessuna" : `${riepilogo.fallite7g.toLocaleString("it-IT")} fallite su ${riepilogo.operazioni7g.toLocaleString("it-IT")}`) : "—"}
+          >
+            {riepilogo && riepilogo.operazioni7g > 0 && (
+              <span>
+                {riepilogo.fallite7g === 0
+                  ? <span className={SEGNO_OK}>✓ tutte riuscite</span>
+                  : <span className={SEGNO_ATTENZIONE}>▲ da guardare</span>}{" "}
+                <Link href={`/patch-management/history${riepilogo.fallite7g > 0 ? "?esito=fallite" : ""}`} className={COLLEGAMENTO_TESTATA}>Guarda ▸</Link>
+              </span>
+            )}
+          </RiquadroTestata>
+        </div>
+      )}
 
+      {/* Una riga di comandi */}
+      {!senzaModulo && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-semibold">{riepilogo && !filtri ? conta(riepilogo.computer, "computer", "computer") : `${righe.length} in questa pagina`}</span>
+          <div className="relative w-72">
+            <Search className="absolute top-2.5 left-2.5 h-4 w-4 text-muted-foreground" />
+            <Input placeholder="Cerca nome, IP, sistema…" value={scritto} onChange={(e) => setScritto(e.target.value)} className="pl-8" />
+          </div>
           <div className="flex items-center gap-1">
-            <Button
-              variant={severityThreshold === "all" ? "default" : "outline"}
-              size="sm"
-              onClick={() => chooseSeverity("all")}
-            >
-              Tutti
-            </Button>
-            <Button
-              variant={severityThreshold === "critical" ? "default" : "outline"}
-              size="sm"
-              onClick={() => chooseSeverity("critical")}
-            >
-              Solo Critical
-            </Button>
-            <Button
-              variant={severityThreshold === "high" ? "default" : "outline"}
-              size="sm"
-              onClick={() => chooseSeverity("high")}
-            >
-              Critical + High
-            </Button>
-            <Button
-              variant={severityThreshold === "medium" ? "default" : "outline"}
-              size="sm"
-              onClick={() => chooseSeverity("medium")}
-            >
-              + Medium
-            </Button>
+            <Button variant={soglia === "all" ? "default" : "outline"} size="sm" onClick={() => scegliSoglia("all")}>Tutti</Button>
+            <Button variant={soglia === "critical" ? "default" : "outline"} size="sm" onClick={() => scegliSoglia("critical")}>Con critiche</Button>
+            <Button variant={soglia === "high" ? "default" : "outline"} size="sm" onClick={() => scegliSoglia("high")}>Con critiche o alte</Button>
           </div>
-
-          <div className="ml-auto flex items-center gap-3">
-            <div className="text-sm text-muted-foreground">
-              {filtered.length} device • pagina {pageIndex}
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void fetchDevices()}
-              disabled={loading}
-            >
-              {loading ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
-              ) : (
-                <RefreshCw className="h-4 w-4 mr-2" />
-              )}
+          {soloVecchi && (
+            <Button variant="default" size="sm" onClick={() => mostraVecchi(false)} title="Torna a tutti i computer">
+              Letti da più di {GIORNI_LETTURA_VECCHIA} giorni <X className="ml-1 h-3.5 w-3.5" />
+            </Button>
+          )}
+          <div className="ml-auto flex items-center gap-2">
+            {admin && (
+              <Button size="sm" onClick={() => void ricalcola()} disabled={ricalcolo} title="Incrocia di nuovo le CVE con i programmi installati e cerca per ognuno il pacchetto che lo aggiorna">
+                {ricalcolo ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                Ricalcola le CVE
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={() => { void leggi(); leggiRiepilogo(); }} disabled={carica}>
+              {carica ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
               Aggiorna
             </Button>
           </div>
-        </CardContent>
-      </Card>
-
-      {moduleMissing && !loading && (
-        <Card>
-          <CardContent className="py-6 text-sm flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 text-amber-600" />
-            <span>
-              Modulo Patch Management non installato per questo tenant. Vai a{" "}
-              <Link
-                href="/settings/features"
-                className="underline font-medium"
-              >
-                Impostazioni → Moduli
-              </Link>{" "}
-              per attivarlo.
-            </span>
-          </CardContent>
-        </Card>
+        </div>
       )}
 
-      {error && !moduleMissing && (
-        <Card>
-          <CardContent className="py-6 text-sm flex items-center gap-2 text-destructive">
-            <AlertCircle className="h-4 w-4" />
-            Errore: {error}
-          </CardContent>
-        </Card>
+      {senzaModulo && <ModuloNonInstallato />}
+      {errore && <LoadError what="i computer" message={errore} onRetry={() => void leggi()} />}
+
+      {!senzaModulo && !errore && !carica && righe.length === 0 && (
+        <Vuoto
+          titolo={filtri ? "Nessun computer con questi filtri" : "Nessun computer Windows da seguire"}
+          testo={filtri
+            ? "Togli la ricerca o il filtro per rivederli tutti."
+            : "Qui compaiono i computer Windows di cui IPAM ha l'elenco dei programmi: lo legge la scansione dei programmi dalla scheda del computer, oppure l'agente Wazuh."}
+        />
       )}
 
-      {loading && !moduleMissing && (
-        <Card>
-          <CardContent className="py-6 flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Caricamento device...
-          </CardContent>
-        </Card>
-      )}
-
-      {!loading && !error && !moduleMissing && filtered.length === 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <ShieldQuestion className="h-4 w-4" />
-              Nessun device trovato
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-sm text-muted-foreground space-y-2">
-            <p>
-              Solo host Windows con software inventory popolato (Wazuh o
-              Scanner-Edge) compaiono in questa lista.
-            </p>
-            <ul className="list-disc pl-5 space-y-1">
-              <li>Esegui uno scan software inventory dalla pagina host.</li>
-              <li>Verifica integrazioni Wazuh / Scanner-Edge attive.</li>
-              <li>Rimuovi i filtri attivi e riprova.</li>
-            </ul>
-          </CardContent>
-        </Card>
-      )}
-
-      {!loading && !error && !moduleMissing && filtered.length > 0 && (
+      {!senzaModulo && !errore && righe.length > 0 && (
         <Card>
           <Table fissa>
             <TableHeader>
               <TableRow>
                 {admin && (
-                <TableHead className="w-10">
-                  <Checkbox
-                    checked={allSelectableSelected}
-                    onCheckedChange={(v) => toggleAll(v === true)}
-                    aria-label="Seleziona tutti gli host con WinRM"
-                    disabled={selectableHosts.length === 0}
-                  />
-                </TableHead>
+                  <TableHead className="w-10">
+                    <Checkbox
+                      checked={tuttiScelti}
+                      onCheckedChange={(v) => setScelti(v === true ? new Set(sceglibili.slice(0, MASSIMO_SCELTI).map((c) => c.hostId)) : new Set())}
+                      aria-label="Scegli tutti i computer in cui IPAM entra"
+                      disabled={sceglibili.length === 0}
+                    />
+                  </TableHead>
                 )}
-                <TableHead>Host</TableHead>
-                <TableHead className="w-32">IP</TableHead>
-                <TableHead className="w-48">OS</TableHead>
-                <TableHead className="w-20 text-right">Software</TableHead>
-                <TableHead className="w-56 text-center">CVE</TableHead>
-                <TableHead className="w-24 text-center">WinRM</TableHead>
-                <TableHead className="w-40">Ultimo probe</TableHead>
+                <TableHead>Computer</TableHead>
+                <TableHead className="w-36">IP</TableHead>
+                <TableHead className="w-60">Sistema</TableHead>
+                <TableHead className="w-24 text-right">Programmi</TableHead>
+                {intestazione("critiche", "Critiche")}
+                {intestazione("alte", "Alte")}
+                {intestazione("medie", "Medie")}
+                {intestazione("basse", "Basse")}
+                <TableHead className="w-28">Accesso</TableHead>
+                <TableHead className="w-44">Programmi letti</TableHead>
+                <TableHead className="w-48">Chocolatey</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.map((d) => {
-                const probe = formatProbeStatus(d.lastProbeStatus);
+              {righe.map((c) => {
+                const giorni = giorniDa(c.programmiLettiIl);
                 return (
-                  <TableRow
-                    key={d.hostId}
-                    className="hover:bg-muted/50 cursor-pointer"
-                  >
+                  <TableRow key={c.hostId} className="hover:bg-muted/50">
                     {admin && (
-                    <TableCell onClick={(e) => e.stopPropagation()}>
-                      <Checkbox
-                        checked={selected.has(d.hostId)}
-                        onCheckedChange={(v) => toggleHost(d, v === true)}
-                        disabled={!d.winrmValidated}
-                        aria-label={`Seleziona host ${d.hostname ?? d.hostId}`}
-                        title={
-                          !d.winrmValidated
-                            ? "WinRM non configurato — host non selezionabile per bulk"
-                            : undefined
-                        }
-                      />
-                    </TableCell>
+                      <TableCell>
+                        <Checkbox
+                          checked={scelti.has(c.hostId)}
+                          onCheckedChange={(v) => scegli(c, v === true)}
+                          disabled={!c.winrmValidated}
+                          aria-label={`Scegli ${nomeDi(c)}`}
+                          title={c.winrmValidated ? undefined : "IPAM non entra in questo computer: non si può scegliere"}
+                        />
+                      </TableCell>
                     )}
                     <TableCell>
-                      <Link
-                        href={`/patch-management/device/${d.hostId}`}
-                        className="hover:underline font-medium"
-                      >
-                        {d.customName || d.hostname || `host #${d.hostId}`}
-                      </Link>
-                      {d.customName && d.hostname && (
-                        <div className="text-xs text-muted-foreground">
-                          {d.hostname}
-                        </div>
-                      )}
+                      <Link href={`/patch-management/device/${c.hostId}`} className="font-medium hover:underline" title={nomeDi(c)}>{nomeDi(c)}</Link>
+                      {c.customName && c.hostname && <div className="text-[13px] text-muted-foreground">{c.hostname}</div>}
                     </TableCell>
-                    <TableCell className="font-mono text-xs">
-                      {d.ip ?? "—"}
+                    <TableCell className="font-mono text-[13px]">{c.ip ?? "—"}</TableCell>
+                    <TableCell className="max-w-[15rem] truncate text-[13px]" title={c.osInfo ?? undefined}>{c.osInfo ?? "—"}</TableCell>
+                    <TableCell className="text-right tabular-nums">{c.softwareCount.toLocaleString("it-IT")}</TableCell>
+                    <TableCell className="text-right"><NumeroGravita n={c.cveCritical} gravita="critical" /></TableCell>
+                    <TableCell className="text-right"><NumeroGravita n={c.cveHigh} gravita="high" /></TableCell>
+                    <TableCell className="text-right"><NumeroGravita n={c.cveMedium} gravita="medium" /></TableCell>
+                    <TableCell className="text-right"><NumeroGravita n={c.cveLow} gravita="low" /></TableCell>
+                    <TableCell className="text-[13px]">
+                      {c.winrmValidated ? <span>✓ entra</span> : <span className={SEGNO_ATTENZIONE}>▲ non entra</span>}
                     </TableCell>
-                    <TableCell className="text-xs truncate max-w-[12rem]" title={d.osInfo ?? undefined}>
-                      {d.osInfo ?? "—"}
+                    <TableCell className="text-[13px]">
+                      {giorni === null
+                        ? <span className="text-muted-foreground">● non si sa</span>
+                        : giorni > GIORNI_LETTURA_VECCHIA
+                          ? <span className={SEGNO_ATTENZIONE} title="Programmi e CVE di questa riga sono quelli letti allora">▲ {giorni} giorni fa</span>
+                          : <TempoRelativo data={c.programmiLettiIl} />}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {d.softwareCount}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center justify-center gap-1 flex-wrap">
-                        {d.cveCritical > 0 && (
-                          <Badge
-                            variant="destructive"
-                            title="Critical"
-                            className="px-1.5 py-0 h-5 text-xs"
-                          >
-                            C {d.cveCritical}
-                          </Badge>
-                        )}
-                        {d.cveHigh > 0 && (
-                          <Badge
-                            variant="default"
-                            title="High"
-                            className="px-1.5 py-0 h-5 text-xs bg-orange-600 hover:bg-orange-700"
-                          >
-                            H {d.cveHigh}
-                          </Badge>
-                        )}
-                        {d.cveMedium > 0 && (
-                          <Badge
-                            variant="secondary"
-                            title="Medium"
-                            className="px-1.5 py-0 h-5 text-xs bg-yellow-500/80 hover:bg-yellow-500 text-black"
-                          >
-                            M {d.cveMedium}
-                          </Badge>
-                        )}
-                        {d.cveLow > 0 && (
-                          <Badge
-                            variant="outline"
-                            title="Low"
-                            className="px-1.5 py-0 h-5 text-xs"
-                          >
-                            L {d.cveLow}
-                          </Badge>
-                        )}
-                        {d.cveTotal === 0 && (
-                          <span className="text-xs text-muted-foreground">
-                            —
-                          </span>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-center">
-                      {d.winrmValidated ? (
-                        <Badge
-                          variant="default"
-                          className="bg-emerald-600 hover:bg-emerald-700"
-                        >
-                          <ShieldCheck className="h-3 w-3 mr-1" />
-                          OK
-                        </Badge>
-                      ) : (
-                        <Badge variant="outline">N/D</Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-xs">
-                      <div className="flex flex-col gap-0.5">
-                        <Badge variant={probe.variant} className="w-fit px-1.5 py-0 h-5 text-xs">
-                          {probe.label}
-                        </Badge>
-                        <span className="text-muted-foreground">
-                          {formatDate(d.lastProbeAt)}
-                        </span>
-                        {(giorniDalProbe(d.lastProbeAt) ?? 0) > PROBE_VECCHIO_DOPO_GIORNI && (
-                          <span className="font-semibold text-foreground" title="Software e CVE di questa riga sono quelli letti allora">
-                            ▲ dato di {giorniDalProbe(d.lastProbeAt)} giorni fa
-                          </span>
-                        )}
-                      </div>
-                    </TableCell>
+                    <TableCell className="text-[13px]"><Chocolatey c={c} /></TableCell>
                   </TableRow>
                 );
               })}
@@ -784,364 +374,43 @@ function DeviceTab() {
         </Card>
       )}
 
-      {!moduleMissing && !error && (
-        <div className="flex items-center justify-end gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
-            disabled={offset === 0 || loading}
-          >
-            Precedente
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setOffset(offset + PAGE_SIZE)}
-            disabled={items.length < PAGE_SIZE || loading}
-          >
-            Successiva
-          </Button>
-        </div>
-      )}
+      {!senzaModulo && !errore && <CambioPagina inizio={inizio} righe={righe.length} occupato={carica} vai={setInizio} />}
 
-      {/* Bulk action bar — sticky bottom */}
-      {admin && !moduleMissing && !error && items.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 sticky bottom-0 bg-background/80 backdrop-blur py-3 border-t">
-          <div className="text-sm text-muted-foreground mr-auto">
-            {selected.size > 0
-              ? `${selected.size} host selezionati`
-              : "Seleziona host con WinRM ✓ per azioni bulk"}
+      {/* Azioni su più computer: restano in fondo, sempre a vista */}
+      {admin && !senzaModulo && !errore && righe.length > 0 && (
+        <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t bg-background/80 py-3 backdrop-blur">
+          <div className="mr-auto text-sm text-muted-foreground">
+            {scelti.size > 0 ? `${conta(scelti.size, "computer scelto", "computer scelti")}` : "Scegli i computer in cui IPAM entra per prepararli agli aggiornamenti o installare l'agente Wazuh"}
           </div>
           <Button
             variant="outline"
             size="sm"
-            onClick={handleBulkBootstrap}
-            disabled={selected.size === 0 || bulkBusy}
-            title="Installa Chocolatey su tutti gli host selezionati (richiesto prima del patch)"
+            onClick={() => void lancia("/api/patch/bootstrap", "Preparazione del computer")}
+            disabled={scelti.size === 0 || lancio}
+            title="Installa Chocolatey sui computer scelti: serve prima di ogni aggiornamento"
           >
-            {bulkBusy ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-            ) : (
-              <Rocket className="h-4 w-4 mr-2" />
-            )}
-            Bootstrap Choco ({selected.size})
+            {lancio ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Rocket className="mr-2 h-4 w-4" />}
+            Prepara agli aggiornamenti ({scelti.size})
           </Button>
           <Button
             variant="outline"
             size="sm"
-            onClick={handleBulkInstallWazuh}
-            disabled={selected.size === 0 || bulkBusy || !wazuhConfigured}
-            title={
-              !wazuhConfigured
-                ? "Wazuh manager non configurato (Impostazioni → Moduli → Wazuh)"
-                : `Installa Wazuh agent (manager: ${wazuhManagerHost})`
-            }
+            onClick={() => void lancia("/api/patch/install-wazuh", "Installazione dell'agente Wazuh")}
+            disabled={scelti.size === 0 || lancio || !wazuh.pronto}
+            title={wazuh.pronto ? `Installa l'agente Wazuh (manager: ${wazuh.manager ?? "—"})` : "Il manager Wazuh non è configurato: Impostazioni, scheda Moduli, Wazuh"}
           >
-            {bulkBusy ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-            ) : (
-              <Wand2 className="h-4 w-4 mr-2" />
-            )}
-            Installa Wazuh ({selected.size})
+            {lancio ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
+            Installa l&apos;agente Wazuh ({scelti.size})
           </Button>
         </div>
       )}
 
       <HostActionModal
-        open={modalOpen}
-        onClose={handleModalClose}
-        title={modalTitle}
-        operations={modalOps}
+        open={finestra !== null}
+        onClose={() => { setFinestra(null); void leggi(); leggiRiepilogo(); }}
+        title={finestra?.titolo ?? ""}
+        operations={finestra?.operazioni ?? []}
       />
-    </>
-  );
-}
-
-// ─── SoftwareTab ─────────────────────────────────────────────────────────
-function SoftwareTab() {
-  const [items, setItems] = useState<SoftwareItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [moduleMissing, setModuleMissing] = useState(false);
-
-  const [searchInput, setSearchInput] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [onlyWithCve, setOnlyWithCve] = useState(false);
-  const [onlyPatchable, setOnlyPatchable] = useState(false);
-  const [offset, setOffset] = useState(0);
-
-  const fetchSoftware = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    setModuleMissing(false);
-    try {
-      const params = new URLSearchParams();
-      params.set("limit", String(PAGE_SIZE));
-      params.set("offset", String(offset));
-      if (searchQuery.trim()) params.set("search", searchQuery.trim());
-      if (onlyWithCve) params.set("onlyWithCve", "true");
-      if (onlyPatchable) params.set("onlyPatchable", "true");
-
-      const res = await fetch(`/api/patch/software?${params.toString()}`, {
-        cache: "no-store",
-      });
-      if (res.status === 404) {
-        setModuleMissing(true);
-        setItems([]);
-        toast.error(
-          "Modulo Patch Management non installato. Vai a Impostazioni → Moduli per installarlo."
-        );
-        return;
-      }
-      if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as
-          | { error?: string }
-          | null;
-        throw new Error(body?.error ?? `HTTP ${res.status}`);
-      }
-      const data = (await res.json()) as SoftwareListResponse;
-      setItems(data.items ?? []);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Errore caricamento software";
-      setError(msg);
-      toast.error(msg);
-    } finally {
-      setLoading(false);
-    }
-  }, [offset, searchQuery, onlyWithCve, onlyPatchable]);
-
-  useEffect(() => {
-    void fetchSoftware();
-  }, [fetchSoftware]);
-
-  // Reset offset quando cambiano i filtri server-side
-  useEffect(() => {
-    setOffset(0);
-  }, [searchQuery, onlyWithCve, onlyPatchable]);
-
-  // Debounce search input → searchQuery (server-side)
-  useEffect(() => {
-    const id = setTimeout(() => {
-      setSearchQuery(searchInput);
-    }, 350);
-    return () => clearTimeout(id);
-  }, [searchInput]);
-
-  const pageIndex = Math.floor(offset / PAGE_SIZE) + 1;
-
-  return (
-    <>
-      {/* Filtri */}
-      <Card>
-        <CardContent className="pt-6 flex flex-wrap items-center gap-3">
-          <div className="relative max-w-sm flex-1 min-w-[220px]">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Cerca nome software..."
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              className="pl-8"
-            />
-          </div>
-
-          <label className="flex items-center gap-2 text-sm cursor-pointer">
-            <Checkbox
-              checked={onlyWithCve}
-              onCheckedChange={(v) => setOnlyWithCve(v === true)}
-            />
-            Solo con CVE
-          </label>
-
-          <label className="flex items-center gap-2 text-sm cursor-pointer">
-            <Checkbox
-              checked={onlyPatchable}
-              onCheckedChange={(v) => setOnlyPatchable(v === true)}
-            />
-            Solo patchable
-          </label>
-
-          <div className="ml-auto flex items-center gap-3">
-            <div className="text-sm text-muted-foreground">
-              {items.length} software • pagina {pageIndex}
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void fetchSoftware()}
-              disabled={loading}
-            >
-              {loading ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
-              ) : (
-                <RefreshCw className="h-4 w-4 mr-2" />
-              )}
-              Aggiorna
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {moduleMissing && !loading && (
-        <Card>
-          <CardContent className="py-6 text-sm flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 text-amber-600" />
-            <span>
-              Modulo Patch Management non installato per questo tenant. Vai a{" "}
-              <Link
-                href="/settings/features"
-                className="underline font-medium"
-              >
-                Impostazioni → Moduli
-              </Link>{" "}
-              per attivarlo.
-            </span>
-          </CardContent>
-        </Card>
-      )}
-
-      {error && !moduleMissing && (
-        <Card>
-          <CardContent className="py-6 text-sm flex items-center gap-2 text-destructive">
-            <AlertCircle className="h-4 w-4" />
-            Errore: {error}
-          </CardContent>
-        </Card>
-      )}
-
-      {loading && !moduleMissing && (
-        <Card>
-          <CardContent className="py-6 flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Caricamento software...
-          </CardContent>
-        </Card>
-      )}
-
-      {!loading && !error && !moduleMissing && items.length === 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <ShieldQuestion className="h-4 w-4" />
-              Nessun software trovato
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-sm text-muted-foreground space-y-2">
-            <p>
-              I software vengono raccolti dagli host Windows con scan software
-              inventory completati con successo.
-            </p>
-            <ul className="list-disc pl-5 space-y-1">
-              <li>Verifica che almeno un host abbia uno scan ok recente.</li>
-              <li>Rimuovi i filtri attivi e riprova.</li>
-            </ul>
-          </CardContent>
-        </Card>
-      )}
-
-      {!loading && !error && !moduleMissing && items.length > 0 && (
-        <Card>
-          <Table fissa>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nome</TableHead>
-                <TableHead className="w-32">Versione</TableHead>
-                <TableHead className="w-48">Publisher</TableHead>
-                <TableHead className="w-20 text-right">Host</TableHead>
-                <TableHead className="w-20 text-right">CVE</TableHead>
-                <TableHead className="w-24 text-center">Choco</TableHead>
-                <TableHead className="w-24 text-center">Patchable</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((s) => {
-                const key = encodeSoftwareKey(s.name, s.version);
-                return (
-                  <TableRow
-                    key={`${s.name}|${s.version ?? "_"}`}
-                    className="hover:bg-muted/50 cursor-pointer"
-                  >
-                    <TableCell>
-                      <Link
-                        href={`/patch-management/software/${key}`}
-                        className="hover:underline font-medium"
-                        title={s.name}
-                      >
-                        {s.name}
-                      </Link>
-                    </TableCell>
-                    <TableCell className="font-mono text-xs">
-                      {s.version ?? "—"}
-                    </TableCell>
-                    <TableCell className="text-xs truncate max-w-[12rem]" title={s.publisher ?? undefined}>
-                      {s.publisher ?? "—"}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {s.hostCount}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {s.cveCount > 0 ? (
-                        <Badge variant="destructive" className="px-1.5 py-0 h-5">
-                          {s.cveCount}
-                        </Badge>
-                      ) : (
-                        <span className="text-muted-foreground">0</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-center">
-                      {s.chocoId ? (
-                        <Badge
-                          variant="default"
-                          className="bg-emerald-600 hover:bg-emerald-700"
-                          title={s.chocoId}
-                        >
-                          <ShieldCheck className="h-3 w-3 mr-1" />
-                          OK
-                        </Badge>
-                      ) : (
-                        <Badge variant="outline">N/D</Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-center">
-                      {s.patchable ? (
-                        <Badge
-                          variant="default"
-                          className="bg-emerald-600 hover:bg-emerald-700"
-                        >
-                          Sì
-                        </Badge>
-                      ) : (
-                        <Badge variant="outline">No</Badge>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </Card>
-      )}
-
-      {!moduleMissing && !error && (
-        <div className="flex items-center justify-end gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
-            disabled={offset === 0 || loading}
-          >
-            Precedente
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setOffset(offset + PAGE_SIZE)}
-            disabled={items.length < PAGE_SIZE || loading}
-          >
-            Successiva
-          </Button>
-        </div>
-      )}
-    </>
+    </div>
   );
 }

@@ -11,7 +11,7 @@ Ti racconta **come stanno gli apparati controllati di continuo**: quanti funzion
 disponibilità degli ultimi 30 giorni, gli incidenti, quanto si impiega a risolverli, i problemi aperti. I dati sono
 riassunti per famiglia (Switch, Router, Wi-Fi, Storage e NAS, Host di virtualizzazione, Macchine virtuali, Server
 Windows…). È una pagina della [vista cliente](pagine/cliente.md), in sola lettura. Si apre dal riquadro **DATIA
-MONITORING** della pagina iniziale; il personale tecnico la apre anche da **DatIA Mon › Pagina del cliente** nel menu o
+MONITORING** della pagina iniziale; il personale tecnico la apre anche da **DatIA Mon › Cruscotto** nel menu o
 dal pulsante **DATIA MONITORING** della pagina [Zabbix](pagine/zabbix.md). C'è solo se il monitoraggio è acceso per te.
 
 In cima, **← La tua rete** torna alla [pagina iniziale](pagine/cliente.md); accanto al titolo, quanti apparati sono sotto
@@ -21,29 +21,30 @@ controllo.
 
 ## I riquadri
 
-- **Stato in una frase**: per esempio «7 apparati fermi, 6 da tenere d'occhio», con sotto quanti funzionano e di quanti
-  non si sa; a destra l'ora dell'**Ultima lettura**.
-- **Disponibilità 30 giorni**, **Incidenti 30 giorni**, **Metà dei problemi si chiude entro** (il tempo di soluzione),
-  **Prima scadenza di un certificato**: ognuno con il confronto con il mese prima.
-- **Le famiglie**: un riquadro per famiglia con il segno dello stato («3 fermi di 9», «4 di 4») e i numeri propri della
-  famiglia (porte attive, spazio usato, dischi a posto, servizi fermi…), più **Senza fermi, 30 giorni**. Un clic porta
-  al dettaglio della famiglia più in basso.
+- **La fascia in cima**: la frase di stato, per esempio «7 apparati fermi, 6 da tenere d'occhio», con sotto quanti
+  funzionano e di quanti non si sa; accanto, i numeri del mese: **Disponibilità 30 giorni**, **Incidenti 30 giorni**,
+  **Metà dei problemi si chiude entro** (il tempo di soluzione), **Prima scadenza di un certificato**, ognuno con il
+  confronto con il mese prima. L'ora dell'ultima lettura è accanto al titolo della pagina.
+- **Le famiglie**: una riga di riquadri stretti, uno per famiglia, con il segno dello stato («3 fermi di 9», «4 di 4»),
+  due numeri propri della famiglia (porte attive, spazio usato, dischi a posto…) e i suoi **30 giorni**: un segmento
+  per giorno, dal più vecchio a oggi. Chiaro: nessun fermo. Scuro: almeno un apparato non rispondeva. Un clic apre
+  quella famiglia nel riquadro **Apparati**.
+- **Apparati**: si apre su **Da guardare**, cioè gli apparati fermi e da tenere d'occhio di tutte le famiglie; quelli
+  che funzionano non sono elencati, e **Mostra tutti** li apre. Le linguette in cima aprono una famiglia alla volta,
+  con le sue misure; **Tutti** li elenca tutti.
+- **Problemi aperti**: ogni problema con **Grave** o **Medio**, l'apparato, cosa succede, e sotto la famiglia, da
+  quando e se qualcuno ci sta già lavorando (`icona:wrench` **Domarc ci sta lavorando**) o «non ancora preso in carico».
 - **Disponibilità per giorno** e **Incidenti per settimana**: i grafici.
 - **Apparati per stato** e **Spazio più pieno**.
-- **Problemi aperti**: ogni problema con **Grave** o **Medio**, l'apparato, cosa succede, da quando e quante volte. Se
-  qualcuno ci sta già lavorando c'è `icona:wrench` **Domarc ci sta lavorando**, altrimenti «Non ancora preso in carico».
-- **Ultimi 30 giorni per famiglia**: un segmento per giorno, dal più vecchio a oggi. Chiaro: nessun fermo. Scuro: almeno
-  un apparato non rispondeva.
 
-Sotto i riquadri, una tabella per ogni famiglia con lo **Stato** e il nome di ogni **Apparato** e le misure di quella
-famiglia.
+In stampa, sotto i riquadri c'è una tabella per ogni famiglia con tutti gli apparati.
 
 ## Come si fa
 
 - **Sapere subito se c'è qualcosa di fermo**: leggi la frase in cima.
-- **Trovare quali apparati sono fermi**: clic sulla famiglia con `icona:x` rosso, poi leggi la sua tabella.
+- **Trovare quali apparati sono fermi**: **Apparati › Da guardare** li elenca tutti; oppure clic sulla famiglia con `icona:x` rosso.
 - **Sapere se qualcuno se ne sta occupando**: **Problemi aperti**, cerca `icona:wrench` **Domarc ci sta lavorando**.
-- **Controllare com'è andato il mese**: **Disponibilità 30 giorni** e **Ultimi 30 giorni per famiglia**.
+- **Controllare com'è andato il mese**: **Disponibilità 30 giorni** e i 30 giorni dentro il riquadro di ogni famiglia.
 - **Evitare che scada un certificato**: **Prima scadenza di un certificato**.
 
 ## Cosa vogliono dire i segni

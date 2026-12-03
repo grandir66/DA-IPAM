@@ -36,6 +36,10 @@ import { getMeshConfig } from "@/lib/integrations/meshcentral/config";
 import { getTenantDb } from "@/lib/db-tenant";
 import { getMdmConfig } from "@/lib/integrations/mdm-config";
 import { OFFERTA_MODULO, type Offerta } from "./offerta";
+import { leggiConfigDalink } from "@/lib/dalink/config";
+import { statoModuloEset } from "@/lib/integrations/eset-dalink";
+import { statoModuloEsva } from "@/lib/integrations/esva-dalink";
+import { passwordManagerAcceso } from "./password-manager";
 
 export type ModuleKey =
   | "edge"
@@ -49,9 +53,12 @@ export type ModuleKey =
   | "nis2_inventory"
   | "unifi"
   | "mdm"
+  | "eset"
+  | "esva"
+  | "password_manager"
   | "appliance";
 
-export type ModuleCategory = "va" | "patch" | "network" | "nms" | "logs" | "siem" | "rmm" | "inventory" | "sistema";
+export type ModuleCategory = "va" | "patch" | "network" | "nms" | "logs" | "siem" | "rmm" | "inventory" | "endpoint" | "sistema";
 
 export interface ModuleDescriptor {
   key: ModuleKey;
@@ -136,7 +143,8 @@ export const MODULE_DESCRIPTORS: ReadonlyArray<ModuleDescriptor> = [
   {
     key: "patch_management",
     offerta: OFFERTA_MODULO.patch_management,
-    label: "Patch Management",
+    // «Aggiornamenti» dal 02/12/2026 (Riccardo: «si»): il modulo si chiama come la sua voce di menu.
+    label: "Aggiornamenti",
     category: "patch",
     description:
       "Patching Windows CVE-driven via Chocolatey. UI nativa in DA-IPAM.",
@@ -244,6 +252,44 @@ export const MODULE_DESCRIPTORS: ReadonlyArray<ModuleDescriptor> = [
     icon: "Smartphone",
     access: "external",
     configHref: "/settings/mdm",
+  },
+  {
+    // I dati ESET del cliente letti da DA-Link (02/12/2026, piano 2026-12-02-eset-esva-in-ipam,
+    // Task E2). Riccardo: «sono tutti moduli che si presentano se acquistati». Acceso col solito
+    // interruttore `eset.da_dalink` del cliente; la voce di menu «ESET» c'è solo col modulo acceso.
+    key: "eset",
+    offerta: OFFERTA_MODULO.eset,
+    label: "Endpoint Security",
+    category: "endpoint",
+    description: "Postazioni, vulnerabilità, patch, incidenti e rilevamenti di ESET, letti da DA-Link, con lo storico del cliente.",
+    icon: "ShieldCheck",
+    access: "native",
+    // L'interruttore e le macchine da abbinare stanno in Findings (fonte ESET); le pagine sono sotto «ESET» (Task E4).
+    configHref: "/vulnerabilities",
+  },
+  {
+    // I dati dell'ESVA (filtro della posta) dei domini del cliente, letti da DA-Link (02/12/2026, Task V3).
+    // Interruttore `esva.da_dalink`; si accende dalla pagina `/esva`, dove porta «Configura».
+    key: "esva",
+    offerta: OFFERTA_MODULO.esva,
+    label: "Mail Security",
+    category: "endpoint",
+    description: "Posta filtrata dall'ESVA per i domini del cliente: messaggi fermati, quarantena e protezioni dei domini, letti da DA-Link, con lo storico.",
+    icon: "ShieldCheck",
+    access: "native",
+    configHref: "/esva",
+  },
+  {
+    // L'archivio delle password delle persone (ADR 0043) come modulo (Riccardo, 02/12/2026: «è opzione»).
+    // L'interruttore sta in fondo alla sua pagina; di serie è acceso, perché la voce c'era già per tutti.
+    key: "password_manager",
+    offerta: OFFERTA_MODULO.password_manager,
+    label: "Password manager",
+    category: "endpoint",
+    description: "L'archivio delle password delle persone, con le serrature per utente. Spento toglie la voce dal menu; le password restano.",
+    icon: "ShieldCheck",
+    access: "native",
+    configHref: "/archivio",
   },
   {
     // Non è un'integrazione ma la macchina che le ospita tutte: disco root e
@@ -512,6 +558,84 @@ export async function resolveModules(tenantCode: string, ruolo: unknown): Promis
           : on.length === 0
             ? "Controller presenti ma spenti: accendili da Applicativi → Controller di rete."
             : undefined,
+    });
+  }
+
+  // ── eset: copia dei dati ESET del cliente da DA-Link (02/12/2026) — nativo /eset ──
+  {
+    let s: ReturnType<typeof statoModuloEset> = { acceso: false, macchine: 0, ultimoOk: null, ultimoErrore: null };
+    let readError: string | null = null;
+    try {
+      s = statoModuloEset(getTenantDb(tenantCode));
+    } catch (e) {
+      readError = e instanceof Error ? e.message : String(e);
+    }
+    const configured = leggiConfigDalink().stato === "pronta";
+    out.push({
+      ...desc("eset"),
+      installed: s.acceso || s.macchine > 0,
+      configured,
+      enabled: s.acceso && configured,
+      // Le cinque pagine «ESET» (Task E4); Findings tiene la fonte ESET accanto alle altre.
+      uiUrl: "/eset",
+      uiIsInternal: true,
+      note: readError
+        ? `Dati ESET non leggibili dal database: ${readError}`
+        : !configured
+          ? "Questa istanza non è collegata a DA-Link: i dati ESET arrivano da lì."
+          : !s.acceso
+            ? "Spento per questo cliente: la lettura dei dati ESET da DA-Link non è accesa."
+            : s.ultimoErrore
+              ? `Ultima lettura non riuscita: ${s.ultimoErrore}`
+              : undefined,
+    });
+  }
+
+  // ── password_manager: l'interruttore della voce di menu (02/12/2026) — nativo /archivio ──
+  {
+    let acceso = true;
+    try {
+      acceso = passwordManagerAcceso(getTenantDb(tenantCode));
+    } catch {
+      acceso = true;
+    }
+    out.push({
+      ...desc("password_manager"),
+      installed: acceso,
+      configured: true,
+      enabled: acceso,
+      uiUrl: "/archivio",
+      uiIsInternal: true,
+      note: acceso ? undefined : "Spento per questo cliente: la voce non è nel menu. Si riaccende dalla pagina dell'archivio.",
+    });
+  }
+
+  // ── esva: copia dei dati ESVA dei domini del cliente da DA-Link (02/12/2026) — nativo /esva ──
+  {
+    let s: ReturnType<typeof statoModuloEsva> = { acceso: false, domini: 0, ultimoOk: null, ultimoErrore: null };
+    let readError: string | null = null;
+    try {
+      s = statoModuloEsva(getTenantDb(tenantCode));
+    } catch (e) {
+      readError = e instanceof Error ? e.message : String(e);
+    }
+    const configured = leggiConfigDalink().stato === "pronta";
+    out.push({
+      ...desc("esva"),
+      installed: s.acceso || s.domini > 0,
+      configured,
+      enabled: s.acceso && configured,
+      uiUrl: "/esva",
+      uiIsInternal: true,
+      note: readError
+        ? `Dati ESVA non leggibili dal database: ${readError}`
+        : !configured
+          ? "Questa istanza non è collegata a DA-Link: i dati ESVA arrivano da lì."
+          : !s.acceso
+            ? "Spento per questo cliente: si accende dalla pagina ESVA."
+            : s.ultimoErrore
+              ? `Ultima lettura non riuscita: ${s.ultimoErrore}`
+              : undefined,
     });
   }
 

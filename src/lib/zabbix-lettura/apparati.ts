@@ -9,6 +9,15 @@
 import type { HostDelCentro, OggettoDiFamiglia, ProblemaDelCentro } from "./api";
 import { statoOggetto, type StatoOggetto } from "@/lib/cliente/monitoring";
 
+/**
+ * Il nome che il centro scrive nel campo `host` di Zabbix: copia di `nome_tecnico` di DA-Zabbix
+ * (`zbximport/zabbix.py`). I caratteri fuori da lettere, cifre, spazio, punto, trattino e sottolineato diventano «-».
+ */
+export function nomeTecnico(nome: string): string {
+  const pulito = nome.replace(/[^A-Za-z0-9 ._-]+/g, "-").replace(/^[ \-_]+|[ \-_]+$/g, "");
+  return pulito.replace(/[ -]{2,}/g, " ").replace(/^[ \-_]+|[ \-_]+$/g, "");
+}
+
 /** «sospeso» (26/11/2026): in Zabbix ma disabilitato, niente raccolta e niente allarmi. */
 export type StatoApparato = StatoOggetto | "da_aggiungere" | "sospeso";
 export type StatoAgente = "si" | "no" | "non_so" | "non_serve" | "da_installare";
@@ -200,7 +209,12 @@ export function elencoApparati(i: {
     const altri = (r.altri ?? "").split(",").filter(Boolean);
     // Il centro cerca i doppioni con il nome mostrato e con il nome dell'apparato (`hostname` e `custom_name`):
     // qui si provano tutti, non solo quello che DA-IPAM mostra (se `custom_name` c'è, `hostname` non si guardava).
-    const nomiIpam = [r.nome, r.hostname, r.nomePersonale].map((n) => (n ?? "").trim().toLowerCase()).filter(Boolean);
+    // E come il centro prova anche il nome ripulito per il campo `host` (03/12/2026: un firewall che il centro dava
+    // «c'è già» col suo nome restava fra i «Da aggiungere»: il nome di DA-IPAM aveva caratteri che Zabbix non ammette).
+    const nomiIpam = [r.nome, r.hostname, r.nomePersonale]
+      .flatMap((n) => [n ?? "", nomeTecnico(n ?? "")])
+      .map((n) => n.trim().toLowerCase())
+      .filter(Boolean);
     if (ipZbx.has(r.ip) || altri.some((x) => ipZbx.has(x)) || nomiIpam.some((n) => nomiZbx.has(n))) continue;
     const famiglia = famigliaDaClassificazione(r.classificazione);
     const sistema = sistemaDi(famiglia, []);

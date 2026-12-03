@@ -4,6 +4,12 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## 2026-12-03 — DatIA Mon › Apparati: coda al passo del centro, doppioni col nome tecnico, testi
+
+- **Corretto** — La coda dell'aggiunta manda subito al massimo 4 chiamate (erano 8). Perché: il centro DA-Zabbix ne accetta 5 in raffica e alla sesta rispondeva 502.
+- **Corretto** — Un apparato che Zabbix ha già, con il nome ripulito che il centro scrive nel campo `host`, non compare più fra i «Da aggiungere». Perché: il centro lo trovava e rispondeva «c'è già», la pagina invece no.
+- **Corretto** — Titoli «1 apparato» invece di «1 apparati»; il «Perché» di un modello non pronto dice «manca:» una volta sola; il nome nella riga apre la scheda di lato.
+
 ## 2026-12-03 — VA: il registro impianti conosce i fatti nuovi dell'Edge (tappa 3)
 
 - **Aggiunto** — Tre voci nel Registro impianti: «Impianto muto, il giro continua», «Impianti fermati, la rete riparte senza», «Pianificata non partita». Le scrive l'Edge dalla versione in cui la sentinella blocca solo al primo giro e le pianificate si ritentano (sorgente in Vulcan, non ancora sulle sonde).

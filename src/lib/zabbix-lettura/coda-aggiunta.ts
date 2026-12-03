@@ -6,8 +6,13 @@
  */
 export const TETTO_GIORNO = 100;
 export const PER_MINUTO = 10;
-/** Le prime chiamate passano subito (il secchiello del centro è pieno), poi una ogni tanto così da non svuotarlo. */
-export const SUBITO = 8;
+/**
+ * Le prime chiamate passano subito (il secchiello del centro è pieno), poi una ogni tanto così da non svuotarlo.
+ * Il secchiello delle scritture di DA-Zabbix tiene una raffica di 5 (`web/app.py`, `_SECCHIELLO_SCRITTURA`): con 8
+ * la sesta chiamata trovava il secchiello vuoto e il centro rispondeva 502 (prova del 26/11/2026). 4 lascia un posto
+ * a una chiamata partita da un'altra finestra.
+ */
+export const SUBITO = 4;
 export const PASSO_MS = 6500;
 
 export interface Coda {

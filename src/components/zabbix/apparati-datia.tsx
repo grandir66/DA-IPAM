@@ -86,6 +86,13 @@ function SegnoAMano() {
 }
 
 const pausa = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+/** «1 apparato», «3 apparati» (03/12/2026: i titoli dicevano «1 apparati»). */
+const quanti = (n: number): string => `${n} ${n === 1 ? "apparato" : "apparati"}`;
+/**
+ * Il perché di un modello non pronto: il «▲» davanti lo dice già, quindi «— non pronto:» del centro diventa
+ * «— manca:» (03/12/2026: la riga diceva «non pronto» due volte, una nostra e una del centro).
+ */
+const perchePulito = (perche: string): string => perche.replace(/\s*—\s*non pronto:\s*/i, " — manca: ");
 
 /** POST con attesa: il centro accetta dieci scritture al minuto, e su «aspetta» si aspetta. */
 async function postaConAttesa<T>(url: string, corpo: unknown): Promise<{ ok: true; data: T } | { ok: false; message: string }> {
@@ -187,7 +194,7 @@ function FinestraModelli({ cambio, adatti, chiudi, fatto }: { cambio: CambioMode
     <Dialog open onOpenChange={(o) => { if (!o && lavoro === null) chiudi(); }}>
       <DialogContent className={DIALOG_PANEL_WIDE_CLASS}>
         <DialogHeader className="shrink-0 border-b border-border/50 px-4 pt-4 pb-3">
-          <DialogTitle className="text-lg">{cambio.tipo === "aggiungi" ? "Aggiungi un modello" : "Togli un modello"} · {cambio.apparati.length} apparati</DialogTitle>
+          <DialogTitle className="text-lg">{cambio.tipo === "aggiungi" ? "Aggiungi un modello" : "Togli un modello"} · {quanti(cambio.apparati.length)}</DialogTitle>
           <DialogDescription>
             {cambio.tipo === "aggiungi"
               ? "Solo i modelli adatti alla famiglia degli apparati scelti."
@@ -297,7 +304,7 @@ function FinestraFamiglia({ apparati, famiglie, automatico = false, chiudi, fatt
     <Dialog open onOpenChange={(o) => { if (!o && !lavoro) chiudi(); }}>
       <DialogContent className={DIALOG_PANEL_WIDE_CLASS}>
         <DialogHeader className="shrink-0 border-b border-border/50 px-4 pt-4 pb-3">
-          <DialogTitle className="text-lg">{automatico ? "Torna all'automatico" : "Cambia famiglia"} · {apparati.length} apparati</DialogTitle>
+          <DialogTitle className="text-lg">{automatico ? "Torna all'automatico" : "Cambia famiglia"} · {quanti(apparati.length)}</DialogTitle>
           <DialogDescription>
             {automatico
               ? "Toglie la scelta fatta a mano: la famiglia torna a deciderla il centro. Si scrive in Zabbix e non tocca né modelli né misure."
@@ -588,7 +595,7 @@ function FinestraAggiungi({ apparati, giaProvati = false, chiudi, fatto }: {
     <Dialog open onOpenChange={(o) => { if (!o && fase !== "aggiungo") chiudi(); }}>
       <DialogContent className={DIALOG_PANEL_WIDE_CLASS}>
         <DialogHeader className="shrink-0 border-b border-border/50 px-4 pt-4 pb-3">
-          <DialogTitle className="text-lg">{giaProvati ? "Riprendi la coda" : "Aggiungi a Zabbix"} · {apparati.length} apparati</DialogTitle>
+          <DialogTitle className="text-lg">{giaProvati ? "Riprendi la coda" : "Aggiungi a Zabbix"} · {quanti(apparati.length)}</DialogTitle>
           <DialogDescription>
             {giaProvati ? "Il centro li ha già accettati in una prova: si aggiungono senza rifarla." : "Prima il centro dice cosa farebbe per ognuno; si aggiungono solo quelli che accetta."}
             {" "}Il centro accetta 10 scritture al minuto e 100 apparati al giorno; aggiunti oggi da questo browser: {oggi}.
@@ -696,7 +703,7 @@ function FinestraProponi({ apparati, chiudi, fatto, segnala }: { apparati: Appar
     <Dialog open onOpenChange={(o) => { if (!o && fase !== "applico") chiudi(); }}>
       <DialogContent className={DIALOG_PANEL_WIDE_CLASS}>
         <DialogHeader className="shrink-0 border-b border-border/50 px-4 pt-4 pb-3">
-          <DialogTitle className="text-lg">Proponi i modelli · {apparati.length} apparati</DialogTitle>
+          <DialogTitle className="text-lg">Proponi i modelli · {quanti(apparati.length)}</DialogTitle>
           <DialogDescription>
             Il centro rifà la sua scelta con quello che DA-IPAM sa oggi (famiglia, marca, credenziali valide). Niente si scrive finché non premi «Applica».
           </DialogDescription>
@@ -737,7 +744,7 @@ function FinestraProponi({ apparati, chiudi, fatto, segnala }: { apparati: Appar
                               <span className={x.pronto ? "font-semibold" : "text-muted-foreground"}>{x.pronto ? "→ " : ""}{x.modello}</span>
                             </label>
                           </td>
-                          <td className="px-2 py-1 text-muted-foreground">{x.pronto ? "" : "▲ "}{x.perche}</td>
+                          <td className="px-2 py-1 text-muted-foreground">{x.pronto ? "" : "▲ "}{perchePulito(x.perche)}</td>
                         </tr>
                       );
                     })}
@@ -842,7 +849,7 @@ function FinestraRinomina({ apparati, chiudi, fatto, segnala }: { apparati: Appa
     <Dialog open onOpenChange={(o) => { if (!o && lavoro === null) chiudi(); }}>
       <DialogContent className={DIALOG_PANEL_WIDE_CLASS}>
         <DialogHeader className="shrink-0 border-b border-border/50 px-4 pt-4 pb-3">
-          <DialogTitle className="text-lg">Rinomina · {apparati.length} apparati</DialogTitle>
+          <DialogTitle className="text-lg">Rinomina · {quanti(apparati.length)}</DialogTitle>
           <DialogDescription>
             Cambia il nome mostrato in Zabbix e nella pagina del cliente. Il nome che l&apos;agente dichiara non si tocca. Proposto: il nome di DA-IPAM.
           </DialogDescription>
@@ -916,7 +923,7 @@ function FinestraStato({ attivo, apparati, chiudi, fatto }: { attivo: boolean; a
     <Dialog open onOpenChange={(o) => { if (!o && !lavoro) chiudi(); }}>
       <DialogContent className={DIALOG_PANEL_WIDE_CLASS}>
         <DialogHeader className="shrink-0 border-b border-border/50 px-4 pt-4 pb-3">
-          <DialogTitle className="text-lg">{attivo ? "Riattiva" : "Sospendi"} · {apparati.length} apparati</DialogTitle>
+          <DialogTitle className="text-lg">{attivo ? "Riattiva" : "Sospendi"} · {quanti(apparati.length)}</DialogTitle>
           <DialogDescription>
             {attivo
               ? "Zabbix riprende a interrogarli e a dare allarmi. Configurazione e storico sono rimasti com'erano."
@@ -969,7 +976,7 @@ function FinestraTogli({ apparati, chiudi, fatto, sospendiInvece }: { apparati: 
     <Dialog open onOpenChange={(o) => { if (!o && !lavoro) chiudi(); }}>
       <DialogContent className={DIALOG_PANEL_WIDE_CLASS}>
         <DialogHeader className="shrink-0 border-b border-border/50 px-4 pt-4 pb-3">
-          <DialogTitle className="text-lg">Togli da Zabbix · {apparati.length} apparati</DialogTitle>
+          <DialogTitle className="text-lg">Togli da Zabbix · {quanti(apparati.length)}</DialogTitle>
           <DialogDescription>
             Zabbix cancella l&apos;apparato con tutte le sue misure e il suo storico: <strong>non si torna indietro</strong>. In DA-IPAM
             l&apos;apparato resta e torna fra quelli da aggiungere. Se può tornare, sospendilo.
@@ -990,7 +997,7 @@ function FinestraTogli({ apparati, chiudi, fatto, sospendiInvece }: { apparati: 
           {!esiti && (
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={letto} onChange={(e) => setLetto(e.target.checked)} />
-              Ho letto i nomi: voglio cancellare da Zabbix questi {apparati.length} apparati e il loro storico.
+              Ho letto i nomi: voglio cancellare da Zabbix {apparati.length === 1 ? "questo apparato e il suo storico" : `questi ${apparati.length} apparati e il loro storico`}.
             </label>
           )}
         </DialogScrollableArea>
@@ -1100,7 +1107,8 @@ function Cella({ id, a, versioneCentro }: { id: IdColonna; a: ApparatoElenco; ve
       // Segno e parola: il triangolo dice «da guardare», i giorni dicono da quanto.
       return nonVisto(a) ? <span className="font-semibold">▲ {a.nonVistoGiorni} giorni</span> : vuoto;
     case "nome":
-      return a.schedaIpam ? <Link href={`/hosts/${a.schedaIpam}`} className="font-semibold hover:underline">{a.nome}</Link> : <span className="font-semibold">{a.nome}</span>;
+      // Il nome apre la scheda di lato come il resto della riga (03/12/2026: era un collegamento alla scheda dell’host e la scheda di lato si apriva solo cliccando altrove); la scheda dell’host sta nella scheda di lato e nel tasto destro.
+      return <span className="font-semibold">{a.nome}</span>;
     case "ip":
       return a.ip ? <span className="font-mono text-[13px]">{a.ip}</span> : vuoto;
     case "famiglia":
@@ -1403,7 +1411,7 @@ export function ApparatiDatia({ modo = "apparati" }: { modo?: "apparati" | "agen
             );
           })}
           <Button size="sm" variant="ghost" disabled={accesi === 0} onClick={() => cambiaFiltri(FILTRI_VUOTI)}>Togli i filtri</Button>
-          <span className="ml-auto text-[13px] tabular-nums text-muted-foreground">{visibili.length} di {apparati.length} apparati</span>
+          <span className="ml-auto text-[13px] tabular-nums text-muted-foreground">{visibili.length} di {quanti(apparati.length)}</span>
         </div>
       </div>
 

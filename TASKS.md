@@ -1,6 +1,18 @@
 # TASKS — DA-IPAM
 
 
+## 2026-12-03 — UI Redesign, punto per punto (Riccardo)
+
+Riccardo, 03/12: «apri una sezione per la UI Redesign che la affronteremo punto a punto. Io guarderò manualmente le pagine e ti dirò cosa non mi piace, o se possibile potremo trovare un sistema interattivo per fare le analisi». Fronte «UI REDESIGN» (tabella qui sotto); lo stato del lavoro già fatto sta nella Ripartenza del 03/12 in `CONTEXT.md` e nelle sezioni «revisione del menu».
+
+Come si lavora: una riga per rilievo, nell'ordine in cui Riccardo li dice. Ogni riga porta pagina, cosa non va con le sue parole, e quando è chiusa la versione. Un rilievo di layout si propone con una tavola prima di scriverlo; testi, colori ed etichette si fanno e basta (REGOLA #3).
+
+- [ ] Decidere il modo di fare l'analisi (Riccardo sceglie): a voce pagina per pagina, oppure Riccardo naviga nel suo Chrome e Claude legge la pagina che ha davanti, oppure una pagina-elenco di tutte le schermate con una casella di note per ognuna
+
+Rilievi:
+
+- (nessuno ancora)
+
 ## 2026-12-03 — Sessioni per fronte (Riccardo: «Sì, applica»)
 
 Una sessione per fronte, gruppo «DA-IPAM» nella barra laterale. Ogni sessione nuova parte da `dev` nel suo worktree, pubblica solo con `git push origin HEAD:dev` (mai `main`) e tiene il suo stato nella sezione indicata qui sotto, non in chat.

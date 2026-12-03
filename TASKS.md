@@ -9,6 +9,14 @@ Riccardo: valutare Whosthere, Malcolm e LAN-Orangutan per IPAM. Baseline `origin
 - [ ] Prova separata JA4/JA4S da Zeek sul mirror di Edge. Importare solo metadati correlabili e trattarli come segnali di stack TLS. Verificare visibilità unicast e licenze per algoritmo e componente.
 - [ ] Prima vista «Cosa è cambiato» per subnet su due giri riusciti e comparabili. Eventi iniziali: nuovo host, MAC diverso allo stesso IP, porta/protocollo nuovi. Poi OS, firmware e confidenza con fonti e revisioni. Per la persistenza evitare duplicazione integrale di ogni giro e prevedere retention.
 
+## 2026-11-10 — VA: verifica delle credenziali note su SSH, Telnet e SNMP
+
+Riccardo: prevedere un archivio per i test delle credenziali note e verificare cosa offrono Greenbone, Nuclei e Nety.
+- [x] Greenbone/Edge hanno già credenziali autorizzate SSH e SNMP per target con UUID GMP. Nuclei upstream ha template SSH default-login con wordlist e SNMPv1 con community predefinita. Nety ha rilevamento Telnet e GET SNMP per poche community. Inventario dei VT e template installati ancora da verificare.
+- [ ] Proposta: catalogo di profili di fabbrica per produttore, modello, protocollo, revisione e fonte. Separato da Vault, che resta la fonte delle credenziali operative. Nelle evidenze solo ID profilo ed esito. Evitare duplicati tra motori.
+- [ ] Primo collaudo: SSH con password solo se offerta e SNMP GET con versione esplicita. Riutilizzare budget IPAM per IP, contare i tentativi effettivi e fermarsi al primo successo. Telnet in due passaggi: rilevare il protocollo, poi eventuale prova di fabbrica separata e autorizzata, senza credenziali operative.
+- [ ] Validare su simulatori isolati il successo, il diniego, il timeout, la non applicabilità e il budget esaurito. Nessuna scansione reale in questa valutazione.
+
 ## 2026-11-10 — AD Health, confronto con PingCastle
 
 Riccardo: valutare cosa aggiungere al modulo. Verifica del codice di `origin/dev` `0cf74c06`: 58 regole registrate. Analisi statica.

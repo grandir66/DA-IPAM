@@ -4,6 +4,10 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## 2026-12-03 — ESVA: clic su un giorno dell'andamento
+
+- **Aggiunto** — In Panoramica ESVA ogni colonna dell'andamento apre «Messaggi fermati» con solo quel giorno (filtro «Giorno» che si toglie, anche nel CSV). Perché: era l'unico punto della tavola approvata il 02/12 non fatto; Riccardo, 03/12: «Sì, così». Restano come sono, confermati: «In quarantena» conta gli ultimi 31 giorni, la colonna «Verso» e il verso ricavato dal mittente.
+
 ## 2026-12-03 — Traffico: le telecamere non finiscono più in «Altro»
 
 - **Cambiato** — Anche il video su porte casuali (RTP) delle telecamere si riconosce: una coppia non riconosciuta con un capo in una subnet che nel nome dice videosorveglianza, telecamere, TVCC, CCTV, NVR o camera è delle telecamere. Perché: sull'IPAM di Domarc era un terzo di «Altro» e dalla porta non si può riconoscere. Vale in «Chi parla con chi»; i tipi per interfaccia degli apparati restano per porta (lì gli indirizzi non ci sono).

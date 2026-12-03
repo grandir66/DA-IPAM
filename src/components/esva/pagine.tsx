@@ -182,11 +182,11 @@ function Andamento({ giorni }: { giorni: DatiPanoramica["andamento"] }) {
         {giorni.map((g) => {
           const px = (n: number) => (n === 0 ? 0 : Math.max(2, Math.round((n / massimo) * alto)));
           return (
-            <div key={g.giorno} className="flex min-w-0 flex-1 flex-col justify-end gap-px" title={`${quando(g.giorno, false)} · ${num(g.pulite)} pulite · ${num(g.spam)} spam · ${num(g.gravi)} virus e bloccate`}>
+            <Link key={g.giorno} href={`/esva/fermati?giorno=${g.giorno}`} className="flex h-full min-w-0 flex-1 flex-col justify-end gap-px hover:opacity-75" title={`${quando(g.giorno, false)} · ${num(g.pulite)} pulite · ${num(g.spam)} spam · ${num(g.gravi)} virus e bloccate — clic: i fermati del giorno`}>
               <span style={{ height: px(g.gravi) }} className="block bg-[#0D2537]" />
               <span style={{ height: px(g.spam), backgroundImage: "repeating-linear-gradient(45deg,#FFD400 0 4px,#fff 4px 7px)" }} className="block border border-[#0D2537]" hidden={g.spam === 0} />
               <span style={{ height: px(g.pulite) }} className="block bg-[#cfd8de]" />
-            </div>
+            </Link>
           );
         })}
       </div>
@@ -261,7 +261,7 @@ export function PanoramicaEsva() {
           avviso={dati.senzaProtezione > 0 ? <>▲ {num(dati.senzaProtezione)} con la RBL spenta</> : undefined} />
       </div>
       <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-2">
-        <Pannello titolo="Andamento, giorno per giorno" sottotitolo="Tenuto in IPAM da quando il modulo è acceso. Un giorno senza dati resta vuoto, non vale zero.">
+        <Pannello titolo="Andamento, giorno per giorno" sottotitolo="Tenuto in IPAM da quando il modulo è acceso. Un giorno senza dati resta vuoto, non vale zero. Clic su un giorno: i suoi messaggi fermati.">
           <Andamento giorni={dati.andamento} />
         </Pannello>
         <Pannello titolo="Fermati, tipo per tipo" sottotitolo="Nel periodo scelto. Ogni riga porta all'elenco dei messaggi di quel tipo (ultimi 31 giorni)." corpoClassName="p-0">
@@ -300,6 +300,7 @@ export function FermatiEsva() {
   const [cerca, setCerca] = useState("");
   const [gruppo, setGruppo] = useState(iniziali.get("gruppo") ?? "");
   const [dominio, setDominio] = useState(iniziali.get("dominio") ?? "");
+  const [giorno, setGiorno] = useState(/^\d{4}-\d{2}-\d{2}$/.test(iniziali.get("giorno") ?? "") ? iniziali.get("giorno")! : "");
   const [pagina, setPagina] = useState(1);
   const bersaglioRef = useRef<Bersaglio | null>(null);
   const [menu, setMenu] = useState<Bersaglio | null>(null);
@@ -313,11 +314,12 @@ export function FermatiEsva() {
   if (cerca.trim()) sp.set("cerca", cerca.trim());
   if (gruppo) sp.set("gruppo", gruppo);
   if (dominio) sp.set("dominio", dominio);
+  if (giorno) sp.set("giorno", giorno);
   const { dati, errore, spento } = useDatiEsva<DatiFermati>(sp.toString());
   if (!dati) return <Attesa errore={errore} spento={spento} />;
   const pagine = Math.max(1, Math.ceil(dati.totale / 100));
   const csv = new URLSearchParams(sp); csv.set("formato", "csv"); csv.delete("pagina");
-  const filtrato = Boolean(cerca.trim() || gruppo || dominio);
+  const filtrato = Boolean(cerca.trim() || gruppo || dominio || giorno);
   const scelta = "h-8 rounded-md border bg-background px-2 text-sm";
   const applica = (b: Bersaglio) => {
     if (b.colonna === "gruppo") setGruppo(b.valore);
@@ -342,7 +344,8 @@ export function FermatiEsva() {
               <option value="">Dominio: tutti</option>
               {dati.domini.map((d) => <option key={d} value={d}>{d}</option>)}
             </select>
-            {filtrato && <Button variant="outline" size="sm" onClick={() => { setScritto(""); setCerca(""); setGruppo(""); setDominio(""); setPagina(1); }}>Togli i filtri</Button>}
+            {giorno && <Button variant="outline" size="sm" aria-label="Togli il giorno" onClick={() => { setGiorno(""); setPagina(1); }}>Giorno: {quando(giorno, false)} ✕</Button>}
+            {filtrato && <Button variant="outline" size="sm" onClick={() => { setScritto(""); setCerca(""); setGruppo(""); setDominio(""); setGiorno(""); setPagina(1); }}>Togli i filtri</Button>}
             <Button variant="outline" size="sm" render={<a href={`/api/esva?${csv.toString()}`} />}>Scarica in CSV</Button>
           </div>
         }

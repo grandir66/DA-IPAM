@@ -43,7 +43,7 @@ export async function GET(request: Request) {
         return NextResponse.json(panoramicaEsva(db, ora, giorni));
       }
       case "fermati": {
-        const filtri = { cerca: q.get("cerca") ?? undefined, gruppo: q.get("gruppo") ?? undefined, dominio: q.get("dominio") ?? undefined };
+        const filtri = { cerca: q.get("cerca") ?? undefined, gruppo: q.get("gruppo") ?? undefined, dominio: q.get("dominio") ?? undefined, giorno: q.get("giorno") ?? undefined };
         if (q.get("formato") === "csv") {
           const { righe } = fermatiEsva(db, { ...filtri, pagina: 1, perPagina: 5000 });
           const corpo = ["Quando (UTC);Tipo;Mittente;Dominio del cliente;Verso;Esito;In quarantena",

@@ -359,7 +359,7 @@ export function panoramicaEsva(db: Database.Database, ora: Date, giorni: number)
 }
 
 export interface RigaFermato { id: string; ricevuto: string; esito: string; gruppo: string; in_quarantena: boolean; mittente: string | null; verso: VersoEsva; domini: string }
-export interface FiltriFermati { cerca?: string; gruppo?: string; dominio?: string; pagina?: number; perPagina?: number }
+export interface FiltriFermati { cerca?: string; gruppo?: string; dominio?: string; giorno?: string; pagina?: number; perPagina?: number }
 export const PER_PAGINA_FERMATI = 100;
 
 function condizioniFermati(f: FiltriFermati): { dove: string; valori: Array<string | number> } {
@@ -372,6 +372,8 @@ function condizioniFermati(f: FiltriFermati): { dove: string; valori: Array<stri
   }
   if (f.gruppo && (GRUPPI_ESVA as readonly string[]).includes(f.gruppo)) { dove.push("gruppo = ?"); valori.push(f.gruppo); }
   if (f.dominio?.trim()) { dove.push("(',' || domini || ',') LIKE ?"); valori.push(`%,${f.dominio.trim().toLowerCase()},%`); }
+  // Il giorno dell'andamento (clic sulla colonna, 03/12): stesso giorno UTC dello storico (`date()` normalizza il fuso).
+  if (f.giorno && /^\d{4}-\d{2}-\d{2}$/.test(f.giorno)) { dove.push("date(ricevuto) = ?"); valori.push(f.giorno); }
   return { dove: dove.length ? `WHERE ${dove.join(" AND ")}` : "", valori };
 }
 

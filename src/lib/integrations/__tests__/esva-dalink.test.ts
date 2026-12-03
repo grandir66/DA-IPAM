@@ -76,6 +76,10 @@ test("la copia si scrive e le viste la leggono", async () => {
   assert.equal(fermatiEsva(db, {}).totale, 2);
   assert.deepEqual(fermatiEsva(db, { gruppo: "virus" }).righe.map((r) => r.id), ["m3"]);
   assert.deepEqual(fermatiEsva(db, { cerca: "SPAMMER" }).righe.map((r) => r.id), ["m2"]);
+  // clic su un giorno dell'andamento (03/12): solo i fermati di quel giorno; un giorno malformato non filtra
+  assert.equal(fermatiEsva(db, { giorno: "2026-12-02" }).totale, 2);
+  assert.equal(fermatiEsva(db, { giorno: "2026-12-01" }).totale, 0);
+  assert.equal(fermatiEsva(db, { giorno: "2026-12-01' OR 1=1 --" }).totale, 2);
   assert.equal(fermatiEsva(db, { dominio: "alfa.tes" }).totale, 0); // il dominio si confronta intero
   assert.equal(fermatiEsva(db, { cerca: "%" }).totale, 0); // il % cercato è un carattere, non «tutto»
   assert.equal(testataEsva(db, ORA).letturaEsva, "2026-12-02 09:37:00");

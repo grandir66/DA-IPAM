@@ -328,7 +328,7 @@ export function Insieme({ conCollector, reteIniziale }: { conCollector: boolean;
                   <TableCell><Indirizzo ip={c.client} nomi={dati.nomi} /></TableCell>
                   <TableCell><Indirizzo ip={c.server} nomi={dati.nomi} /></TableCell>
                   <TableCell className="font-mono">{protoPorta(c.proto, c.porta)}</TableCell>
-                  <TableCell><NomeTipo id={tipoDi(c.proto, c.porta)} /></TableCell>
+                  <TableCell><NomeTipo id={c.tipo ?? tipoDi(c.proto, c.porta)} /></TableCell>
                   <TableCell className="text-right font-mono tabular-nums">{formattaByte(c.byte)}</TableCell>
                   <TableCell className="text-right font-mono tabular-nums">{numero(c.pacchetti)}</TableCell>
                   <TableCell className="text-right font-mono tabular-nums">{numero(c.flussi)}</TableCell>

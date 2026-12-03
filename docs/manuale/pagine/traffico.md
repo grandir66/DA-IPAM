@@ -57,7 +57,9 @@ quello da o verso fuori. Una colonna fuori scala è tagliata e porta scritto il 
 condivisioni, Controllo remoto, Backup e copie, Posta, Voce, video e telecamere, Database, Nomi e rete, Impianti, Gestione e
 monitoraggio…); sotto, un tassello per tipo col nome e il volume. **Un clic su un tipo filtra** reti, host e coppie
 qui sotto; **+ N tipi** mostra i più piccoli. Il tipo è una stima da protocollo e porta: un servizio su una porta
-insolita finisce in **Altro e non riconosciuto**, che resta sempre in vista. Ogni tipo ha colore e trama (piena, a
+insolita finisce in **Altro e non riconosciuto**, che resta sempre in vista. Il video delle telecamere viaggia su porte
+casuali: si riconosce dalla rete, se in DA-IPAM la subnet ha nel nome «videosorveglianza», «telecamere», «TVCC»,
+«CCTV», «NVR» o «camera». Nelle interfacce degli apparati conta solo la porta. Ogni tipo ha colore e trama (piena, a
 righe, a punti) e il nome accanto: non si distingue col solo colore.
 
 ![I comandi di Chi parla con chi](/manuale/traffico/comandi.png)

@@ -67,11 +67,26 @@ export const eTipo = (id: string): boolean => PER_ID.has(id);
 
 export interface QuotaTipo { tipo: string; byte: number }
 
-/** Somma per tipo, dal più grosso. `voci`: qualunque cosa abbia protocollo, porta e byte. */
-export function sommaPerTipo(voci: Iterable<{ proto: number; porta: number; byte: number }>): QuotaTipo[] {
+/**
+ * Una rete di videosorveglianza, dal nome che le è stato dato in IPAM (03/12/2026, Riccardo: «Sì, dalla rete»). Le
+ * telecamere mandano il video in RTP su porte casuali: dalla porta non si riconosce, e sull'IPAM di Domarc era un terzo
+ * di «Altro». Una coppia «Altro» con un capo in una di queste reti diventa telecamere; il resto (web, gestione) no.
+ */
+const NOME_RETE_VIDEO = /videosorv|telecamer|tvcc|cctv|\bnvr\b|\bcamera/i;
+export const eReteVideo = (nome: string): boolean => NOME_RETE_VIDEO.test(nome);
+export const TIPO_TELECAMERE = "voce";
+
+/** Il tipo di una coppia sapendo anche se un capo sta in una rete di videosorveglianza. */
+export function tipoCoppia(proto: number, porta: number, inReteVideo: boolean): string {
+  const t = tipoDi(proto, porta);
+  return t === TIPO_ALTRO && inReteVideo ? TIPO_TELECAMERE : t;
+}
+
+/** Somma per tipo, dal più grosso. `voci`: qualunque cosa abbia protocollo, porta e byte (e il tipo, se già calcolato). */
+export function sommaPerTipo(voci: Iterable<{ proto: number; porta: number; byte: number; tipo?: string }>): QuotaTipo[] {
   const m = new Map<string, number>();
   for (const v of voci) {
-    const t = tipoDi(v.proto, v.porta);
+    const t = v.tipo ?? tipoDi(v.proto, v.porta);
     m.set(t, (m.get(t) ?? 0) + v.byte);
   }
   return [...m.entries()].map(([tipo, byte]) => ({ tipo, byte })).filter((q) => q.byte > 0).sort((x, y) => y.byte - x.byte);

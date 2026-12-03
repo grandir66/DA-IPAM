@@ -6,6 +6,8 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 ## 2026-12-03 — Traffico: le telecamere non finiscono più in «Altro»
 
+- **Cambiato** — Anche il video su porte casuali (RTP) delle telecamere si riconosce: una coppia non riconosciuta con un capo in una subnet che nel nome dice videosorveglianza, telecamere, TVCC, CCTV, NVR o camera è delle telecamere. Perché: sull'IPAM di Domarc era un terzo di «Altro» e dalla porta non si può riconoscere. Vale in «Chi parla con chi»; i tipi per interfaccia degli apparati restano per porta (lì gli indirizzi non ci sono).
+
 - **Cambiato** — Il tipo «Voce e video» diventa «Voce, video e telecamere» e riconosce RTSP (554, 8554), RTSPS (322), UniFi Protect (7441, 7447), Dahua (37777) e Xiongmai (34567). Perché: sull'IPAM di Domarc «Altro e non riconosciuto» era il 70% del volume e metà era RTSP delle telecamere. Il flusso video su porte casuali (RTP in UDP) resta in «Altro»: dalla porta non si riconosce.
 
 ## 2026-12-03 — Manuale di Traffico: flussi dagli apparati, tipi di traffico, NAT

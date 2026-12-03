@@ -6,7 +6,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { TIPI_TRAFFICO, TIPO_ALTRO, sommaPerTipo, tipoDi, tipoTraffico } from "@/lib/traffico/tipi-traffico";
+import { TIPI_TRAFFICO, TIPO_ALTRO, eReteVideo, sommaPerTipo, tipoDi, tipoTraffico } from "@/lib/traffico/tipi-traffico";
 import { calcolaInsieme, type RigaCoppia } from "@/lib/traffico/insieme";
 
 test("porta e protocollo danno il tipo; ciò che non si conosce resta «altro»", () => {
@@ -57,4 +57,20 @@ test("il filtro per tipo stringe righe e numeri, ma l'elenco dei tipi resta inte
 test("il filtro «visto da» separa la copia dai flussi degli apparati", () => {
   assert.equal(calcolaInsieme(RIGHE, reteDi, () => null, { vista: "coppie", fonte: "flussi" }).totale, 2);
   assert.equal(calcolaInsieme(RIGHE, reteDi, () => null, { vista: "coppie", fonte: "copia" }).totale, 2);
+});
+
+test("il video delle telecamere su porte casuali si riconosce dalla rete di videosorveglianza (Domarc, 03/12)", () => {
+  assert.equal(eReteVideo("VLAN 70 - VIDEOSORVEGLIANZA"), true);
+  assert.equal(eReteVideo("TVCC magazzino"), true);
+  assert.equal(eReteVideo("VLAN 40 - Management"), false);
+  const righe = [
+    { client: "192.168.70.180", server: "192.168.40.23", proto: 17, porta: 0, byte: 300, pacchetti: 1, flussi: 1, esterni: 0, ultima_vista: "" },
+    { client: "192.168.40.23", server: "192.168.70.180", proto: 6, porta: 443, byte: 10, pacchetti: 1, flussi: 1, esterni: 0, ultima_vista: "" },
+    { client: "192.168.5.1", server: "192.168.40.23", proto: 17, porta: 0, byte: 5, pacchetti: 1, flussi: 1, esterni: 0, ultima_vista: "" },
+  ];
+  const rete = (ip: string) => ip.split(".")[2];
+  const e = calcolaInsieme(righe, rete, () => null, { vista: "coppie" }, new Set(["70"]));
+  assert.deepEqual(e.coppie.map((c) => c.tipo), ["voce", "web", TIPO_ALTRO], "web resta web; fuori dalla rete video resta «altro»");
+  assert.deepEqual(e.tipi.map((t) => t.tipo), ["voce", "web", TIPO_ALTRO]);
+  assert.equal(calcolaInsieme(righe, rete, () => null, { vista: "coppie", tipo: "voce" }, new Set(["70"])).totale, 1);
 });

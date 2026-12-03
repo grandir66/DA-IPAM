@@ -4,6 +4,10 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## 2026-12-03 — VA: il registro impianti conosce i fatti nuovi dell'Edge (tappa 3)
+
+- **Aggiunto** — Tre voci nel Registro impianti: «Impianto muto, il giro continua», «Impianti fermati, la rete riparte senza», «Pianificata non partita». Le scrive l'Edge dalla versione in cui la sentinella blocca solo al primo giro e le pianificate si ritentano (sorgente in Vulcan, non ancora sulle sonde).
+
 ## 2026-12-03 — VA: registro di chi cambia le pianificazioni e sblocca le reti (tappa 2)
 
 - **Aggiunto** — Ogni volta che la pianificazione VA di una rete viene creata, cambiata, sospesa, riaccesa o tolta resta una riga: quando, chi, com'era, com'è. Lo stesso per lo sblocco di una rete, col motivo del blocco. Si legge in VA › Pianificate e ultime, riquadro «Chi ha cambiato cosa». Perché: su un impianto tutte le cadenze erano diventate mensili in un pomeriggio e nessuna pagina diceva chi era stato; chi vuole nascondere una vulnerabilità comincia da lì.

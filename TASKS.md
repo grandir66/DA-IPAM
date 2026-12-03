@@ -12,7 +12,8 @@ Riccardo, 03/12: «se si verifica un blocco deve essere chiaramente indicato cos
 - [ ] Tappa 1, resto: le scansioni a finestra non scadono (manca il giro previsto); l'avviso non va nel segnale verso DA-Link; se la sonda non risponde l'importazione fallisce prima e il controllo non gira
 - [x] Tappa 2 (IPAM): registro di chi cambia le pianificazioni e sblocca (`src/lib/vuln/registro-piani.ts`, tabella `va_registro_piani`, autore da `autore-richiesta.ts` messo in `withTenantFromSession`); riquadro «Chi ha cambiato cosa» in Pianificate e ultime. Prove: `registro-piani.test.ts`. Non vista a schermo
 - [ ] Tappa 2, resto: le esclusioni a mano dei device («Per tipo di apparato») e le pianificazioni per device non sono nel registro; lo sblocco fatto direttamente sulla sonda non passa da IPAM
-- [ ] Tappe 3-4 (vedi il piano). Punto centrale della 3: la sentinella blocca solo al primo giro di una rete; dal secondo esclude l'apparato che non risponde e finisce il resto, lo segna «non scansionato» col motivo, lo riprova al giro dopo
+- [x] Tappa 3 (Edge): scritta e provata nel repo di Vulcan (`infra/scanner-edge`, `tests/test_scansione_non_si_perde.py`), su `main`; qui i nomi dei tre eventi nuovi nel Registro impianti. **Non pubblicata né collaudata su una sonda** (vedi `TASKS.md` di Vulcan)
+- [ ] Tappa 4 (vedi il piano). Com'era il punto centrale della 3: la sentinella blocca solo al primo giro di una rete; dal secondo esclude l'apparato che non risponde e finisce il resto, lo segna «non scansionato» col motivo, lo riprova al giro dopo
 - [ ] Un apparato che fa fermare la scansione due volte è un fatto di sicurezza (può essere voluto): avviso, non silenzio
 - [ ] Una pianificata saltata (bloccata, sonda spenta, fallita) lascia una riga nel registro e un avviso; si ritenta da sola
 - [ ] Rapporto: ogni rete mostra l'età dell'ultima scansione buona rispetto alla sua cadenza; «scaduta» si vede

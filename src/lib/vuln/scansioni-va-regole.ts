@@ -214,6 +214,10 @@ const EVENTI: Record<string, { nome: string; segno: string; tono: "ok" | "in_cor
   scansione_rifiutata: { nome: "Scansione rifiutata", segno: "●", tono: "spento" },
   impianto_muto: { nome: "Impianto muto, giro fermato", segno: "✕", tono: "errore" },
   giro_fermato: { nome: "Giro fermato", segno: "✕", tono: "errore" },
+  // Edge dal 03/12/2026: la rete non si blocca più dopo il primo giro, e una pianificata che non parte lascia la riga.
+  impianto_muto_si_continua: { nome: "Impianto muto, il giro continua", segno: "▲", tono: "avviso" },
+  impianti_fermati: { nome: "Impianti fermati, la rete riparte senza", segno: "✕", tono: "errore" },
+  pianificata_non_partita: { nome: "Pianificata non partita", segno: "✕", tono: "errore" },
   rete_sbloccata: { nome: "Rete sbloccata", segno: "●", tono: "ok" },
 };
 

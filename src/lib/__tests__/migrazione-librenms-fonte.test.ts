@@ -62,7 +62,9 @@ test("DB di oggi: dieci tabelle, due indici e segno; la seconda volta niente; ni
   const aggiunte = migrateLibrenmsFonte(db);
   const ms = performance.now() - t0;
   assert.deepEqual([...aggiunte].sort(), [...TABELLE, ...INDICI].sort());
-  assert.ok(ms < 50, `migrazione in ${ms.toFixed(1)} ms`);
+  // 50 ms da sola sul Mac ne prende ~5; dentro `npm test`, con le altre prove in parallelo, il 03/12 ne ha presi 59.
+  // La soglia dice «niente di lento sul DB vuoto», non misura il Mac carico.
+  assert.ok(ms < 250, `migrazione in ${ms.toFixed(1)} ms`);
   assert.equal(livelloSchemaLibrenmsDb(db), 1);
   const segno = db.prepare("SELECT value, updated_at FROM tenant_settings WHERE key = ?").get(SEGNO_LIBRENMS_FONTE) as { value: string };
   assert.match(segno.value, /^done:\d{4}-\d{2}-\d{2}:v1$/);

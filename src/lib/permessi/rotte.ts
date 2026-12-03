@@ -177,6 +177,7 @@ export const ECCEZIONI: Eccezione[] = [
   { rotta: "/api/user/preferences", metodi: ["PUT"], tipo: "motivata", guardia: "auth", motivo: "preferenze del proprio utente" },
   { rotta: "/api/integrations/meshcentral/host-status", metodi: ["POST"], tipo: "motivata", guardia: "auth", motivo: MOTIVO_LETTURA_POST },
   { rotta: "/api/integrations/wazuh/host-status", metodi: ["POST"], tipo: "motivata", guardia: "auth", motivo: MOTIVO_LETTURA_POST },
+  { rotta: "/api/devices/dns", metodi: ["POST"], tipo: "motivata", guardia: "auth", motivo: MOTIVO_LETTURA_POST },
   {
     rotta: "/api/integrations/proxy/librenms/[[...path]]",
     metodi: ["POST", "PUT", "PATCH", "DELETE"],

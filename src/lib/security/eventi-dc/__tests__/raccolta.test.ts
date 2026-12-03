@@ -42,7 +42,10 @@ function prepara(): void {
 }
 
 const risposta = (eventi: unknown[], nuovo = 5000, vecchio = 1) => JSON.stringify({ nuovo, vecchio, errore: null, eventi });
-const fallito = (r: number, utente: string, t = "2026-10-29T08:00:00Z") => ({ r, t, id: 4625, d: { TargetUserName: utente, IpAddress: "10.0.0.7", SubStatus: "0xC000006A" } });
+// Eventi di un'ora fa: con una data fissa (29/10) la prova è diventata rossa il 29/11, quando la conservazione di
+// 31 giorni (GIORNI_CONSERVAZIONE_DC) ha cominciato a buttarli (cancello del 03/12).
+const RECENTE = new Date(Date.now() - 3_600_000).toISOString();
+const fallito = (r: number, utente: string, t = RECENTE) => ({ r, t, id: 4625, d: { TargetUserName: utente, IpAddress: "10.0.0.7", SubStatus: "0xC000006A" } });
 
 describe("giro di lettura dei DC", () => {
   beforeEach(prepara);
@@ -169,7 +172,7 @@ describe("giro di lettura dei DC", () => {
   });
 
   it("i login vanno nell'archivio del dominio ma non nella coda degli allarmi", async () => {
-    const login = { r: 20, t: "2026-10-29T08:00:00Z", id: 4768, d: { TargetUserName: "mrossi", IpAddress: "::ffff:10.0.0.7", Status: "0x0" } };
+    const login = { r: 20, t: RECENTE, id: 4768, d: { TargetUserName: "mrossi", IpAddress: "::ffff:10.0.0.7", Status: "0x0" } };
     const esegui: EseguiWinrm = async (host) => (host === "dc01.cliente.local" ? risposta([login]) : risposta([]));
     const e = await withTenant(T, () => giroEventiDc(dbt(), { esegui, wazuh: false }));
     assert.equal(e.aperti, 0);
@@ -206,7 +209,7 @@ describe("giro di lettura dei DC", () => {
 
   it("System e Defender: eventi con la loro chiave, cursori propri; Defender assente non ferma niente", async () => {
     const chiamate: string[] = [];
-    const servizio = { r: 300, t: "2026-10-29T08:00:00Z", id: 7045, d: { ServiceName: "PSEXESVC", ImagePath: "C:\\Windows\\PSEXESVC.exe" } };
+    const servizio = { r: 300, t: RECENTE, id: 7045, d: { ServiceName: "PSEXESVC", ImagePath: "C:\\Windows\\PSEXESVC.exe" } };
     const esegui: EseguiWinrm = async (host, _p, _u, _pw, script) => {
       chiamate.push(script);
       if (host !== "dc01.cliente.local") return risposta([]);

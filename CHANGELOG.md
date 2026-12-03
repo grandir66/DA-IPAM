@@ -7,6 +7,8 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 ## 2026-12-03 — Manuale di Traffico: flussi dagli apparati, tipi di traffico, NAT
 
 - **Cambiato** — La guida di Network › Traffico spiega le due fonti (copia del traffico e flussi da router e firewall), i tipi di traffico, il filtro «Raccolto da», le traduzioni NAT in Verso l'esterno e, in Collector e controlli, gli apparati che mandano i flussi, le loro interfacce e il pannello dei comandi; due schermate nuove. La guida di Chi può collegarsi spiega il riquadro degli esportatori in «Ricezione dati». Perché: la pagina era cambiata col Task 6 dei flussi e la guida descriveva ancora solo la copia del traffico.
+
+
 ## 2026-12-03 — DatIA Mon › Apparati: coda al passo del centro, doppioni col nome tecnico, testi
 
 - **Corretto** — La coda dell'aggiunta manda subito al massimo 4 chiamate (erano 8). Perché: il centro DA-Zabbix ne accetta 5 in raffica e alla sesta rispondeva 502.

@@ -16,7 +16,7 @@ Una sessione per fronte, gruppo «DA-IPAM» nella barra laterale. Ogni sessione 
 | Versione ridotta | «IPAM · Versione ridotta» (era Funzioni Base e Aggiuntive) | «2026-11-26 — Sistema modulare», «2026-11-24 — IPAM ridotto su mini PC» |
 | Aggiornamento dei sistemi con versioni diverse | nuova «IPAM · Aggiornamento versioni» | «2026-12-03 — Aggiornamento dei sistemi con versioni diverse» |
 | Integrazione con Zabbix | nuova «IPAM · Zabbix» | «2026-11-26 — Apparati di DatIA Mon», «2026-11-13 — DATIA MONITORING» |
-| Scambio dati Radar, Link… | nuova «IPAM · Scambio dati Radar Link» | Ripartenza del 03/12 voce 4 (ESVA da Radar) |
+| Scambio dati Radar, Link… | nuova «IPAM · Scambio dati Radar Link» | «2026-12-03 — Scambio dati fra le app»; Ripartenza del 03/12 voce 4 (ESVA da Radar) |
 
 - [x] Archiviate (riapribili da «Archiviate»): Promemoria 03/12, NETFLOW e FLUSSI con Raccolta flussi Stormshield, DA IPAM RIDOTTO, ZABBIX restart, MANUALE, «02 - DA IPAM» in DA-Vul-can con la colonna utente abituale e IPAM DNS MANAGEMENT (questa archiviata insieme alla sua sessione madre).
 - [ ] «IPAM · ESET (vecchia)» e «Analisi delle API di ESET» non archiviate: dentro c'è «Mappa unica dei segreti», che resta aperta. Da archiviare quando la Mappa è chiusa.
@@ -41,6 +41,43 @@ Fronte aperto da Riccardo il 03/12 (sessione «IPAM · Aggiornamento versioni»)
 - [ ] Capire come Metalrota e 79993-ipam-2 sono finite su un commit di `dev` (0.9.1381, 27/11) col canale `main`: il ramo locale è `dev`. Ipotesi da verificare nel journal del 26-27/11: canale messo su `dev` per un giro e poi rimesso su `main`.
 - [ ] Le sonde Vulcan (0.8.x, versione decisa da DA-Link, `dalink sonde versione`) non sono in questa fotografia.
 - [ ] Proposta a Riccardo (03/12, da decidere): 1) promuovere `dev` → `main` dopo un solo cancello completo (`npx tsc --noEmit`, lint, prove, `npm run build`, in sottofondo): sblocca da sole Metalrota e 79993-ipam-2 e porta avanti 70151; prima, snapshot delle VM dei clienti. 2) In alternativa, solo per le due bloccate: canale su `dev` finché il prossimo promote supera 0.9.1381. 3) Strutturale: la «retrocessione rifiutata» oggi non la vede nessuno per una settimana. Mostrarla nella fascia «Aggiorna» e segnalarla a DA-Link; un hook prima del push su `dev` che lancia `npx tsc --noEmit` (incidente del 02/12: tre «Aggiorna» tornati indietro in silenzio).
+
+## 2026-12-03 — Scambio dati fra le app (IPAM, Radar, Link e le altre)
+
+Fronte aperto da Riccardo il 03/12 (sessione «IPAM · Scambio dati Radar Link»). Fonti: `~/Progetti/catalogo/mappa-app.html` (generata il 29/10, **vecchia**: mancano ESET, ESVA e i collegamenti Link↔Radar), le `docs/scheda-mappa.md`, il codice su `origin` dei repo (letto il 03/12), la Ripartenza del 03/12 voce 4. Rimandi nel `TASKS.md` di DA-Link e di DA-Radar (repo `DA-Policy`).
+
+**Mappa di oggi** (chi chiama → chi risponde; «gettone» = chiave di servizio dell'app chiamante)
+
+| Chi chiama → chi | Rotta | Chiave | Stato |
+|---|---|---|---|
+| IPAM (appliance) → Link | `POST /api/v1/segnale` | gettone dell'oggetto | in esercizio: segnale di vita, ingresso in NetBird |
+| IPAM (appliance) → Link | `GET /api/v1/eset/appliance` | gettone dell'oggetto | in esercizio dal 17/11 (v1); la v2 (Task E1 del piano ESET/ESVA) è un'idea in attesa del via |
+| IPAM (appliance) → Link | `GET /api/v1/esva/appliance` | gettone dell'oggetto | in esercizio dal 02/12 (`DALINK_ESVA_APPLIANCE=1`); abbinamento dominio→cliente ancora dalla copia locale di Link |
+| IPAM (appliance) → Link | `/api/v1/vault/voce` (GET/PUT/DELETE) | `DALINK_VAULT_GETTONE` | scritto; quanto è usato lo segue il fronte «IPAM · Password» |
+| **Link → Radar** | `GET /esva/api/v1/servizio/mapping` | `dalink` (ambito: solo questa rotta) | **scritto, non pubblicato**: Radar `a56a60e` su `main` (live `8115346`), Link `29a04dc` su `main` con `DALINK_ESVA_RADAR` spento |
+| Radar → Link | `GET /api/v1/eset/clienti`, `/clienti/{codcli}`, `/macchine/{uuid}` | `eset_dalink_chiave` | in esercizio (pagina ESET di Radar, due console) |
+| CRM → Link | `GET /api/v1/clienti/{codcli}/quadro` | IP del CRM (`.41`, `.42`) | in esercizio |
+| CRM → Radar | `POST/DELETE /firewall/api/v1/servizio/{codcli}/servizi/{item_id}/collega` | `crm` | rotta sul live di Radar; uso dal CRM da verificare |
+| DatIA Mon → Radar | `/linee/api/v1/servizio/monitoraggio/linee/…` | `datia` | rotta sul live di Radar; uso da verificare (fronte Zabbix) |
+| Link ↔ DA-Zabbix | elenco proxy/clienti ogni ora; `POST /api/v1/zabbix/gruppi` su Link; salute | `DALINK_ZBX_CHIAVE` | in esercizio |
+| DA-Zabbix → IPAM | importazione apparati | — | in esercizio (fronte Zabbix) |
+| IPAM (appliance) → Vulcan | `POST /api/ipam/inventario`, `/rilievi`, `/ad-health` | gettone dell'istanza, interruttore `ipam.ingest` | in esercizio |
+| Vulcan → Link | vault: password dei sistemi da scansionare | gettone di Vulcan | in esercizio |
+| Link → Vulcan | kit dell'hub (`DALINK_HUB_URL`) | `DALINK_HUB_KIT_CHIAVE` | in esercizio |
+| Link → Manager | blocchi di installazione, monitor dei backup | `DALINK_MODULI_MANAGER_CHIAVE` | in esercizio; il Manager è in dismissione |
+| Radar → Manager | anagrafica dal database del Manager | database | in esercizio; il Manager è in dismissione |
+| Link → ESET, ESVA | raccolta (Link fa da collettore) | voci in `domarc.kdbx` | in esercizio; ESVA con l'accesso copiato da Radar |
+
+**Ordine proposto** (da confermare con Riccardo)
+
+- [ ] 1. **Abbinamento ESVA da Radar sul live** (Ripartenza voce 4; **serve il sì**): rilascio di Radar `a56a60e` (snapshot della VM .45 prima, `CONFIRM=live`); chiave `dalink` creata su Radar e passata da macchina a macchina in `domarc.kdbx` (`app/da-link/radar-chiave`); snapshot `pre-esva-radar-20261203` della VM 109 su DA-PX-02 e deploy di Link; `DALINK_ESVA_RADAR=1`; confronto: stessi 47 domini e 16 clienti di oggi. Nessun passo tocca la `.42`.
+- [ ] 2. **Tre domini ESVA senza cliente**: Riccardo dice di chi sono, si collegano in Radar (il titolare), non in Link.
+- [ ] 3. **Utente ESVA di sola lettura per Link**: lo crea Riccardo e lo mette in `domarc.kdbx`; poi Link smette di usare l'accesso copiato da Radar.
+- [ ] 4. **ESET v2 verso le appliance** (Task E1 del piano `2026-12-02-eset-esva-in-ipam.md`), compatibile con la v1. Lo segue il fronte «IPAM · ESET ESVA prodotti»: qui solo il contratto.
+- [ ] 5. **Licenze ESET verso il CRM**: `eset_prodotti` è vuota (ESET non manda `activeProducts`); servono l'API MSP e la scelta dei campi per il quadro del CRM (Riccardo, 30/11: «nel crm è indispensabile»).
+- [ ] 6. **Verificare le chiavi `crm` e `datia` di Radar**: se il CRM e DatIA Mon le usano davvero o sono rotte senza chiamante.
+- [ ] 7. **Rigenerare la mappa delle app** (`bin/catalogo-progetti collegamenti`, poi `bin/genera-mappa-app`) dopo il punto 1, con gli archi ESET ed ESVA.
+- [ ] Idea, non da fare ora: chi scrive verso Wazuh (app ufficiale di ESET o Link), si decide alla terza tappa del piano ESET.
 
 ## 2026-12-03 — Pulizia di worktree e rami delle sessioni parallele (Riccardo)
 

@@ -234,7 +234,7 @@ ESVA in `domarc.kdbx`: domande a Riccardo prima di scrivere V2.
 ESVA nuovo, di sola lettura, apposta per Link**: lo crea Riccardo e lo mette in `domarc.kdbx` su DA-Link. Link
 lo usa solo da lì; Radar tiene il suo.
 
-### [ ] Task V2 — Link raccoglie ESVA
+### [x] Task V2 — Link raccoglie ESVA
 
 **Stato al 02/12/2026 sera.** V2 l'ha già fatto, e portato sul live, un'altra sessione (vedi `TASKS.md` di
 DA-Link, sezione del 02/12): `dalink/esva.py`, `dalink/esva_giro.py`, `/api/v1/esva/appliance`, timer
@@ -252,13 +252,13 @@ nasce spenta); prove con la divisione per cliente.
 Radar continua a leggere dall'ESVA da sé finché non passa a leggere da Link (lavoro della sessione di
 Radar, una riga nel suo `TASKS.md`).
 
-### [ ] Task V3 — IPAM: modulo `esva`, copia, storico e pagine
+### [x] Task V3 — IPAM: modulo `esva`, copia, storico e pagine
 
 Come E2-E4: modulo opzionale `esva`, copia dei domini del cliente, `esva_storico_giorno` (messaggi
 entrati e usciti, bloccati per tipo, in quarantena), voce «ESVA» con Panoramica (riquadri e andamento),
 Domini, Quarantena. **Prima la tavola**, come per ESET, approvata da Riccardo.
 
-### [ ] Task V4 — Rilascio
+### [x] Task V4 — Rilascio
 
 Come E5.
 
@@ -271,6 +271,8 @@ Stima: ESET 2-3 giorni di lavoro; ESVA 2 giorni più la tavola. Da ricalcolare d
 risposta) e V1.
 
 ## Registro
+- 2026-12-03 Task V2 → [x] (verifica: abbinamento letto da Radar a ogni giro sul live, 47 domini, 0 tolti, 0 rifiutati; Radar `e046ae7`, chiave `dalink` in `domarc.kdbx`). Resta l'utente ESVA a parte per Link, lo crea Riccardo.
+- 2026-12-02 Task V3, V4 → [x] (pagine ESVA sull'IPAM di Domarc v0.9.1448, viste a 1920; dettaglio nel `TASKS.md`).
 - 2026-12-02 Task E3 → [x] (verifica: 5 prove nuove, 22 ESET passate, tsc ed eslint puliti). Non rilasciato.
 - 2026-12-02 Task E2 → [x] (verifica: 338 prove, tsc ed eslint puliti). Non rilasciato: va sulla 533 con E5.
 - 2026-12-02 Task E1 → [x] (verifica: 8 prove del contratto, cancello 3366 passate, rilascio `9a5099c` verde; peso 25-33 MB).

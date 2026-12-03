@@ -4,6 +4,11 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## 2026-12-03 — VA: registro di chi cambia le pianificazioni e sblocca le reti (tappa 2)
+
+- **Aggiunto** — Ogni volta che la pianificazione VA di una rete viene creata, cambiata, sospesa, riaccesa o tolta resta una riga: quando, chi, com'era, com'è. Lo stesso per lo sblocco di una rete, col motivo del blocco. Si legge in VA › Pianificate e ultime, riquadro «Chi ha cambiato cosa». Perché: su un impianto tutte le cadenze erano diventate mensili in un pomeriggio e nessuna pagina diceva chi era stato; chi vuole nascondere una vulnerabilità comincia da lì.
+- **Come** — La riga la scrive il deposito delle pianificazioni nella stessa transazione del cambio, non le singole pagine: qualunque strada salvi passa di lì. L'autore viene dalla sessione della richiesta; un cambio fatto da un automatismo è firmato «sistema». I cambi di prima del 03/12 non ci sono.
+
 ## 2026-12-03 — VA: una rete che perde la scansione si vede e avvisa (tappa 1)
 
 - **Aggiunto** — IPAM decide da sé se ogni rete ha la scansione che doveva avere, dalla cadenza che ha salvato e dall'ultima scansione finita bene nel suo database: «bloccata», «scaduta» (il giro previsto non c'è stato; tolleranza 2 giorni per giornaliere e settimanali, 7 per le mensili), «ultima fallita», «a posto». Perché non lo chiede alla sonda: una sonda ferma, spenta o manomessa non lo direbbe (Riccardo, 03/12: «non si possono perdere scansioni così a caso», «un attaccante potrebbe usare il sistema per nascondere le vulnerabilità»).

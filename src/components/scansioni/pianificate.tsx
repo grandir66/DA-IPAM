@@ -3,7 +3,10 @@
  * com'è finita l'ultima scansione. Sola lettura: i dati sono quelli che la pagina ha già letto da Edge; si cambia
  * dalle schede «Nuova scansione».
  */
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { fetchJson } from "@/lib/fetch-json";
+import type { RigaRegistroPiani } from "@/lib/vuln/registro-piani";
 import { Pannello, TesseraNumero, Vuoto } from "@/components/shared/console";
 import { dataOra } from "@/lib/hosts/pulizia-testi";
 import type { ReteScansione } from "@/lib/vuln/scansioni-va-regole";
@@ -29,6 +32,65 @@ function copertura(r: ReteScansione) {
   if (c.stato === "fallita") return <Stato tono="avviso">▲ Ultima fallita{r.ultimaVaErrore ? `: ${r.ultimaVaErrore}` : ""}</Stato>;
   if (c.stato === "ok") return <Stato tono="ok">✓ A posto</Stato>;
   return <span className="text-muted-foreground">{parolaCopertura(c.stato)}</span>;
+}
+
+const AZIONI: Record<string, { parola: string; tono: "ok" | "avviso" | "spento" | "errore" }> = {
+  creata: { parola: "● Creata", tono: "spento" },
+  cambiata: { parola: "▲ Cambiata", tono: "avviso" },
+  sospesa: { parola: "✕ Sospesa", tono: "errore" },
+  tolta: { parola: "✕ Tolta", tono: "errore" },
+  riaccesa: { parola: "✓ Riaccesa", tono: "ok" },
+  sbloccata: { parola: "✓ Rete sbloccata", tono: "ok" },
+};
+
+/** Chi ha cambiato le pianificazioni e chi ha sbloccato una rete (03/12/2026): quando, chi, com'era, com'è. */
+function ChiHaCambiato() {
+  const [righe, setRighe] = useState<RigaRegistroPiani[] | null>(null);
+  const [errore, setErrore] = useState<string | null>(null);
+  useEffect(() => {
+    void fetchJson<{ righe: RigaRegistroPiani[] }>("/api/vulnerabilities/scansioni/registro-piani").then((r) => {
+      if (r.ok) setRighe(r.data.righe); else setErrore(r.message);
+    });
+  }, []);
+  return (
+    <Pannello titolo="Chi ha cambiato cosa" conteggio={righe?.length} sottotitolo="Ogni pianificazione creata, cambiata, sospesa o tolta, e ogni rete sbloccata. Parte dal 03/12/2026: i cambi di prima non ci sono." corpoClassName="p-0">
+      {errore ? (
+        <div className="p-3"><Stato tono="avviso">▲ {errore}</Stato></div>
+      ) : !righe || righe.length === 0 ? (
+        <div className="p-3"><Vuoto titolo={righe ? "Nessun cambio registrato" : "Leggo…"} testo="Qui compare chi cambia una pianificazione o sblocca una rete." /></div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-[13px]">
+            <thead className="border-b text-left text-muted-foreground">
+              <tr>
+                <th className="px-3 py-2 font-medium">Quando</th>
+                <th className="px-3 py-2 font-medium">Rete</th>
+                <th className="px-3 py-2 font-medium">Cosa</th>
+                <th className="px-3 py-2 font-medium">Chi</th>
+                <th className="px-3 py-2 font-medium">Prima</th>
+                <th className="px-3 py-2 font-medium">Dopo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {righe.map((r) => {
+                const a = AZIONI[r.azione] ?? { parola: r.azione, tono: "spento" as const };
+                return (
+                  <tr key={r.id} className="border-b last:border-0">
+                    <td className="px-3 py-2 whitespace-nowrap">{dataOra(r.at)}</td>
+                    <td className="px-3 py-2">{r.network_id != null ? <Link href={`/networks/${r.network_id}`} className="hover:underline">{r.rete}</Link> : r.rete}</td>
+                    <td className="px-3 py-2"><Stato tono={a.tono}>{a.parola}</Stato></td>
+                    <td className="px-3 py-2 font-semibold">{r.chi}</td>
+                    <td className="px-3 py-2 text-muted-foreground">{r.prima ?? "niente"}</td>
+                    <td className="px-3 py-2">{r.dopo ?? "niente"}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Pannello>
+  );
 }
 
 export function PianificateEUltime({ reti }: { reti: ReteScansione[] }) {
@@ -87,6 +149,7 @@ export function PianificateEUltime({ reti }: { reti: ReteScansione[] }) {
           </div>
         )}
       </Pannello>
+      <ChiHaCambiato />
     </>
   );
 }

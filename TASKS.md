@@ -1,6 +1,17 @@
 # TASKS — DA-IPAM
 
 
+## 2026-12-03 — Pulizia di worktree e rami delle sessioni parallele (Riccardo)
+
+- [x] Tolti 10 worktree già fusi o salvati (analisi-ipam-20261115, apparati-zabbix, flussi-stormshield, manuale, rilascio, da-ipam-impostazioni, da-ipam-sicurezza-accessi, ipam-eset, da-ipam-infoblox, rilascio-main prunable) e i 2 di Codex dopo averli salvati su `origin/salvataggio/ipam-confronto-rete` e `origin/salvataggio/ipam-findings-verifica`. Restano `ui-credenziali` e `ui-topologia` (sessione UI REDESIGN viva).
+- [x] Cancellati i rami fusi in `origin/dev` (locali e `origin/macbook/sicurezza-p0-1-uscite`, `-p0-2-accesso`, `origin/feat/sicurezza-accessi-honeypot`) e le copie locali di rami già su origin. `correzione/winrm-ipv4filter`, che era solo locale, ora è su origin (non fuso: vedi la sezione del 25/11).
+- [x] `dev` della cartella principale riallineato a `origin/dev` (era 371 indietro), senza reset; `.worktrees/` nel `.gitignore`.
+
+## 2026-11-25 — `Configura-Dominio-DA-IPAM.ps1`: IPv4Filter sbagliato
+
+- [ ] Trovato leggendolo prima di usarlo da un cliente: con `-IpDaIpam` scrive in `IPv4Filter` l'IP dell'appliance, ma quel valore è l'elenco degli indirizzi **locali su cui WinRM ascolta** (documentazione Microsoft: «addresses that listeners can use»), non dei client ammessi. Effetto atteso: sui computer delle OU WinRM smette di ascoltare. Correzione: `IPv4Filter`/`IPv6Filter` = `*` sempre, la limitazione la fanno solo le regole firewall (e le regole WinRM già presenti restano aperte: dirlo). Correggere anche il messaggio finale «risponde solo dagli IP indicati», la prova e i manuali. In attesa di ok di Riccardo (main = rilascio).
+- [ ] Il DHCP usa «DHCP Administrators» (scrive): provare se «DHCP Users» basta per la lettura.
+
 ## 2026-12-03 — VA: una scansione definita non si può perdere (revisione completa, da disegnare)
 
 Riccardo, 03/12: «se si verifica un blocco deve essere chiaramente indicato cosa è successo... non si possono perdere scansioni così a caso», «dobbiamo rivedere completamente la cosa»; «se viene definita una scansione va fatta, in particolare se non è la prima; al primo giro è anche possibile bloccare e decidere, dopo devono essere gestite; un attaccante potrebbe usare il sistema per nascondere le vulnerabilità». Nato da un impianto dove una rete è rimasta bloccata dalla sentinella per un apparato che ha smesso di rispondere, e le pianificate non sono più partite senza che nessuna pagina lo dicesse.

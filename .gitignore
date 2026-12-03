@@ -85,6 +85,7 @@ data/hub.db
 data/hub.db-wal
 data/hub.db-shm
 .claude/worktrees/
+.worktrees/
 .claude/scheduled_tasks.lock
 backups/
 

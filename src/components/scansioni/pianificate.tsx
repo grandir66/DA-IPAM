@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Pannello, TesseraNumero, Vuoto } from "@/components/shared/console";
 import { dataOra } from "@/lib/hosts/pulizia-testi";
 import type { ReteScansione } from "@/lib/vuln/scansioni-va-regole";
+import { daGuardare, parolaCopertura } from "@/lib/vuln/copertura-va";
 import { Stato } from "./stato-va";
 
 /** Lo stato come lo scrive Edge, in parole nostre; uno sconosciuto si mostra com'è. */
@@ -19,18 +20,31 @@ function adesso(r: ReteScansione) {
   return <span className="text-muted-foreground">—</span>;
 }
 
+/** Se la rete ha la scansione che doveva avere: lo decide IPAM, non la sonda. */
+function copertura(r: ReteScansione) {
+  const c = r.copertura;
+  if (!c) return <span className="text-muted-foreground">—</span>;
+  if (c.stato === "bloccata") return <Stato tono="errore">✕ Bloccata{r.blocco ? `: ${r.blocco.motivo}` : ""}</Stato>;
+  if (c.stato === "scaduta") return <Stato tono="errore">✕ Scaduta: manca il giro del {dataOra(c.ultimoPrevisto)}</Stato>;
+  if (c.stato === "fallita") return <Stato tono="avviso">▲ Ultima fallita{r.ultimaVaErrore ? `: ${r.ultimaVaErrore}` : ""}</Stato>;
+  if (c.stato === "ok") return <Stato tono="ok">✓ A posto</Stato>;
+  return <span className="text-muted-foreground">{parolaCopertura(c.stato)}</span>;
+}
+
 export function PianificateEUltime({ reti }: { reti: ReteScansione[] }) {
   // Prima ciò che gira, poi ciò che è pianificato, poi le altre per ultima scansione più recente.
-  const peso = (r: ReteScansione) => (r.attivita ? 0 : r.piano ? 1 : 2);
+  const peso = (r: ReteScansione) => (daGuardare(r.copertura?.stato) ? -1 : r.attivita ? 0 : r.piano ? 1 : 2);
   const ordinate = [...reti].sort((a, b) => peso(a) - peso(b) || (b.ultimaVa ?? "").localeCompare(a.ultimaVa ?? "") || a.nome.localeCompare(b.nome, "it"));
   const pianificate = reti.filter((r) => r.piano).length;
   const inCorso = reti.filter((r) => r.attivita).length;
   const mai = reti.filter((r) => r.sonda !== "errore" && !r.ultimaVa).length;
+  const guasti = reti.filter((r) => daGuardare(r.copertura?.stato)).length;
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <TesseraNumero titolo="Reti" valore={reti.length} />
+        <TesseraNumero titolo="Bloccate, scadute o fallite" valore={guasti} />
         <TesseraNumero titolo="Pianificate" valore={pianificate} />
         <TesseraNumero titolo="In corso o in coda" valore={inCorso} />
         <TesseraNumero titolo="Mai scansionate" valore={mai} />
@@ -49,6 +63,9 @@ export function PianificateEUltime({ reti }: { reti: ReteScansione[] }) {
                   <th className="px-3 py-2 font-medium">Adesso</th>
                   <th className="px-3 py-2 font-medium">Ultima scansione</th>
                   <th className="px-3 py-2 font-medium">Esito</th>
+                  <th className="px-3 py-2 font-medium">Ultima buona</th>
+                  <th className="px-3 py-2 font-medium">Prossima prevista</th>
+                  <th className="px-3 py-2 font-medium">Stato</th>
                 </tr>
               </thead>
               <tbody>
@@ -60,6 +77,9 @@ export function PianificateEUltime({ reti }: { reti: ReteScansione[] }) {
                     <td className="px-3 py-2">{adesso(r)}</td>
                     <td className="px-3 py-2 whitespace-nowrap">{r.sonda === "errore" ? "non si sa" : r.ultimaVa ? dataOra(r.ultimaVa) : "mai"}</td>
                     <td className="px-3 py-2">{r.ultimaVaStato ? ESITI[r.ultimaVaStato.toLowerCase()] ?? r.ultimaVaStato : "—"}</td>
+                    <td className="px-3 py-2 whitespace-nowrap">{r.copertura?.ultimaBuona ? `${dataOra(r.copertura.ultimaBuona)} · ${r.copertura.giorniDallaBuona} g fa` : "mai"}</td>
+                    <td className="px-3 py-2 whitespace-nowrap">{r.copertura?.prossimoPrevisto ? dataOra(r.copertura.prossimoPrevisto) : "—"}</td>
+                    <td className="px-3 py-2">{copertura(r)}</td>
                   </tr>
                 ))}
               </tbody>

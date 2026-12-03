@@ -12,6 +12,7 @@ import type { EdgeAssessmentProfile } from "@/lib/vuln/edge-profiles";
 import type { EdgeScanProfile, EdgeTargetingMode } from "@/lib/vuln/edge-subnet-bridge";
 import { contaModuli, vocePaginaDelProfilo, type VoceScansione } from "@/lib/vuln/profili-assessment-testi";
 import { FUSO_UTENTI, parseDbDate } from "@/lib/db-date";
+import type { Copertura } from "@/lib/vuln/copertura-va";
 
 export type IdVoce = "veloce" | "bilanciato" | "profondo" | "formale";
 export type ModoScansione = "immediata" | "pianificata" | "finestra";
@@ -113,6 +114,8 @@ export interface ReteScansione {
   ultimaVaErrore?: string | null;
   /** La sentinella di Edge ha fermato la rete: finché non si sblocca a mano non parte più niente (03/12/2026). */
   blocco?: { ip: string; motivo: string; bloccata_at: string } | null;
+  /** Se la rete ha la scansione che doveva avere, deciso da IPAM (`copertura-va.ts`). */
+  copertura?: Copertura;
   attivita: Attivita;
   piano: PianoRete | null;
   assessmentId: string | null;

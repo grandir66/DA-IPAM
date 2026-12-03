@@ -7,7 +7,10 @@ Riccardo, 03/12: «se si verifica un blocco deve essere chiaramente indicato cos
 
 - [x] Rapporto: riquadro in cima con le reti bloccate o con l'ultima scansione non buona, col motivo
 - [x] Proposta scritta: `docs/superpowers/plans/2026-12-03-va-scansioni-non-si-perdono.md` (regole, tappe, 5 domande a Riccardo)
-- [ ] In attesa del sì di Riccardo. Punto centrale: la sentinella blocca solo al primo giro di una rete; dal secondo esclude l'apparato che non risponde e finisce il resto, lo segna «non scansionato» col motivo, lo riprova al giro dopo
+- [x] Riccardo, 03/12: «Sì a tutte e cinque»: dal secondo giro si continua con avviso; con consenso si fermano solo gli impianti; tolleranza 2 giorni (giornaliere, settimanali) e 7 (mensili); avvisi anche fuori da IPAM; si parte dalla tappa 1
+- [x] Tappa 1 (IPAM): stato di ogni rete deciso da IPAM (`src/lib/vuln/copertura-va.ts`), in Rapporto e in «Pianificate e ultime», sblocco dal Rapporto, avviso su posta e webhook (`copertura-avviso.ts`, dopo `runVulnSync`). Prove: `copertura-va.test.ts`. Non vista a schermo
+- [ ] Tappa 1, resto: le scansioni a finestra non scadono (manca il giro previsto); l'avviso non va nel segnale verso DA-Link; se la sonda non risponde l'importazione fallisce prima e il controllo non gira
+- [ ] Tappe 2-4 (vedi il piano). Punto centrale della 3: la sentinella blocca solo al primo giro di una rete; dal secondo esclude l'apparato che non risponde e finisce il resto, lo segna «non scansionato» col motivo, lo riprova al giro dopo
 - [ ] Un apparato che fa fermare la scansione due volte è un fatto di sicurezza (può essere voluto): avviso, non silenzio
 - [ ] Una pianificata saltata (bloccata, sonda spenta, fallita) lascia una riga nel registro e un avviso; si ritenta da sola
 - [ ] Rapporto: ogni rete mostra l'età dell'ultima scansione buona rispetto alla sua cadenza; «scaduta» si vede

@@ -4,6 +4,14 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## 2026-12-03 — VA: una rete che perde la scansione si vede e avvisa (tappa 1)
+
+- **Aggiunto** — IPAM decide da sé se ogni rete ha la scansione che doveva avere, dalla cadenza che ha salvato e dall'ultima scansione finita bene nel suo database: «bloccata», «scaduta» (il giro previsto non c'è stato; tolleranza 2 giorni per giornaliere e settimanali, 7 per le mensili), «ultima fallita», «a posto». Perché non lo chiede alla sonda: una sonda ferma, spenta o manomessa non lo direbbe (Riccardo, 03/12: «non si possono perdere scansioni così a caso», «un attaccante potrebbe usare il sistema per nascondere le vulnerabilità»).
+- **Aggiunto** — Rapporto: il riquadro in cima elenca anche le reti scadute, con l'ultima scansione buona e da quanti giorni; l'amministratore sblocca una rete da lì.
+- **Aggiunto** — «Pianificate e ultime»: tre colonne nuove (ultima buona, prossima prevista, stato) e le reti da guardare in cima.
+- **Aggiunto** — Avviso sui canali delle notifiche (posta, webhook) quando una rete diventa bloccata, scaduta o fallita: una volta per fatto, non a ogni giro. Parte dopo ogni importazione dalla sonda.
+- **Non ancora** — le scansioni «a finestra» non hanno un giro previsto calcolato (non scadono); la copertura «scansionati X su Y» arriva con le tappe sull'Edge.
+
 ## 2026-12-03 — VA, Rapporto: filtri per rete e scansione, ordinamento, tasto destro, reti bloccate in vista
 
 - **Aggiunto** — Nel Rapporto del VA due filtri nuovi: «Rete» e «Scansione» (la scansione che ha generato i rilievi, con data, rete, apparati ed esito). Scegliendo una scansione si vedono anche i rilievi che una scansione più recente ha superato. Valgono anche per lo scarico CSV.

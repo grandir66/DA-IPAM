@@ -9,6 +9,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ArrowUpDown, Copy, Download, Filter, Loader2, RotateCw, Search } from "lucide-react";
 import { toast } from "sonner";
+import { useSession } from "next-auth/react";
+import { daGuardare as reteDaGuardare } from "@/lib/vuln/copertura-va";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuTrigger } from "@/components/ui/context-menu";
@@ -82,6 +84,10 @@ export function RapportoVaClient() {
   const [vista, setVista] = useState<Vista>("vulnerabilita");
   const [apparati, setApparati] = useState<number | null>(null);
   const [scarico, setScarico] = useState<"fermo" | "in_corso" | "errore">("fermo");
+  const { data: session } = useSession();
+  const ruolo = (session?.user as { role?: string } | undefined)?.role;
+  const amministratore = ruolo === "admin" || ruolo === "superadmin";
+  const [sblocco, setSblocco] = useState<number | null>(null);
   const [rete, setRete] = useState<number | null>(null);
   const [scansione, setScansione] = useState<number | null>(null);
   const [ordine, setOrdine] = useState<Ordine | null>(null);
@@ -163,7 +169,17 @@ export function RapportoVaClient() {
   const filtrata = gravita !== null || cerca.trim() !== "" || rete !== null || scansione !== null;
   // Le reti che hanno perso una scansione: bloccate dalla sentinella, o con l'ultima non finita bene (Riccardo,
   // 03/12/2026: «se si verifica un blocco deve essere chiaramente indicato cosa è successo»).
-  const daGuardare = (edge?.reti ?? []).filter((r) => r.blocco || (r.ultimaVaStato && ESITO_NON_BUONO[r.ultimaVaStato.toLowerCase()]));
+  const daGuardare = (edge?.reti ?? []).filter((r) => reteDaGuardare(r.copertura?.stato));
+  const sblocca = async (id: number, nome: string) => {
+    setSblocco(id);
+    const r = await fetchJson<{ ok: boolean }>(`/api/networks/${id}/blocco-va`, { method: "DELETE" });
+    if (r.ok) {
+      toast.success(`${nome} sbloccata: la prossima scansione pianificata parte, oppure lanciala da Nuova scansione`);
+      const q = await fetchJson<QuadroScansioni>("/api/vulnerabilities/scansioni");
+      if (q.ok) setEdge(q.data);
+    } else toast.error(r.message);
+    setSblocco(null);
+  };
   const ordina = (col: string) => {
     setOrdine((o) => (o?.col === col ? (o.dir === "desc" ? { col, dir: "asc" } : null) : { col, dir: "desc" }));
     setPagina(1);
@@ -226,10 +242,15 @@ export function RapportoVaClient() {
             {daGuardare.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="font-semibold">{r.nome}</span>
-                {r.blocco
-                  ? <Stato tono="errore">✕ Bloccata dal {dataOra(r.blocco.bloccata_at)}: {r.blocco.motivo}. Non parte più finché non si sblocca.</Stato>
-                  : <Stato tono="avviso">▲ Ultima scansione {ESITO_NON_BUONO[(r.ultimaVaStato ?? "").toLowerCase()]} il {dataOra(r.ultimaVa)}{r.ultimaVaErrore ? `: ${r.ultimaVaErrore}` : ""}</Stato>}
-                <Link href={NUOVA} className="font-semibold text-cian-testo hover:underline">{r.blocco ? "Sblocca in Nuova scansione ›" : "Rilancia in Nuova scansione ›"}</Link>
+                {r.copertura?.stato === "bloccata"
+                  ? <Stato tono="errore">✕ Bloccata{r.blocco ? ` dal ${dataOra(r.blocco.bloccata_at)}: ${r.blocco.motivo}` : ""}. Non parte più finché non si sblocca.</Stato>
+                  : r.copertura?.stato === "scaduta"
+                    ? <Stato tono="errore">✕ Scaduta: il giro previsto il {dataOra(r.copertura.ultimoPrevisto)} non c&apos;è stato{r.ultimaVaErrore ? ` (${r.ultimaVaErrore})` : ""}</Stato>
+                    : <Stato tono="avviso">▲ Ultima scansione {ESITO_NON_BUONO[(r.ultimaVaStato ?? "").toLowerCase()] ?? "non riuscita"} il {dataOra(r.ultimaVa)}{r.ultimaVaErrore ? `: ${r.ultimaVaErrore}` : ""}</Stato>}
+                <span className="text-muted-foreground">{r.copertura?.ultimaBuona ? `ultima buona ${dataOra(r.copertura.ultimaBuona)}, ${r.copertura.giorniDallaBuona} giorni fa` : "nessuna scansione buona"}</span>
+                {r.copertura?.stato === "bloccata" && amministratore
+                  ? <Button size="sm" variant="outline" disabled={sblocco !== null} onClick={() => void sblocca(r.id, r.nome)}>{sblocco === r.id ? "Sblocco…" : "Sblocca la rete"}</Button>
+                  : <Link href={NUOVA} className="font-semibold text-cian-testo hover:underline">Vai a Nuova scansione ›</Link>}
               </li>
             ))}
           </ul>

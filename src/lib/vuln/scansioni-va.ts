@@ -2,6 +2,8 @@
  * Lettura e lancio della pagina Scansioni VA. Riusa il bridge del pannello VA Scan: stesse chiamate
  * alla sonda, una rete alla volta. Una rete che non riesce non ferma le altre: l'esito è per rete.
  */
+import { copertura, type Cadenza } from "@/lib/vuln/copertura-va";
+import { getTenantDb, getCurrentTenantCode } from "@/lib/db-tenant";
 import { z } from "zod";
 import { getAllHostsFlat, getHostsByNetwork, getNetworkById, getNetworks } from "@/lib/db";
 import { getActiveEdgeScanner } from "@/lib/vuln/edge-scanner-db";
@@ -123,6 +125,42 @@ function pianoDa(s: EdgeScheduleConfig | undefined): PianoRete | null {
   }
 }
 
+function cadenzaDa(s: EdgeScheduleConfig | undefined): Cadenza | null {
+  if (!s || s.modo === "finestra" || !s.enabled || !s.at_time) return null;
+  if (s.frequency !== "daily" && s.frequency !== "weekly" && s.frequency !== "monthly") return null;
+  return { frequency: s.frequency, at: s.at_time, daysOfWeek: (s.days_of_week ?? "").match(/\d/g)?.map(Number), dayOfMonth: s.day_of_month ?? undefined };
+}
+
+/**
+ * L'ultima scansione finita bene di ogni rete, letta dal database di IPAM e non dalla sonda: i giri importati con
+ * la rete scritta, e i rilievi arrivati sugli host di quella rete (sulle installazioni dove il giro non porta la rete).
+ */
+export function ultimeBuonePerRete(): Map<number, string> {
+  const db = getTenantDb(getCurrentTenantCode() ?? "DEFAULT");
+  const righe = db.prepare(
+    `SELECT rete, MAX(quando) AS quando FROM (
+       SELECT r.network_id AS rete, COALESCE(r.finished_at, r.started_at) AS quando FROM vuln_scan_runs r
+        WHERE r.status IN ('done','completed') AND r.network_id IS NOT NULL
+       UNION ALL
+       SELECT h.network_id AS rete, f.scanned_at AS quando FROM vuln_findings f
+         JOIN vuln_scan_runs r ON r.id = f.scan_run_id JOIN hosts h ON h.id = f.host_id
+        WHERE r.status IN ('done','completed')
+     ) WHERE rete IS NOT NULL AND quando IS NOT NULL GROUP BY rete`).all() as Array<{ rete: number; quando: string }>;
+  return new Map(righe.map((r) => [r.rete, r.quando.replace("T", " ").slice(0, 19)]));
+}
+
+function conCopertura(reti: ReteScansione[], piani: Map<number, EdgeScheduleConfig>): ReteScansione[] {
+  const buone = ultimeBuonePerRete();
+  const adesso = new Date();
+  return reti.map((r) => {
+    // La sonda dice un'ultima finita bene più recente di quella importata: vale lei (l'import arriva dopo).
+    const dellaSonda = r.ultimaVa && ["done", "completed"].includes((r.ultimaVaStato ?? "").toLowerCase()) ? r.ultimaVa.replace("T", " ").slice(0, 19) : null;
+    const locale = buone.get(r.id) ?? null;
+    const ultimaBuona = [locale, dellaSonda].filter((x): x is string => !!x).sort().at(-1) ?? null;
+    return { ...r, copertura: copertura({ cadenza: cadenzaDa(piani.get(r.id)), ultimaBuona, bloccata: !!r.blocco, ultimaStato: r.ultimaVaStato, sondaErrore: r.sonda === "errore", adesso }) };
+  });
+}
+
 function reteSenzaSonda(n: ReturnType<typeof getNetworks>[number], piano: PianoRete | null, impianti: ImpiantiRete | undefined): ReteScansione {
   return {
     id: n.id,
@@ -155,7 +193,7 @@ export async function leggiQuadroScansioni(): Promise<QuadroScansioni> {
       catalogoErrore: null,
       altriProfili: 0,
       finestraDisponibile: true,
-      reti: base,
+      reti: conCopertura(base, piani),
     };
   }
 
@@ -170,7 +208,7 @@ export async function leggiQuadroScansioni(): Promise<QuadroScansioni> {
       catalogoErrore: messaggio(e),
       altriProfili: 0,
       finestraDisponibile: true,
-      reti: base.map((r) => ({ ...r, sonda: "errore" as const })),
+      reti: conCopertura(base.map((r) => ({ ...r, sonda: "errore" as const })), piani),
     };
   }
 
@@ -208,7 +246,7 @@ export async function leggiQuadroScansioni(): Promise<QuadroScansioni> {
     catalogoErrore,
     altriProfili: profiliFuoriDalleVoci(catalogo),
     finestraDisponibile: finestra?.stato !== "da_aggiornare",
-    reti: lette,
+    reti: conCopertura(lette, piani),
   };
 }
 

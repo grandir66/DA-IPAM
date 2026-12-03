@@ -11,6 +11,7 @@ import {
   commitBreve,
   decidiSeguito,
   INTERVALLO_SEGUITO_MS,
+  bloccoAggiornamento,
   nomeFase,
   valutaAvanzamento,
   type Avanzamento,
@@ -228,6 +229,11 @@ export function StatoAggiornamentoCard({
             <span>{quando(stato?.ultimoControllo?.il)}</span>
           </Riga>
         </div>
+        {stato && bloccoAggiornamento(stato) && (
+          <p role="alert" className="rounded-lg border-2 border-[#8A6D00] bg-[#FFD400]/30 p-3 text-sm font-medium">
+            ▲ {bloccoAggiornamento(stato)?.messaggio}
+          </p>
+        )}
         {daAvviare && (
           <p className="text-xs text-amber-700 dark:text-amber-400">
             Il codice scaricato non è quello in esecuzione: il prossimo aggiornamento lo costruisce e lo avvia.

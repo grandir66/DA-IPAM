@@ -4,6 +4,10 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## 2026-12-03 — Aggiornamento automatico fermo: ora si vede
+
+- **Aggiunto** — Quando l'ultimo giro dell'aggiornamento automatico è stato rifiutato (canale con versione più vecchia di quella installata, rilascio non firmato, build fallita più volte di fila) compare in basso a destra il pulsante giallo «Aggiornamenti fermi», anche senza versione nuova; la finestra dice il motivo, cosa fare e l'ora dell'ultimo rifiuto. Lo stesso avviso sta in Impostazioni › Aggiornamenti. Perché: Metalrota e 79993-ipam-2 hanno rifiutato ogni giro per una settimana (239 volte su Metalrota) e nessuna pagina lo diceva.
+
 ## 2026-12-03 — Cancello del promote: sette prove rosse rimesse a posto
 
 - **Aggiunto** — In Schedulazioni le righe dei giri che mancavano: lettura dei collector di traffico, dati ESET ed ESVA da DA-Link, tentativi di accesso falliti; l'avvio dell'archivio senza secondo fattore dichiarato «fuori» col perché. Guide del manuale per le cinque pagine di Endpoint Security e per Esposizione. Perché: il cancello completo prima del promote dev → main era rosso e questi giri non si vedevano da nessuna parte.

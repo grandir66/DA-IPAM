@@ -176,6 +176,27 @@ export function valutaAvanzamento(stato: StatoAggiornamento, richiestoIl: string
   return { tipo: "in_attesa" };
 }
 
+/**
+ * L'aggiornamento automatico è fermo da solo, senza che nessuno abbia premuto niente (03/12/2026: Metalrota e
+ * 79993-ipam-2 hanno rifiutato ogni giro per una settimana, 239 volte, perché la versione installata era più alta di
+ * quella di `main`, e nessuna pagina lo diceva). Conta solo l'ultimo giro: se dopo c'è stato un giro buono, non è più
+ * fermo. Restituisce il motivo a parole, o null.
+ */
+export function bloccoAggiornamento(stato: StatoAggiornamento): { esito: EsitoControllo; il: string; messaggio: string } | null {
+  const c = stato.ultimoControllo;
+  if (!c) return null;
+  const messaggi: Partial<Record<EsitoControllo, string>> = {
+    retrocessione_rifiutata:
+      "Il canale scelto ha una versione più vecchia di quella installata: ogni aggiornamento viene rifiutato. Scegli il canale giusto in Impostazioni › Aggiornamenti, o avvisa chi rilascia.",
+    firma_rifiutata:
+      "Il rilascio scaricato non è firmato da chi può rilasciare: ogni aggiornamento viene rifiutato. Avvisa chi rilascia.",
+    commit_fallito_attendo:
+      "La versione nuova non si è costruita per più volte di fila: l'aggiornamento si è fermato in attesa di un rilascio nuovo. Avvisa chi rilascia.",
+  };
+  const messaggio = messaggi[c.esito];
+  return messaggio ? { esito: c.esito, il: c.il, messaggio } : null;
+}
+
 /** Le fasi di scripts/update.sh, in parole. */
 export const NOMI_FASI: Record<string, string> = {
   inizio: "preparazione",

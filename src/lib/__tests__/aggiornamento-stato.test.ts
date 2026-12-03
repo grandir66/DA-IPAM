@@ -11,6 +11,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {
+  bloccoAggiornamento,
   decidiSeguito,
   ERRORI_DI_FILA_MAX,
   interpretaStatoAggiornamento,
@@ -241,5 +242,26 @@ describe("valutaAvanzamento: servizio fermo e avvisi", () => {
   test("lo stato su file con pronto_non_avviato si legge", () => {
     const s = interpretaStatoAggiornamento({ ultimo_tentativo: { commit: "abc", iniziato_il: T0, esito: "pronto_non_avviato", avvisi: [] } });
     assert.equal(s.ultimoTentativo?.esito, "pronto_non_avviato");
+  });
+});
+
+describe("bloccoAggiornamento (03/12: Metalrota ferma una settimana senza che si vedesse)", () => {
+  const conControllo = (esito: string) =>
+    interpretaStatoAggiornamento({ ultimo_controllo: { il: T0, esito, richiesto_da_interfaccia: false } });
+
+  test("retrocessione, firma e commit fallito sono un blocco", () => {
+    for (const e of ["retrocessione_rifiutata", "firma_rifiutata", "commit_fallito_attendo"]) {
+      const b = bloccoAggiornamento(conControllo(e));
+      assert.equal(b?.esito, e);
+      assert.equal(b?.il, T0);
+      assert.ok(b && b.messaggio.length > 20);
+    }
+  });
+
+  test("un giro buono dopo il rifiuto toglie il blocco", () => {
+    for (const e of ["gia_aggiornato", "aggiornamento_avviato", "solo_documentazione", "fetch_fallito", "servizio_fermo"]) {
+      assert.equal(bloccoAggiornamento(conControllo(e)), null, e);
+    }
+    assert.equal(bloccoAggiornamento(STATO_VUOTO), null);
   });
 });

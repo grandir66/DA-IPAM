@@ -12,14 +12,18 @@
  *
  * Lo stato lo scrive `scripts/stato-aggiornamento.mjs`; le regole (`valutaAvanzamento`, `decidiSeguito`, le fasi) sono
  * quelle di `lib/aggiornamento-stato.ts`, le stesse della scheda in Impostazioni.
+ *
+ * Aggiornamento fermo (03/12/2026): se l'ultimo giro automatico è stato rifiutato (versione più vecchia sul canale,
+ * firma, build fallita più volte) compare il pulsante «Aggiornamenti fermi» anche senza versione nuova: Metalrota e
+ * 79993-ipam-2 avevano rifiutato ogni giro per una settimana e nessuna pagina lo diceva.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUpCircle, CheckCircle2, Circle, Loader2, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowUpCircle, CheckCircle2, Circle, Loader2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { fetchJson } from "@/lib/fetch-json";
 import {
-  decidiSeguito, INTERVALLO_SEGUITO_MS, NOMI_FASI, valutaAvanzamento, type Avanzamento, type RispostaStatoAggiornamento,
+  bloccoAggiornamento, decidiSeguito, INTERVALLO_SEGUITO_MS, NOMI_FASI, valutaAvanzamento, type Avanzamento, type RispostaStatoAggiornamento,
 } from "@/lib/aggiornamento-stato";
 
 interface UpdateInfo {
@@ -57,12 +61,15 @@ export function UpdateChecker() {
   const [avviso, setAvviso] = useState<string | null>(null);
   const [avvio, setAvvio] = useState<"fermo" | "in_corso">("fermo");
   const [erroreAvvio, setErroreAvvio] = useState<string | null>(null);
+  const [blocco, setBlocco] = useState<ReturnType<typeof bloccoAggiornamento>>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const controlla = useCallback(async () => {
     const r = await fetchJson<UpdateInfo>("/api/system/update");
     if (!r.ok) return;
     setInfo(r.data);
+    const st = await fetchJson<RispostaStatoAggiornamento>(URL_STATO, { cache: "no-store" });
+    if (st.ok) setBlocco(bloccoAggiornamento(st.data.stato));
     // Si apre da sola una volta per sessione del browser: «Più tardi» la tiene chiusa finché non si riapre il browser.
     if (r.data.updateAvailable && !sessionStorage.getItem(CHIAVE_RIMANDATO)) setAperta(true);
   }, []);
@@ -71,6 +78,7 @@ export function UpdateChecker() {
     // Un aggiornamento già in corso (dal timer, da un'altra scheda, o la pagina ricaricata a metà) si segue subito.
     void fetchJson<RispostaStatoAggiornamento>(URL_STATO, { cache: "no-store" }).then((r) => {
       if (!r.ok) return;
+      setBlocco(bloccoAggiornamento(r.data.stato));
       const t = r.data.stato.ultimoTentativo;
       const da = r.data.richiestaInAttesa ?? (t?.esito === "in_corso" ? t.iniziatoIl : null);
       if (da) { setSeguitoDa(da); setAperta(true); }
@@ -138,7 +146,7 @@ export function UpdateChecker() {
 
   const inCorso = seguitoDa !== null && (avanzamento === null || avanzamento.tipo === "in_attesa" || avanzamento.tipo === "in_corso");
   const disponibile = !!info?.updateAvailable;
-  if (!disponibile && !seguitoDa) return null;
+  if (!disponibile && !seguitoDa && !blocco) return null;
 
   const faseAdesso = avanzamento?.tipo === "in_corso" ? FASI.indexOf(avanzamento.fase ?? "") : -1;
   const riuscito = avanzamento?.tipo === "riuscito";
@@ -148,9 +156,14 @@ export function UpdateChecker() {
   return (
     <>
       {!aperta && (
-        <Button type="button" size="sm" className="fixed right-4 bottom-4 z-50 gap-2 shadow-lg" onClick={() => setAperta(true)}>
-          {inCorso ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUpCircle className="h-4 w-4" />}
-          {inCorso ? "Aggiornamento in corso" : fallito ? "Aggiornamento non riuscito" : "Versione nuova disponibile"}
+        <Button
+          type="button"
+          size="sm"
+          className={`fixed right-4 bottom-4 z-50 gap-2 shadow-lg ${!disponibile && !seguitoDa ? "border-2 border-[#8A6D00] bg-[#FFD400] text-[#0D2537] hover:bg-[#F0C800]" : ""}`}
+          onClick={() => setAperta(true)}
+        >
+          {inCorso ? <Loader2 className="h-4 w-4 animate-spin" /> : !disponibile && !seguitoDa ? <AlertTriangle className="h-4 w-4" /> : <ArrowUpCircle className="h-4 w-4" />}
+          {inCorso ? "Aggiornamento in corso" : fallito ? "Aggiornamento non riuscito" : disponibile ? "Versione nuova disponibile" : "Aggiornamenti fermi"}
         </Button>
       )}
 
@@ -159,16 +172,34 @@ export function UpdateChecker() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ArrowUpCircle className="h-5 w-5" />
-              {riuscito ? "Aggiornamento riuscito" : fallito ? "Aggiornamento non riuscito" : inCorso ? "Aggiornamento in corso" : "È disponibile una versione nuova"}
+              {riuscito ? "Aggiornamento riuscito" : fallito ? "Aggiornamento non riuscito" : inCorso ? "Aggiornamento in corso" : disponibile ? "È disponibile una versione nuova" : "L'aggiornamento automatico è fermo"}
             </DialogTitle>
             <DialogDescription>
-              {info?.remoteVersion ? <>Versione nuova <b>{info.remoteVersion}</b>, ora gira la <b>{info.currentVersion}</b>.</> : "DA-IPAM si sta aggiornando."}
+              {!disponibile && !seguitoDa ? <>Gira la versione <b>{info?.currentVersion ?? "attuale"}</b> e non si aggiorna da sola.</> : info?.remoteVersion ? <>Versione nuova <b>{info.remoteVersion}</b>, ora gira la <b>{info.currentVersion}</b>.</> : "DA-IPAM si sta aggiornando."}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 text-sm">
+            {/* Il giro automatico rifiuta: si dice perché e da quando, anche se c'è una versione nuova. */}
+            {blocco && !seguitoDa && (
+              <p role="alert" className="flex items-start gap-2 rounded-lg border-2 border-[#8A6D00] bg-[#FFD400]/30 p-3 font-medium">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
+                <span>
+                  {blocco.messaggio}
+                  <span className="block text-[13px] font-normal text-muted-foreground">
+                    Ultimo giro rifiutato: {new Date(blocco.il).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" })}.
+                  </span>
+                </span>
+              </p>
+            )}
+            {blocco && !seguitoDa && !disponibile && (
+              <div className="flex justify-end">
+                <Button variant="outline" onClick={() => setAperta(false)}>Chiudi</Button>
+              </div>
+            )}
+
             {/* Prima di partire: cosa cambia, e i due pulsanti. */}
-            {!seguitoDa && (
+            {!seguitoDa && disponibile && (
               <>
                 {info?.changelog && info.changelog.length > 0 && (
                   <div>

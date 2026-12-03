@@ -10405,8 +10405,12 @@ export interface AggregatedVulnOpts {
   hasCve?: boolean;
   exploit?: FiltroExploit[];
   exploitDi?: ExploitDi;
-  sortBy?: "severity" | "cvss" | "host_count" | "latest_scanned_at" | "cve_id" | "exploit";
+  sortBy?: "severity" | "cvss" | "host_count" | "latest_scanned_at" | "cve_id" | "exploit" | "package";
   sortDir?: "asc" | "desc";
+  /** Solo gli apparati di questa rete (`networks.id`). */
+  networkId?: number;
+  /** Solo i rilievi di questa scansione di Edge (`vuln_scan_runs.id`), anche se superata. */
+  scanRunId?: number;
   /** Anche i rilievi delle scansioni superate (pulsante); di base solo l'ultima di ogni rete. */
   precedenti?: boolean;
   /**
@@ -10564,6 +10568,51 @@ interface RawVulnRow {
   port: string | null;
   scanned_at: string;
   source: string;
+  /** La scansione di Edge che ha trovato il rilievo (`vuln_scan_runs.id`); assente per le altre fonti. */
+  scan_run_id?: number | null;
+}
+
+/**
+ * Le righe di una rete e/o di una scansione sola (rapporto VA, Riccardo 03/12/2026: «i filtri dovrebbero anche agire
+ * sulla network, sulla scansione che le ha generate»). La rete è quella dell'host in inventario: un indirizzo senza
+ * host non sta in nessuna rete e col filtro di rete esce.
+ */
+function soloReteEScansione<T extends RawVulnRow>(rows: T[], networkId?: number, scanRunId?: number): T[] {
+  let out = rows;
+  if (scanRunId != null) out = out.filter((r) => r.scan_run_id === scanRunId);
+  if (networkId != null) {
+    const meta = loadHostsMeta([...new Set(out.map((r) => r.host_id).filter((x): x is number => x != null))]);
+    out = out.filter((r) => r.host_id != null && meta.get(r.host_id)?.network_id === networkId);
+  }
+  return out;
+}
+
+/** Una scansione di Edge che ha lasciato rilievi, per il filtro del rapporto VA. */
+export interface ScansioneVaConRilievi {
+  id: number;
+  started_at: string | null;
+  finished_at: string | null;
+  status: string | null;
+  /** Indirizzi distinti con almeno un rilievo. */
+  apparati: number;
+  /** La rete della maggior parte dei suoi apparati (il giro non sempre la porta scritta). */
+  rete: string | null;
+}
+
+export function elencoScansioniVaConRilievi(limite = 60): ScansioneVaConRilievi[] {
+  return db().prepare(`
+    SELECT r.id, r.started_at, r.finished_at, r.status,
+           (SELECT COUNT(DISTINCT f.ip) FROM vuln_findings f WHERE f.scan_run_id = r.id) AS apparati,
+           COALESCE(
+             (SELECT n.name FROM networks n WHERE n.id = r.network_id),
+             (SELECT n.name FROM vuln_findings f JOIN hosts h ON h.id = f.host_id JOIN networks n ON n.id = h.network_id
+               WHERE f.scan_run_id = r.id GROUP BY n.id ORDER BY COUNT(*) DESC LIMIT 1)
+           ) AS rete
+      FROM vuln_scan_runs r
+     WHERE EXISTS (SELECT 1 FROM vuln_findings f WHERE f.scan_run_id = r.id)
+     ORDER BY COALESCE(r.started_at, r.pulled_at) DESC
+     LIMIT ?
+  `).all(limite) as ScansioneVaConRilievi[];
 }
 
 /**
@@ -10606,7 +10655,8 @@ function leggiRigheVuln(osFamilies?: OsFamily[], precedenti = false, soloRecenti
       f.port,
       f.scanned_at,
       ${fonteEdgeSql("f")} AS source,
-      NULL AS kernel_avviato
+      NULL AS kernel_avviato,
+      f.scan_run_id AS scan_run_id
     FROM vuln_findings f
     ${edgeOsJoin}
     WHERE f.severity IN ('Critical','High','Medium','Low')
@@ -10629,7 +10679,8 @@ function leggiRigheVuln(osFamilies?: OsFamily[], precedenti = false, soloRecenti
       NULL AS port,
       COALESCE(v.detection_time, v.synced_at) AS scanned_at,
       'Wazuh' AS source,
-      wo.release AS kernel_avviato
+      wo.release AS kernel_avviato,
+      NULL AS scan_run_id
     FROM wazuh_vuln v
     JOIN wazuh_agent a ON a.agent_id = v.agent_id
     LEFT JOIN wazuh_os wo ON wo.agent_id = v.agent_id
@@ -10735,10 +10786,10 @@ export function leggiRigheVulnEset(
 }
 
 export function getAggregatedVulnerabilities(opts: AggregatedVulnOpts): AggregatedVulnResult {
-  const lette = leggiRigheVuln(opts.osFamilies, opts.precedenti, opts.soloRecentiGiorni).concat(
+  const lette = leggiRigheVuln(opts.osFamilies, opts.precedenti || opts.scanRunId != null, opts.soloRecentiGiorni).concat(
     leggiRigheVulnEset(db(), { osFamilies: opts.osFamilies, soloRecentiGiorni: opts.soloRecentiGiorni, conPotenziali: opts.conPotenzialiEset }),
   );
-  let rows = opts.soloMotore ? lette.filter((r) => motoreDiFonte(r.source) === opts.soloMotore) : lette;
+  let rows = soloReteEScansione(opts.soloMotore ? lette.filter((r) => motoreDiFonte(r.source) === opts.soloMotore) : lette, opts.networkId, opts.scanRunId);
   if (opts.cvssDi) {
     const daAvviso = rows.filter((r) => r.source === "Edge-G" && !!r.cve_id && !!r.nvt_oid?.startsWith(OID_AVVISO_PACCHETTO));
     if (daAvviso.length > 0) {
@@ -10926,6 +10977,10 @@ export function getAggregatedVulnerabilities(opts: AggregatedVulnOpts): Aggregat
           : (b.cve_id ?? "zzz").localeCompare(a.cve_id ?? "zzz");
         if (cmp !== 0) return cmp;
         break;
+      case "package":
+        cmp = (a.package_label ?? "").localeCompare(b.package_label ?? "", "it", { sensitivity: "base" }) * (sortDir === "asc" ? 1 : -1);
+        if (cmp !== 0) return cmp;
+        break;
       case "exploit":
         cmp = sortDir === "asc"
           ? rangoExploit(a.exploit) - rangoExploit(b.exploit)
@@ -11057,7 +11112,10 @@ export interface VulnHostRow {
   host_id: number | null;
   ip: string;
   hostname: string | null;
+  network_id: number | null;
   network_name: string | null;
+  /** La scansione di Edge del rilievo più recente; null se non viene da Edge. */
+  scan_run_id: number | null;
   os_family: string | null;
   top_severity: Severity;
   counts: { Critical: number; High: number; Medium: number; Low: number };
@@ -11081,8 +11139,12 @@ export interface VulnHostOpts {
   hasCve?: boolean;
   exploit?: FiltroExploit[];
   exploitDi?: ExploitDi;
-  sortBy?: "severity" | "exploit" | "vuln_count" | "ip" | "latest_scanned_at";
+  sortBy?: "severity" | "exploit" | "vuln_count" | "ip" | "latest_scanned_at" | "hostname" | "network" | "critical" | "high" | "medium" | "low";
   sortDir?: "asc" | "desc";
+  /** Solo gli apparati di questa rete (`networks.id`). */
+  networkId?: number;
+  /** Solo i rilievi di questa scansione di Edge (`vuln_scan_runs.id`), anche se superata. */
+  scanRunId?: number;
   /** Anche i rilievi delle scansioni superate; di base solo l'ultima di ogni rete. */
   precedenti?: boolean;
   /** Solo le righe di un motore, prima di raggruppare: conteggi e riepilogo sono allora i suoi (rapporto VA, 30/11/2026). */
@@ -11150,8 +11212,8 @@ function infoExploit(rows: RawVulnRow[], exploitDi: ExploitDi | undefined): Map<
 }
 
 export function getVulnerabilitiesByHost(opts: VulnHostOpts): VulnHostResult {
-  const lette = leggiRigheVuln(opts.osFamilies, opts.precedenti);
-  const rows = opts.soloMotore ? lette.filter((r) => motoreDiFonte(r.source) === opts.soloMotore) : lette;
+  const lette = leggiRigheVuln(opts.osFamilies, opts.precedenti || opts.scanRunId != null);
+  const rows = soloReteEScansione(opts.soloMotore ? lette.filter((r) => motoreDiFonte(r.source) === opts.soloMotore) : lette, opts.networkId, opts.scanRunId);
   const info = infoExploit(rows, opts.exploitDi);
 
   // Il riepilogo in testa resta quello delle vulnerabilità distinte, come nella vista per CVE.
@@ -11211,11 +11273,13 @@ export function getVulnerabilitiesByHost(opts: VulnHostOpts): VulnHostResult {
       if (v.exploit?.epss != null && (epss == null || v.exploit.epss > epss)) epss = v.exploit.epss;
     }
     const sources = [...new Set(rs.map((r) => r.source))];
-    const latest = rs.reduce((acc, r) => (r.scanned_at > acc ? r.scanned_at : acc), rs[0]!.scanned_at);
+    const ultima = rs.reduce((acc, r) => (r.scanned_at > acc.scanned_at ? r : acc), rs[0]!);
+    const latest = ultima.scanned_at;
     const hostId = rs[0]!.host_id;
     const m = hostId != null ? meta.get(hostId) : undefined;
     return {
       host_key, host_id: hostId, ip: m?.ip || rs[0]!.ip, hostname: m?.hostname ?? null,
+      network_id: m?.network_id ?? null, scan_run_id: ultima.scan_run_id ?? null,
       network_name: m?.network_name ?? null, os_family: m?.os_family ?? null,
       top_severity: top, counts, vuln_count: vulns.length, kev_count: kev, edb_count: edb, epss_max: epss,
       sources, latest_scanned_at: latest,
@@ -11246,6 +11310,24 @@ export function getVulnerabilitiesByHost(opts: VulnHostOpts): VulnHostResult {
         break;
       case "latest_scanned_at":
         cmp = dir * b.latest_scanned_at.localeCompare(a.latest_scanned_at);
+        break;
+      case "hostname":
+        cmp = -dir * (a.hostname ?? "\uffff").localeCompare(b.hostname ?? "\uffff", "it", { sensitivity: "base" });
+        break;
+      case "network":
+        cmp = -dir * (a.network_name ?? "\uffff").localeCompare(b.network_name ?? "\uffff", "it", { sensitivity: "base" });
+        break;
+      case "critical":
+        cmp = dir * (b.counts.Critical - a.counts.Critical) || perGravita(a, b);
+        break;
+      case "high":
+        cmp = dir * (b.counts.High - a.counts.High) || perGravita(a, b);
+        break;
+      case "medium":
+        cmp = dir * (b.counts.Medium - a.counts.Medium) || perGravita(a, b);
+        break;
+      case "low":
+        cmp = dir * (b.counts.Low - a.counts.Low) || perGravita(a, b);
         break;
       case "severity":
       default:

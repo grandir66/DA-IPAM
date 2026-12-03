@@ -57,10 +57,12 @@ interface LookupRete {
   last_scan?: EdgeSubnetLastScan | null;
   /** La chiave manca su una sonda che non sa del consenso. */
   consenso?: ConsensoRete | null;
+  blocco?: { ip: string; motivo: string; bloccata_at: string } | null;
 }
 
 interface ReteLetta {
   sonda: ReteScansione["sonda"];
+  blocco?: { ip: string; motivo: string; bloccata_at: string } | null;
   ultima: EdgeSubnetLastScan | null;
   consenso: ConsensoRete | null;
   consensoFuturo?: ConsensoRete | null;
@@ -75,7 +77,7 @@ export function reteDaLookup(l: LookupRete): ReteLetta {
   // Tappa 2: la sonda manda anche il consenso che comincia più tardi; `consenso` resta «quello che vale adesso».
   const c = l.consenso ?? null;
   const futuro = c !== null && c.in_vigore === false;
-  return { sonda: "nota", ultima: l.last_scan ?? null, consenso: futuro ? null : c, consensoFuturo: futuro ? c : null, consensoNoto: "consenso" in l };
+  return { sonda: "nota", blocco: l.blocco ?? null, ultima: l.last_scan ?? null, consenso: futuro ? null : c, consensoFuturo: futuro ? c : null, consensoNoto: "consenso" in l };
 }
 
 /** Tre esiti: la sonda la conosce, non la conosce, non ha risposto. Un guasto non diventa «mai». */
@@ -181,10 +183,12 @@ export async function leggiQuadroScansioni(): Promise<QuadroScansioni> {
   }
 
   const lette = await aGruppi(base, LETTURE_INSIEME, async (r): Promise<ReteScansione> => {
-    const { sonda, ultima, consenso, consensoFuturo, consensoNoto } = await leggiReteSullaSonda(scanner, r.cidr);
+    const { sonda, ultima, consenso, consensoFuturo, consensoNoto, blocco } = await leggiReteSullaSonda(scanner, r.cidr);
     return {
       ...r,
       sonda,
+      blocco: blocco ?? null,
+      ultimaVaErrore: ultima?.error_message ?? null,
       consenso,
       consensoFuturo: consensoFuturo ?? null,
       consensoNoto,

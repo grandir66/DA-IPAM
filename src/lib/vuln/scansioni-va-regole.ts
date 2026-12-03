@@ -109,6 +109,10 @@ export interface ReteScansione {
   /** Data dell'ultima VA come la scrive la sonda (UTC); `null` = nessuna. */
   ultimaVa: string | null;
   ultimaVaStato: string | null;
+  /** Perché l'ultima VA non è finita bene, come lo scrive la sonda; null se è finita o non c'è. */
+  ultimaVaErrore?: string | null;
+  /** La sentinella di Edge ha fermato la rete: finché non si sblocca a mano non parte più niente (03/12/2026). */
+  blocco?: { ip: string; motivo: string; bloccata_at: string } | null;
   attivita: Attivita;
   piano: PianoRete | null;
   assessmentId: string | null;

@@ -5,18 +5,21 @@
  * gravità e gli apparati che dice Edge. Le stesse righe stanno in Findings insieme a quelle degli altri motori: da qui
  * si aprono là già filtrate. Niente dato proprio: legge `/api/vulnerabilities?motore=edge`.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Download, Loader2, RotateCw, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Copy, Download, Filter, Loader2, RotateCw, Search } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { BadgeGravita, BarraStato, Pannello, TesseraNumero, Vuoto } from "@/components/shared/console";
 import { LoadError } from "@/components/shared/load-error";
 import { Pagination } from "@/components/shared/pagination";
 import { fetchJson } from "@/lib/fetch-json";
 import { dataOra } from "@/lib/hosts/pulizia-testi";
 import { cn } from "@/lib/utils";
-import type { AggregatedVuln, VulnHostRow } from "@/lib/db-tenant";
+import type { AggregatedVuln, ScansioneVaConRilievi, VulnHostRow } from "@/lib/db-tenant";
+import { Stato } from "./stato-va";
 import type { QuadroScansioni } from "@/lib/vuln/scansioni-va-regole";
 
 type Gravita = "Critical" | "High" | "Medium" | "Low";
@@ -39,6 +42,28 @@ function campo(v: string | number | null | undefined): string {
   return `"${(/^[=+\-@]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"`;
 }
 
+const NOME_GRAVITA: Record<Gravita, string> = { Critical: "Critica", High: "Alta", Medium: "Media", Low: "Bassa" };
+/** Esiti della sonda che non sono una scansione finita bene. */
+const ESITO_NON_BUONO: Record<string, string> = { error: "fallita", failed: "fallita", stopped: "fermata", cancelled: "annullata", parziale: "parziale" };
+
+interface Ordine { col: string; dir: "asc" | "desc" }
+/** Cosa c'è sotto il tasto destro: il valore da copiare e, se la colonna si può filtrare, il filtro da mettere. */
+interface Bersaglio { filtro: "rete" | "scansione" | "gravita" | "cerca" | null; valore: string; mostrato: string }
+
+/** Intestazione su cui si clicca per ordinare: la freccia dice il verso, la colonna scelta è in grassetto. */
+function Th({ col, ordine, onOrdina, destra, children }: { col?: string; ordine: Ordine | null; onOrdina: (col: string) => void; destra?: boolean; children: React.ReactNode }) {
+  if (!col) return <th className={cn("px-3 py-2 font-medium", destra && "text-right")}>{children}</th>;
+  const mio = ordine?.col === col;
+  const Freccia = !mio ? ArrowUpDown : ordine.dir === "asc" ? ArrowUp : ArrowDown;
+  return (
+    <th className={cn("px-3 py-2 font-medium", destra && "text-right")} aria-sort={mio ? (ordine.dir === "asc" ? "ascending" : "descending") : "none"}>
+      <button type="button" className={cn("inline-flex items-center gap-1 hover:text-foreground", mio && "font-bold text-foreground")} title="Ordina per questa colonna" onClick={() => onOrdina(col)}>
+        {children}<Freccia className={cn("size-3.5", !mio && "opacity-40")} />
+      </button>
+    </th>
+  );
+}
+
 interface Risposta {
   data: Array<AggregatedVuln | VulnHostRow>;
   total: number;
@@ -57,16 +82,35 @@ export function RapportoVaClient() {
   const [vista, setVista] = useState<Vista>("vulnerabilita");
   const [apparati, setApparati] = useState<number | null>(null);
   const [scarico, setScarico] = useState<"fermo" | "in_corso" | "errore">("fermo");
+  const [rete, setRete] = useState<number | null>(null);
+  const [scansione, setScansione] = useState<number | null>(null);
+  const [ordine, setOrdine] = useState<Ordine | null>(null);
+  const [giri, setGiri] = useState<ScansioneVaConRilievi[]>([]);
+  const bersaglioRef = useRef<Bersaglio | null>(null);
+  const [menu, setMenu] = useState<Bersaglio | null>(null);
+
+  /** I filtri e l'ordine di adesso, per la lettura e per lo scarico. */
+  const parametri = useCallback((p: number, quante: number) => {
+    const sp = new URLSearchParams({ motore: "edge", page: String(p), pageSize: String(quante) });
+    if (gravita) sp.set("severity", gravita);
+    if (cerca.trim()) sp.set("search", cerca.trim());
+    if (rete != null) sp.set("rete", String(rete));
+    if (scansione != null) sp.set("scansione", String(scansione));
+    if (ordine) { sp.set("sortBy", ordine.col); sp.set("sortDir", ordine.dir); }
+    return sp;
+  }, [gravita, cerca, rete, scansione, ordine]);
 
   const leggi = useCallback(async () => {
     setCaricamento(true);
-    const sp = new URLSearchParams({ motore: "edge", page: String(pagina), pageSize: String(PER_PAGINA) });
-    if (gravita) sp.set("severity", gravita);
-    if (cerca.trim()) sp.set("search", cerca.trim());
-    const r = await fetchJson<Risposta>(`${ROTTA[vista]}?${sp.toString()}`);
+    const r = await fetchJson<Risposta>(`${ROTTA[vista]}?${parametri(pagina, PER_PAGINA).toString()}`);
     if (r.ok) { setDati(r.data); setErrore(null); } else setErrore(r.message);
     setCaricamento(false);
-  }, [pagina, gravita, cerca, vista]);
+  }, [pagina, parametri, vista]);
+
+  // Le scansioni che hanno lasciato rilievi, per il filtro «Scansione».
+  useEffect(() => {
+    void fetchJson<{ giri: ScansioneVaConRilievi[] }>("/api/vulnerabilities/scansioni/giri").then((r) => setGiri(r.ok ? r.data.giri : []));
+  }, []);
 
   // Quanti apparati hanno almeno una vulnerabilità del VA: il totale della vista per apparato, senza filtri.
   useEffect(() => {
@@ -81,10 +125,7 @@ export function RapportoVaClient() {
       ? ["Gravità", "CVSS", "CVE", "Cosa riguarda", "Apparati", "Exploit noto", "Vista il"]
       : ["Apparato", "Indirizzo", "Rete", "Più grave", "Critiche", "Alte", "Medie", "Basse", "Totale", "Vista il"]).map(campo).join(";"));
     for (let p = 1; p <= 50; p++) {
-      const sp = new URLSearchParams({ motore: "edge", page: String(p), pageSize: "200" });
-      if (gravita) sp.set("severity", gravita);
-      if (cerca.trim()) sp.set("search", cerca.trim());
-      const r = await fetchJson<Risposta>(`${ROTTA[vista]}?${sp.toString()}`);
+      const r = await fetchJson<Risposta>(`${ROTTA[vista]}?${parametri(p, 200).toString()}`);
       if (!r.ok) { setScarico("errore"); return; }
       for (const x of r.data.data) {
         if (vista === "vulnerabilita") {
@@ -104,7 +145,7 @@ export function RapportoVaClient() {
     a.click();
     URL.revokeObjectURL(url);
     setScarico("fermo");
-  }, [vista, gravita, cerca]);
+  }, [vista, parametri]);
 
   useEffect(() => {
     const t = setTimeout(() => void leggi(), 250);
@@ -119,7 +160,43 @@ export function RapportoVaClient() {
   const ultima = edge?.reti.map((r) => r.ultimaVa).filter((d): d is string => !!d).sort().at(-1) ?? null;
   const statoEdge = edge?.edge.stato;
   const rollup = dati?.severity_rollup;
-  const filtrata = gravita !== null || cerca.trim() !== "";
+  const filtrata = gravita !== null || cerca.trim() !== "" || rete !== null || scansione !== null;
+  // Le reti che hanno perso una scansione: bloccate dalla sentinella, o con l'ultima non finita bene (Riccardo,
+  // 03/12/2026: «se si verifica un blocco deve essere chiaramente indicato cosa è successo»).
+  const daGuardare = (edge?.reti ?? []).filter((r) => r.blocco || (r.ultimaVaStato && ESITO_NON_BUONO[r.ultimaVaStato.toLowerCase()]));
+  const ordina = (col: string) => {
+    setOrdine((o) => (o?.col === col ? (o.dir === "desc" ? { col, dir: "asc" } : null) : { col, dir: "desc" }));
+    setPagina(1);
+  };
+  const togliFiltri = () => { setGravita(null); setCerca(""); setRete(null); setScansione(null); setPagina(1); };
+  const applica = (b: Bersaglio) => {
+    if (b.filtro === "rete") setRete(Number(b.valore));
+    else if (b.filtro === "scansione") setScansione(Number(b.valore));
+    else if (b.filtro === "gravita") setGravita(b.valore as Gravita);
+    else if (b.filtro === "cerca") setCerca(b.valore);
+    setPagina(1);
+  };
+  const punta = (filtro: Bersaglio["filtro"], valore: string | number | null | undefined, mostrato: string | number | null | undefined) => () => {
+    bersaglioRef.current = { filtro: valore == null || valore === "" ? null : filtro, valore: valore == null ? "" : String(valore), mostrato: mostrato == null ? "" : String(mostrato) };
+  };
+  const nomeGiro = (g: ScansioneVaConRilievi) => `${dataOra(g.started_at)} · ${g.rete ?? "rete non nota"} · ${g.apparati} apparati${g.status && ESITO_NON_BUONO[g.status.toLowerCase()] ? ` · ${ESITO_NON_BUONO[g.status.toLowerCase()]}` : ""}`;
+  const scelta = "h-9 max-w-[22rem] rounded-md border bg-background px-2 text-[13px]";
+  const menuTastoDestro = (
+    <ContextMenuContent>
+      {menu && (
+        <>
+          <ContextMenuLabel className="max-w-80 truncate">{menu.mostrato || "—"}</ContextMenuLabel>
+          {menu.filtro && <ContextMenuItem onClick={() => applica(menu)}><Filter className="h-3.5 w-3.5" />Mostra solo questo valore</ContextMenuItem>}
+          {menu.mostrato.trim() !== "" && (
+            <ContextMenuItem onClick={() => { void navigator.clipboard?.writeText(menu.mostrato).then(() => toast.success("Copiato")).catch(() => toast.error("Il browser non permette di copiare")); }}>
+              <Copy className="h-3.5 w-3.5" />Copia il valore
+            </ContextMenuItem>
+          )}
+        </>
+      )}
+    </ContextMenuContent>
+  );
+  const apriMenu = (a: boolean) => { setMenu(a ? bersaglioRef.current : null); if (!a) bersaglioRef.current = null; };
 
   return (
     <div className="flex flex-col gap-3">
@@ -141,6 +218,23 @@ export function RapportoVaClient() {
           </>
         }
       />
+
+      {daGuardare.length > 0 && (
+        <div role="alert" className="rounded-xl border-2 border-foreground bg-card p-3">
+          <p className="text-sm font-bold">▲ {daGuardare.length === 1 ? "Una rete non ha una scansione buona" : `${daGuardare.length} reti non hanno una scansione buona`}: i dati qui sotto, per quelle reti, sono dell&apos;ultima scansione riuscita.</p>
+          <ul className="mt-2 flex flex-col gap-1.5 text-[13px]">
+            {daGuardare.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="font-semibold">{r.nome}</span>
+                {r.blocco
+                  ? <Stato tono="errore">✕ Bloccata dal {dataOra(r.blocco.bloccata_at)}: {r.blocco.motivo}. Non parte più finché non si sblocca.</Stato>
+                  : <Stato tono="avviso">▲ Ultima scansione {ESITO_NON_BUONO[(r.ultimaVaStato ?? "").toLowerCase()]} il {dataOra(r.ultimaVa)}{r.ultimaVaErrore ? `: ${r.ultimaVaErrore}` : ""}</Stato>}
+                <Link href={NUOVA} className="font-semibold text-cian-testo hover:underline">{r.blocco ? "Sblocca in Nuova scansione ›" : "Rilancia in Nuova scansione ›"}</Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {GRAVITA.map((g) => (
@@ -171,12 +265,21 @@ export function RapportoVaClient() {
                 type="button"
                 aria-pressed={vista === id}
                 className={cn("h-9 border px-3 text-[13px] font-semibold", i === 0 ? "rounded-l-md" : "-ml-px rounded-r-md", vista === id ? "border-foreground bg-foreground text-background" : "bg-card hover:bg-muted")}
-                onClick={() => { if (vista !== id) { setDati(null); setVista(id); setPagina(1); } }}
+                onClick={() => { if (vista !== id) { setDati(null); setVista(id); setOrdine(null); setPagina(1); } }}
               >
                 {nome}
               </button>
             ))}
           </span>
+          <select aria-label="Rete" value={rete ?? ""} onChange={(e) => { setRete(e.target.value ? Number(e.target.value) : null); setPagina(1); }} className={scelta}>
+            <option value="">Rete: tutte</option>
+            {(edge?.reti ?? []).map((r) => <option key={r.id} value={r.id}>{r.nome}</option>)}
+          </select>
+          <select aria-label="Scansione" value={scansione ?? ""} onChange={(e) => { setScansione(e.target.value ? Number(e.target.value) : null); setPagina(1); }} className={scelta}>
+            <option value="">Scansione: l&apos;ultima di ogni rete</option>
+            {giri.map((g) => <option key={g.id} value={g.id}>{nomeGiro(g)}</option>)}
+          </select>
+          {filtrata && <Button size="sm" variant="outline" onClick={togliFiltri}>Togli i filtri</Button>}
           <div className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input aria-label="Cerca" placeholder="CVE, nome o indirizzo" className="h-9 w-56 pl-8" value={cerca} onChange={(e) => { setCerca(e.target.value); setPagina(1); }} />
@@ -185,7 +288,7 @@ export function RapportoVaClient() {
         }
         piede={
           <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-            <span className="text-muted-foreground">Queste righe sono anche in Findings, insieme a quelle degli altri motori.</span>
+            <span className="text-muted-foreground">Clic su un&apos;intestazione: ordina. Tasto destro su una cella: mostra solo quel valore, o copialo. Queste righe sono anche in Findings.</span>
             <Button size="sm" variant="outline" nativeButton={false} render={<Link href={IN_FINDINGS} />}>Apri in Findings ›</Button>
           </div>
         }
@@ -208,36 +311,39 @@ export function RapportoVaClient() {
             <table className="w-full text-[13px]">
               <thead className="border-b text-left text-muted-foreground">
                 <tr>
-                  <th className="px-3 py-2 font-medium">Apparato</th>
-                  <th className="px-3 py-2 font-medium">Indirizzo</th>
-                  <th className="px-3 py-2 font-medium">Rete</th>
-                  <th className="px-3 py-2 font-medium">Più grave</th>
-                  <th className="px-3 py-2 text-right font-medium">Critiche</th>
-                  <th className="px-3 py-2 text-right font-medium">Alte</th>
-                  <th className="px-3 py-2 text-right font-medium">Medie</th>
-                  <th className="px-3 py-2 text-right font-medium">Basse</th>
-                  <th className="px-3 py-2 text-right font-medium">Totale</th>
-                  <th className="px-3 py-2 font-medium">Vista il</th>
+                  <Th col="hostname" ordine={ordine} onOrdina={ordina}>Apparato</Th>
+                  <Th col="ip" ordine={ordine} onOrdina={ordina}>Indirizzo</Th>
+                  <Th col="network" ordine={ordine} onOrdina={ordina}>Rete</Th>
+                  <Th col="severity" ordine={ordine} onOrdina={ordina}>Più grave</Th>
+                  <Th col="critical" ordine={ordine} onOrdina={ordina} destra>Critiche</Th>
+                  <Th col="high" ordine={ordine} onOrdina={ordina} destra>Alte</Th>
+                  <Th col="medium" ordine={ordine} onOrdina={ordina} destra>Medie</Th>
+                  <Th col="low" ordine={ordine} onOrdina={ordina} destra>Basse</Th>
+                  <Th col="vuln_count" ordine={ordine} onOrdina={ordina} destra>Totale</Th>
+                  <Th col="latest_scanned_at" ordine={ordine} onOrdina={ordina}>Vista il</Th>
                 </tr>
               </thead>
-              <tbody>
-                {(dati.data as VulnHostRow[]).map((h) => (
-                  <tr key={h.host_key} className="border-b last:border-0">
-                    <td className="px-3 py-2 font-semibold">
-                      {h.host_id != null ? <Link href={`/hosts/${h.host_id}`} className="hover:underline">{h.hostname ?? h.ip}</Link> : h.hostname ?? "non in inventario"}
-                    </td>
-                    <td className="px-3 py-2 font-mono">{h.ip}</td>
-                    <td className="px-3 py-2">{h.network_name ?? "—"}</td>
-                    <td className="px-3 py-2"><BadgeGravita gravita={h.top_severity} /></td>
-                    <td className="px-3 py-2 text-right font-mono">{h.counts.Critical}</td>
-                    <td className="px-3 py-2 text-right font-mono">{h.counts.High}</td>
-                    <td className="px-3 py-2 text-right font-mono">{h.counts.Medium}</td>
-                    <td className="px-3 py-2 text-right font-mono">{h.counts.Low}</td>
-                    <td className="px-3 py-2 text-right font-mono">{h.vuln_count}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">{dataOra(h.latest_scanned_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
+              <ContextMenu open={menu !== null} onOpenChange={apriMenu}>
+                <ContextMenuTrigger render={<tbody />}>
+                  {(dati.data as VulnHostRow[]).map((h) => (
+                    <tr key={h.host_key} className="border-b last:border-0">
+                      <td className="px-3 py-2 font-semibold" onContextMenu={punta("cerca", h.hostname ?? h.ip, h.hostname ?? h.ip)}>
+                        {h.host_id != null ? <Link href={`/hosts/${h.host_id}`} className="hover:underline">{h.hostname ?? h.ip}</Link> : h.hostname ?? "non in inventario"}
+                      </td>
+                      <td className="px-3 py-2 font-mono" onContextMenu={punta("cerca", h.ip, h.ip)}>{h.ip}</td>
+                      <td className="px-3 py-2" onContextMenu={punta("rete", h.network_id, h.network_name)}>{h.network_name ?? "—"}</td>
+                      <td className="px-3 py-2" onContextMenu={punta("gravita", h.top_severity, NOME_GRAVITA[h.top_severity])}><BadgeGravita gravita={h.top_severity} /></td>
+                      <td className="px-3 py-2 text-right font-mono" onContextMenu={punta(null, null, h.counts.Critical)}>{h.counts.Critical}</td>
+                      <td className="px-3 py-2 text-right font-mono" onContextMenu={punta(null, null, h.counts.High)}>{h.counts.High}</td>
+                      <td className="px-3 py-2 text-right font-mono" onContextMenu={punta(null, null, h.counts.Medium)}>{h.counts.Medium}</td>
+                      <td className="px-3 py-2 text-right font-mono" onContextMenu={punta(null, null, h.counts.Low)}>{h.counts.Low}</td>
+                      <td className="px-3 py-2 text-right font-mono" onContextMenu={punta(null, null, h.vuln_count)}>{h.vuln_count}</td>
+                      <td className="px-3 py-2 whitespace-nowrap" onContextMenu={punta("scansione", h.scan_run_id, dataOra(h.latest_scanned_at))} title={h.scan_run_id != null ? "Tasto destro: solo questa scansione" : undefined}>{dataOra(h.latest_scanned_at)}</td>
+                    </tr>
+                  ))}
+                </ContextMenuTrigger>
+                {menuTastoDestro}
+              </ContextMenu>
             </table>
           </div>
         ) : (
@@ -245,28 +351,31 @@ export function RapportoVaClient() {
             <table className="w-full text-[13px]">
               <thead className="border-b text-left text-muted-foreground">
                 <tr>
-                  <th className="px-3 py-2 font-medium">Gravità</th>
-                  <th className="px-3 py-2 font-medium">CVSS</th>
-                  <th className="px-3 py-2 font-medium">Vulnerabilità</th>
-                  <th className="px-3 py-2 font-medium">Cosa riguarda</th>
-                  <th className="px-3 py-2 text-right font-medium">Apparati</th>
-                  <th className="px-3 py-2 font-medium">Exploit noto</th>
-                  <th className="px-3 py-2 font-medium">Vista il</th>
+                  <Th col="severity" ordine={ordine} onOrdina={ordina}>Gravità</Th>
+                  <Th col="cvss" ordine={ordine} onOrdina={ordina}>CVSS</Th>
+                  <Th col="cve_id" ordine={ordine} onOrdina={ordina}>Vulnerabilità</Th>
+                  <Th col="package" ordine={ordine} onOrdina={ordina}>Cosa riguarda</Th>
+                  <Th col="host_count" ordine={ordine} onOrdina={ordina} destra>Apparati</Th>
+                  <Th col="exploit" ordine={ordine} onOrdina={ordina}>Exploit noto</Th>
+                  <Th col="latest_scanned_at" ordine={ordine} onOrdina={ordina}>Vista il</Th>
                 </tr>
               </thead>
-              <tbody>
-                {(dati.data as AggregatedVuln[]).map((v) => (
-                  <tr key={v.key} className="border-b last:border-0">
-                    <td className="px-3 py-2"><BadgeGravita gravita={v.severity} /></td>
-                    <td className="px-3 py-2 font-mono">{v.cvss_score != null ? v.cvss_score.toFixed(1) : "—"}</td>
-                    <td className="px-3 py-2 font-mono">{v.cve_id ?? "senza CVE"}</td>
-                    <td className="max-w-[36rem] truncate px-3 py-2" title={v.package_label ?? undefined}>{v.package_label ?? "—"}</td>
-                    <td className="px-3 py-2 text-right font-mono">{v.host_count}</td>
-                    <td className="px-3 py-2">{v.exploit ? "sì" : "—"}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">{dataOra(v.latest_scanned_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
+              <ContextMenu open={menu !== null} onOpenChange={apriMenu}>
+                <ContextMenuTrigger render={<tbody />}>
+                  {(dati.data as AggregatedVuln[]).map((v) => (
+                    <tr key={v.key} className="border-b last:border-0">
+                      <td className="px-3 py-2" onContextMenu={punta("gravita", v.severity, NOME_GRAVITA[v.severity])}><BadgeGravita gravita={v.severity} /></td>
+                      <td className="px-3 py-2 font-mono" onContextMenu={punta(null, null, v.cvss_score != null ? v.cvss_score.toFixed(1) : "")}>{v.cvss_score != null ? v.cvss_score.toFixed(1) : "—"}</td>
+                      <td className="px-3 py-2 font-mono" onContextMenu={punta("cerca", v.cve_id, v.cve_id)}>{v.cve_id ?? "senza CVE"}</td>
+                      <td className="max-w-[36rem] truncate px-3 py-2" title={v.package_label ?? undefined} onContextMenu={punta("cerca", v.package_label, v.package_label)}>{v.package_label ?? "—"}</td>
+                      <td className="px-3 py-2 text-right font-mono" onContextMenu={punta(null, null, v.host_count)}>{v.host_count}</td>
+                      <td className="px-3 py-2" onContextMenu={punta(null, null, v.exploit ? "sì" : "no")}>{v.exploit ? "sì" : "—"}</td>
+                      <td className="px-3 py-2 whitespace-nowrap" onContextMenu={punta(null, null, dataOra(v.latest_scanned_at))}>{dataOra(v.latest_scanned_at)}</td>
+                    </tr>
+                  ))}
+                </ContextMenuTrigger>
+                {menuTastoDestro}
+              </ContextMenu>
             </table>
           </div>
         )}

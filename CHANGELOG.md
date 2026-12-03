@@ -4,6 +4,12 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## 2026-12-03 — VA, Rapporto: filtri per rete e scansione, ordinamento, tasto destro, reti bloccate in vista
+
+- **Aggiunto** — Nel Rapporto del VA due filtri nuovi: «Rete» e «Scansione» (la scansione che ha generato i rilievi, con data, rete, apparati ed esito). Scegliendo una scansione si vedono anche i rilievi che una scansione più recente ha superato. Valgono anche per lo scarico CSV.
+- **Aggiunto** — Clic su un'intestazione ordina la tabella (primo clic decrescente, secondo crescente, terzo toglie); tasto destro su una cella: «Mostra solo questo valore» (rete, gravità, scansione, nome, CVE) e «Copia il valore».
+- **Aggiunto** — In cima al Rapporto un riquadro elenca le reti che non hanno una scansione buona: bloccate dalla sonda (da quando e perché) o con l'ultima scansione fallita, fermata o parziale, col motivo. Perché: una rete bloccata non veniva più scansionata e il Rapporto continuava a mostrare i dati vecchi senza dirlo (Riccardo, 03/12: «se si verifica un blocco deve essere chiaramente indicato cosa è successo»).
+
 ## 2026-12-02 — Menu: «Endpoint Security» e «Mail Security»
 
 - **Cambiato** — Le voci «ESET» ed «ESVA» si chiamano «Endpoint Security» e «Mail Security» (menu, Moduli, riquadri della Dashboard, titoli delle pagine): i nomi di prodotto legavano il menu alle nostre installazioni, quelli generici lasciano posto ad altri programmi. Indirizzi e chiavi dei moduli non cambiano.

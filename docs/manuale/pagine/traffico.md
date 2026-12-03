@@ -1,15 +1,21 @@
 ---
 percorso: /traffico
 titolo: Traffico — chi parla con chi sulla rete, e cosa esce dall'abitudine
-versione: 0.9.1367
-aggiornata: 2026-11-26
+versione: 0.9.1465
+aggiornata: 2026-12-03
 ---
 
 ## A cosa serve
 
 Mostra il **traffico vero** della rete: chi parla con chi, con chi parlano gli host fuori dalla rete, le connessioni
 che non funzionano e le **anomalie**, cioè quello che esce dall'abitudine o passa in chiaro. Non manda niente sulla
-rete: ascolta. I dati arrivano dai **collector**, macchine che ricevono dallo switch una copia del traffico.
+rete: ascolta. I dati arrivano dai **collector** per due strade, che si possono usare insieme:
+
+- ▣ **Copia del traffico**: lo switch manda al collector una copia di quello che passa (mirror). Vede tutto, anche
+  il contenuto (nomi DNS, protocolli in chiaro, accessi).
+- ⇄ **Flussi dagli apparati**: un router, un firewall o uno switch racconta al collector il traffico che instrada
+  (NetFlow, IPFIX, sFlow). Niente contenuto: chi, verso chi, porta, quanto, da quale interfaccia. Serve dove una
+  copia non si può avere.
 
 Si arriva da **Network › Traffico**. Tabelle, ricerca e pagine dell'elenco funzionano come
 altrove: vedi le [parti comuni dell'interfaccia](../INTERFACCIA.md). Le immagini del manuale nascondono i servizi.
@@ -22,7 +28,8 @@ altrove: vedi le [parti comuni dell'interfaccia](../INTERFACCIA.md). Le immagini
   l'ultimo contatto (il più vecchio, se sono più d'uno) e la copertura peggiore. Sotto, con ▲, i problemi di un
   collector: spento, fermo per il disco pieno, ultimo errore, dati persi in un giorno.
 - La fascia **In apprendimento** elenca le reti che hanno meno di 14 giorni di storia e fino a quando: in quel
-  periodo DA-IPAM impara chi parla con chi, e collegamenti e porte nuove non vengono segnalati. Il resto sì.
+  periodo DA-IPAM impara chi parla con chi, e collegamenti e porte nuove non vengono segnalati. Il resto sì. Lo
+  stesso vale per 14 giorni da quando un collector comincia a ricevere i flussi da un apparato.
 - Senza nessun collector compare **Nessun collector registrato**; un amministratore ha **Registra un collector**.
 
 Le schede (si apre sulla prima); la riga sotto la fila dice a cosa serve quella scelta:
@@ -46,6 +53,13 @@ collegamento verso chi), **Volume** (byte, pacchetti e connessioni), **Verso l'e
 verso fuori). Sotto, **Andamento, ultime 24 ore**: il volume ora per ora, in pieno quello fra host interni e a righe
 quello da o verso fuori. Una colonna fuori scala è tagliata e porta scritto il suo valore.
 
+**Tipi di traffico**: che cosa è passato, non solo quanto. Una barra divide il volume per tipo (Web, File e
+condivisioni, Controllo remoto, Backup e copie, Posta, Voce e video, Database, Nomi e rete, Impianti, Gestione e
+monitoraggio…); sotto, un tassello per tipo col nome e il volume. **Un clic su un tipo filtra** reti, host e coppie
+qui sotto; **+ N tipi** mostra i più piccoli. Il tipo è una stima da protocollo e porta: un servizio su una porta
+insolita finisce in **Altro e non riconosciuto**, che resta sempre in vista. Ogni tipo ha colore e trama (piena, a
+righe, a punti) e il nome accanto: non si distingue col solo colore.
+
 ![I comandi di Chi parla con chi](/manuale/traffico/comandi.png)
 
 1. Periodo: **Ultima ora**, **Oggi**, **7 giorni**, **30 giorni**.
@@ -54,16 +68,22 @@ quello da o verso fuori. Una colonna fuori scala è tagliata e porta scritto il 
    servizio, i più pesanti in alto).
 3. **Tutte le reti**: limita a una rete; ci sono anche **Fuori dalla rete**, **A tutti (diffusione)**, **Rete non
    censita** e le **Reti con nome, non censite** di **Reti viste**.
-4. **Host, indirizzo o porta** con **Cerca**; **Togli la ricerca** la azzera.
+4. **Raccolto da**: tutto, o una fonte sola. Sotto ▣ **Copia del traffico** ci sono **Ogni collector** e i singoli
+   collector; sotto ⇄ **Flussi dagli apparati** ci sono **Ogni apparato** e i singoli apparati, col collector che li
+   riceve («via …»).
+5. **Host, indirizzo o porta** con **Cerca**; **Togli la ricerca** la azzera.
 
 Sotto, `icona:chevrons-left` `icona:chevron-left` `icona:chevron-right` `icona:chevrons-right` sfogliano le pagine.
 
 ![L'elenco Fra reti](/manuale/traffico/fra-reti.png)
 
 Colonne di **Fra reti**: **Da**, **Verso**, **Host**, **Coppie**, **Volume**, **Pacchetti**, **Connessioni**,
-**Servizi principali**, **Dettaglio**. Colonne di **Per host**: **Ne contatta**, **Lo contattano**, **Volume aperto
+**Tipi di traffico** (la barra dei tipi di quella riga), **Il più grosso** (il tipo che pesa di più), **Dettaglio**. Colonne di **Per host**: **Ne contatta**, **Lo contattano**, **Volume aperto
 da lui**, **Volume verso di lui**, **Esterni** (indirizzi esterni diversi contattati), **Servizi che offre**. Fra le
-reti compaiono anche **Fuori dalla rete**, **A tutti (diffusione)** e **Rete non censita**.
+reti compaiono anche **Fuori dalla rete**, **A tutti (diffusione)** e **Rete non censita**. Colonne di **Per
+coppia**: **Chi**, **Verso chi**, **Servizio**, **Tipo**, **Volume**, **Pacchetti**, **Connessioni**, **Raccolto da**
+(▣ e il nome del collector per la copia, ⇄ e il nome dell'apparato per i flussi: una coppia vista da più fonti le
+mostra tutte), **Ultima volta**.
 
 ### Come si usa
 
@@ -75,7 +95,9 @@ Con molti dati la pagina avvisa che i numeri sono calcolati sulle coppie più pe
 
 ### Da dove arrivano i dati
 
-La copia del traffico che lo switch manda ai collector. DA-IPAM li legge ogni 5 minuti.
+La copia del traffico che lo switch manda ai collector e i flussi che gli apparati mandano ai collector. DA-IPAM li
+legge ogni 5 minuti. Con i flussi, una connessione vista da due apparati (per esempio router e firewall) si conta una
+volta sola e porta tutti e due in **Raccolto da**.
 
 ### Se è vuota
 
@@ -101,6 +123,18 @@ Quando ce n'è uno più recente compare **Scarica quello nuovo**.
 Chi è in sola lettura vede destinazioni, paesi e fornitori; la colonna **Nome** con **Dai un nome** e il pulsante
 **Scarica l'archivio** li ha solo un amministratore.
 
+**Con che indirizzo si esce** e **Pubblicazioni usate davvero**: compaiono solo se un apparato manda i flussi con
+le traduzioni degli indirizzi (NAT), oggi lo Stormshield. Il periodo è quello della scheda; **Ultima ora** vale «oggi»,
+perché le traduzioni si tengono per giorno.
+
+- **Con che indirizzo si esce**: per ogni **Indirizzo pubblico d'uscita**, quante **Macchine interne** escono da lì,
+  il **Volume** e la **Quota**. Un clic sulla riga apre le macchine.
+- **Pubblicazioni usate davvero**: chi da internet è arrivato a un server interno. Colonne: **Da fuori si chiama**
+  (indirizzo pubblico e porta), **Arriva a** (server interno e porta), **Tipo**, **Connessioni**, **Volume**, **In
+  Esposizione**, **Ultima volta**. In **In Esposizione**: ✓ **Dichiarata** se in **Sicurezza › Esposizione** c'è una
+  pubblicazione su quella porta (letta dalla copia della configurazione); ▲ **Non trovata nelle regole lette**, su
+  fondo giallo, se no: è da guardare. **Apri Esposizione** porta là. Il confronto è per porta e protocollo.
+
 **Liste di DA-GEO**: se l'istanza è collegata a DA-GEO, le destinazioni si confrontano con le sue liste di indirizzi
 compromessi e di paesi ad alto rischio. Compaiono la colonna **Segnate** e i conteggi **Destinazioni compromesse** e
 **Le taglierebbe il geoblocking**. L'amministratore collega DA-GEO con **Collega DA-GEO** (si conferma il numero
@@ -115,7 +149,8 @@ liste si scaricano intere e si aggiornano da sole ogni mattina.
 
 ### Da dove arrivano i dati
 
-I collector, con l'archivio di paesi e fornitori scaricato sull'appliance.
+I collector, con l'archivio di paesi e fornitori scaricato sull'appliance. Le traduzioni degli indirizzi arrivano
+dai flussi degli apparati che le mandano.
 
 ### Se è vuota
 
@@ -224,6 +259,11 @@ giusto.
   controllate ed **È normale** il traffico voluto.
 - **Trovare un servizio spento**: **Cosa non va** › **Servizi che non rispondono**: ✕ **Mai risposto** vuol dire spento
   o chiuso da una regola.
+- **Far mandare i flussi da un MikroTik**: **Collector e controlli** › **Collega un apparato**, scegli apparato e
+  collector, **Copia** i comandi sul router e sul collector.
+- **Vedere solo quello che racconta il firewall**: **Chi parla con chi**, **Raccolto da** › il nome del firewall.
+- **Sapere chi da internet arriva ai server**: **Verso l'esterno** › **Pubblicazioni usate davvero**; ▲ **Non trovata
+  nelle regole lette** è da guardare.
 - **Dare un nome a una rete che non è in DA-IPAM**: **Reti viste**, **Dai un nome** (amministratore); da lì in poi
   compare col suo nome in tutte le schede.
 
@@ -253,9 +293,44 @@ I collector leggono il nome utente di Kerberos, SMB e LDAP, mai le password.
 Gestisce le macchine che ascoltano il traffico e i controlli sul contenuto, rete per rete. Solo amministratori.
 
 **Collector**: l'elenco, con **Nome**, **Sede**, **Indirizzo**, **Ultimo contatto**, **Copertura** (quanta parte del
-traffico è riuscito a leggere), **Motore**, **Ultimo errore**, **Acceso** e **Azioni** (**Togli**). **Registra un
+traffico è riuscito a leggere), **Motore**, **Flussi dagli apparati** (✓ **Accesi** col protocollo e quanti apparati
+mandano, oppure ● **Spenti**), **Ultimo errore**, **Acceso** e **Azioni** (**Togli**). **Registra un
 collector** apre il modulo: nome, indirizzo, gettone e impronta del certificato, che stampa l'installazione del
 collector; **Prova e registra** verifica il collegamento e lo salva. La prima lettura parte entro 5 minuti.
+
+![Gli apparati che mandano i flussi](/manuale/traffico/apparati.png)
+
+**Apparati che mandano i flussi**: router, firewall e switch che raccontano il traffico a un collector. Colonne:
+
+- **Stato**: ✓ **Manda**; ▲ **Tace** (nessun flusso da più di 15 minuti da un apparato che prima mandava); ✕ **Non in
+  inventario** (l'indirizzo non risale a nessun apparato di DA-IPAM: né quello di registrazione né quelli delle sue
+  interfacce lette).
+- **Apparato** (nome, marca e tipo; «sconosciuto» se non è in inventario), **Indirizzo** da cui manda, **Collector**
+  che riceve, **Protocollo** (IPFIX, NetFlow v5/v9, sFlow), **Campionamento** (**No**, oppure «1 su N»: allora i byte
+  sono una **stima**), **Ultimo flusso**, **7 giorni** (volume), **Avvisi dal** (la data in cui finisce
+  l'apprendimento di quella fonte, poi **Attivi**).
+- **Azioni**: **Comandi ▸** per un MikroTik in inventario; **Aggiungi agli apparati** per uno non in inventario.
+
+**Un clic sulla riga** apre **Interfacce di …**: da quale interfaccia entra e da quale esce il traffico (**Entra da**,
+**Esce da**, **Byte**, **Quota**, **Tipi di traffico**, **Pacchetti**, **Flussi**), con periodo **Oggi**, **7
+giorni**, **30 giorni**. Il nome dell'interfaccia viene dalle porte già lette dell'apparato; dove manca resta il
+numero. Il traffico che l'apparato commuta in hardware non compare.
+
+![Il pannello dei comandi per un MikroTik](/manuale/traffico/comandi-flussi.png)
+
+**Collega un apparato** (o **Comandi ▸** su una riga) apre **Far mandare i flussi a un collector**: si sceglie
+**Apparato** (i MikroTik in inventario) e **Collector**. A sinistra lo stato letto dall'ultima copia della
+configurazione: **Traffic Flow oggi** (● **Spento**, ▲ **Acceso verso altri**, ✓ **Manda già a questo collector**, ▲
+**Manda, ma a blocchi**, ▲ **Destinazione disattivata**), **Manda già a**, **Durata massima di un flusso**, **Letto
+dalla copia del**. A destra i comandi pronti, ognuno con **Copia**: **1. Sul router** e **2. Sul collector** (le righe
+da aggiungere al file del collector, poi si rilancia l'installazione). **Comandi per togliere** fa il contrario.
+**DA-IPAM non scrive niente sull'apparato**: i comandi li dai tu. Per gli altri apparati (Stormshield, switch con
+sFlow) la destinazione si imposta dalla loro interfaccia, verso la porta UDP **2055** (IPFIX, NetFlow) o **6343**
+(sFlow) del collector. **Chiudi i comandi** chiude il pannello.
+
+Se il collector sta sulla stessa appliance di DA-IPAM, gli apparati che gli mandano i flussi vanno ammessi anche in
+**Protezione › Chi può collegarsi**, gruppo **Ricezione dati**: là un riquadro **Da fare** li propone
+con **Ammetti in Ricezione dati**.
 
 **Controlli sul contenuto**: i controlli che guardano dentro il traffico (protocolli in chiaro, versioni vecchie e
 simili), accesi di serie. Si spengono per una rete dove quel traffico è voluto. Del contenuto si salva il fatto, mai
@@ -265,7 +340,9 @@ il valore. Qui si accendono anche gli **Accessi con nome utente**.
 
 1. **Registra un collector** con i dati che stampa la sua installazione.
 2. Guarda **Ultimo contatto**, **Copertura** e **Ultimo errore**: dicono se sta ascoltando bene.
-3. Spegni un controllo solo per le reti dove quel traffico è voluto.
+3. Per un router o un firewall: **Collega un apparato**, copia i comandi, poi guarda che in **Apparati che mandano i
+   flussi** compaia ✓ **Manda** (entro 10-15 minuti). ✕ **Non in inventario**: aggiungilo agli apparati.
+4. Spegni un controllo solo per le reti dove quel traffico è voluto.
 
 ### Da dove arrivano i dati
 

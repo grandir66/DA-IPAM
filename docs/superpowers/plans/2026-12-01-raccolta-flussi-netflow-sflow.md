@@ -296,7 +296,9 @@ Stato lasciato: IPFIX acceso sul firewall verso il collector del DA-PX-04; sul c
 
 **Verifica:** coppie dello Stormshield su `GET /v1/coppie`, oppure il rapporto scritto di cosa manca.
 
-### [~] Task 6 — Interfaccia e incrocio con la sicurezza accessi
+### [x] Task 6 — Interfaccia e incrocio con la sicurezza accessi
+
+**03/12 — chiuso.** Schermata a 1920 sull'IPAM di Domarc (192.168.4.8, v0.9.1465, utenza `prova-claude-admin`): «Chi parla con chi» con i tipi di traffico e le colonne nuove, «Verso l'esterno» con i due riquadri del NAT, «Collector e controlli» con gli apparati, le interfacce di una riga e il pannello dei comandi. Tutto si disegna, senza errori a schermo. Le rotte `/api/traffico/apparati` e `/apparati/proposta` hanno risposto con una sessione vera (la pagina le chiama). Manuale `docs/manuale/pagine/traffico.md` riscritto per le parti nuove, schermate `apparati.png` e `comandi-flussi.png`; riquadro degli esportatori spiegato in `protezione-accessi.md`. **Non guardato**: «Chi può collegarsi» col riquadro degli esportatori (sull'IPAM di Domarc il collector non sta sull'appliance, quindi il riquadro non compare, ed è giusto). Cose viste a schermo, in `TASKS.md`.
 
 **01/12 sera — chiusi i due resti di codice** (resta il manuale della pagina e la schermata a 1920):
 

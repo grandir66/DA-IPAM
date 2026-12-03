@@ -7,7 +7,7 @@ Riccardo, 03/12: «apri una sezione per la UI Redesign che la affronteremo punto
 
 Come si lavora: una riga per rilievo, nell'ordine in cui Riccardo li dice. Ogni riga porta pagina, cosa non va con le sue parole, e quando è chiusa la versione. Un rilievo di layout si propone con una tavola prima di scriverlo; testi, colori ed etichette si fanno e basta (REGOLA #3).
 
-- [ ] Decidere il modo di fare l'analisi (Riccardo sceglie): a voce pagina per pagina, oppure Riccardo naviga nel suo Chrome e Claude legge la pagina che ha davanti, oppure una pagina-elenco di tutte le schermate con una casella di note per ognuna
+- [x] Modo dell'analisi, Riccardo 03/12: «leggeremo da Chrome, ma non adesso». Riccardo naviga IPAM nel suo Chrome e dice cosa non va, Claude legge la pagina che ha davanti e segna il rilievo. Si parte quando lo dice lui.
 
 Rilievi:
 

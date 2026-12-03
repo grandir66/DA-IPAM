@@ -8,6 +8,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 - **Aggiunto** — In Schedulazioni le righe dei giri che mancavano: lettura dei collector di traffico, dati ESET ed ESVA da DA-Link, tentativi di accesso falliti; l'avvio dell'archivio senza secondo fattore dichiarato «fuori» col perché. Guide del manuale per le cinque pagine di Endpoint Security e per Esposizione. Perché: il cancello completo prima del promote dev → main era rosso e questi giri non si vedevano da nessuna parte.
 - **Cambiato** — `POST /api/devices/dns` censito come lettura in blocco (l'elenco nel corpo, non scrive), come le altre due. La prova degli eventi dei DC usa eventi di un'ora fa: con la data fissa del 29/10 è diventata rossa il 29/11 per la conservazione di 31 giorni. La soglia di tempo della migrazione LibreNMS passa da 50 a 250 ms: dentro `npm test`, col Mac carico, ne ha presi 59.
+
 ## 2026-12-03 — ESVA: clic su un giorno dell'andamento
 
 - **Aggiunto** — In Panoramica ESVA ogni colonna dell'andamento apre «Messaggi fermati» con solo quel giorno (filtro «Giorno» che si toglie, anche nel CSV). Perché: era l'unico punto della tavola approvata il 02/12 non fatto; Riccardo, 03/12: «Sì, così». Restano come sono, confermati: «In quarantena» conta gli ultimi 31 giorni, la colonna «Verso» e il verso ricavato dal mittente.

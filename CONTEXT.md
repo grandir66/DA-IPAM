@@ -166,22 +166,35 @@ Sotto `tsx` **`await import()` di `db-tenant` dà una SECONDA istanza** con `Asy
 Su `dev` dalla 0.9.1262. Trappole per chi tocca queste aree: il testo libero del profilo nmap passa da un elenco di opzioni ammesse (`src/lib/scanner/argomenti-nmap-ammessi.ts`), un'opzione nuova che DA-IPAM deve poter usare va aggiunta lì o il giro ripiega sugli argomenti di serie e lo scrive nel registro; il passaggio verso LibreNMS/Wazuh scrive il percorso sull'indirizzo configurato (`buildUpstreamUrl`), non lo risolve; cambio password e conferma d'identità sugli utenti condividono lo stesso conto di tentativi. I rilievi aperti non stanno nel repo.
 
 
-## Ripartenza — 2026-11-26 15:00
+## Ripartenza — 2026-12-03
 
-**Piano attivo: nessuno.** I tre piani del traffico (`plans/2026-11-20-collector-traffico.md`, `2026-11-23-collector-dati-in-piu.md`, `2026-11-23-sonda-avanzata-zeek.md`) sono chiusi il 25/11; il Task 7 (NetFlow/sFlow) è ripreso e chiuso dal piano `2026-12-01-raccolta-flussi-netflow-sflow.md`.
+Sostituisce quella del 26/11 (traffico: resta in git). Il dettaglio di ogni voce sta in `TASKS.md`, sezioni «2026-12-02 — Dashboard unica a riquadri» e «2026-12-01 — Raccolta dei flussi dagli apparati»: qui c'è solo l'indice.
 
-**Codice**: ramo `dev`, pubblicato in automatico sull'IPAM `192.168.4.8` (`da-ipam.service`) entro 15 minuti. Ultimi commit: `278cca59` TASKS (Sospendi/Riattiva/Togli provati da Riccardo), `51820a25` T4a rilasciata, `c494d3d0` release v0.9.1375. Il cancello non è stato rilanciato in questa sessione.
+**Dove si lavora**: worktree `.worktrees/ui-credenziali` (ramo `ui/credenziali-testate`), si pubblica solo con `git push origin HEAD:dev`, mai `main`. Sull'IPAM di Domarc installa Riccardo con «Aggiorna»; se il clic non arriva, `systemctl start da-ipam-update` sul server (si rimanda da solo se c'è un giro in corso). `npx tsc --noEmit` **prima di ogni rilascio**: il 02/12 due rilasci senza hanno fatto fallire tre aggiornamenti in silenzio.
 
-**Fatto e verificato il 26/11 (in sola lettura)**:
-- falso «nome conteso» corretto (v0.9.1354, `collector/controlli.py` `risposta_nome`: scarta le risposte di stato NetBIOS e i nomi `*`). `controlli.py` ha lo stesso hash `ebdb4137dde5` su tutti e sei i collector (PX01 .192, PX02 .190, PX03 .186, PX04 .185, PX05 .198, OVH 192.168.51.250). Nel DB dell'IPAM i 229 avvisi falsi non ci sono più: restano 2 `nome_conteso`, veri;
-- su OVH: 16 host aggiunti in IPAM (reti .51/.230/.240).
+**Fatto il 02/12**
+- **Dashboard unica** (piano `plans/2026-12-02-dashboard-unica.md`, ADR 0045): `/` è la casa a riquadri, composta dall'admin; riquadri dei moduli (uno sintetico per DatIA Mon, che ha la sua pagina); Dashboard senza accesso a `/vetrina/<chiave>`, nata spenta. Vista a 1920 sull'IPAM di Domarc, quattro difetti corretti e rivisti.
+- **Nomi generici**: «ESET» → «Endpoint Security», «ESVA» → «Mail Security» in menu, Moduli, riquadri, titoli. Indirizzi, chiavi dei moduli e fonte «ESET» dei rilievi invariati. Rilasciato, **non ancora visto a schermo**.
+- **Flussi da UniFi**: esportano solo i gateway, in IPFIX. Il gateway di Domarc è ammesso sul collector del DA-PX-04 e IPAM lo ha registrato fra gli apparati; l'esportazione resta accesa (Riccardo). Sul gateway aggiunte quattro rotte statiche di ritorno verso il core (reti 7, 11, 20, 70; le altre c'erano).
+- **Abbinamento dominio→cliente dell'ESVA letto da Radar**: codice in DA-Link, su `main`, **non pubblicato**.
 
-**Problemi aperti**:
-- i due `nome_conteso` rimasti erano falsi (DA-DC01 `192.168.4.1` fa da WINS e risponde per gli altri; stesso host in IPv4 e IPv6): corretto e portato sui sei collector il 26/11 sera (`controlli.py` `44dfd8bb4977`, `ascolto.py` `1d9de5bee906`), avvisi tolti. Da guardare: che `hpe90e6b` non ricompaia; snapshot `pre-nome-wins-20261126` e `pre-nome-conteso-20261125` da togliere;
-- non verificato: che si spengano gli avvisi «non censito» per i 16 host di OVH; le scansioni dell'Edge di giovedì 26/11 (10:00 e 16:00); il tema scuro del grafico «Ultima ora»; una VM di OVH che riparte.
+**Aperto, in ordine**
+1. Installare l'ultimo rilascio e guardare a 1920 le due voci rinominate. Le guide del manuale e le sottovoci citano ancora ESET ed ESVA.
+2. Cinque decisioni di Riccardo sulla Dashboard senza accesso (consiglio fra parentesi): chiave mostrata una volta sola (sì); Honeypot fuori (sì); riquadro DNS quando il DNS avrà un panorama di numeri (sì); Discovery e Aggiornamenti allineati alla regola del kernel non in uso (sì); accenderla su un IPAM (non ancora). **Nessuno la accende senza il suo sì.**
+3. Mai provati sulla Dashboard: i clic che scrivono (Salva la disposizione, Accendi, Crea la chiave), la pagina `/vetrina`, i collegamenti «Apri →».
+4. Parte live dell'abbinamento ESVA da Radar: **serve il sì di Riccardo** (pubblicare Radar con la rotta, chiave di servizio nel kdbx da macchina a macchina, snapshot e deploy di DA-Link, accensione, confronto coi domini). Poi Task V2 di `plans/2026-12-02-eset-esva-in-ipam.md`.
+5. Flussi da UniFi: il policy routing sul MikroTik di core lo fa Riccardo; dopo si verifica NAT e firewall del gateway e si legge il modello dei flussi TCP/UDP, mai arrivato.
+6. Minori: mostrare a schermo l'esito di «Aggiorna» quando la build fallisce; rifare le schermate delle guide della Dashboard; la chiave della Dashboard senza accesso finisce nei log di nginx; tre domini ESVA senza cliente; tasto destro, ricerca e CSV dell'ESVA e righe del kernel in Findings mai provati a schermo; tre pagine di dettaglio delle Patch in inglese; pacchetti Linux in «Per programma»; la fascia dell'aggiornamento copre le schede.
+7. Revisione del menu, sezione per sezione (tavola a 1920 con oggetti numerati → sì → codice): restano **DHCP, Honeypot, Protezione**.
+8. Chiusura: consuntivo nel piano della Dashboard, `docs/scheda-mappa.md`.
 
-**Prossime azioni** (solo su richiesta di Riccardo): voci `- [ ]` del traffico in `TASKS.md` (righe con «Decide Riccardo»: VM 101 `edge` sul PX-05, comunità SNMP, campo sonde note, nome del collector e porte SPAN, Task 7).
+**Trappole di questa tappa**
+- Una pagina server non chiama `buttonVariants()`: sta in un file «use client» e la build del server fallisce (`tsc` non lo vede).
+- `npm run build` nel worktree non parte: la prova vera della build è quella del server.
+- Le prove sono `node --import tsx --test "…"`, non vitest. Otto prove rosse non nostre (copertura del manuale per `/eset*` ed `/esposizione`, `POST /api/devices/dns`, `traffico/job`, `eventi-dc/raccolta`, tempo di bcrypt, CDP).
+- Non toccare `/zabbix/*` (DatIA Mon è di un'altra sessione) né l'Archivio degli utenti (ADR 0043).
+- Rilanciare `installa.sh` su un collector: stessi argomenti che ha già (profilo, scheda, nome in `collector.env`), snapshot prima.
 
 ```text
-Repo /Users/riccardo/Progetti/Domarc/DA-IPAM, ramo dev (mai main). Leggi CONTEXT.md §2 «Collector di traffico» e questa Ripartenza, poi TASKS.md (cerca «traffico|collector|zeek»). Nessun piano attivo: non riaprire i tre piani chiusi e non ridistribuire le due correzioni «nome conteso» (25 e 26/11), sono già su sei collector su sei. Livello base, REGOLA #3. Collector: ssh root@<ip>; IPAM: ssh -J root@192.168.40.4 root@192.168.4.8, DB /opt/da-invent/data/tenants/70791.db. Prima di toccare una VM: lo snapshot. Chiedi a Riccardo delle decisioni aperte.
+Repo /Users/riccardo/Progetti/Domarc/DA-IPAM/.worktrees/ui-credenziali, si pubblica su dev (mai main). Leggi in CONTEXT.md la sezione «Ripartenza — 2026-12-03», poi in TASKS.md le sezioni «2026-12-02 — Dashboard unica a riquadri» e «2026-12-01 — Raccolta dei flussi dagli apparati». Non ripianificare: elencami in breve le voci aperte della Ripartenza e chiedimi da quale parto. Niente live e niente Dashboard senza accesso accesa senza il mio sì.
 ```

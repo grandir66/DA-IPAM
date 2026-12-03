@@ -67,10 +67,10 @@ Fronte aperto da Riccardo il 03/12 (sessione «IPAM · Scambio dati Radar Link»
 | Chi chiama → chi | Rotta | Chiave | Stato |
 |---|---|---|---|
 | IPAM (appliance) → Link | `POST /api/v1/segnale` | gettone dell'oggetto | in esercizio: segnale di vita, ingresso in NetBird |
-| IPAM (appliance) → Link | `GET /api/v1/eset/appliance` | gettone dell'oggetto | in esercizio dal 17/11 (v1); la v2 (Task E1 del piano ESET/ESVA) è un'idea in attesa del via |
-| IPAM (appliance) → Link | `GET /api/v1/esva/appliance` | gettone dell'oggetto | in esercizio dal 02/12 (`DALINK_ESVA_APPLIANCE=1`); abbinamento dominio→cliente ancora dalla copia locale di Link |
+| IPAM (appliance) → Link | `GET /api/v1/eset/appliance` | gettone dell'oggetto | in esercizio dal 17/11 (v1), v2 dal 02/12 (Task E1 del piano ESET/ESVA, chiuso) |
+| IPAM (appliance) → Link | `GET /api/v1/esva/appliance` | gettone dell'oggetto | in esercizio dal 02/12 (`DALINK_ESVA_APPLIANCE=1`); abbinamento dominio→cliente letto da Radar a ogni giro dal 03/12 |
 | IPAM (appliance) → Link | `/api/v1/vault/voce` (GET/PUT/DELETE) | `DALINK_VAULT_GETTONE` | scritto; quanto è usato lo segue il fronte «IPAM · Password» |
-| **Link → Radar** | `GET /esva/api/v1/servizio/mapping` | `dalink` (ambito: solo questa rotta) | **scritto, non pubblicato**: Radar `a56a60e` su `main` (live `8115346`), Link `29a04dc` su `main` con `DALINK_ESVA_RADAR` spento |
+| **Link → Radar** | `GET /esva/api/v1/servizio/mapping` | `dalink` (ambito: solo questa rotta) | in esercizio dal 03/12: Radar `e046ae7` sul live, Link `464beeb` con `DALINK_ESVA_RADAR=1` |
 | Radar → Link | `GET /api/v1/eset/clienti`, `/clienti/{codcli}`, `/macchine/{uuid}` | `eset_dalink_chiave` | in esercizio (pagina ESET di Radar, due console) |
 | CRM → Link | `GET /api/v1/clienti/{codcli}/quadro` | IP del CRM (`.41`, `.42`) | in esercizio |
 | CRM → Radar | `POST/DELETE /firewall/api/v1/servizio/{codcli}/servizi/{item_id}/collega` | `crm` | rotta sul live di Radar; uso dal CRM da verificare |
@@ -86,7 +86,7 @@ Fronte aperto da Riccardo il 03/12 (sessione «IPAM · Scambio dati Radar Link»
 
 **Ordine proposto** (da confermare con Riccardo)
 
-- [ ] 1. **Abbinamento ESVA da Radar sul live** (Ripartenza voce 4; **serve il sì**): rilascio di Radar `a56a60e` (snapshot della VM .45 prima, `CONFIRM=live`); chiave `dalink` creata su Radar e passata da macchina a macchina in `domarc.kdbx` (`app/da-link/radar-chiave`); snapshot `pre-esva-radar-20261203` della VM 109 su DA-PX-02 e deploy di Link; `DALINK_ESVA_RADAR=1`; confronto: stessi 47 domini e 16 clienti di oggi. Nessun passo tocca la `.42`.
+- [x] 1. **Abbinamento ESVA da Radar sul live** — fatto il 03/12 dalla sessione «IPAM · ESET ESVA prodotti» (Riccardo: «Sì, procedi»): Radar `e046ae7` (snapshot `pre-radar-esva-dalink-20261203`, VM 110 su DA-PX-04; corretta la griglia delle identità), chiave `dalink` in `domarc.kdbx`, Link senza rilascio (il live `464beeb` aveva già `29a04dc`; snapshot `pre-esva-radar-20261203`), `DALINK_ESVA_RADAR=1`. Verifica: giro del timer delle 11:26 UTC «allineato · 47 domini, 0 tolti, 0 rifiutati». Era: (Ripartenza voce 4; **serve il sì**): rilascio di Radar `a56a60e` (snapshot della VM .45 prima, `CONFIRM=live`); chiave `dalink` creata su Radar e passata da macchina a macchina in `domarc.kdbx` (`app/da-link/radar-chiave`); snapshot `pre-esva-radar-20261203` della VM 109 su DA-PX-02 e deploy di Link; `DALINK_ESVA_RADAR=1`; confronto: stessi 47 domini e 16 clienti di oggi. Nessun passo tocca la `.42`.
 - [ ] 2. **Tre domini ESVA senza cliente**: Riccardo dice di chi sono, si collegano in Radar (il titolare), non in Link.
 - [ ] 3. **Utente ESVA di sola lettura per Link**: lo crea Riccardo e lo mette in `domarc.kdbx`; poi Link smette di usare l'accesso copiato da Radar.
 - [ ] 4. **ESET v2 verso le appliance** (Task E1 del piano `2026-12-02-eset-esva-in-ipam.md`), compatibile con la v1. Lo segue il fronte «IPAM · ESET ESVA prodotti»: qui solo il contratto.

@@ -6,7 +6,8 @@
 Riccardo, 03/12: «se si verifica un blocco deve essere chiaramente indicato cosa è successo... non si possono perdere scansioni così a caso», «dobbiamo rivedere completamente la cosa»; «se viene definita una scansione va fatta, in particolare se non è la prima; al primo giro è anche possibile bloccare e decidere, dopo devono essere gestite; un attaccante potrebbe usare il sistema per nascondere le vulnerabilità». Nato da un impianto dove una rete è rimasta bloccata dalla sentinella per un apparato che ha smesso di rispondere, e le pianificate non sono più partite senza che nessuna pagina lo dicesse.
 
 - [x] Rapporto: riquadro in cima con le reti bloccate o con l'ultima scansione non buona, col motivo
-- [ ] Proposta a Riccardo (da approvare prima del codice): la sentinella blocca solo al primo giro di una rete; dal secondo esclude l'apparato che non risponde e finisce il resto, lo segna «non scansionato» col motivo, lo riprova al giro dopo
+- [x] Proposta scritta: `docs/superpowers/plans/2026-12-03-va-scansioni-non-si-perdono.md` (regole, tappe, 5 domande a Riccardo)
+- [ ] In attesa del sì di Riccardo. Punto centrale: la sentinella blocca solo al primo giro di una rete; dal secondo esclude l'apparato che non risponde e finisce il resto, lo segna «non scansionato» col motivo, lo riprova al giro dopo
 - [ ] Un apparato che fa fermare la scansione due volte è un fatto di sicurezza (può essere voluto): avviso, non silenzio
 - [ ] Una pianificata saltata (bloccata, sonda spenta, fallita) lascia una riga nel registro e un avviso; si ritenta da sola
 - [ ] Rapporto: ogni rete mostra l'età dell'ultima scansione buona rispetto alla sua cadenza; «scaduta» si vede

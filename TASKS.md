@@ -1,6 +1,27 @@
 # TASKS — DA-IPAM
 
 
+## 2026-12-03 — Sessioni per fronte (Riccardo: «Sì, applica»)
+
+Una sessione per fronte, gruppo «DA-IPAM» nella barra laterale. Ogni sessione nuova parte da `dev` nel suo worktree, pubblica solo con `git push origin HEAD:dev` (mai `main`) e tiene il suo stato nella sezione indicata qui sotto, non in chat.
+
+| Fronte | Sessione | Dove sta lo stato |
+|---|---|---|
+| UI REDESIGN | «IPAM · UI REDESIGN» (worktree `ui-topologia` / `ui-credenziali`) | Ripartenza del 03/12 in `CONTEXT.md`; sezioni «revisione del menu» |
+| ESET, ESVA e altri prodotti | nuova «IPAM · ESET ESVA prodotti» | «2026-11-30 — Analisi delle API di ESET», `docs/superpowers/plans/2026-12-02-eset-esva-in-ipam.md` |
+| Gestione sonde | «IPAM · Gestione sonde» (era Collector) | «2026-11-25 — Sonda su DA-PX-OVH», «Reti viste dai collector», «Collector di traffico» |
+| NetFlow, IPFIX | nuova «IPAM · NetFlow IPFIX» | «2026-12-01 — Raccolta dei flussi dagli apparati» |
+| Sicurezza del sistema | nuova «IPAM · Sicurezza» | «2026-11-25 — Protezione delle installazioni», «2026-11-14 — Piano di sicurezza» |
+| Gestione password | nuova «IPAM · Password» | «2026-10-27 — Vault semplice»; regole in `~/Progetti/docs/strumenti/mappa-segreti.md` |
+| Versione ridotta | «IPAM · Versione ridotta» (era Funzioni Base e Aggiuntive) | «2026-11-26 — Sistema modulare», «2026-11-24 — IPAM ridotto su mini PC» |
+| Aggiornamento dei sistemi con versioni diverse | nuova «IPAM · Aggiornamento versioni» | da aprire: sezione nuova |
+| Integrazione con Zabbix | nuova «IPAM · Zabbix» | «2026-11-26 — Apparati di DatIA Mon», «2026-11-13 — DATIA MONITORING» |
+| Scambio dati Radar, Link… | nuova «IPAM · Scambio dati Radar Link» | Ripartenza del 03/12 voce 4 (ESVA da Radar) |
+
+- [x] Archiviate (riapribili da «Archiviate»): Promemoria 03/12, NETFLOW e FLUSSI con Raccolta flussi Stormshield, DA IPAM RIDOTTO, ZABBIX restart, MANUALE, «02 - DA IPAM» in DA-Vul-can con la colonna utente abituale e IPAM DNS MANAGEMENT (questa archiviata insieme alla sua sessione madre).
+- [ ] «IPAM · ESET (vecchia)» e «Analisi delle API di ESET» non archiviate: dentro c'è «Mappa unica dei segreti», che resta aperta. Da archiviare quando la Mappa è chiusa.
+- [ ] «IPAM · Keepass (vecchia)»: da archiviare quando parte «IPAM · Password».
+
 ## 2026-12-03 — Pulizia di worktree e rami delle sessioni parallele (Riccardo)
 
 - [x] Tolti 10 worktree già fusi o salvati (analisi-ipam-20261115, apparati-zabbix, flussi-stormshield, manuale, rilascio, da-ipam-impostazioni, da-ipam-sicurezza-accessi, ipam-eset, da-ipam-infoblox, rilascio-main prunable) e i 2 di Codex dopo averli salvati su `origin/salvataggio/ipam-confronto-rete` e `origin/salvataggio/ipam-findings-verifica`. Restano `ui-credenziali` e `ui-topologia` (sessione UI REDESIGN viva).

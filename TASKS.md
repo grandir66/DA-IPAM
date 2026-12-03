@@ -14,13 +14,33 @@ Una sessione per fronte, gruppo «DA-IPAM» nella barra laterale. Ogni sessione 
 | Sicurezza del sistema | nuova «IPAM · Sicurezza» | «2026-11-25 — Protezione delle installazioni», «2026-11-14 — Piano di sicurezza» |
 | Gestione password | nuova «IPAM · Password» | «2026-10-27 — Vault semplice»; regole in `~/Progetti/docs/strumenti/mappa-segreti.md` |
 | Versione ridotta | «IPAM · Versione ridotta» (era Funzioni Base e Aggiuntive) | «2026-11-26 — Sistema modulare», «2026-11-24 — IPAM ridotto su mini PC» |
-| Aggiornamento dei sistemi con versioni diverse | nuova «IPAM · Aggiornamento versioni» | da aprire: sezione nuova |
+| Aggiornamento dei sistemi con versioni diverse | nuova «IPAM · Aggiornamento versioni» | «2026-12-03 — Aggiornamento dei sistemi con versioni diverse» |
 | Integrazione con Zabbix | nuova «IPAM · Zabbix» | «2026-11-26 — Apparati di DatIA Mon», «2026-11-13 — DATIA MONITORING» |
 | Scambio dati Radar, Link… | nuova «IPAM · Scambio dati Radar Link» | Ripartenza del 03/12 voce 4 (ESVA da Radar) |
 
 - [x] Archiviate (riapribili da «Archiviate»): Promemoria 03/12, NETFLOW e FLUSSI con Raccolta flussi Stormshield, DA IPAM RIDOTTO, ZABBIX restart, MANUALE, «02 - DA IPAM» in DA-Vul-can con la colonna utente abituale e IPAM DNS MANAGEMENT (questa archiviata insieme alla sua sessione madre).
 - [ ] «IPAM · ESET (vecchia)» e «Analisi delle API di ESET» non archiviate: dentro c'è «Mappa unica dei segreti», che resta aperta. Da archiviare quando la Mappa è chiusa.
 - [ ] «IPAM · Keepass (vecchia)»: da archiviare quando parte «IPAM · Password».
+
+## 2026-12-03 — Aggiornamento dei sistemi con versioni diverse
+
+Fronte aperto da Riccardo il 03/12 (sessione «IPAM · Aggiornamento versioni»). Livello base. Niente aggiornamenti sul live e niente push su `main` senza il suo sì.
+
+**Fotografia del 03/12, ore 12 italiane, in sola lettura** (`VERSION`, `DA_INVENT_BRANCH`, `data/aggiornamento.json`, journal di `da-ipam-update` su ogni macchina). Su origin: `dev` = 0.9.1465, `main` = 0.9.1373 (promote del 26/11, `796bb02a`, con la sua build firmata), `main` è 277 commit dietro `dev`.
+
+| Installazione | Come si entra | Versione in uso | Canale | «Aggiorna» |
+|---|---|---|---|---|
+| Hub 533 (Domarc, `192.168.4.8`) | `ssh root@192.168.4.8` | 0.9.1465 | `dev` | funziona: ultimo riavvio 03/12 11:55, commit giusto |
+| DTS (71734) | `ssh dts` | 0.9.1465 | `dev` | funziona: aggiornata il 03/12 11:58 |
+| 70151 (`70151-ipam-2`) | PX01 `172.20.40.191`, `qm guest exec 104` (la chiave di root diretta è rifiutata) | 0.9.1373 | `main` | funziona: «già aggiornato», firma di `main` buona |
+| Metalrota (73322, da immagine) | `ssh root@100.107.42.30` | 0.9.1381 (`b301dfb0`, commit di `dev` del 27/11) | `main` | **ferma dal 26/11**: «retrocessione rifiutata» a ogni giro (239 volte); il 03/12 alle 12:05 anche un `git fetch` fallito per DNS (github.com non risolto, poi risolto) |
+| 79993-ipam-2 (`192.168.99.2`) | Proxmox `192.168.99.1`, `qm guest exec 963` | 0.9.1381 (`b301dfb0`) | `main` | **ferma dal 27/11**: «retrocessione rifiutata», installata 0.9.1381 > `main` 0.9.1373 |
+| 72729 | — | — | — | dismessa il 16/11, fuori |
+
+- [x] Fotografia in sola lettura delle cinque installazioni note (03/12).
+- [ ] Capire come Metalrota e 79993-ipam-2 sono finite su un commit di `dev` (0.9.1381, 27/11) col canale `main`: il ramo locale è `dev`. Ipotesi da verificare nel journal del 26-27/11: canale messo su `dev` per un giro e poi rimesso su `main`.
+- [ ] Le sonde Vulcan (0.8.x, versione decisa da DA-Link, `dalink sonde versione`) non sono in questa fotografia.
+- [ ] Proposta a Riccardo (03/12, da decidere): 1) promuovere `dev` → `main` dopo un solo cancello completo (`npx tsc --noEmit`, lint, prove, `npm run build`, in sottofondo): sblocca da sole Metalrota e 79993-ipam-2 e porta avanti 70151; prima, snapshot delle VM dei clienti. 2) In alternativa, solo per le due bloccate: canale su `dev` finché il prossimo promote supera 0.9.1381. 3) Strutturale: la «retrocessione rifiutata» oggi non la vede nessuno per una settimana. Mostrarla nella fascia «Aggiorna» e segnalarla a DA-Link; un hook prima del push su `dev` che lancia `npx tsc --noEmit` (incidente del 02/12: tre «Aggiorna» tornati indietro in silenzio).
 
 ## 2026-12-03 — Pulizia di worktree e rami delle sessioni parallele (Riccardo)
 

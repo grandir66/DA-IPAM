@@ -101,6 +101,13 @@ Fronte aperto da Riccardo il 03/12 (sessione «IPAM · Scambio dati Radar Link»
 - [ ] 7. **Rigenerare la mappa delle app** (`bin/catalogo-progetti collegamenti`, poi `bin/genera-mappa-app`) dopo il punto 1, con gli archi ESET ed ESVA.
 - [ ] Idea, non da fare ora: chi scrive verso Wazuh (app ufficiale di ESET o Link), si decide alla terza tappa del piano ESET.
 
+## 2026-12-05 — Moduli non attivi in grigio, per invogliare alla sottoscrizione (Riccardo)
+
+Riccardo, 05/12: «mi piacerebbe che i moduli non attivi venissero comunque visualizzati 'greyed' per invogliare gli utenti alla sottoscrizione», «questo vale per tutto», «datia, esva, eset.... anche wazuh che merita una sua console (SIEM)», «EDGE». **Supera** «i moduli si vedono se acquistati» (01/12) e, per i moduli, «BASTA GRIGIO» (08/11, era sulle pagine chiuse).
+- [x] Tavola a 1920: `docs/superpowers/tavole/2026-12-05-moduli-da-attivare.html` (+ `.png`): 1 menu col modulo spento al suo posto («da attivare», bordo tratteggiato), 2 pagina del modulo da attivare (cosa fa, cosa vedresti, cosa serve, «Chiedi informazioni a Domarc»), 3 anteprima grigia con numeri d'esempio, 4 riquadri spenti in fondo alla Dashboard con «Scopri ▸». In attesa del suo sì e delle risposte; niente codice.
+- [ ] Moduli coinvolti: Endpoint Security (ESET), Mail Security (ESVA), SIEM (Wazuh), DatIA Mon, Edge, Aggiornamenti, Password manager, Network Services.
+- [ ] Idea da aprire a parte: **SIEM, console di Wazuh** come voce a sé (oggi «Alert sicurezza» dentro Sicurezza). Lavoro grosso, fronte suo.
+
 ## 2026-12-03 — Pulizia di worktree e rami delle sessioni parallele (Riccardo)
 
 - [x] Tolti 10 worktree già fusi o salvati (analisi-ipam-20261115, apparati-zabbix, flussi-stormshield, manuale, rilascio, da-ipam-impostazioni, da-ipam-sicurezza-accessi, ipam-eset, da-ipam-infoblox, rilascio-main prunable) e i 2 di Codex dopo averli salvati su `origin/salvataggio/ipam-confronto-rete` e `origin/salvataggio/ipam-findings-verifica`. Restano `ui-credenziali` e `ui-topologia` (sessione UI REDESIGN viva).

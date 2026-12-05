@@ -12,7 +12,7 @@ l'elenco dei programmi, con le vulnerabilità (CVE) che quei programmi portano. 
 computer per lanciare un'operazione: verificare Chocolatey, installarlo, aggiornare un programma. Gli aggiornamenti
 passano da **Chocolatey**, con l'accesso Windows (**WinRM**).
 
-Si arriva da **Applicativi › Aggiornamenti** nel menu; la voce c'è solo se il modulo è acceso. In cima c'è una fila
+Si arriva da **Aggiornamenti** nel menu; la voce c'è solo se il modulo è acceso. In cima c'è una fila
 sola di schede: **Per computer** (questa), [Per programma](pagine/patch-management-software.md),
 [Per CVE](pagine/patch-management-cve.md) e, staccata, [Operazioni fatte](pagine/patch-management-history.md). Le prime
 tre sono tre modi di guardare lo stesso dato; la quarta è il registro di ciò che è stato lanciato. Schede, tabelle e

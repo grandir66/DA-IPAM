@@ -32,12 +32,13 @@ test("moduli accesi: una voce per prodotto, poi tutte le console esterne", () =>
   ], true);
   // 13/11/2026: una voce per prodotto (CVE e Storico sono schede della pagina), la console di MeshCentral con le altre.
   // 02/12/2026 (Riccardo: «portiamolo fuori da applicazioni»): «Aggiornamenti» è una voce di primo livello, non sta qui.
+  // 05/12/2026 (Riccardo: «il controllo remoto è una opzione e va promossa a menù»): «/rmm» è di primo livello, qui
+  // restano le sole console esterne, senza separatore (il gruppo si chiama «Console esterne»).
   assert.deepEqual(v.map((x) => x.href), [
-    "/rmm",
     "https://mesh", "https://edge:6443", "https://wazuh", "https://unifi", "https://lnms", "https://gl", "https://mdm",
   ]);
-  assert.deepEqual(v.filter((x) => !x.esterno).map((x) => x.label), ["Controllo remoto"]);
-  assert.deepEqual(v.filter((x) => x.divider).map((x) => x.divider), ["Console esterne"]);
+  assert.deepEqual(v.filter((x) => !x.esterno), []);
+  assert.deepEqual(v.filter((x) => x.divider), []);
   assert.ok(v.filter((x) => x.href.startsWith("https://")).every((x) => x.esterno));
 });
 

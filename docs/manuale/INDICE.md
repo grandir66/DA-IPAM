@@ -30,10 +30,10 @@ In cima al menu a sinistra c'è la [Dashboard](pagine/dashboard.md), poi i grupp
 | **DatIA Mon** | Gli apparati monitorati stanno bene? (Zabbix) | [Apparati monitorati](pagine/zabbix.md) |
 | **Inventario** | Di chi è, dove sta, a cosa serve? | [Asset](pagine/inventory.md) |
 | **Network Services** | DNS e DHCP funzionano? | [Panoramica](pagine/network-services.md) |
-| **Applicativi** | Aggiornamenti, controllo remoto e le console dei prodotti collegati | [Aggiornamenti](pagine/patch-management.md) |
+| **Console esterne** | le console dei prodotti collegati, in una scheda nuova (Aggiornamenti e Controllo remoto sono voci a sé) | [Aggiornamenti](pagine/patch-management.md) |
 | **Sistema** | Cosa sta girando, e come è configurata l'installazione? | [Impostazioni](pagine/settings.md) |
 
-I gruppi Inventario, Network Services e Applicativi compaiono, o restano grigi, secondo i moduli accesi.
+I gruppi Inventario, Network Services e Console esterne compaiono, o restano grigi, secondo i moduli accesi.
 
 Quello che vale in tutte le pagine (il menu, le schede, la ricerca e i filtri, le colonne, il tasto destro sulle
 righe, la selezione di più righe, i segni e i colori) è spiegato una volta sola nelle
@@ -101,7 +101,7 @@ gli apparati che DA-IPAM stesso tiene d'occhio.
 La [Panoramica](pagine/network-services.md), il [DNS](pagine/dns.md) e il [DHCP](pagine/dhcp.md) con le sue
 [sorgenti](pagine/dhcp-sources.md).
 
-## Applicativi
+## Aggiornamenti, Controllo remoto e Console esterne
 
 - [Aggiornamenti](pagine/patch-management.md) (prima «Patch Management»): le CVE dei computer Windows
   [per computer](pagine/patch-management.md), [per programma](pagine/patch-management-software.md) e

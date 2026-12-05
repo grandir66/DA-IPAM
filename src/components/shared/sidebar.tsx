@@ -625,9 +625,8 @@ export function Sidebar() {
     [pannelloZabbix, isAdmin],
   );
   const [datiaMonOpen, setDatiaMonOpen] = useState(() => ["/zabbix", "/cliente/monitoring"].some((h) => pathname.startsWith(h)));
-  const [applicativiOpen, setApplicativiOpen] = useState(() =>
-    ["/patch-management", "/rmm"].some((h) => pathname.startsWith(h))
-  );
+  // Le console si aprono in una scheda nuova: nessuna pagina interna tiene il gruppo aperto.
+  const [applicativiOpen, setApplicativiOpen] = useState(false);
 
   useEffect(() => {
     if (!tenantCode || tenantCode === "__ALL__") {
@@ -809,6 +808,9 @@ export function Sidebar() {
         {enabledModules.has("patch_management")
           ? <NavItem href="/patch-management" icon={PackageCheck} label="Aggiornamenti" active={isActive("/patch-management")} collapsed={collapsed} onNavigate={closeMobile} />
           : daAttivare && <VoceDaAttivare chiave="patch_management" icon={PackageCheck} active={isActive(hrefDaAttivare("patch_management"))} collapsed={collapsed} onNavigate={closeMobile} />}
+        {/* Controllo remoto (MeshCentral): voce di primo livello dal 05/12/2026 (Riccardo: «è una opzione e va promossa a
+            menù»), solo col modulo acceso; prima stava da solo dentro «Applicativi». */}
+        {enabledModules.has("meshcentral") && <NavItem href="/rmm" icon={MonitorSmartphone} label="Controllo remoto" active={isActive("/rmm")} collapsed={collapsed} onNavigate={closeMobile} />}
         {/* L'archivio delle password è un prodotto a sé (Riccardo, 01/12/2026), modulo opzionale dal 02/12/2026: finché i
             moduli non sono letti la voce resta, per non farla lampeggiare a chi la usa. */}
         {(moduliMenu.length === 0 || enabledModules.has("password_manager"))
@@ -821,9 +823,9 @@ export function Sidebar() {
         {enabledModules.has("network_services")
           ? <NavGroup icon={ServerCog} label="Network Services" items={networkServicesSubItems} open={networkServicesOpen} setOpen={setNetworkServicesOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
           : daAttivare && <VoceDaAttivare chiave="network_services" icon={ServerCog} active={isActive(hrefDaAttivare("network_services"))} collapsed={collapsed} onNavigate={closeMobile} />}
-        {/* Applicativi (Riccardo, 19/10): al posto del Launchpad a tessere e delle voci sparse
-            dei moduli. Ogni prodotto con le sue pagine interne e la sua console. */}
-        <NavGroup icon={LayoutGrid} label="Applicativi" bloccato={motivoBlocco("applicativi", presenze)} items={applicativiItems} open={applicativiOpen} setOpen={setApplicativiOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
+        {/* Console esterne: era «Applicativi» (19/10); dal 05/12/2026 «Controllo remoto» è di primo livello e qui restano le
+            sole console dei prodotti, che si aprono in una scheda nuova. Senza console il gruppo non c'è. */}
+        {applicativiItems.length > 0 && <NavGroup icon={LayoutGrid} label="Console esterne" bloccato={motivoBlocco("applicativi", presenze)} items={applicativiItems} open={applicativiOpen} setOpen={setApplicativiOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />}
 
 
         {/* Anomalie: dal 14/11/2026 (Riccardo) è una scheda di Apparati, accanto a Cambiamenti (`lib/menu/sezioni.ts`). */}

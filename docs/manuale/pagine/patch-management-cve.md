@@ -11,7 +11,7 @@ Elenca le **CVE** dei computer Windows di cui DA-IPAM ha l'elenco dei programmi,
 computer tocca e se esiste un aggiornamento. Serve a ragionare per vulnerabilità invece che per computer: si apre una
 CVE e si aggiornano insieme tutti i computer che la portano.
 
-Si arriva dalla scheda **Per CVE** in cima ad **Applicativi › Aggiornamenti**; le altre schede sono
+Si arriva dalla scheda **Per CVE** in cima ad **Aggiornamenti**; le altre schede sono
 [Per computer](pagine/patch-management.md), [Per programma](pagine/patch-management-software.md) e
 [Operazioni fatte](pagine/patch-management-history.md). Le parti che si ripetono in tutte le pagine sono nelle
 [parti comuni dell'interfaccia](../INTERFACCIA.md).

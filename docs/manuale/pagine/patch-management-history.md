@@ -11,7 +11,7 @@ aggiornata: 2026-12-01
 disinstallazioni, a mano o da sole di notte. Non si modifica e non si cancella. Serve a sapere cosa è stato fatto, su
 quale computer, da chi e com'è andata, e a leggere cosa ha risposto il computer quando un'operazione è fallita.
 
-Si arriva dalla scheda **Operazioni fatte** (prima «Storico») in cima ad **Applicativi › Aggiornamenti**, o da
+Si arriva dalla scheda **Operazioni fatte** (prima «Storico») in cima ad **Aggiornamenti**, o da
 **Guarda ▸** nel riquadro «Operazioni degli ultimi 7 giorni» di [Per computer](pagine/patch-management.md): in quel
 caso si apre già filtrata sulle fallite della settimana. Le parti che si ripetono in tutte le pagine sono nelle
 [parti comuni dell'interfaccia](../INTERFACCIA.md).

@@ -11,7 +11,7 @@ Elenca i **programmi installati** sui computer Windows, uno per riga e per versi
 quante CVE portano e se si possono aggiornare da DA-IPAM. Serve a ragionare per programma: si apre un programma e lo
 si aggiorna su tutti i computer insieme.
 
-Si arriva dalla scheda **Per programma** in cima ad **Applicativi › Aggiornamenti**; le altre schede sono
+Si arriva dalla scheda **Per programma** in cima ad **Aggiornamenti**; le altre schede sono
 [Per computer](pagine/patch-management.md), [Per CVE](pagine/patch-management-cve.md) e
 [Operazioni fatte](pagine/patch-management-history.md). Fino al 01/12/2026 era la scheda «Software» dentro la
 Panoramica. Le parti che si ripetono in tutte le pagine sono nelle [parti comuni dell'interfaccia](../INTERFACCIA.md).

@@ -24,7 +24,7 @@ In alto a destra c'è sempre il pulsante tondo **?**: apre la guida di quella pa
 2. **Utente**: il tuo nome e il tuo ruolo. Un clic, o `icona:more-horizontal`, apre il [menu dell'utente](#utente). Sotto c'è l'**istanza** su cui
    stai lavorando, cioè il cliente (nome e codice). Chi ha più istanze la cambia da Impostazioni › Istanza.
 3. `icona:dashboard` **Dashboard**: la prima pagina, con il riassunto dello stato della rete.
-4. **I gruppi** (Network, Sicurezza, DatIA Mon, Inventario, Applicativi e, dove il modulo è acceso, Network Services):
+4. **I gruppi** (Network, Sicurezza, DatIA Mon, Inventario, Console esterne e, dove il modulo è acceso, Network Services):
    un clic sul nome apre o chiude il gruppo (`icona:chevron-right` chiuso, `icona:chevron-down` aperto). Il gruppo della pagina in cui sei resta aperto, e la voce accesa è in
    azzurro.
 5. `icona:book` **Manuale**: il manuale completo, con la pagina sul prodotto, questa guida e le guide di tutte le pagine.

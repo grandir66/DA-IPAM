@@ -4,6 +4,10 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## 2026-12-05 — Menu: «Controllo remoto» di primo livello, «Applicativi» diventa «Console esterne»
+
+- **Cambiato** — «Controllo remoto» (MeshCentral) è una voce di primo livello accanto ad Aggiornamenti, col modulo acceso. Il gruppo «Applicativi», rimasto con quella sola voce e le console, si chiama «Console esterne» e contiene solo le console dei prodotti (si aprono in una scheda nuova); senza console non compare. Manuale allineato. Perché: Riccardo, 05/12, «la pagina applicativi con le singole voci ora ha poco senso; il controllo remoto è una opzione e va promossa a menù».
+
 ## 2026-12-05 — Dashboard preriscaldata
 
 - **Aggiunto** — All'avvio (dopo 20 s) e ogni 3 minuti l'IPAM rifà per ogni cliente attivo i conti pesanti della Dashboard («da sistemare» e i dati dei widget) e li tiene pronti per 5 minuti: chi apre la pagina non li paga più. `server.ts` chiama la rotta interna `/api/interno/precarica` sulla stessa macchina con una chiave generata a ogni avvio (senza chiave risponde 404); il conto gira dentro Next per usare la stessa memoria della pagina (`src/lib/dashboard/precarica.ts`). La memoria dei dati ora ha una chiave stabile (prima cambiava a ogni giro e non serviva). Perché: Riccardo, 05/12, «la dashboard è ancora terribilmente lenta, dovresti fare qualcosa per precaricare dei dati»: la prima apertura dopo un riavvio o dopo la scadenza costava ancora 6-8 s.

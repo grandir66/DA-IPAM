@@ -9,7 +9,7 @@ aggiornata: 2026-11-26
 
 Elenca i **computer su cui si può aprire una sessione remota** con MeshCentral: desktop, terminale, file e comandi, già
 autenticati, senza aprire la console di MeshCentral. Mostra anche i computer che hanno l'agente MeshCentral ma non sono
-ancora legati a un host di DA-IPAM, per associarli. Si arriva da **Applicativi › Controllo remoto** nel menu; la voce
+ancora legati a un host di DA-IPAM, per associarli. Si arriva da **Controllo remoto** nel menu; la voce
 c'è solo se il modulo MeshCentral è acceso. La pagina non ha schede in cima.
 
 Le parti che si ripetono in tutte le pagine sono nelle [parti comuni dell'interfaccia](../INTERFACCIA.md). Le immagini

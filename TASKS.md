@@ -22,6 +22,7 @@ Come si lavora: una riga per rilievo, nell'ordine in cui Riccardo li dice. Ogni 
 Rilievi:
 
 - [ ] 05/12 — Dashboard senza accesso (`/vetrina`): «è davvero minimale, troppo». Oggi sono solo riquadri di numeri (`src/lib/vetrina/riquadri.ts`); i grafici, ammessi dal 02/12 («solo numeri e grafici»), non ci sono. Proposta da fare con una tavola grafica prima di scrivere (zona rossa: pagina senza accesso).
+- [x] 05/12 — Menu: «la pagina applicativi con le singole voci ora ha poco senso; il controllo remoto è una opzione e va promossa a menù». Fatto in v0.9.1476: «Controllo remoto» di primo livello, «Applicativi» → «Console esterne» con le sole console. Non visto a schermo.
 
 ## 2026-12-03 — Sessioni per fronte (Riccardo: «Sì, applica»)
 

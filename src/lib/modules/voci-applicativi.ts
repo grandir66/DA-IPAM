@@ -47,7 +47,8 @@ export function vociApplicativi(moduli: readonly ModuloPerMenu[], pannelloZabbix
   const v: VoceApplicativo[] = [];
   // «Aggiornamenti» non sta più qui: dal 02/12/2026 (Riccardo: «portiamolo fuori da applicazioni») è una voce di primo
   // livello del menu, accanto a ESET ed ESVA (`sidebar.tsx`).
-  if (acceso("meshcentral")) v.push({ href: "/rmm", label: "Controllo remoto", icona: "MonitorSmartphone" });
+  // «Controllo remoto» non sta più qui: dal 05/12/2026 (Riccardo: «il controllo remoto è una opzione e va promossa a
+  // menù») è una voce di primo livello come Aggiornamenti (`sidebar.tsx`). Il gruppo resta con le sole console esterne.
   // Zabbix non sta più qui: dal 13/11/2026 ha il suo gruppo «DATIA MON» (`vociDatiaMon`). Il parametro resta per
   // non cambiare chi chiama.
   void pannelloZabbix;
@@ -57,7 +58,7 @@ export function vociApplicativi(moduli: readonly ModuloPerMenu[], pannelloZabbix
     ...console("edge", "Scanner-Edge"), ...console("wazuh", "Wazuh"), ...console("unifi", "UniFi"),
     ...console("librenms", "LibreNMS"), ...console("graylog", "Graylog"), ...console("mdm", "MDM (Headwind)"),
   ];
-  if (esterne.length > 0) esterne[0] = { ...esterne[0], divider: "Console esterne" };
+  // Il gruppo si chiama già «Console esterne» (05/12/2026): niente separatore che lo ripeta.
   return [...v, ...esterne];
 }
 

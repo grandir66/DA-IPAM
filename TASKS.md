@@ -9,7 +9,8 @@ Misurato sull'hub 533 con `prova-claude`, browser senza testa (script nello scra
 - [x] v0.9.1469: caricamento anticipato dei collegamenti spento (`src/components/link.tsx`, prova che vieta `next/link` diretto). Reti 9,2 s → 2,1 s (489 → 13 richieste).
 - [x] v0.9.1469: Dashboard in `Suspense` e riga «[casa] lenta» nel journal coi tempi per pezzo (soglia 500 ms).
 - [x] v0.9.1472-1474: «da sistemare» (5 min) e dati della dashboard (1 min) in memoria breve (`src/lib/memoria-breve.ts`); «Da sistemare» arriva dopo il resto (Riccardo: «dovresti visualizzarlo quando arriva»); il grafico per rete usa il conto già fatto. Dashboard lato server 6-8 s → ~1 s (journal 01:38 UTC del 05/12), pagina completa ~3,7 s.
-- [ ] Resta: grafici 0,56 s e numeri dei moduli 0,3 s a ogni apertura; la prima apertura dopo un riavvio paga ancora tutto (~8 s). Non visto a schermo da Riccardo.
+- [x] v0.9.1475-1477 (Riccardo: «dovresti fare qualcosa per precaricare dei dati»): preriscaldamento all'avvio (+20 s) e ogni 3 min via `/api/interno/precarica` (chiave del processo, senza chiave 404, verificato); dentro anche la salute dei moduli degli amministratori (1,9-4,7 s sulle sue aperture); «monitoring» arriva dopo il resto. Misura da amministratore (`prova-claude-admin`) alle 02:02 UTC: documento 1,3 s, pagina completa ~4 s, lato server ~1 s.
+- [ ] Resta: grafici 0,6 s e numeri dei moduli 0,3 s a ogni apertura; i ~2,7 s dopo il documento sono le chiamate dei grafici nel browser. Non visto a schermo da Riccardo.
 
 ## 2026-12-03 — UI Redesign, punto per punto (Riccardo)
 

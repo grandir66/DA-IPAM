@@ -2,6 +2,25 @@
 
 
 
+## 2026-12-05 — SIEM: pagina Wazuh arricchita (Riccardo: «ragiona anche su come arricchire le informazioni di wazuh nella sua pagina dedicata SIEM»)
+
+Fase di analisi; **niente codice dell'app prima del sì sulla tavola**. Riccardo, 05/12, a lavoro in corso: «cerca di generarla abbastanza generica sulla base dei moduli presenti… domarc, dts e gao: agenti, cve, security, login, vpn, file server, applicativi, firewall, network».
+Tavola: `docs/proposte/2026-12-05-tavola-siem-wazuh.html` (+ `.png` a 1920). Una pagina uguale per ogni cliente, nove aree fisse; ogni area è un elenco di gruppi di regole Wazuh e si accende da sola quando i suoi eventi arrivano (vuota = grigia «nessun dato», come i moduli da attivare). Esempio reso con i numeri veri di DTS.
+
+- [x] Censito cosa IPAM legge già: API `/agents`, `/syscollector/*` (`wazuh-api.ts`, tabelle `wazuh_*`, abbinamento agente→host IP→MAC→nome in `wazuh-sync.ts`), vulnerabilità dall'indexer (`wazuh-states-vulnerabilities-*`, rilievi con fonte `wazuh` in `rilievi/unione.ts`), allarmi scelti per 11 categorie (`wazuh-alerts.ts` → `wazuh_alert_event`), statistiche e accessi (`wazuh-alerts-stats.ts`, `security/accessi-indexer.ts`), salute di manager e indexer. `/security-alerts` mostra le categorie, la tabella degli allarmi deduplicati e i grafici per sistema.
+- [x] Misurato sui dati veri (05/12, sola lettura, nessuna credenziale a schermo; script nello scratchpad, tolto dalle macchine): **Domarc 70791** (hub 533) 50 agenti, 32 attivi, 2,19 mln eventi in 7 g, 141.730 di livello 12+ quasi tutti dallo Stormshield via syslog sull'agente `da-wazuh`; **DTS 71734** 96 agenti, 28 attivi, 66 scollegati, 74 alla 4.12.0, 2,47 mln eventi, file server Synology 214.773, UniFi, MikroTik, IPsec, Microsoft 365, backup PBS, SCA presente, nessun firewall. Tabella aree × clienti nella tavola.
+- [!] **GAO 70151 non letto**: il Proxmox 172.20.40.191 va in timeout, il peer NetBird `70151-ipam-2` rifiuta la chiave. Fermato dopo un tentativo per via (REGOLA #0).
+- [x] Trappola: a Domarc l'utente API di IPAM riceve **403** su `/sca`, `/syscheck`, `/rules`, `/mitre`; dall'indexer gli stessi dati (eventi `syscheck`, `sca`, `rule.mitre`, tag PCI/GDPR/NIST) si leggono.
+- [x] Dati presenti e non usati: integrità dei file, SCA, MITRE, conformità, file server, VPN, rete, inventari di utenti/gruppi locali/estensioni dei browser (`wazuh-states-inventory-*`), storico dello stato degli agenti (`wazuh-monitoring-*`, da fine 2024).
+- [ ] **Domande per Riccardo** (tutte insieme):
+  1. Le nove aree vanno bene, o ne manca una (es. «Posta», «Backup», «Cloud» separate da Applicativi)?
+  2. SIEM con una sotto-voce per area nel menu, «Allarmi» che resta la pagina di oggi? Sì/No
+  3. Area senza dati: grigia con «nessun dato» e la guida per collegarla? Sì/No
+  4. A Domarc gli eventi Stormshield (quasi tutto il livello 12+) solo nell'area Firewall e fuori dai «notevoli» della panoramica? Sì/No
+  5. Tessere marcate C anche al cliente (e PDF mensile): ora o dopo?
+  6. GAO: come ci entro per leggere il suo Wazuh?
+- [ ] Dopo il sì: piano breve (tabella aree→gruppi di regole, aggregazioni sull'indexer, pagina panoramica, una pagina per area, poi la vista cliente).
+
 ## 2026-12-05 — Pagine lente: Dashboard e Reti (Riccardo: «perché è così lenta…?», «Sì, correggi qui»)
 
 Misurato sull'hub 533 con `prova-claude`, browser senza testa (script nello scratchpad della sessione, apertura fino a rete ferma).

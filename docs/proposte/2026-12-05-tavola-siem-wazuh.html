@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Tavola — SIEM: pagina Wazuh per aree (05/12/2026, da approvare)</title>
+<link href="https://fonts.googleapis.com/css2?family=Signika:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#0D2537; --cian:#00A7E7; --cianT:#006C96; --gold:#FFD400; --goldB:#C9A800;
+          --ok:#1F7A4D; --err:#8E1B20; --mut:#5B6B78; --bord:#D5DCE1; --s1:#0072B2; --s2:#E69F00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Signika, sans-serif; background:#EDEDED; color:var(--navy); width:1920px; }
+  .app { display:grid; grid-template-columns:232px 1fr; }
+  .num { position:absolute; width:34px; height:34px; border-radius:50%; background:var(--gold); color:var(--navy); border:2px solid var(--navy);
+         font-weight:700; font-size:18px; display:flex; align-items:center; justify-content:center; z-index:5; left:-12px; top:-12px; }
+  .side { background:var(--navy); color:#fff; padding:18px 0; font-size:15px; position:relative; }
+  .side .logo { font-weight:700; font-size:20px; padding:0 20px 18px; letter-spacing:.02em; }
+  .side .v { padding:9px 20px; color:#C9D6DF; display:flex; gap:10px; align-items:center; }
+  .side .v.on { background:#1F4560; color:#fff; border-left:4px solid var(--cian); padding-left:16px; font-weight:600; }
+  .side .sub { padding:7px 20px 7px 46px; color:#C9D6DF; font-size:14px; }
+  .side .sub.on { color:#fff; font-weight:600; background:#16344A; border-left:4px solid var(--gold); padding-left:42px; }
+  .side .grigio { color:#7C8C98; }
+  .side .grigio small { font-size:13px; border:1px dashed #7C8C98; border-radius:6px; padding:0 6px; margin-left:4px; }
+  .main { padding:18px 24px 24px; display:flex; flex-direction:column; gap:16px; }
+  .barra { display:flex; align-items:center; gap:16px; background:#fff; border:1px solid var(--bord); border-radius:12px; padding:10px 16px; position:relative; }
+  .barra h1 { margin:0; font-size:24px; font-weight:700; }
+  .sep { width:1px; height:28px; background:var(--bord); }
+  .stato { display:flex; gap:14px; font-size:14px; align-items:center; }
+  .pall { display:inline-block; width:12px; height:12px; border-radius:50%; background:var(--ok); margin-right:6px; vertical-align:middle; }
+  .mono { font-family: ui-monospace, Menlo, monospace; font-size:13.5px; }
+  .seg { display:inline-flex; border:1px solid var(--bord); border-radius:8px; overflow:hidden; font-size:14px; }
+  .seg span { padding:6px 12px; } .seg span.on { background:var(--navy); color:#fff; font-weight:600; }
+  .btn { border:1px solid var(--bord); background:#fff; border-radius:8px; padding:7px 12px; font-size:14px; }
+  .btn.p { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .dx { margin-left:auto; display:flex; gap:10px; align-items:center; }
+  .tessere { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; position:relative; }
+  .tess { background:#fff; border:1px solid var(--bord); border-radius:12px; padding:12px 14px; }
+  .tess .et { font-size:13px; color:var(--mut); text-transform:uppercase; letter-spacing:.05em; font-weight:600; }
+  .tess .v { font-size:30px; font-weight:700; font-family:ui-monospace, Menlo, monospace; margin-top:2px; }
+  .tess .v small { font-size:16px; color:var(--mut); font-weight:400; font-family:Signika; }
+  .tess .n { font-size:13.5px; color:var(--mut); margin-top:2px; }
+  .riga { display:grid; gap:16px; }
+  .pan { background:#fff; border:1px solid var(--bord); border-radius:12px; padding:12px 14px; position:relative; min-width:0; }
+  .pan h3 { margin:0; font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--cianT); }
+  .pan .sotto { font-size:13.5px; color:var(--mut); margin:2px 0 10px; }
+  .pan .testa { display:flex; align-items:center; gap:6px; }
+  .per { font-size:13px; font-weight:600; border-radius:6px; padding:1px 7px; margin-left:4px; }
+  .per.t { background:var(--navy); color:#fff; } .per.c { background:var(--gold); color:var(--navy); border:1px solid var(--goldB); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:left; font-size:13px; color:var(--mut); font-weight:600; border-bottom:1px solid var(--bord); padding:5px 6px; }
+  td { padding:5px 6px; border-bottom:1px solid #EEF1F3; vertical-align:middle; }
+  .bdg { display:inline-flex; gap:5px; align-items:center; font-size:13px; font-weight:600; padding:1px 8px; border-radius:6px; border:1.5px solid; white-space:nowrap; }
+  .b-ok { background:#DCEFE5; border-color:var(--ok); color:var(--ok); }
+  .b-err { background:var(--err); border-color:var(--err); color:#fff; }
+  .b-att { background:var(--gold); border-color:var(--goldB); color:var(--navy); }
+  .b-neu { background:#fff; border:1.5px dashed var(--mut); color:var(--mut); }
+  .b-grigio { background:#EEF1F3; border-color:#B8C3CB; color:var(--navy); }
+  .link { color:var(--cianT); text-decoration:underline; }
+  .barre .r { display:grid; grid-template-columns:150px 1fr 84px; gap:8px; align-items:center; font-size:14px; margin:4px 0; }
+  .barre .t { height:14px; background:#EEF1F3; border-radius:4px; overflow:hidden; }
+  .barre .t div { height:100%; background:var(--s1); }
+  .barre .q { text-align:right; font-family:ui-monospace, Menlo, monospace; font-size:13.5px; }
+  .leg { font-size:13px; color:var(--mut); display:flex; gap:16px; margin-top:6px; flex-wrap:wrap; }
+  .leg i { display:inline-block; width:18px; height:11px; border-radius:2px; vertical-align:middle; margin-right:5px; }
+  .divisa { display:flex; height:22px; border-radius:6px; overflow:hidden; margin:10px 0 4px; border:1px solid var(--bord); }
+  .divisa div { height:100%; }
+  .bloccato { border:1.5px dashed var(--mut); background:#F6F8F9; border-radius:10px; padding:10px 12px; font-size:14px; }
+  .righe { background:repeating-linear-gradient(45deg, var(--s2) 0 4px, #FFF3D6 4px 8px); }
+  svg text { font-family:Signika; }
+  .tavola { background:#fff; padding:30px 36px; border-top:6px solid var(--navy); }
+  .tavola h2 { margin:0 0 4px; font-size:28px; text-transform:uppercase; }
+  .tavola p.intro { font-size:17px; font-weight:300; margin:0 0 18px; max-width:1700px; }
+  .voci { display:grid; grid-template-columns:1fr 1fr; gap:12px 40px; }
+  .voce { display:flex; gap:12px; font-size:16px; font-weight:300; line-height:1.4; }
+  .voce .n { flex:0 0 30px; height:30px; border-radius:50%; background:var(--gold); border:2px solid var(--navy); font-weight:700; display:flex; align-items:center; justify-content:center; font-size:16px; }
+  .voce b { font-weight:600; }
+  .fatti { margin-top:18px; padding:14px 18px; background:#F3F6F8; border-radius:10px; font-size:15.5px; line-height:1.5; }
+  .domande { margin-top:16px; padding:14px 18px; border:2px solid var(--navy); border-radius:10px; font-size:16px; }
+  .domande li { margin:5px 0; }
+  .aree { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; position:relative; }
+  .area { background:#fff; border:1px solid var(--bord); border-radius:12px; padding:12px 14px; position:relative; }
+  .area.sel { border:2px solid var(--cian); background:#F2FAFE; }
+  .area.vuota { background:#F6F8F9; border:1.5px dashed #9AA8B2; }
+  .area .t1 { display:flex; align-items:center; gap:8px; }
+  .area .nome { font-size:16px; font-weight:700; }
+  .area .big { font-family:ui-monospace,Menlo,monospace; font-size:26px; font-weight:700; margin-top:4px; }
+  .area .big small { font-family:Signika; font-size:14px; color:var(--mut); font-weight:400; }
+  .area ul { margin:6px 0 0; padding-left:0; list-style:none; font-size:14px; line-height:1.55; }
+  .area li span.q { float:right; font-family:ui-monospace,Menlo,monospace; font-size:13.5px; }
+  .area .apri { font-size:13.5px; color:var(--cianT); margin-top:6px; display:flex; justify-content:space-between; }
+  .matrice th, .matrice td { font-size:15px; padding:6px 8px; } .matrice td { border-bottom:1px solid #E3E8EC; }
+  .matrice th { font-size:14px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="side">
+    <span class="num" style="left:196px;top:262px">1</span>
+    <div class="logo">DA-IPAM</div>
+    <div class="v">▦ Dashboard</div>
+    <div class="v">⌂ Reti e host</div>
+    <div class="v">⚠ Vulnerabilità</div>
+    <div class="v">◉ Endpoint Security</div>
+    <div class="v">✉ Mail Security</div>
+    <div class="v on">⛨ SIEM</div>
+    <div class="sub on">Panoramica</div>
+    <div class="sub">Allarmi</div>
+    <div class="sub">Agenti</div>
+    <div class="sub">Vulnerabilità</div>
+    <div class="sub">Sicurezza</div>
+    <div class="sub">Accessi</div>
+    <div class="sub">VPN</div>
+    <div class="sub">File server</div>
+    <div class="sub">Applicativi</div>
+    <div class="sub grigio">Firewall <small>nessun dato</small></div>
+    <div class="sub">Rete</div>
+    <div class="v">◫ DatIA Mon</div>
+    <div class="v">⟳ Aggiornamenti</div>
+    <div class="v grigio">⌨ Controllo remoto <small>da attivare</small></div>
+    <div class="v">⚙ Impostazioni</div>
+  </nav>
+  <main class="main">
+    <div class="barra">
+      <span class="num">2</span>
+      <h1>SIEM</h1><span class="seg"><span class="on">DTS · 71734</span></span><div class="sep"></div>
+      <div class="stato">
+        <span><span class="pall"></span><b>Manager acceso</b> <span class="mono">manager · 4.14.9</span></span>
+        <span><span class="pall"></span><b>Indexer acceso</b> <span class="mono">2,47 mln eventi in 7 g</span></span>
+        <span>ultima lettura <span class="mono">14:32</span></span>
+      </div>
+      <div class="sep"></div>
+      <div class="seg"><span>24 h</span><span class="on">7 giorni</span><span>30 giorni</span></div>
+      <div class="dx"><span class="btn">Come si usa</span><span class="btn">Esporta per il cliente</span><span class="btn p">Apri console Wazuh ↗</span></div>
+    </div>
+
+    <div class="tessere">
+      <span class="num">3</span>
+      <div class="tess"><div class="et">Allarmi da guardare</div><div class="v">325</div><div class="n">aperti in IPAM, già scelti per categoria</div></div>
+      <div class="tess"><div class="et">Eventi notevoli · 7 giorni</div><div class="v">7.853</div><div class="n">livello 10 o più, su 2.467.559</div></div>
+      <div class="tess"><div class="et">Agenti attivi</div><div class="v">28<small> / 96</small></div><div class="n">✕ 66 scollegati</div></div>
+      <div class="tess"><div class="et">CVE critiche</div><div class="v">3.734</div><div class="n">su 91 agenti</div></div>
+      <div class="tess"><div class="et">Aree con dati</div><div class="v">8<small> / 9</small></div><div class="n">– Firewall: nessun log</div></div>
+    </div>
+    <div class="aree"><div class="area"><span class="num">4</span><div class="t1"><span class="nome">Agenti</span><span class="bdg b-err">✕ 66 scollegati</span><span class="per t">T</span><span class="per c">C</span></div><div class="big">28<small> attivi su 96</small><svg viewBox="0 0 120 26" width="120" height="26" style="float:right"><polyline points="0,8 17,9 34,10 51,12 68,14 85,15 102,16 120,17" fill="none" stroke="#0072B2" stroke-width="2.5"/></svg></div><ul><li>▲ alla versione vecchia 4.12.0<span class="q">74</span></li><li>abbinati a un host di IPAM<span class="q">69</span></li><li>mai collegati<span class="q">2</span></li></ul><div class="apri"><span>Apri l'area →</span><span style="color:#5B6B78">7 giorni</span></div></div><div class="area"><div class="t1"><span class="nome">Vulnerabilità (CVE)</span><span class="bdg b-att">▲ 3.734 critiche</span><span class="per t">T</span><span class="per c">C</span></div><div class="big">73.612<small> su 91 agenti</small><svg viewBox="0 0 120 26" width="120" height="26" style="float:right"><polyline points="0,10 17,10 34,11 51,11 68,10 85,9 102,9 120,9" fill="none" stroke="#0072B2" stroke-width="2.5"/></svg></div><ul><li>alte<span class="q">47.022</span></li><li>medie<span class="q">20.362</span></li><li>stessa CVE anche da Edge ed ESET<span class="q">unione</span></li></ul><div class="apri"><span>Apri l'area →</span><span style="color:#5B6B78">7 giorni</span></div></div><div class="area"><div class="t1"><span class="nome">Sicurezza</span><span class="bdg b-att">▲ 2 sospetti ransomware</span><span class="per t">T</span><span class="per c">C</span></div><div class="big">187.021<small> file e registro cambiati</small><svg viewBox="0 0 120 26" width="120" height="26" style="float:right"><polyline points="0,18 17,14 34,10 51,12 68,8 85,6 102,9 120,20" fill="none" stroke="#0072B2" stroke-width="2.5"/></svg></div><ul><li>tattica più vista: elusione delle difese<span class="q">842.117</span></li><li>controllo configurazione CIS (SCA)<span class="q">572</span></li><li>rilevamenti ESET aperti<span class="q">63</span></li></ul><div class="apri"><span>Apri l'area →</span><span style="color:#5B6B78">7 giorni</span></div></div><div class="area"><div class="t1"><span class="nome">Accessi (login)</span><span class="bdg b-ok">✓ arriva</span><span class="per t">T</span><span class="per c">C</span></div><div class="big">625.554<small> riusciti</small><svg viewBox="0 0 120 26" width="120" height="26" style="float:right"><polyline points="0,20 17,8 34,7 51,8 68,9 85,8 102,20 120,21" fill="none" stroke="#0072B2" stroke-width="2.5"/></svg></div><ul><li>falliti<span class="q">1.866</span></li><li>▲ fuori orario · nel fine settimana<span class="q">16.272 · 6.265</span></li><li>Microsoft 365 falliti<span class="q">343</span></li></ul><div class="apri"><span>Apri l'area →</span><span style="color:#5B6B78">7 giorni</span></div></div><div class="area"><div class="t1"><span class="nome">VPN</span><span class="bdg b-ok">✓ arriva</span><span class="per t">T</span></div><div class="big">19.507<small> eventi IPsec</small><svg viewBox="0 0 120 26" width="120" height="26" style="float:right"><polyline points="0,18 17,14 34,10 51,12 68,8 85,6 102,9 120,20" fill="none" stroke="#0072B2" stroke-width="2.5"/></svg></div><ul><li>chi si collega e da dove<span class="q">per utente</span></li><li>collegamenti caduti<span class="q">dal log</span></li><li>fuori orario<span class="q">dal log</span></li></ul><div class="apri"><span>Apri l'area →</span><span style="color:#5B6B78">7 giorni</span></div></div><div class="area sel"><span class="num">5</span><div class="t1"><span class="nome">File server</span><span class="bdg b-att">▲ 974 possibili esfiltrazioni</span><span class="per t">T</span><span class="per c">C</span></div><div class="big">214.773<small> eventi Synology</small><svg viewBox="0 0 120 26" width="120" height="26" style="float:right"><polyline points="0,12 17,10 34,11 51,7 68,9 85,6 102,14 120,15" fill="none" stroke="#0072B2" stroke-width="2.5"/></svg></div><ul><li>letture<span class="q">95.136</span></li><li>scritture<span class="q">48.041</span></li><li>cancellazioni<span class="q">11.065</span></li></ul><div class="apri"><span>Apri l'area →</span><span style="color:#5B6B78">7 giorni</span></div></div><div class="area"><div class="t1"><span class="nome">Applicativi</span><span class="bdg b-ok">✓ arriva</span><span class="per t">T</span></div><div class="big">133.067<small> Microsoft 365</small><svg viewBox="0 0 120 26" width="120" height="26" style="float:right"><polyline points="0,18 17,14 34,10 51,12 68,8 85,6 102,9 120,20" fill="none" stroke="#0072B2" stroke-width="2.5"/></svg></div><ul><li>Exchange · SharePoint · Teams<span class="q">59.605 · 43.256 · 2.259</span></li><li>backup Proxmox (PBS)<span class="q">2.579</span></li><li>Proxmox · posta Barracuda<span class="q">880 · 128</span></li></ul><div class="apri"><span>Apri l'area →</span><span style="color:#5B6B78">7 giorni</span></div></div><div class="area vuota"><div class="t1"><span class="nome">Firewall</span><span class="bdg b-neu">– nessun dato</span><span class="per t">T</span></div><div class="big">—</div><ul><li>nessun firewall manda log a Wazuh<span class="q">—</span></li><li>a Domarc arriva lo Stormshield<span class="q">555.211</span></li><li>si collega via syslog sul manager<span class="q">guida</span></li></ul><div class="apri"><span>Come collegarlo →</span><span style="color:#5B6B78">7 giorni</span></div></div><div class="area"><div class="t1"><span class="nome">Rete</span><span class="bdg b-att">▲ 1.178 loop di rete</span><span class="per t">T</span></div><div class="big">48.908<small> UniFi e MikroTik</small><svg viewBox="0 0 120 26" width="120" height="26" style="float:right"><polyline points="0,18 17,14 34,10 51,12 68,8 85,6 102,9 120,20" fill="none" stroke="#0072B2" stroke-width="2.5"/></svg></div><ul><li>UniFi Wi-Fi · cablata<span class="q">21.444 · 5.572</span></li><li>MikroTik<span class="q">21.839</span></li><li>legati agli apparati di IPAM per IP<span class="q">172.16.x</span></li></ul><div class="apri"><span>Apri l'area →</span><span style="color:#5B6B78">7 giorni</span></div></div></div>
+    <section class="pan">
+      <span class="num">6</span>
+      <div class="testa"><h3>File server · eventi</h3><span class="per t">T</span><span class="dx"><span class="seg"><span class="on">Tutti</span><span>Cancellazioni</span><span>Possibile esfiltrazione</span><span>Fuori orario</span></span></span></div>
+      <div class="sotto">L'area scelta sopra si apre qui sotto: ogni riga col suo host e il suo utente di IPAM. Righe di esempio.</div>
+      <table>
+        <tr><th>Quando</th><th>Esito</th><th>Utente</th><th>Da host (IPAM)</th><th>Azione</th><th>Cartella o file</th><th>Volte</th></tr>
+        <tr><td class="mono">05/12 08:41</td><td><span class="bdg b-err">✕ esfiltrazione?</span></td><td class="mono">m.rossi</td><td><span class="link">PC-UFFICIO-07</span> <span class="mono">172.16.10.57</span></td><td>copia di massa</td><td class="mono">\\NAS\Commerciale\Offerte</td><td class="mono">1.204</td></tr>
+        <tr><td class="mono">05/12 07:58</td><td><span class="bdg b-att">▲ fuori orario</span></td><td class="mono">admin</td><td><span class="link">SRV-BACKUP</span> <span class="mono">172.16.3.21</span></td><td>cancellazione</td><td class="mono">\\NAS\Archivio\2019</td><td class="mono">312</td></tr>
+        <tr><td class="mono">04/12 17:02</td><td><span class="bdg b-grigio">● normale</span></td><td class="mono">l.bianchi</td><td><span class="link">NB-TECNICO-02</span> <span class="mono">172.16.10.81</span></td><td>scrittura</td><td class="mono">\\NAS\Tecnico\Disegni</td><td class="mono">48</td></tr>
+      </table>
+    </section>
+  </main>
+</div>
+
+<div class="tavola">
+  <h2>SIEM · pagina Wazuh per aree — tavola da approvare (05/12/2026)</h2>
+  <p class="intro">Una pagina sola, uguale per ogni cliente: le aree sono fisse (agenti, vulnerabilità, sicurezza, accessi, VPN, file server, applicativi, firewall, rete) e ognuna si accende da sola quando i suoi eventi arrivano a Wazuh, come i moduli «da attivare» del menu. L'esempio è DTS (71734) coi suoi numeri veri del 05/12; nella tabella sotto le stesse aree a Domarc. <span class="per t">T</span> = tecnico, <span class="per c">C</span> = anche il cliente. Nomi di persone, PC e cartelle nel riquadro 6 sono inventati.</p>
+  <div class="voci">
+    <div class="voce"><span class="n">1</span><div><b>Menu</b>: SIEM con una sotto-voce per area, più Panoramica e Allarmi (la pagina di oggi). Un'area senza dati resta in grigio con «nessun dato», non sparisce.</div></div>
+    <div class="voce"><span class="n">2</span><div><b>Barra in una riga</b>: cliente, stato di manager e indexer, ultima lettura, periodo, console Wazuh.</div></div>
+    <div class="voce"><span class="n">3</span><div><b>Cinque numeri</b>: allarmi aperti, eventi notevoli (livello 10+), agenti attivi, CVE critiche, aree con dati.</div></div>
+    <div class="voce"><span class="n">4</span><div><b>Nove tessere d'area</b>, tutte con la stessa forma: stato (✓ arriva, ▲ da guardare, ✕ guasto, – nessun dato), il numero che conta, tre righe, l'andamento di 8 giorni. Ogni area è un elenco di gruppi di regole Wazuh in una tabella nostra: aggiungere un'area è una riga, non una pagina.</div></div>
+    <div class="voce"><span class="n">5</span><div><b>Area scelta</b>: bordo ciano. Clic → si apre sotto (6) o nella sua pagina del menu.</div></div>
+    <div class="voce"><span class="n">6</span><div><b>Eventi dell'area</b>: elenco a tutta larghezza con utente e host già legati a IPAM (per IP sorgente o nome dell'agente), filtri a schede per i casi che contano.</div></div>
+  </div>
+  <table class="matrice" style="margin-top:18px">
+    <tr><th>Area</th><th>Gruppi di regole Wazuh</th><th>Domarc · 70791</th><th>DTS · 71734</th><th>GAO · 70151</th></tr>
+    <tr><td><b>Agenti</b></td><td class="mono">API /agents, tabella wazuh_agent</td><td>32 attivi / 50 · 16 scollegati</td><td>28 attivi / 96 · <b>66 scollegati</b>, 74 alla 4.12.0</td><td rowspan="9" style="vertical-align:top;color:#5B6B78">non letto il 05/12: il Proxmox 172.20.40.191 non risponde e il nodo NetBird rifiuta la chiave. Da noi si sa: Wazuh con manager e ricezione separati, rete OT con MDR.</td></tr>
+    <tr><td><b>Vulnerabilità</b></td><td class="mono">wazuh-states-vulnerabilities</td><td>97.079 · 3.351 critiche</td><td>73.612 · 3.734 critiche</td></tr>
+    <tr><td><b>Sicurezza</b></td><td class="mono">syscheck, sca, rootcheck, attack, ransomware, rule.mitre</td><td>file cambiati 96.985 · MITRE 496.456</td><td>file e registro 187.021 · SCA 572 · 2 ransomware</td></tr>
+    <tr><td><b>Accessi</b></td><td class="mono">authentication_*, invalid_login, after_hours, weekend_access, m365_accesso_*</td><td>riusciti 307.263 · falliti 12.653</td><td>riusciti 625.554 · falliti 1.866 · fuori orario 16.272</td></tr>
+    <tr><td><b>VPN</b></td><td class="mono">vpn, ipsec, wireguard</td><td>2.742 (IPsec, VPN, WireGuard)</td><td>19.507 IPsec</td></tr>
+    <tr><td><b>File server</b></td><td class="mono">fileserver, synology, smb_access, file_read/write/delete, data_exfiltration</td><td>5.581 Synology</td><td>214.773 Synology · 974 possibili esfiltrazioni</td></tr>
+    <tr><td><b>Applicativi</b></td><td class="mono">office365, Exchange*, SharePoint*, apache, nginx, docker, pbs, proxmox</td><td>Microsoft 365 120.192 · web 38.237</td><td>Microsoft 365 133.067 · backup PBS 2.579</td></tr>
+    <tr><td><b>Firewall</b></td><td class="mono">stormshield, ids, alarm, fortigate, pfsense…</td><td>Stormshield 555.211 (quasi tutto il livello 12+)</td><td><span class="bdg b-neu">– nessun dato</span></td></tr>
+    <tr><td><b>Rete</b></td><td class="mono">mikrotik, unifi, dhcp, router, network_issue, network_loop</td><td>MikroTik 22.723 · DHCP 22.689</td><td>UniFi 27.069 · MikroTik 21.839 · loop 1.178</td></tr>
+  </table>
+  <div class="fatti"><b>Cosa IPAM legge già da Wazuh</b> — agenti e inventario (API <span class="mono">/agents</span>, <span class="mono">/syscollector</span>), vulnerabilità (indexer), allarmi scelti per 11 categorie (indexer → <span class="mono">wazuh_alert_event</span>), accessi e statistiche per la pagina Allarmi, salute di manager e indexer. <b>Cosa c'è e non leggiamo</b>: integrità dei file, SCA, MITRE, tag di conformità (PCI, GDPR, NIST), file server, VPN, rete, inventari di utenti e gruppi locali, storico dello stato degli agenti (<span class="mono">wazuh-monitoring</span>). Trappola: a Domarc l'utente API di IPAM riceve 403 su <span class="mono">/sca</span>, <span class="mono">/syscheck</span>, <span class="mono">/rules</span>, <span class="mono">/mitre</span>; dall'indexer gli stessi dati si leggono.</div>
+  <div class="domande"><b>Domande per Riccardo</b> (le stesse in <span class="mono">TASKS.md</span>)
+    <ol>
+      <li>Le nove aree vanno bene così, o ne manca una (es. «Posta», «Backup», «Cloud» separate da Applicativi)?</li>
+      <li>SIEM con una sotto-voce per area nel menu, «Allarmi» che resta la pagina di oggi? Sì/No</li>
+      <li>Un'area senza dati: in grigio con «nessun dato» e la guida per collegarla (come i moduli da attivare)? Sì/No</li>
+      <li>A Domarc gli eventi Stormshield (quasi tutto il livello 12+) restano solo nell'area Firewall e fuori dai «notevoli» della panoramica? Sì/No</li>
+      <li>Le tessere marcate C si mostrano anche al cliente (e in un PDF mensile), ora o dopo?</li>
+      <li>GAO: come ci entro per leggere il suo Wazuh (il Proxmox 172.20.40.191 oggi non risponde)?</li>
+    </ol>
+  </div>
+</div>
+</body>
+</html>

@@ -10,7 +10,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Loader2, RefreshCw, Search } from "lucide-react";
 import { CambioPagina, ModuloNonInstallato, RIGHE_PER_PAGINA, gravitaInItaliano } from "@/components/patch/parti-elenco";
 import { LoadError } from "@/components/shared/load-error";

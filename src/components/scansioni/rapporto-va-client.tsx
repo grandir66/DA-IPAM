@@ -6,7 +6,7 @@
  * si aprono là già filtrate. Niente dato proprio: legge `/api/vulnerabilities?motore=edge`.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { ArrowDown, ArrowUp, ArrowUpDown, Copy, Download, Filter, Loader2, RotateCw, Search } from "lucide-react";
 import { toast } from "sonner";
 import { useSession } from "next-auth/react";

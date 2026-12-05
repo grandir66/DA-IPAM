@@ -5,7 +5,7 @@ import { useEffect, useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { SegnoDns } from "@/components/shared/dns-di-host";
 import type { StatoDnsHost } from "@/lib/ad/dns/per-host";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

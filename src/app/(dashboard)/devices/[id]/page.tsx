@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useGiri } from "@/components/shared/giri-context";
 import { etichettaVersioneSnmp } from "@/lib/protocols/snmp-sessione";
 import { DeviceListByClassification } from "../device-list-by-classification";
-import Link from "next/link";
+import Link from "@/components/link";
 import { DnsDiHost } from "@/components/shared/dns-di-host";
 import { useEAdmin } from "@/hooks/use-e-admin";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";

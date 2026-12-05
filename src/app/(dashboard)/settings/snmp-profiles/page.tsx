@@ -61,7 +61,7 @@ import {
   DEVICE_CLASSIFICATIONS_ORDERED,
   sortClassificationsByDisplayLabel,
 } from "@/lib/device-classifications";
-import Link from "next/link";
+import Link from "@/components/link";
 
 interface SnmpProfile {
   id: number;

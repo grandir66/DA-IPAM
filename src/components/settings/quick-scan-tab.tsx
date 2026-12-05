@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Radar, Zap, Terminal, ArrowRight, Wifi, Search } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 
 interface ScanConfig {
   quickScan: {

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { ACCENSIONE_MODULI } from "@/lib/cliente/casa";
 import { mailInformazioni, type ProdottoDaAttivare } from "@/lib/modules/da-attivare";
 

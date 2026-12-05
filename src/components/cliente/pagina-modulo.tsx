@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import type { ReactNode } from "react";
 
 /** Cornice delle pagine interne: si torna alla casa, poi il titolo. */

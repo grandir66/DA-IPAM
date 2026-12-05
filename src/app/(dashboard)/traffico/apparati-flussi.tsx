@@ -7,7 +7,7 @@
  * (tavola in `docs/superpowers/plans/2026-12-01-flussi-apparati-tavola.html`, oggetti 2-5).
  */
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";

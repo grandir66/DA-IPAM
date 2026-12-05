@@ -7,7 +7,7 @@
  * pannello VA Scan della rete continua a servire per ritoccarne una sola.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Loader2, RotateCw, Search } from "lucide-react";

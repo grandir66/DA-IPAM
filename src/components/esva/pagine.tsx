@@ -6,7 +6,7 @@
  * Domini. I dati da `/api/esva`. Solo lettura: rilascio dalla quarantena, liste e domini si gestiscono sull'ESVA.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Copy, Filter } from "lucide-react";

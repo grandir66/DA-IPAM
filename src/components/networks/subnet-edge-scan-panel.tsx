@@ -3,7 +3,7 @@ import { parseDbDate } from "@/lib/db-date";
 import { etichettaTipo } from "@/lib/credentials/tipi";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

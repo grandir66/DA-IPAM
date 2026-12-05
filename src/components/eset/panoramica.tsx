@@ -5,7 +5,7 @@
  * tempo col clic sul giorno, le due tabelle «cosa guardare adesso». Mai uno zero che non è uno zero (casi 11-14).
  */
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Pannello, Vuoto } from "@/components/shared/console";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";

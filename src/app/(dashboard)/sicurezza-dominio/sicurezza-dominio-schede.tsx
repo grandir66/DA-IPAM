@@ -9,7 +9,7 @@
  */
 
 import { Suspense, useEffect, useState, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { IntestazionePagina, SchedePagina, Vuoto } from "@/components/shared/console";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";

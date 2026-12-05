@@ -1,6 +1,6 @@
 "use client";
 /** Porte degli switch, già «Mappa porte» (piano 2026-11-07): cosa c'è sulla rete e su quale porta sta, con quanta certezza e perché. */
-import Link from "next/link";
+import Link from "@/components/link";
 import { Copy, EyeOff, Filter, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";

@@ -5,7 +5,7 @@
  * `generico` e, finché il suo task non è fatto, ogni altro tipo. Striscia dei numeri solo da dati che esistono,
  * poi porte aperte (qui UNA volta sola), rete e hardware se ci sono; in fondo da dove arrivano i dati.
  */
-import Link from "next/link";
+import Link from "@/components/link";
 import { Badge } from "@/components/ui/badge";
 import { HostMeshcentralCard } from "@/components/hosts/host-meshcentral-card";
 import { MobileProfilePanel } from "@/components/mobile/MobileProfilePanel";

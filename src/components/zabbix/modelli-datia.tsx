@@ -6,7 +6,7 @@
  * agli apparati che lo hanno, dove si aggiunge e si toglie. Sola lettura.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

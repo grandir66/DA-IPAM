@@ -6,7 +6,7 @@
  * «Copertura»). Le macchine da abbinare a mano restano in Findings, dove c'erano già.
  */
 import { Fragment, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Pannello } from "@/components/shared/console";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { statoMacchina } from "@/lib/integrations/eset-parole";

@@ -7,7 +7,7 @@
  * Lo stato viene dall'archivio dell'ultima lettura del DNS, non dal DC.
  */
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { toast } from "sonner";
 import { Globe, Loader2, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";

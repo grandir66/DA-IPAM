@@ -5,7 +5,7 @@
  * segno + parola, «apri ›»). Niente colonna nuova: sta dentro la cella IP.
  */
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { STILE_STATO } from "@/components/shared/stile-stato-modulo";

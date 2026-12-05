@@ -7,7 +7,7 @@
  * interruttore: o catena e nome, o l'impronta.
  */
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { toast } from "sonner";
 import { Activity, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";

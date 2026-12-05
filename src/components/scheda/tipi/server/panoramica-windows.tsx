@@ -6,7 +6,7 @@
  * aggiornamenti, rilievi AD (solo DC) e utenti collegati a destra. Il dato che manca non si rende: se la
  * scansione non ha letto nulla di Windows resta la Panoramica generica (più i rilievi AD, se ci sono).
  */
-import Link from "next/link";
+import Link from "@/components/link";
 import {
   caselleWindows, normalizzaDischi, serviziDaGuardare, serviziDelRuolo, ultimoHotfix,
 } from "@/lib/scheda/server";

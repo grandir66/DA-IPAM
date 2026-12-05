@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { ArrowLeftRight, DoorOpen, Fingerprint, Plug, Plus, Radio, Server, type LucideIcon } from "lucide-react";
 import { Pannello, Vuoto } from "@/components/shared/console";
 import { FILA_SCHEDE, SCHEDA_ACCESA, SCHEDA_BASE, SCHEDA_SPENTA } from "@/components/shared/forma-scheda";

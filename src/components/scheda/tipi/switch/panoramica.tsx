@@ -6,7 +6,7 @@
  * 1440×900 senza scorrere la pagina: la tabella scorre dentro il suo riquadro.
  */
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { cn } from "@/lib/utils";
 import type { SwitchPort } from "@/types";
 import { accesoDa } from "@/lib/scheda/panoramica";

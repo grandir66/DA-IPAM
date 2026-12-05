@@ -5,7 +5,7 @@
  * una volta (11 campi hardware + abbonamento), in griglia a due colonne. Storage e interfacce di rete dei nodi
  * stanno nelle loro tab. Il nodo della scheda è «questo», gli altri portano alla loro scheda.
  */
-import Link from "next/link";
+import Link from "@/components/link";
 import { Badge } from "@/components/ui/badge";
 import { nodoDellaScheda, type NodoProxmox } from "@/lib/scheda/hypervisor";
 import { cn } from "@/lib/utils";

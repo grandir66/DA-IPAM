@@ -5,7 +5,7 @@
  * (segno + parola, a tinta piena solo se è un guasto), l'elenco dei dischi con barra, i rilievi AD e le sessioni.
  * Ogni elenco serve sia alla Panoramica (poche righe) sia alla sua tab (tutto).
  */
-import Link from "next/link";
+import Link from "@/components/link";
 import { BarraUso } from "../../barra-uso";
 import { parseUtcDate } from "../../blocchi";
 import type { DeviceInfoJson } from "../../dati";

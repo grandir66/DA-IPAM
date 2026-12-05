@@ -2,7 +2,7 @@
 
 import { signOut } from "next-auth/react";
 import { LogOut, Moon, Printer, Sun } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Button } from "@/components/ui/button";
 import { useTema } from "@/components/shared/theme-toggle";
 

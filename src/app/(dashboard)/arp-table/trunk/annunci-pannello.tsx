@@ -6,7 +6,7 @@
  * annuncio; aperta, le interfacce da cui si presenta. Sola lettura: sono dati, non rilievi.
  */
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { ChevronDown, ChevronRight, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";

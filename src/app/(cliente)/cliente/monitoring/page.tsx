@@ -1,5 +1,5 @@
 import { Wrench } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { redirect } from "next/navigation";
 import { GrigliaCasa, type ContenutoRiquadro } from "@/components/cliente/griglia-casa";
 import { GestioneVisibilita } from "@/components/cliente/monitoring/gestione-visibilita";

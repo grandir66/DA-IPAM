@@ -1,6 +1,6 @@
 import { readFile, readdir } from "fs/promises";
 import { sep } from "path";
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound, redirect } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownViewer } from "@/components/manual/markdown-viewer";

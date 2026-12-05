@@ -6,7 +6,7 @@
  * vengono dal server, e il lancio rilegge tutto dal database. Le rotte sono `proposte-va` della rete.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";

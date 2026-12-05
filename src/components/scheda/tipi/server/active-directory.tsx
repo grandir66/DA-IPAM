@@ -4,7 +4,7 @@
  * Tab «Active Directory» (solo server con ruolo DC e dati AD): il computer nell'albero AD (OU, sistema, ultimo
  * logon) e i rilievi dell'ultimo controllo. Il controllo completo resta nella pagina Active Directory.
  */
-import Link from "next/link";
+import Link from "@/components/link";
 import { Campo } from "../../blocchi";
 import type { ContestoScheda } from "../../contesto";
 import { Riquadro } from "../../riquadro";

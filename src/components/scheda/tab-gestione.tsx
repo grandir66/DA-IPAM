@@ -7,7 +7,7 @@
  * credenziali (prima in cinque punti). Le altre tab non li ripetono.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

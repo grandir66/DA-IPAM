@@ -4,7 +4,7 @@
  * dalle schede «Nuova scansione».
  */
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { fetchJson } from "@/lib/fetch-json";
 import type { RigaRegistroPiani } from "@/lib/vuln/registro-piani";
 import { Pannello, TesseraNumero, Vuoto } from "@/components/shared/console";

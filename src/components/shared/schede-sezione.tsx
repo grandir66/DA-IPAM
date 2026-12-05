@@ -12,7 +12,7 @@
  * della scheda sta nel manuale della pagina (pulsante «?», dal 26/11).
  */
 import { Fragment, Suspense, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { indirizzoScheda, sezioneDelPercorso, type SchedaSezione } from "@/lib/menu/sezioni";

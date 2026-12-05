@@ -9,7 +9,7 @@
  * Per Windows e Linux l'esito porta lo script dell'agente, da lanciare a mano.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

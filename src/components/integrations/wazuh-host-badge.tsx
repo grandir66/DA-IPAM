@@ -21,7 +21,7 @@ import { parseDbDate } from "@/lib/db-date";
  */
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Shield, PlusCircle, Loader2, ExternalLink } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DIALOG_PANEL_COMPACT_CLASS } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";

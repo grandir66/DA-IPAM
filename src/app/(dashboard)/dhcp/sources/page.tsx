@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useEAdmin } from "@/hooks/use-e-admin";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Pagination } from "@/components/shared/pagination";
 import { SkeletonTable } from "@/components/shared/skeleton-table";
 import { SortableTableHead } from "@/components/shared/sortable-table-head";

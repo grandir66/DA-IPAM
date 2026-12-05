@@ -6,7 +6,7 @@
  * Sicurezza › Esposizione. Se nessun apparato manda le traduzioni i due riquadri non si disegnano.
  */
 import { Fragment, useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Pannello, TempoRelativo } from "@/components/shared/console";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fetchJson } from "@/lib/fetch-json";

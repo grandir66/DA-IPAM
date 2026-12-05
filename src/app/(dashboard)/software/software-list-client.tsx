@@ -2,7 +2,7 @@
 import { parseDbDate } from "@/lib/db-date";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import {
   ChevronDown,
   ChevronRight,

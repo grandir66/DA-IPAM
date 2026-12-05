@@ -5,7 +5,7 @@
  * uniti per IP. Ricerca, chip con i conteggi, tabella (scorre dentro il riquadro, non la pagina) e pagine da 14:
  * filtro e pagina li fa la rotta (`/api/devices/[id]/dispositivi`), qui si chiede e si disegna.
  */
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useState } from "react";
 import { LoadError } from "@/components/shared/load-error";
 import { fetchJson } from "@/lib/fetch-json";

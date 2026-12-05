@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { cn } from "@/lib/utils";
 import { GRAVITA } from "@/lib/traffico/frasi";
 import type { NomeDiIp } from "@/lib/traffico/quadro";

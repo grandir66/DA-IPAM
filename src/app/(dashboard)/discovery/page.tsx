@@ -4,7 +4,7 @@ import { parseDbDate } from "@/lib/db-date";
 
 import { Fragment, useEffect, useState, useCallback, useMemo, useRef, type ReactElement, type ReactNode } from "react";
 import { librenmsDevicePath } from "@/lib/integrations/public-url";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEAdmin } from "@/hooks/use-e-admin";
 import { colonneDellaVista, contaPreset, etichettaPreset, GLOSSARIO, prendePreset, VISTE, type Vista } from "@/lib/discovery/viste-filtri";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";

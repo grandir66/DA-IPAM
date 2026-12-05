@@ -10,7 +10,7 @@
  * degli switch»: «Mostra solo», «Nascondi», «Copia», e dove serve un collegamento.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { toast } from "sonner";
 import { Copy, Download, EyeOff, Filter, Search, X } from "lucide-react";
 import { fetchJson } from "@/lib/fetch-json";

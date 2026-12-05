@@ -6,7 +6,7 @@
  * pulsanti («Accetta», «Assegna a …», «PC condiviso»), poi avvisa la scheda perché aggiorni il menu dell'assegnatario.
  */
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";

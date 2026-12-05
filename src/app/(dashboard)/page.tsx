@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { Suspense } from "react";
+import Link from "@/components/link";
 import { redirect } from "next/navigation";
 import { Eraser, MonitorSmartphone, Pencil, Wand2 } from "lucide-react";
 import { Casa } from "@/components/cliente/casa";
@@ -68,7 +69,10 @@ export default async function DashboardPage({
           </Link>
         </div>
       )}
-      {vetrina ? <ComponiVetrina c={c} /> : <Casa c={c} dove="dashboard" componi={componi} />}
+      {/* Menu e pulsanti si vedono subito; i riquadri arrivano quando sono pronti (05/12/2026, Dashboard lenta). */}
+      <Suspense fallback={<p className="py-10 text-center text-sm text-muted-foreground">Carico i riquadri…</p>}>
+        {vetrina ? <ComponiVetrina c={c} /> : <Casa c={c} dove="dashboard" componi={componi} />}
+      </Suspense>
     </div>
   );
 }

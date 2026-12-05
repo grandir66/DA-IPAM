@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { LegendaGravita, Pannello } from "@/components/shared/console";
 import { ElencoAttenzione } from "@/components/cliente/elenco-attenzione";
 import { AccessiDaDove, AccessiPerUtente, AndamentoAccessi, AnelloRischio } from "@/components/cliente/grafici-casa";
@@ -79,7 +79,17 @@ const apri = (chiave: string, dove: Dove) => {
  * solo dove portano i collegamenti. A destra «Cosa richiede attenzione» (Riccardo, 11/11/2026).
  */
 export async function Casa({ c, dove, componi }: { c: ContestoCliente; dove: Dove; componi: boolean }) {
+  // Tempi per pezzo (05/12/2026: la Dashboard dell'hub 533 teneva fermo il server 6-8 s). Nel journal una riga
+  // «[casa] lenta» quando si superano 500 ms, coi pezzi oltre i 50 ms: dice quale riquadro correggere.
+  const tempi: Array<[string, number]> = [];
+  let t0 = performance.now();
+  const segna = (pezzo: string) => {
+    const ora = performance.now();
+    tempi.push([pezzo, Math.round(ora - t0)]);
+    t0 = ora;
+  };
   const schede = await schedeAttive(c);
+  segna("schede attive");
   const voci: VoceAttenzione[] = [];
   const riquadri: Array<{ id: string; titolo: string; riquadro: RiquadroCliente }> = [];
   for (const scheda of schede) {
@@ -93,10 +103,12 @@ export async function Casa({ c, dove, componi }: { c: ContestoCliente; dove: Dov
     } catch (e) {
       console.error("[casa] riquadro", scheda.id, e instanceof Error ? e.message : String(e));
     }
+    segna(`scheda ${scheda.id}`);
   }
   const ordinate = ordinaAttenzione(voci);
   const etichetta = ordinate.length === 1 ? "1 voce" : `${ordinate.length} voci`;
   const g = graficiCasa(c, new Set(schede.map((s) => s.id)));
+  segna("grafici");
   // Quali riquadri, in che ordine e in che misura lo dice la disposizione del cliente (src/lib/cliente/casa.ts).
   let disposizione: VoceDisposizione[] = disposizionePredefinita();
   try {
@@ -114,12 +126,15 @@ export async function Casa({ c, dove, componi }: { c: ContestoCliente; dove: Dov
       console.error("[casa] porte di rete:", e instanceof Error ? e.message : String(e));
     }
   }
+  segna("disposizione e porte");
   // I widget di sempre: stessi dati, stessi componenti. Un guasto qui non fa cadere la casa.
   let dash: DatiDashboard | null = null;
   let moduli: Awaited<ReturnType<typeof moduliDashboard>> | null = null;
   try {
     dash = await datiDashboard(c.tenantCode, c.moduli);
+    segna("dati dashboard");
     if (c.amministratore) moduli = await moduliDashboard(c.tenantCode, "admin");
+    segna("moduli");
   } catch (e) {
     console.error("[casa] widget:", e instanceof Error ? e.message : String(e));
   }
@@ -130,6 +145,12 @@ export async function Casa({ c, dove, componi }: { c: ContestoCliente; dove: Dov
     numeri = await numeriModuli(c, accesi, dash?.sicurezza.cve ?? null);
   } catch (e) {
     console.error("[casa] riquadri dei moduli:", e instanceof Error ? e.message : String(e));
+  }
+  segna("numeri dei moduli");
+  const totale = tempi.reduce((somma, [, ms]) => somma + ms, 0);
+  if (totale > 500) {
+    const pesanti = tempi.filter(([, ms]) => ms > 50).map(([pezzo, ms]) => `${pezzo} ${ms}`).join(", ");
+    console.warn(`[casa] lenta: ${totale} ms (${dove}) — ${pesanti}`);
   }
   // Riccardo, 12/11/2026: alcuni riquadri sono solo per amministratori. Agli altri non si mostrano né si offrono.
   const libreria = libreriaPer(c.amministratore);

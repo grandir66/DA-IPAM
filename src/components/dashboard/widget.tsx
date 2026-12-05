@@ -4,7 +4,7 @@
  * nella Dashboard alle pagine di gestione, in /cliente alle pagine della vista cliente; dove la vista cliente non ha
  * una pagina corrispondente (le impostazioni) il widget resta senza collegamento.
  */
-import Link from "next/link";
+import Link from "@/components/link";
 import type { ReactNode } from "react";
 import { parseDbDate, FUSO_UTENTI } from "@/lib/db-date";
 import { CardSicurezza } from "@/components/dashboard/card-sicurezza";

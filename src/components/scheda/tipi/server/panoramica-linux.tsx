@@ -5,7 +5,7 @@
  * falliti, acceso da), poi filesystem e sistema a sinistra; servizi principali (i falliti, poi quelli in ascolto
  * su una porta), porte in ascolto con il processo e pianificazioni a destra. Senza scansione: Panoramica generica.
  */
-import Link from "next/link";
+import Link from "@/components/link";
 import { caselleLinux, normalizzaDischi, raggruppaPorte, serviziDaGuardare, serviziInAscolto } from "@/lib/scheda/server";
 import { Campo, parseUtcDate } from "../../blocchi";
 import type { ContestoScheda } from "../../contesto";

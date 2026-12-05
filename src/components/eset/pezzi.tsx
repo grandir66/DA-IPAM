@@ -5,7 +5,7 @@
  * la testata (tavola, oggetto 2), il segno della gravità e le date in ora italiana.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { BarraStato, Vuoto } from "@/components/shared/console";
 import { FUSO_UTENTI } from "@/lib/db-date";
 import { cn } from "@/lib/utils";

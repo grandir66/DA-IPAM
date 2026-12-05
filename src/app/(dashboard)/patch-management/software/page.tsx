@@ -10,7 +10,7 @@
  * `/patch-management/software/[softwareKey]`.
  */
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Loader2, RefreshCw, Search } from "lucide-react";
 import { fetchJson } from "@/lib/fetch-json";
 import { CambioPagina, ModuloNonInstallato, RIGHE_PER_PAGINA } from "@/components/patch/parti-elenco";

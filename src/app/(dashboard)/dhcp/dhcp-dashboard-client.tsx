@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/link";
 import { toast } from "sonner";
 import { RefreshCw, Power, ExternalLink } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";

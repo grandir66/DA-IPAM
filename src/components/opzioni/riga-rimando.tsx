@@ -5,7 +5,7 @@
  * «di serie» o «spenta da … il …», e «cambia da Opzioni ›» che porta alla riga giusta. Le levette stanno solo in Opzioni.
  */
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { fetchJson } from "@/lib/fetch-json";
 import { cn } from "@/lib/utils";
 import { FORME_PARAMETRO, type VoceOpzione } from "@/lib/opzioni/tipi";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { parseDbDate, FUSO_UTENTI } from "@/lib/db-date";
 import type { NetworkWithStats } from "@/types";
 

@@ -1,7 +1,7 @@
 "use client";
 
 /** Pezzi di tabella condivisi fra Panoramica e Porte: stato con segno + parola, velocità, PoE, «attaccato a». */
-import Link from "next/link";
+import Link from "@/components/link";
 import type { SwitchPort } from "@/types";
 import { etichettaVelocita } from "@/lib/scheda/porte-da-guardare";
 import { attaccatoA } from "./dati-porte";

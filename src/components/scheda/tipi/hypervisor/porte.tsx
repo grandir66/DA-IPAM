@@ -5,7 +5,7 @@
  * bond, bridge e porte delle VM con tipo, VLAN e MAC, dalla Mappa porte (`GET /api/port-map?vista=porte&apparato=`). Non da
  * `switch_ports`, che la Topologia legge: le porte del nodo restano fuori dai suoi collegamenti.
  */
-import Link from "next/link";
+import Link from "@/components/link";
 import { useCallback, useEffect, useState } from "react";
 import { LoadError } from "@/components/shared/load-error";
 import { Vuoto } from "@/components/shared/console";

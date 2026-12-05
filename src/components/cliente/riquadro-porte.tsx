@@ -6,7 +6,7 @@
  * per vedere al volo quali sono libere. Come la griglia degli indirizzi di una rete, ma per le porte. Chiuso non occupa
  * altro spazio che il suo riquadro.
  */
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState } from "react";
 import { EthernetPort } from "lucide-react";
 import { Legenda } from "@/components/shared/console";

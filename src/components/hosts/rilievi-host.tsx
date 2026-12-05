@@ -6,7 +6,7 @@
  * e della discovery». Prima si vedevano solo nell'elenco generale.
  */
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { BadgeGravita } from "@/components/shared/console";
 import { fetchJson } from "@/lib/fetch-json";
 import type { ElencoRilievi, RilievoUnito } from "@/lib/rilievi/tipi";

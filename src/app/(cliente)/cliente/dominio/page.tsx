@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { redirect } from "next/navigation";
 import { CircleAlert, Info, TriangleAlert } from "lucide-react";
 import { Barra } from "@/components/cliente/barra";

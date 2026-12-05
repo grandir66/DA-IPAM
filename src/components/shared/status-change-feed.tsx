@@ -2,7 +2,7 @@
 import { parseDbDate } from "@/lib/db-date";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { ArrowDownRight, ArrowUpRight, Activity } from "lucide-react";
 
 interface Change {

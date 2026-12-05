@@ -6,7 +6,7 @@
  * Niente dati del cliente: le voci vengono da `credentials/diritti.ts`, la configurazione da `GuidaAuditDc`.
  */
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { ArrowLeft, ClipboardCopy, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Etichetta, IntestazionePagina, Pannello } from "@/components/shared/console";

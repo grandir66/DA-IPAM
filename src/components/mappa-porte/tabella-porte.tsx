@@ -4,7 +4,7 @@
  * pagina `/port-map` e la scheda «Porte» degli hypervisor (Riccardo, 08/11: «gli hypervisor devono essere trattati come switch per
  * le porte»). Senza la colonna «Apparato» quando è la scheda di un apparato solo.
  */
-import Link from "next/link";
+import Link from "@/components/link";
 import type { ReactNode } from "react";
 import { Etichetta } from "@/components/shared/console";
 import { SortableTableHead, type SortDirection } from "@/components/shared/sortable-table-head";

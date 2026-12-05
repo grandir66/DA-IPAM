@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { tipiCredenzialePerProtocollo } from "@/lib/credential-protocol-map";
 import { dataBreve } from "@/lib/devices/rendi-apparato";
 import type { CredenzialeArchivio, ProtocolloApparato } from "@/lib/devices/proposta-apparato";
-import Link from "next/link";
+import Link from "@/components/link";
 import { BadgeEsito, BadgeAvviso } from "./rendi-apparato-esito";
 import { esitoVisibile, tentativiFatti, type AzioniCredenziale, type EscluseHost, type RigaApparato } from "./rendi-apparato-tipi";
 

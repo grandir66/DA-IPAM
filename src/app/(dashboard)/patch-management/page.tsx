@@ -13,7 +13,7 @@
  * della testata `?riepilogo=1`. Un clic sul nome apre `/patch-management/device/[hostId]`.
  */
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { toast } from "sonner";
 import { Loader2, RefreshCw, Rocket, Search, Sparkles, Wand2, X } from "lucide-react";
 import { parseDbDate } from "@/lib/db-date";

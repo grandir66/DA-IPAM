@@ -5,7 +5,7 @@
  * 7 giorni e i nomi chiesti. Senza dati non compare (come Wazuh): niente collector, niente riquadro.
  */
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { LoadError } from "@/components/shared/load-error";
 import { TempoRelativo } from "@/components/shared/console";

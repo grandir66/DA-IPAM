@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Shield, Globe, Server, Wifi, RefreshCw, Power, ExternalLink } from "lucide-react";

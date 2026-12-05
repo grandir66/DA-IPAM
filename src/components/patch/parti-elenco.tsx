@@ -4,7 +4,7 @@
  * I pezzi che le quattro pagine di «Aggiornamenti» hanno in comune (Per computer, Per programma, Per CVE, Operazioni
  * fatte): l'avviso del modulo non installato, i due pulsanti per cambiare pagina, le parole delle gravità.
  */
-import Link from "next/link";
+import Link from "@/components/link";
 import { Button } from "@/components/ui/button";
 import { Vuoto } from "@/components/shared/console";
 import { cn } from "@/lib/utils";

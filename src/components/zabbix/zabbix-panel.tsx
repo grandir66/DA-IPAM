@@ -7,7 +7,7 @@
  * un componente locale: la pagina dice se gira, non lo comanda.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import {

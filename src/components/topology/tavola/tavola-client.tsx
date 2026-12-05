@@ -5,7 +5,7 @@
  * tavola nel suo riquadro che scorre in orizzontale sotto i 1240 px, e il riquadro del collegamento o della porta scelta. Sola lettura:
  * per correggere un cavo si va alla Topologia. Dati da GET /api/topology/tavola; un errore si mostra come errore.
  */
-import Link from "next/link";
+import Link from "@/components/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { LoadError } from "@/components/shared/load-error";

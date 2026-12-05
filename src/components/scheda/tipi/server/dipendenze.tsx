@@ -4,7 +4,7 @@
  * Tab «Dipendenze»: i servizi NIS2 che poggiano su questo server (service_asset_dependencies), il più critico
  * per primo. Il dato era già nel database e non si vedeva in scheda.
  */
-import Link from "next/link";
+import Link from "@/components/link";
 import type { ContestoScheda } from "../../contesto";
 import { Riquadro } from "../../riquadro";
 import { Nessun, lnk, td, th } from "./dati-server";

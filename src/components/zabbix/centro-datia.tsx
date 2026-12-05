@@ -6,7 +6,7 @@
  * raggiungibile da qui. Nessun segreto: delle chiavi si vede solo l'identificativo.
  */
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BarraStato, DatoDettaglio, Pannello, Vuoto } from "@/components/shared/console";

@@ -12,7 +12,7 @@ import { parseDbDate } from "@/lib/db-date";
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useSession } from "next-auth/react";
 import { ClipboardList, Loader2, RefreshCw, Search, X } from "lucide-react";
 import { CambioPagina, ModuloNonInstallato, RIGHE_PER_PAGINA } from "@/components/patch/parti-elenco";

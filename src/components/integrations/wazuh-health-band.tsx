@@ -10,7 +10,7 @@
  */
 import { STILE_STATO, type ToniStato } from "@/components/shared/stile-stato-modulo";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { ChevronDown, ChevronRight, Settings2 } from "lucide-react";
 import type { BlockHealth, HealthVerdict } from "@/lib/integrations/wazuh-health-thresholds";
 

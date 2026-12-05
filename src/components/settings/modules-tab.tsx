@@ -2,7 +2,7 @@
 import { parseDbDate } from "@/lib/db-date";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {

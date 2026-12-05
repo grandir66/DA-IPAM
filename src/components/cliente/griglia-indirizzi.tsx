@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { Etichetta, Legenda, Pannello, VoceSelezionabile } from "@/components/shared/console";
 import { ASSENTE_DOPO_GIORNI } from "@/lib/hosts/assenti";

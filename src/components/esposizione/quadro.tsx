@@ -5,7 +5,7 @@
  * cosa aperta, con gli apparati che la hanno. Il voto si distingue per forma e chiarezza oltre che per colore (Riccardo è
  * daltonico): ▲ pieno scuro, ● giallo, ✓ chiaro col bordo.
  */
-import Link from "next/link";
+import Link from "@/components/link";
 import { useMemo, useState } from "react";
 import { Pannello } from "@/components/shared/console";
 import { cn } from "@/lib/utils";

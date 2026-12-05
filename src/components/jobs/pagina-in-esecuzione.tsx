@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { Button } from "@/components/ui/button";
 import { IntestazionePagina, Pannello, TesseraNumero, Vuoto } from "@/components/shared/console";
 import { LoadError } from "@/components/shared/load-error";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { STILE_STATO, type ToniStato } from "@/components/shared/stile-stato-modulo";
 
 /**

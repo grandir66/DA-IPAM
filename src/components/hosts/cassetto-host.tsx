@@ -2,7 +2,7 @@
 
 import { DnsDiHost } from "@/components/shared/dns-di-host";
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import {
   Sheet,
   SheetContent,

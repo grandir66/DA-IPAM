@@ -11,7 +11,7 @@
  * subito dopo, quello di `window.location` (useSyncExternalStore): niente
  * differenze di idratazione, e un proxy che non inoltra l'Host si corregge da solo.
  */
-import Link from "next/link";
+import Link from "@/components/link";
 import { createContext, useCallback, useContext, useSyncExternalStore, type AnchorHTMLAttributes, type ReactNode } from "react";
 import { HOST_LOOPBACK, urlPerIlBrowser } from "@/lib/integrations/url-per-browser";
 

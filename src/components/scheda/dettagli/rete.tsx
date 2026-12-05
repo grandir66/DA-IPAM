@@ -5,7 +5,7 @@
  * STP, porte switch, MAC/ARP/routing/DHCP, vicini LLDP/CDP. Ogni tipo se lo porta via nel suo task.
  */
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/shared/status-badge";

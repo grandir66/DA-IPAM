@@ -8,7 +8,7 @@
  * verificato che il giro aggiungerà e gli esclusi a mano; «Escludi» e «Togli» sono la rotta dell'esclusione dell'host.
  */
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";

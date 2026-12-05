@@ -6,7 +6,7 @@
  * Sicurezza e licenza, Storage), Dettagli > Generale (sistema e fornitore, LibreNMS, profilo MDM) e Dettagli > Rete
  * (IP collegati, Sulla mappa, SNMP): niente si perde, cambia il posto.
  */
-import Link from "next/link";
+import Link from "@/components/link";
 import { normalizzaDischi, testoGb } from "@/lib/scheda/server";
 import { parseDbDate } from "@/lib/db-date";
 import { MobileProfilePanel } from "@/components/mobile/MobileProfilePanel";

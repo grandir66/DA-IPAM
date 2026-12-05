@@ -5,7 +5,7 @@
  * e non sposta la tavola. Di un collegamento dice i due capi, che sono pulsanti e portano alla porta; di una porta, quello
  * che l'apparato ha detto di lei. Sola lettura.
  */
-import Link from "next/link";
+import Link from "@/components/link";
 import { LocateFixed, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { MapLink } from "@/lib/topology/model-types";

@@ -6,7 +6,7 @@
  * italiana. Legge `GET /api/jobs/apparati-scelti/[id]/esiti`; i codici sono quelli scritti dal giro, mai messaggi.
  */
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { LoadError } from "@/components/shared/load-error";
 import { fetchJson } from "@/lib/fetch-json";
 import { parseDbDate, FUSO_UTENTI } from "@/lib/db-date";

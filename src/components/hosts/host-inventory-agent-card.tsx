@@ -2,7 +2,7 @@
 import { parseDbDate } from "@/lib/db-date";
 
 import { useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Cpu, HardDrive, Loader2, Monitor, Network, PackageSearch, RefreshCw, Search, Server, Shield, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";

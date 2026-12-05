@@ -8,7 +8,7 @@
  * scheda è in sola lettura. «È voluto» scrive solo in DA-IPAM.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";

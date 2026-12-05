@@ -10,7 +10,7 @@
  * persona: qui si prepara il comando (uno per macchina, o uno solo per tutte che usa il nome della macchina).
  */
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, Check, Columns3, Copy, Download, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";

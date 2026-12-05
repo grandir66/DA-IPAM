@@ -60,7 +60,7 @@ import type { HostDetail, NetworkDevice } from "@/types";
 import { BadgeAvviso, BadgeNeutro, eMotivoTetto, type EsitoCredenziale } from "./rendi-apparato-esito";
 import { RendiApparatoCredenziale, type NuovaCredenziale } from "./rendi-apparato-credenziale";
 import { RendiApparatoTabella } from "./rendi-apparato-tabella";
-import Link from "next/link";
+import Link from "@/components/link";
 import { bloccoDa409, bloccoDaHost, esitoVisibile, type AzioniCredenziale, type EscluseHost, type RigaApparato, type TentativoVista } from "./rendi-apparato-tipi";
 
 export interface RendiApparatoProps {

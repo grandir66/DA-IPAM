@@ -5,7 +5,7 @@
  * l'abbinamento «In IPAM» (link alla scheda dell'host). Lo scorrimento sta SOLO dentro la tabella.
  */
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { chiaveVm, lnk, pxDi, SenzaScansione, useAbbinamenti, type Abbinamenti } from "./dati-hypervisor";
 import { contaChip, filtraVm, numeroVm, vlanVm, type ChipVm, type VmProxmox } from "@/lib/scheda/hypervisor";
 import { cn } from "@/lib/utils";

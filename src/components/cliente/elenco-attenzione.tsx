@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { CircleAlert, Info, TriangleAlert } from "lucide-react";
 import { STILE_STATO } from "@/components/shared/stile-stato-modulo";
 import type { Gravita, VoceAttenzione } from "@/lib/cliente/registro";

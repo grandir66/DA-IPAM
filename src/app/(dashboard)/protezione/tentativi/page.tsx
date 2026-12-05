@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth";
 import { getServerTenantCode } from "@/lib/api-tenant";
 import { withTenant, getNomiHostPerIp } from "@/lib/db-tenant";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Pannello, TempoRelativo, Vuoto } from "@/components/shared/console";
 import { COLLEGAMENTO_TESTATA, RiquadroTestata, SEGNO_ATTENZIONE, SEGNO_OK, conta } from "@/components/shared/riquadro-testata";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";

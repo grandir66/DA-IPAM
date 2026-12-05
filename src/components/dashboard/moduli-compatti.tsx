@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { LinkPerBrowser } from "@/components/shared/url-per-browser";
 import { parseDbDate, FUSO_UTENTI } from "@/lib/db-date";
 import { STILE_STATO, type ToniStato } from "@/components/shared/stile-stato-modulo";

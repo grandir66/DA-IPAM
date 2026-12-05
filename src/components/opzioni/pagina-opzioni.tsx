@@ -7,7 +7,7 @@
  * scorre alla riga e la evidenzia.
  */
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { toast } from "sonner";
 import { LoadError } from "@/components/shared/load-error";
 import { SchedePagina } from "@/components/shared/console";

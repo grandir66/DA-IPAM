@@ -5,7 +5,7 @@
  * IP o un MAC e nessun host. Finché la mappa non è arrivata (o se la richiesta fallisce) il nome resta com'è: un
  * «non in IPAM» detto senza aver guardato sarebbe falso.
  */
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useState } from "react";
 import { fetchJson } from "@/lib/fetch-json";
 import { abbinaVicino, type MappaViciniIpam } from "@/lib/scheda/vicini-ipam";

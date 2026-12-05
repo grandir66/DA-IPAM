@@ -7,7 +7,7 @@
  * quando · prossimo · ultimo esito · dove.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { toast } from "sonner";
 import { Lock, Trash2 } from "lucide-react";
 import { LoadError } from "@/components/shared/load-error";

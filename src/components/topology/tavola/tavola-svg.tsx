@@ -5,7 +5,7 @@
  * posizioni arrivano già calcolate (`righe.ts`, `instrada.ts`): qui nessun calcolo grafico. Il fuoco lo decide chi
  * chiama: i cavi fuori dal fuoco scendono al 25 %, il resto non cambia (vedi SPENTO_CAVI).
  */
-import Link from "next/link";
+import Link from "@/components/link";
 import { Fragment } from "react";
 import type { Disegno } from "@/lib/topology/tavola/instrada";
 import { GEO, type Riga } from "@/lib/topology/tavola/righe";

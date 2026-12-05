@@ -3,7 +3,7 @@
  * riquadri a parole coi numeri che prima stavano solo in «Dati della mappa», una riga fra venti. Il primo c'è sempre;
  * gli altri due solo se hanno qualcosa da dire. Ogni riquadro porta all'elenco di «Dati della mappa» che lo spiega.
  */
-import Link from "next/link";
+import Link from "@/components/link";
 import { COLLEGAMENTO_TESTATA, RiquadroTestata, SEGNO_ATTENZIONE, SEGNO_OK, conta } from "@/components/shared/riquadro-testata";
 import type { ModelCounts } from "@/lib/topology/model-types";
 import type { ReteNellaMappa } from "@/lib/topology/testata-mappa";

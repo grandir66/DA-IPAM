@@ -2,7 +2,7 @@
 
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import Link from "next/link";
+import Link from "@/components/link";
 import { cn } from "@/lib/utils";
 import { titoloConAncora } from "@/lib/manuale/formato";
 import { leggiIcona } from "@/lib/manuale/icone";

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "@/components/link";
 import { LegendaGravita, Pannello } from "@/components/shared/console";
 import { ElencoAttenzione } from "@/components/cliente/elenco-attenzione";
@@ -78,6 +79,53 @@ const apri = (chiave: string, dove: Dove) => {
  * dell'utente «Cliente» (`/cliente`, `dove="cliente"`). Stessi riquadri, stessa disposizione salvata; cambia
  * solo dove portano i collegamenti. A destra «Cosa richiede attenzione» (Riccardo, 11/11/2026).
  */
+/** Le schede che si calcolano dopo il resto della pagina: «da sistemare» rilegge tutti i rilievi (3 s sull'hub 533). */
+const SCHEDE_TARDIVE = new Set(["da-sistemare"]);
+
+/**
+ * Calcola `f` a pagina già partita: il `setTimeout` lascia mandare prima il resto (le letture di better-sqlite3
+ * fermano il processo, quindi senza questo passo la pagina aspetterebbe comunque). Un errore si scrive nel
+ * registro e la scheda risponde `riserva` (il riquadro sparisce, come prima di questa modifica).
+ */
+function dopo<T>(f: () => T | Promise<T>, cosa: string, riserva: T): Promise<T> {
+  return new Promise<void>((r) => setTimeout(r, 0))
+    .then(f)
+    .catch((e) => {
+      console.error("[casa]", cosa, e instanceof Error ? e.message : String(e));
+      return riserva;
+    });
+}
+
+async function RiquadroTardivo({ id, titolo, tardivo, href }: { id: string; titolo: string; tardivo: Promise<RiquadroCliente | null>; href?: string }) {
+  const riquadro = await tardivo;
+  return riquadro ? <RiquadroPiccolo id={id} titolo={titolo} riquadro={riquadro} href={href} /> : null;
+}
+
+function RiquadroInArrivo({ titolo }: { titolo: string }) {
+  return (
+    <div className="rounded-xl border border-dashed border-border bg-card px-3 py-2.5 text-sm text-muted-foreground" aria-busy="true">
+      <b className="block text-foreground">{titolo}</b>
+      Sto contando…
+    </div>
+  );
+}
+
+function PannelloAttenzione({ voci, inArrivo = false }: { voci: VoceAttenzione[]; inArrivo?: boolean }) {
+  const etichetta = voci.length === 1 ? "1 voce" : `${voci.length} voci`;
+  return (
+    <Pannello titolo="Cosa richiede attenzione" conteggio={inArrivo ? `${etichetta}, altre in arrivo` : etichetta}>
+      <div className="scorre-attenzione xl:max-h-[calc(100vh-11rem)] xl:overflow-y-auto xl:pr-1">
+        <ElencoAttenzione voci={voci} />
+      </div>
+    </Pannello>
+  );
+}
+
+async function AttenzioneTardiva({ voci, tardive }: { voci: VoceAttenzione[]; tardive: Array<Promise<VoceAttenzione[]>> }) {
+  const altre = (await Promise.all(tardive)).flat();
+  return <PannelloAttenzione voci={ordinaAttenzione([...voci, ...altre])} />;
+}
+
 export async function Casa({ c, dove, componi }: { c: ContestoCliente; dove: Dove; componi: boolean }) {
   // Tempi per pezzo (05/12/2026: la Dashboard dell'hub 533 teneva fermo il server 6-8 s). Nel journal una riga
   // «[casa] lenta» quando si superano 500 ms, coi pezzi oltre i 50 ms: dice quale riquadro correggere.
@@ -91,8 +139,16 @@ export async function Casa({ c, dove, componi }: { c: ContestoCliente; dove: Dov
   const schede = await schedeAttive(c);
   segna("schede attive");
   const voci: VoceAttenzione[] = [];
-  const riquadri: Array<{ id: string; titolo: string; riquadro: RiquadroCliente }> = [];
+  const riquadri: Array<{ id: string; titolo: string; riquadro?: RiquadroCliente; tardivo?: Promise<RiquadroCliente | null> }> = [];
+  const vociTardive: Array<Promise<VoceAttenzione[]>> = [];
   for (const scheda of schede) {
+    if (SCHEDE_TARDIVE.has(scheda.id)) {
+      // Riccardo, 05/12/2026: «se è lento da sistemare, dovresti visualizzarlo quando arriva». Il resto si
+      // manda subito; questa scheda si calcola dopo e compare quando è pronta.
+      riquadri.push({ id: scheda.id, titolo: scheda.titolo, tardivo: dopo(() => scheda.riquadro(c), `riquadro ${scheda.id}`, null) });
+      vociTardive.push(dopo(() => scheda.attenzione(c), `attenzione ${scheda.id}`, []));
+      continue;
+    }
     try {
       voci.push(...(await scheda.attenzione(c)));
     } catch (e) {
@@ -106,7 +162,6 @@ export async function Casa({ c, dove, componi }: { c: ContestoCliente; dove: Dov
     segna(`scheda ${scheda.id}`);
   }
   const ordinate = ordinaAttenzione(voci);
-  const etichetta = ordinate.length === 1 ? "1 voce" : `${ordinate.length} voci`;
   const g = graficiCasa(c, new Set(schede.map((s) => s.id)));
   segna("grafici");
   // Quali riquadri, in che ordine e in che misura lo dice la disposizione del cliente (src/lib/cliente/casa.ts).
@@ -204,9 +259,15 @@ export async function Casa({ c, dove, componi }: { c: ContestoCliente; dove: Dov
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
       <div className="min-w-0 space-y-4">
         <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${colonneStriscia}, minmax(0, 1fr))` }}>
-          {riquadri.map((r) => (
-            <RiquadroPiccolo key={r.id} id={r.id} titolo={r.titolo} riquadro={r.riquadro} href={inDashboard ? PICCOLO_IN_DASHBOARD[r.id] : undefined} />
-          ))}
+          {riquadri.map((r) =>
+            r.riquadro ? (
+              <RiquadroPiccolo key={r.id} id={r.id} titolo={r.titolo} riquadro={r.riquadro} href={inDashboard ? PICCOLO_IN_DASHBOARD[r.id] : undefined} />
+            ) : r.tardivo ? (
+              <Suspense key={r.id} fallback={<RiquadroInArrivo titolo={r.titolo} />}>
+                <RiquadroTardivo id={r.id} titolo={r.titolo} tardivo={r.tardivo} href={inDashboard ? PICCOLO_IN_DASHBOARD[r.id] : undefined} />
+              </Suspense>
+            ) : null,
+          )}
           {conPorte.length > 0 && <RiquadroPorte apparati={conPorte} />}
           {conApparati && <RiquadroTopologia apparatiDiRete={conPorte.length} />}
         </div>
@@ -232,11 +293,13 @@ export async function Casa({ c, dove, componi }: { c: ContestoCliente; dove: Dov
         )}
       </div>
       <div className="xl:sticky xl:top-4">
-        <Pannello titolo="Cosa richiede attenzione" conteggio={etichetta}>
-          <div className="scorre-attenzione xl:max-h-[calc(100vh-11rem)] xl:overflow-y-auto xl:pr-1">
-            <ElencoAttenzione voci={ordinate} />
-          </div>
-        </Pannello>
+        {vociTardive.length === 0 ? (
+          <PannelloAttenzione voci={ordinate} />
+        ) : (
+          <Suspense fallback={<PannelloAttenzione voci={ordinate} inArrivo />}>
+            <AttenzioneTardiva voci={voci} tardive={vociTardive} />
+          </Suspense>
+        )}
       </div>
     </div>
   );

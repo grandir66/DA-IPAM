@@ -4,6 +4,10 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## 2026-12-05 — Dashboard: «Da sistemare» arriva per ultimo
+
+- **Cambiato** — Il riquadro «Da sistemare» e le sue voci in «Cosa richiede attenzione» si calcolano dopo il resto della pagina: la Dashboard si vede subito, il riquadro mostra «Sto contando…» e il pannello «altre in arrivo» finché non sono pronti. Perché: Riccardo, 05/12, «se è lento da sistemare, dovresti visualizzarlo quando arriva a prendere il resto».
+
 ## 2026-12-05 — Dashboard più veloce: i conti pesanti tenuti in memoria
 
 - **Cambiato** — «Da sistemare» (rilegge tutti i rilievi del cliente) si tiene 5 minuti, i dati della Dashboard un minuto; scaduti si risponde col risultato tenuto e lo si ricalcola a pagina mandata (`src/lib/memoria-breve.ts`). Perché: Riccardo, 05/12, la Dashboard «ancora lentissima» dopo la v0.9.1469; il journal dell'hub 533 diceva «da sistemare» 3 s e dati della dashboard 2 s su 7-8 s, a ogni apertura.

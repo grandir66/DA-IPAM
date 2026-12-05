@@ -76,7 +76,7 @@ export function VulnerabilitaSiem() {
                 <TableRow key={x.programma}>
                   <TableCell><button type="button" className="text-left font-mono text-[13.5px] text-cian-testo underline underline-offset-2" onClick={() => { setModo("cve"); setCerca(x.programma); setPagina(0); }}>{x.programma}</button></TableCell>
                   <TableCell className="text-right font-mono text-[13px]">{num(x.cve)}</TableCell>
-                  <TableCell className="space-x-1">{x.critiche > 0 && <BadgeGravita gravita="critical" conteggio={x.critiche} />}{x.alte > 0 && <BadgeGravita gravita="high" conteggio={x.alte} />}</TableCell>
+                  <TableCell className="space-x-1">{x.critiche > 0 && <BadgeGravita gravita="Critical" conteggio={x.critiche} />}{x.alte > 0 && <BadgeGravita gravita="High" conteggio={x.alte} />}</TableCell>
                   <TableCell className="text-right font-mono text-[13px]">{x.cvssMax?.toFixed(1) ?? "—"}</TableCell>
                   <TableCell className="text-right font-mono text-[13px]">{num(x.versioni)}</TableCell>
                   <TableCell className="text-right font-mono text-[13px]">{num(x.agenti)}</TableCell>
@@ -91,7 +91,7 @@ export function VulnerabilitaSiem() {
               {(dati.righe as RigaCve[]).map((x) => (
                 <TableRow key={x.cve}>
                   <TableCell className="whitespace-nowrap font-mono text-[13px]"><a href={`https://nvd.nist.gov/vuln/detail/${encodeURIComponent(x.cve)}`} target="_blank" rel="noreferrer" className="text-cian-testo underline underline-offset-2">{x.cve}</a></TableCell>
-                  <TableCell><BadgeGravita gravita={x.gravita.toLowerCase()} /></TableCell>
+                  <TableCell><BadgeGravita gravita={x.gravita} /></TableCell>
                   <TableCell className="text-right font-mono text-[13px]">{x.cvss?.toFixed(1) ?? "—"}</TableCell>
                   <TableCell className="max-w-[260px] truncate font-mono text-[13px]" title={x.programmi}>{x.programmi}</TableCell>
                   <TableCell className="text-right font-mono text-[13px]">{num(x.agenti)}</TableCell>

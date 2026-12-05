@@ -39,7 +39,7 @@ export function AgentiSiem() {
         <Scelte<Filtro> voci={[["tutti", `Tutti ${num(r.totale)}`], ["scollegati", `Scollegati ${num(r.scollegati)}`], ["senza-host", `Senza host ${num(r.senzaHost)}`], ["vecchi", `Versione vecchia ${num(r.vecchi)}`], ["mai", `Mai collegati ${num(r.maiCollegati)}`]]} valore={filtro} onCambia={setFiltro} />
         <span className="ml-auto"><Cerca valore={cerca} onCerca={setCerca} segnaposto="nome, IP, host, sistema…" /></span>
       </div>
-      <Pannello titolo="Agenti" conteggio={num(righe.length)} corpoClassName="p-0">
+      <Pannello titolo="Agenti" conteggio={num(righe.length)} corpoClassName="p-0 max-h-[72vh] overflow-auto">
         {righe.length === 0 ? <div className="p-3"><Vuoto titolo="Nessun agente" testo={r.totale === 0 ? "Wazuh non ha agenti per questo cliente, o la lettura degli agenti non è ancora girata." : "Nessun agente con questi filtri."} /></div> : (
           <Table>
             <TableHeader>

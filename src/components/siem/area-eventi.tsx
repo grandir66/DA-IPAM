@@ -72,7 +72,7 @@ export function AreaEventiSiem({ id }: { id: string }) {
             conteggio={num(dati.totale)}
             sottotitolo={carica ? "Lettura in corso…" : "I più recenti in cima; host e utente già legati a IPAM dove si trovano."}
             azioni={<Pagine pagina={pagina} perPagina={100} totale={Math.min(dati.totale, 5000)} onPagina={setPagina} />}
-            corpoClassName="p-0"
+            corpoClassName="p-0 max-h-[72vh] overflow-auto"
           >
             {dati.eventi.length === 0 ? (
               <div className="p-3"><Vuoto titolo="Nessun evento" testo={cerca || voce || livello !== "0" ? "Nessun evento con questi filtri nel periodo scelto." : "Wazuh non ha ricevuto eventi di quest'area nel periodo scelto: o il sistema non manda log, o non è collegato."} /></div>

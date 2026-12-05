@@ -66,7 +66,7 @@ export function VulnerabilitaSiem() {
         conteggio={num(dati.totale)}
         sottotitolo={carica ? "Lettura in corso…" : modo === "programmi" ? "Clic su un programma per vedere le sue CVE." : "Le più gravi in cima."}
         azioni={<Pagine pagina={pagina} perPagina={CVE_PER_PAGINA} totale={dati.totale} onPagina={setPagina} />}
-        corpoClassName="p-0"
+        corpoClassName="p-0 max-h-[72vh] overflow-auto"
       >
         {dati.righe.length === 0 ? <div className="p-3"><Vuoto titolo="Nessuna vulnerabilità" testo={r.righe === 0 ? "Wazuh non ha vulnerabilità per questo cliente, o la lettura non è ancora girata." : "Nessuna con questi filtri."} /></div> : modo === "programmi" ? (
           <Table>

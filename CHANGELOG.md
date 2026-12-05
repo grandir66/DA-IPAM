@@ -4,6 +4,11 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## 2026-12-05 — Moduli non attivi in grigio, per farli conoscere
+
+- **Aggiunto** — I moduli che il cliente non ha attivato restano visibili: nel menu al loro posto, testo spento, bordo tratteggiato e scritta «da attivare»; in fondo alla Dashboard un riquadro tratteggiato per modulo con «Scopri ▸». Il clic apre `/moduli/<modulo>`: cosa fa, anteprima grigia con numeri d'esempio (scritto che non sono del cliente), cosa vedresti, cosa serve, «Chiedi informazioni a Domarc» (mail al supporto con modulo e cliente). Vale per Endpoint Security, Mail Security, SIEM, DatIA Mon, Edge, Aggiornamenti, Password manager, Network Services. Perché: Riccardo, 05/12, «per invogliare gli utenti alla sottoscrizione», «vale per tutto»; supera «i moduli si vedono se acquistati» (01/12).
+- **Cambiato** — «SIEM» è una voce di primo livello col modulo Wazuh acceso; per ora porta agli allarmi di sicurezza (la console vera è un lavoro a parte). DatIA Mon sale accanto agli altri prodotti, come nella tavola.
+
 ## 2026-12-03 — Aggiornamento automatico fermo: ora si vede
 
 - **Aggiunto** — Quando l'ultimo giro dell'aggiornamento automatico è stato rifiutato (canale con versione più vecchia di quella installata, rilascio non firmato, build fallita più volte di fila) compare in basso a destra il pulsante giallo «Aggiornamenti fermi», anche senza versione nuova; la finestra dice il motivo, cosa fare e l'ora dell'ultimo rifiuto. Lo stesso avviso sta in Impostazioni › Aggiornamenti. Perché: Metalrota e 79993-ipam-2 hanno rifiutato ogni giro per una settimana (239 volte su Metalrota) e nessuna pagina lo diceva.

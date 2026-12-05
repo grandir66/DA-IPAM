@@ -14,7 +14,8 @@ import { RiquadroPorte } from "@/components/cliente/riquadro-porte";
 import { RiquadroTopologia } from "@/components/cliente/riquadro-topologia";
 import { apparatiConPorte, type ApparatoConPorte } from "@/lib/cliente/schede/apparati";
 import { GrigliaCasa, type ContenutoRiquadro } from "@/components/cliente/griglia-casa";
-import { RIGA_PX, leggiDisposizione, disposizionePredefinita, libreriaPer, riquadriSpenti, type VoceDisposizione } from "@/lib/cliente/casa";
+import { RIGA_PX, RIQUADRI_CASA, leggiDisposizione, disposizionePredefinita, libreriaPer, riquadriSpenti, type VoceDisposizione } from "@/lib/cliente/casa";
+import { daAttivareDaiRiquadri, hrefDaAttivare } from "@/lib/modules/da-attivare";
 import { RiquadroNumeri } from "@/components/cliente/riquadro-numeri";
 import { moduliAccesi, numeriModuli, type NumeriModulo } from "@/lib/dashboard/moduli";
 import { nelCliente, type ContestoCliente } from "@/lib/cliente/contesto";
@@ -170,6 +171,8 @@ export async function Casa({ c, dove, componi }: { c: ContestoCliente; dove: Dov
     }),
   ].filter((r) => ammessi.has(r.id));
   const spenti = riquadriSpenti(accesi);
+  // Moduli non attivi in fondo, tratteggiati, con «Scopri ▸» (Riccardo, 05/12/2026, tavola 2026-12-05 oggetto 4).
+  const daAttivare = daAttivareDaiRiquadri(spenti.filter((id) => ammessi.has(id)).map((id) => RIQUADRI_CASA.find((r) => r.id === id)?.modulo));
   const inModifica = c.amministratore && componi;
   const uscita = inDashboard ? "/" : "/cliente";
   const colonneStriscia = Math.max(1, riquadri.length + (conPorte.length > 0 ? 1 : 0) + (conApparati ? 1 : 0));
@@ -187,6 +190,25 @@ export async function Casa({ c, dove, componi }: { c: ContestoCliente; dove: Dov
           {conApparati && <RiquadroTopologia apparatiDiRete={conPorte.length} />}
         </div>
         <GrigliaCasa key={inModifica ? "modifica" : "vista"} iniziale={disposizione} riquadri={contenuti} libreria={libreria} spenti={spenti} modifica={inModifica} uscita={uscita} />
+        {daAttivare.length > 0 && !inModifica && (
+          <div className="nascosto-stampa">
+            <div className="mb-2 text-[13px] font-medium text-muted-foreground">Moduli da attivare</div>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {daAttivare.map((p) => {
+                const corpo = (
+                  <>
+                    <span className="min-w-0"><b className="block">{p.nome}</b><span className="block truncate text-[13px]">{p.vedresti}</span></span>
+                    {inDashboard && <span className="shrink-0 rounded-md border border-muted-foreground bg-card px-2 py-0.5 text-[13px] text-foreground">Scopri ▸</span>}
+                  </>
+                );
+                const classi = "flex items-center justify-between gap-3 rounded-xl border border-dashed border-muted-foreground/60 bg-muted/40 px-3 py-2.5 text-muted-foreground";
+                return inDashboard
+                  ? <Link key={p.chiave} href={hrefDaAttivare(p.chiave)} className={`${classi} hover:border-foreground`}>{corpo}</Link>
+                  : <div key={p.chiave} className={classi}>{corpo}</div>;
+              })}
+            </div>
+          </div>
+        )}
       </div>
       <div className="xl:sticky xl:top-4">
         <Pannello titolo="Cosa richiede attenzione" conteggio={etichetta}>

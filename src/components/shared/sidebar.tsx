@@ -70,6 +70,7 @@ import { UserMenu } from "./user-menu";
 import { useUrlPerBrowser } from "./url-per-browser";
 import { vociApplicativi, vociDatiaMon, type IconaVoce, type ModuloPerMenu } from "@/lib/modules/voci-applicativi";
 import { motivoBlocco, presenzeDaModuli, type Presenze, type VoceCondizionata } from "@/lib/modules/voci-condizionate";
+import { PRODOTTI_DA_ATTIVARE, hrefDaAttivare, type ChiaveDaAttivare } from "@/lib/modules/da-attivare";
 import { Button } from "@/components/ui/button";
 
 type SubItem = {
@@ -296,6 +297,32 @@ function VociImpostazioni({ tab, pathname, isAdmin, collapsed, onNavigate }: Pro
 
 function VociImpostazioniConTab(p: PropVociImpostazioni) {
   return <VociImpostazioni {...p} tab={useSearchParams()?.get("tab") ?? null} />;
+}
+
+/**
+ * Modulo non attivo (Riccardo, 05/12/2026: «visualizzati 'greyed' per invogliare alla sottoscrizione»): resta al suo
+ * posto, testo spento, bordo tratteggiato e scritta «da attivare» (doppio segnale). Si clicca e apre la pagina del
+ * modulo da attivare. Diversa da `VoceBloccata`, che dice cosa manca a una cosa già comprata.
+ */
+function VoceDaAttivare({ chiave, icon: Icon, active, collapsed, onNavigate }: { chiave: ChiaveDaAttivare; icon: LucideIcon; active: boolean; collapsed: boolean; onNavigate: () => void }) {
+  const nome = PRODOTTI_DA_ATTIVARE[chiave].nome;
+  return (
+    <Link
+      href={hrefDaAttivare(chiave)}
+      onClick={onNavigate}
+      title={`${nome}: modulo da attivare`}
+      aria-label={`${nome}: modulo da attivare`}
+      className={cn(
+        "my-0.5 flex items-center gap-2.5 rounded-md border border-dashed border-sidebar-foreground/30 px-2.5 py-1.5 text-sm text-sidebar-foreground/55 hover:text-sidebar-foreground/80",
+        active && "border-solid text-sidebar-foreground/80",
+        collapsed && "md:justify-center md:px-0",
+      )}
+    >
+      <Icon className="h-4 w-4 shrink-0" />
+      <span className={cn("flex-1", collapsed && "md:hidden")}>{nome}</span>
+      <span className={cn("rounded border border-sidebar-foreground/30 px-1.5 text-[11px] leading-5", collapsed && "md:hidden")}>da attivare</span>
+    </Link>
+  );
 }
 
 function VoceBloccata({ label, icon: Icon, motivo }: { label: string; icon: LucideIcon; motivo: string }) {
@@ -584,6 +611,7 @@ export function Sidebar() {
   // dei moduli compare SOLO se il modulo è enabled per il tenant.
   const [enabledModules, setEnabledModules] = useState<Set<string>>(new Set());
   const [moduliMenu, setModuliMenu] = useState<ModuloPerMenu[]>([]);
+  const daAttivare = moduliMenu.length > 0;
   // Pannello Zabbix (passo 7.4): fuori dal catalogo dei moduli, in menu solo se acquistato, configurato e acceso.
   const [pannelloZabbix, setPannelloZabbix] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -758,36 +786,41 @@ export function Sidebar() {
         {motivoBlocco("scansioni_va", presenze)
           ? <VoceBloccata label="VA" icon={Bug} motivo={motivoBlocco("scansioni_va", presenze) ?? ""} />
           : <NavGroup icon={Bug} label="VA" items={isAdmin ? vaSubItems : vaSubItems.filter((i) => i.href !== VA_CONFIGURAZIONE)} open={vaOpen} setOpen={setVaOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />}
-        {/* ESET: solo col modulo acceso per il cliente (i moduli si vedono se acquistati, Riccardo 01/12/2026). */}
-        {enabledModules.has("eset") && (
-          <NavGroup icon={ShieldPlus} label="Endpoint Security" items={esetSubItems} open={esetOpen} setOpen={setEsetOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
-        )}
-        {/* ESVA: come ESET, solo col modulo acceso per il cliente (02/12/2026). */}
-        {enabledModules.has("esva") && (
-          <NavGroup icon={MailCheck} label="Mail Security" items={esvaSubItems} open={esvaOpen} setOpen={setEsvaOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
-        )}
-        {/* Aggiornamenti: fuori da «Applicativi» dal 02/12/2026 (Riccardo), voce di primo livello col modulo installato. */}
-        {enabledModules.has("patch_management") && (
-          <NavItem href="/patch-management" icon={PackageCheck} label="Aggiornamenti" active={isActive("/patch-management")} collapsed={collapsed} onNavigate={closeMobile} />
-        )}
-        {/* L'archivio delle password è un prodotto a sé (Riccardo, 01/12/2026: «potrebbe stare completamente fuori come VA
-            e altri moduli»): voce di primo livello. Credenziali e Controller di rete sono tornati dentro Network. */}
-        {/* Modulo opzionale dal 02/12/2026 (Riccardo: «è opzione»): finché i moduli non sono letti la voce resta, per non
-            farla lampeggiare a chi la usa. */}
-        {(moduliMenu.length === 0 || enabledModules.has("password_manager")) && (
-          <NavItem href="/archivio" icon={LockKeyhole} label="Password manager" active={isActive("/archivio")} collapsed={collapsed} onNavigate={closeMobile} />
-        )}
+        {/* I prodotti (Riccardo, 05/12/2026): acceso → le sue pagine; non attivo → voce «da attivare» verso la sua pagina
+            di presentazione, per farlo conoscere. Finché i moduli non sono letti (`moduliMenu` vuoto) non si mostra
+            nessuna voce «da attivare», per non farle lampeggiare. */}
+        {enabledModules.has("eset")
+          ? <NavGroup icon={ShieldPlus} label="Endpoint Security" items={esetSubItems} open={esetOpen} setOpen={setEsetOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
+          : daAttivare && <VoceDaAttivare chiave="eset" icon={ShieldPlus} active={isActive(hrefDaAttivare("eset"))} collapsed={collapsed} onNavigate={closeMobile} />}
+        {enabledModules.has("esva")
+          ? <NavGroup icon={MailCheck} label="Mail Security" items={esvaSubItems} open={esvaOpen} setOpen={setEsvaOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
+          : daAttivare && <VoceDaAttivare chiave="esva" icon={MailCheck} active={isActive(hrefDaAttivare("esva"))} collapsed={collapsed} onNavigate={closeMobile} />}
+        {/* SIEM (Wazuh): voce a sé. Per ora porta agli allarmi di sicurezza; la console vera è un lavoro a parte. */}
+        {enabledModules.has("wazuh")
+          ? <NavItem href="/security-alerts" icon={Siren} label="SIEM" active={isActive("/security-alerts")} collapsed={collapsed} onNavigate={closeMobile} />
+          : daAttivare && <VoceDaAttivare chiave="wazuh" icon={Siren} active={isActive(hrefDaAttivare("wazuh"))} collapsed={collapsed} onNavigate={closeMobile} />}
         {/* DATIA MON: monitoraggio (Zabbix), pagina del cliente, aggiunta apparati e configurazione. */}
-        {datiaMonItems.length > 0 && (
-          <NavGroup icon={Activity} label="DatIA Mon" items={datiaMonItems} open={datiaMonOpen} setOpen={setDatiaMonOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
-        )}
+        {datiaMonItems.length > 0
+          ? <NavGroup icon={Activity} label="DatIA Mon" items={datiaMonItems} open={datiaMonOpen} setOpen={setDatiaMonOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
+          : daAttivare && <VoceDaAttivare chiave="zabbix" icon={Activity} active={isActive(hrefDaAttivare("zabbix"))} collapsed={collapsed} onNavigate={closeMobile} />}
+        {/* Edge: con la sonda il prodotto si usa da «VA»; senza, la voce «da attivare». */}
+        {!enabledModules.has("edge") && daAttivare && <VoceDaAttivare chiave="edge" icon={Radar} active={isActive(hrefDaAttivare("edge"))} collapsed={collapsed} onNavigate={closeMobile} />}
+        {/* Aggiornamenti: fuori da «Applicativi» dal 02/12/2026 (Riccardo), voce di primo livello col modulo installato. */}
+        {enabledModules.has("patch_management")
+          ? <NavItem href="/patch-management" icon={PackageCheck} label="Aggiornamenti" active={isActive("/patch-management")} collapsed={collapsed} onNavigate={closeMobile} />
+          : daAttivare && <VoceDaAttivare chiave="patch_management" icon={PackageCheck} active={isActive(hrefDaAttivare("patch_management"))} collapsed={collapsed} onNavigate={closeMobile} />}
+        {/* L'archivio delle password è un prodotto a sé (Riccardo, 01/12/2026), modulo opzionale dal 02/12/2026: finché i
+            moduli non sono letti la voce resta, per non farla lampeggiare a chi la usa. */}
+        {(moduliMenu.length === 0 || enabledModules.has("password_manager"))
+          ? <NavItem href="/archivio" icon={LockKeyhole} label="Password manager" active={isActive("/archivio")} collapsed={collapsed} onNavigate={closeMobile} />
+          : <VoceDaAttivare chiave="password_manager" icon={LockKeyhole} active={isActive(hrefDaAttivare("password_manager"))} collapsed={collapsed} onNavigate={closeMobile} />}
         {/* Inventario — la voce "Servizi NIS2" compare solo se il modulo è abilitato */}
         <NavGroup icon={Package} label="Inventario" bloccato={motivoBlocco("inventario", presenze)} items={enabledModules.has("nis2_inventory") ? inventorySubItems : inventorySubItems.filter((i) => i.href !== "/services")} open={inventoryOpen} setOpen={setInventoryOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
 
         {/* Network Services — DNS / DHCP / bridge (solo se il modulo è abilitato) */}
-        {enabledModules.has("network_services") && (
-          <NavGroup icon={ServerCog} label="Network Services" items={networkServicesSubItems} open={networkServicesOpen} setOpen={setNetworkServicesOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
-        )}
+        {enabledModules.has("network_services")
+          ? <NavGroup icon={ServerCog} label="Network Services" items={networkServicesSubItems} open={networkServicesOpen} setOpen={setNetworkServicesOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
+          : daAttivare && <VoceDaAttivare chiave="network_services" icon={ServerCog} active={isActive(hrefDaAttivare("network_services"))} collapsed={collapsed} onNavigate={closeMobile} />}
         {/* Applicativi (Riccardo, 19/10): al posto del Launchpad a tessere e delle voci sparse
             dei moduli. Ogni prodotto con le sue pagine interne e la sua console. */}
         <NavGroup icon={LayoutGrid} label="Applicativi" bloccato={motivoBlocco("applicativi", presenze)} items={applicativiItems} open={applicativiOpen} setOpen={setApplicativiOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />

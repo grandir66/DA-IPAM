@@ -4,6 +4,10 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## 2026-12-05 — Dashboard più veloce: i conti pesanti tenuti in memoria
+
+- **Cambiato** — «Da sistemare» (rilegge tutti i rilievi del cliente) si tiene 5 minuti, i dati della Dashboard un minuto; scaduti si risponde col risultato tenuto e lo si ricalcola a pagina mandata (`src/lib/memoria-breve.ts`). Perché: Riccardo, 05/12, la Dashboard «ancora lentissima» dopo la v0.9.1469; il journal dell'hub 533 diceva «da sistemare» 3 s e dati della dashboard 2 s su 7-8 s, a ogni apertura.
+
 ## 2026-12-05 — Pagine più veloci: niente pagine costruite in anticipo
 
 - **Cambiato** — I collegamenti non chiedono più al server di costruire in anticipo le pagine a cui portano (`prefetch` di Next spento di serie, `src/components/link.tsx`; una prova vieta l'import diretto da `next/link`). La Dashboard mostra subito menu e pulsanti e i riquadri arrivano quando sono pronti; nel journal una riga «[casa] lenta» coi tempi per riquadro quando si superano 500 ms. Perché: Riccardo, 05/12, «perché è così lenta l'apertura della dashboard e di alcune pagine?». Misurato sull'hub 533: Reti faceva costruire 473 pagine in anticipo (9 s con dati pronti in 0,8 s), la Dashboard 43, e la Dashboard teneva fermo l'unico processo 6-8 s, facendo aspettare anche le altre richieste.

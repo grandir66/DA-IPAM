@@ -1,0 +1,43 @@
+/**
+ * Memoria breve per i conti pesanti delle pagine (05/12/2026, Dashboard dell'hub 533 a 7-8 s: «da sistemare»
+ * 3 s, dati della dashboard 2 s). L'IPAM gira su un solo processo e le letture di better-sqlite3 lo tengono
+ * fermo: rifare quei conti a ogni apertura faceva aspettare tutti.
+ *
+ * Regola: dentro `durataMs` si risponde col risultato tenuto. Scaduto, si risponde ancora con quello e lo si
+ * ricalcola subito dopo, a pagina già mandata; un secondo ricalcolo non parte se uno è già in corso. Il
+ * primo calcolo, senza niente in memoria, si fa subito. Un errore del ricalcolo lascia il valore vecchio e
+ * si scrive nel registro (non si nasconde).
+ */
+type Voce<T> = { valore: T; scade: number; inCorso: boolean };
+
+const voci = new Map<string, Voce<unknown>>();
+
+export async function memoriaBreve<T>(chiave: string, durataMs: number, calcola: () => T | Promise<T>): Promise<T> {
+  const voce = voci.get(chiave) as Voce<T> | undefined;
+  const ora = Date.now();
+  if (voce) {
+    if (voce.scade <= ora && !voce.inCorso) {
+      voce.inCorso = true;
+      setTimeout(async () => {
+        try {
+          voce.valore = await calcola();
+          voce.scade = Date.now() + durataMs;
+        } catch (e) {
+          console.error(`[memoria-breve] ricalcolo di ${chiave} fallito:`, e instanceof Error ? e.message : String(e));
+        } finally {
+          voce.inCorso = false;
+        }
+      }, 0);
+    }
+    return voce.valore;
+  }
+  const valore = await calcola();
+  voci.set(chiave, { valore, scade: Date.now() + durataMs, inCorso: false });
+  return valore;
+}
+
+/** Per le prove e dopo una scrittura che cambia i dati: si dimentica la chiave (o tutto). */
+export function dimenticaMemoriaBreve(chiave?: string): void {
+  if (chiave) voci.delete(chiave);
+  else voci.clear();
+}

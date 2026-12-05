@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { memoriaBreve } from "@/lib/memoria-breve";
 import type Database from "better-sqlite3";
 import { getTenantDb, withTenant } from "@/lib/db-tenant";
 import { barreReteDiSerie, cvssPerRotte } from "@/lib/rilievi/barre-di-serie";
@@ -115,8 +116,16 @@ function contestoRiquadro(gravi: number, alte: number, programmi: number): strin
   return `${gravi} gravi · ${alte} alte · ${n}`;
 }
 
-function riquadroDaSistemare(c: ContestoCliente): RiquadroCliente {
-  const dati = daSistemare(c);
+/**
+ * Per la Dashboard: lo stesso conto tenuto 5 minuti (lo rifà a pagina mandata). I rilievi cambiano solo dopo
+ * le scansioni e il conto rilegge tutti i rilievi del cliente: 3 s sull'hub 533 il 05/12/2026.
+ */
+function daSistemareInMemoria(c: ContestoCliente): Promise<DaSistemare> {
+  return memoriaBreve(`da-sistemare:${c.tenantCode}`, 5 * 60_000, () => daSistemare(c));
+}
+
+async function riquadroDaSistemare(c: ContestoCliente): Promise<RiquadroCliente> {
+  const dati = await daSistemareInMemoria(c);
   const aperti = dati.gravi + dati.alte;
   return {
     numero: String(aperti),
@@ -126,8 +135,8 @@ function riquadroDaSistemare(c: ContestoCliente): RiquadroCliente {
   };
 }
 
-function attenzioneDaSistemare(c: ContestoCliente): VoceAttenzione[] {
-  const dati = daSistemare(c);
+async function attenzioneDaSistemare(c: ContestoCliente): Promise<VoceAttenzione[]> {
+  const dati = await daSistemareInMemoria(c);
   const gravi = dati.programmi.filter((p) => p.gravita === "grave");
   const voci: VoceAttenzione[] = [...gravi.filter((p) => p.sfruttato), ...gravi.filter((p) => !p.sfruttato)]
     .slice(0, MASSIMO_VOCI)

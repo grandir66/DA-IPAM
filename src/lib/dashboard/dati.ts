@@ -1,3 +1,4 @@
+import { memoriaBreve } from "@/lib/memoria-breve";
 /**
  * I dati dei widget della Dashboard, fuori dalla pagina (Riccardo, 12/11/2026: «i widget completi, semplicemente
  * filtrati»): la casa a riquadri (Dashboard in `/` e pagina dell'utente «Cliente» in /cliente, una sola dal
@@ -99,8 +100,17 @@ export async function moduliDashboard(tenantCode: string, ruolo: string | undefi
   return { riquadri, integrationErrors, integrationWarnings, moduleStates };
 }
 
-/** Indicatori, sicurezza, accessi, reti e cose da sistemare. `moduleStates` dice quali fonti sono configurate. */
+/**
+ * Indicatori, sicurezza, accessi, reti e cose da sistemare. `moduleStates` dice quali fonti sono configurate.
+ * Tenuti un minuto e ricalcolati a pagina mandata (05/12/2026: 2 s a ogni apertura sull'hub 533).
+ */
 export async function datiDashboard(tenantCode: string, moduleStates: ModuleState[]) {
+  return memoriaBreve(`dati-dashboard:${tenantCode}:${JSON.stringify(moduleStates)}`, 60_000, () =>
+    calcolaDatiDashboard(tenantCode, moduleStates),
+  );
+}
+
+async function calcolaDatiDashboard(tenantCode: string, moduleStates: ModuleState[]) {
   const stats = withTenant(tenantCode, () => getDashboardStats());
   const networks = withTenant(tenantCode, () => getNetworks());
   const monitorStats = withTenant(tenantCode, () => getKnownHostStats());

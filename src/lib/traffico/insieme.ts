@@ -12,6 +12,8 @@ import { apparatiPerIndirizzo } from "./apparati";
 import { dbTraffico, GIORNI_TENUTI } from "./lettura";
 import { nomiDegliIp, type NomeDiIp } from "./quadro";
 import { creaCercatore, elencoOggetti, PREFISSO_CHIAVE_OGGETTO } from "./oggetti";
+import { creaNomeDestinazione } from "./esterno";
+import { chiaveDestinazioni } from "./destinazioni-chiave";
 import { eReteVideo, sommaPerTipo, tipoCoppia, type QuotaTipo } from "./tipi-traffico";
 
 export const VISTE = ["reti", "host", "coppie"] as const;
@@ -219,11 +221,15 @@ export interface InsiemeTraffico extends Insieme {
   nomi_chiesti: NomeChiesto[];
   /** Chi raccoglie il traffico: i collector attivi e gli apparati che mandano flussi. Serve al filtro e a dare i nomi nella colonna. */
   raccoglitori: Raccoglitore[];
+  /** Per le coppie della pagina con un capo «fuori dalla rete»: quante destinazioni vere e la più grossa.
+   * Chiave `interno|proto|porta` (`chiaveDestinazioni`). Manca = il collector non ha mandato le destinazioni. */
+  destinazioni: Record<string, RiassuntoDestinazioni>;
   troncato: boolean;
 }
+export interface RiassuntoDestinazioni { n: number; ip: string; nome: string | null }
 
 /** La chiave della rete di un indirizzo, con le reti censite lette una volta. */
-function creaReteDi(): { reti: ReteVista[]; reteDi: (ip: string) => string; retiVideo: Set<string> } {
+export function creaReteDi(): { reti: ReteVista[]; reteDi: (ip: string) => string; retiVideo: Set<string> } {
   const reti: ReteVista[] = getNetworks().map((n) => ({ chiave: String(n.id), nome: n.name, cidr: n.cidr }));
   // Gli oggetti con nome (tappa 3): un indirizzo fuori dal censimento prende il nome della rete che gli è stata data.
   const oggetti = elencoOggetti();
@@ -293,7 +299,32 @@ export function insiemeTraffico(filtro: FiltroInsieme & { giorni?: number }): In
   const nomiChiesti = d.prepare(`
     SELECT tipo, nome, SUM(conteggio) AS conteggio, COUNT(DISTINCT client) AS host FROM traffico_nomi
     WHERE tipo IN ('dns', 'sni') AND giorno >= date('now', ?) AND ultima_vista >= ? GROUP BY tipo, nome ORDER BY conteggio DESC LIMIT 15`).all(da, dalle ?? "") as NomeChiesto[];
-  return { ...esito, giorni, dalle, reti_censite: reti, nomi: nomiDegliIp(ipDellaPagina), nomi_chiesti: nomiChiesti, raccoglitori: raccoglitori(), troncato };
+  return { ...esito, giorni, dalle, reti_censite: reti, nomi: nomiDegliIp(ipDellaPagina), nomi_chiesti: nomiChiesti, raccoglitori: raccoglitori(), destinazioni: riassuntoDestinazioni(esito.coppie, giorni), troncato };
+}
+
+/** Le destinazioni vere dietro «fuori dalla rete», per le coppie della pagina (05/12/2026, Riccardo: «fuori dalla rete
+ * non vuol dire assolutamente niente se non posso vedere le destinazioni»). Copia e flussi: vale il massimo. */
+function riassuntoDestinazioni(coppie: RigaCoppia[], giorni: number): Record<string, RiassuntoDestinazioni> {
+  const interni = [...new Set(coppie.flatMap((c) => (c.server === ESTERNO ? [c.client] : c.client === ESTERNO ? [c.server] : [])))];
+  if (interni.length === 0) return {};
+  const d = dbTraffico();
+  const righe = d.prepare(`
+    SELECT interno, proto, porta, ip, MAX(byte) AS byte FROM (
+      SELECT collector_id, fonte, interno, proto, porta, ip, SUM(byte) AS byte FROM traffico_esterni
+      WHERE giorno >= date('now', ?) AND ip <> 'altri' AND interno IN (${interni.map(() => "?").join(",")})
+      GROUP BY collector_id, fonte, interno, proto, porta, ip)
+    GROUP BY interno, proto, porta, ip`).all(`-${Math.max(0, giorni - 1)} days`, ...interni) as { interno: string; proto: number; porta: number; ip: string; byte: number }[];
+  const per = new Map<string, { n: number; ip: string; byte: number }>();
+  for (const r of righe) {
+    const k = chiaveDestinazioni(r.interno, r.proto, r.porta);
+    const g = per.get(k);
+    if (!g) per.set(k, { n: 1, ip: r.ip, byte: r.byte });
+    else { g.n += 1; if (r.byte > g.byte) { g.ip = r.ip; g.byte = r.byte; } }
+  }
+  const nomeDi = creaNomeDestinazione(d);
+  const esito: Record<string, RiassuntoDestinazioni> = {};
+  for (const [k, g] of per) esito[k] = { n: g.n, ip: g.ip, nome: nomeDi(g.ip).nome };
+  return esito;
 }
 
 /** I collector registrati (copia) e gli apparati che mandano flussi, coi nomi dell'inventario. */

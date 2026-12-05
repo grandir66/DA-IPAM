@@ -1,3 +1,3 @@
 """Collector di traffico: conta chi parla con chi dal mirror. Solo libreria standard."""
 
-VERSIONE = "0.4.1"
+VERSIONE = "0.5.0"

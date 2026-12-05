@@ -79,7 +79,7 @@ COLONNE_ACCESSO = ("seq", "inizio", "client", "server", "protocollo", "utente", 
 # ZONA ROSSA (nomi utente): sul collector restano 2 giorni, quanto basta perché IPAM li legga anche dopo un fermo.
 GIORNI_ACCESSI = 2
 COLONNE_CONNESSIONE = ("seq", "inizio", "client", "server", "porta", "tentate", "senza_risposta", "rifiutate", "ripetute", "riuscite", "ms_minimo", "ms_mediano")
-COLONNE_ESTERNO = ("seq", "inizio", "interno", "ip", "verso", "proto", "porta", "byte", "pacchetti", "flussi")
+COLONNE_ESTERNO = ("seq", "inizio", "interno", "ip", "verso", "proto", "porta", "byte", "pacchetti", "flussi", "fonte")
 COLONNE_NOME_IP = ("seq", "visto", "ip", "tipo", "nome")
 COLONNE_IDENTITA = ("seq", "visto", "mac", "ip", "vlan", "fonte", "nome", "tipo")
 COLONNE_FATTO = ("seq", "visto", "tipo", "client", "server", "porta", "dettaglio")
@@ -116,6 +116,9 @@ def apri(percorso: str) -> sqlite3.Connection:
     # Chi ha visto la coppia fra gli apparati che mandano flussi (01/12): indirizzi separati da virgola, NULL = copia.
     if "apparati" not in gia:
         db.execute("ALTER TABLE coppia ADD COLUMN apparati TEXT")
+    # Destinazioni esterne anche dai flussi degli apparati (05/12): la fonte dice chi le ha viste, le righe vecchie sono mirror.
+    if "fonte" not in [c[1] for c in db.execute("PRAGMA table_info(esterno)")]:
+        db.execute("ALTER TABLE esterno ADD COLUMN fonte TEXT NOT NULL DEFAULT 'mirror'")
     # Archivio nato prima dei tipi di traffico per interfaccia (01/12): protocollo e porta del servizio, 0 = non distinti.
     gia = [c[1] for c in db.execute("PRAGMA table_info(apparato_flussi)")]
     for colonna in ("proto", "porta"):
@@ -237,11 +240,11 @@ def leggi_identita(db: sqlite3.Connection, dopo: int, limite: int):
     return righe, ultimo, altri, False
 
 
-def scrivi_esterni(db: sqlite3.Connection, inizio: str, voci: list[dict]) -> int:
+def scrivi_esterni(db: sqlite3.Connection, inizio: str, voci: list[dict], fonte: str = "mirror") -> int:
     with transazione(db):
         db.executemany(
-            "INSERT INTO esterno (inizio, interno, ip, verso, proto, porta, byte, pacchetti, flussi) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            [(inizio, v["interno"], v["ip"], v["verso"], v["proto"], v["porta"], v["byte"], v["pacchetti"], v["flussi"]) for v in voci],
+            "INSERT INTO esterno (inizio, interno, ip, verso, proto, porta, byte, pacchetti, flussi, fonte) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [(inizio, v["interno"], v["ip"], v["verso"], v["proto"], v["porta"], v["byte"], v["pacchetti"], v["flussi"], fonte) for v in voci],
         )
     return len(voci)
 

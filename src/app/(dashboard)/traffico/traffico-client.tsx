@@ -124,7 +124,7 @@ export function TrafficoClient({ iniziale, admin }: { iniziale: Dati; admin: boo
       />
 
       {scheda === "insieme" ? (
-        <Insieme key={reteScelta ?? "tutte"} conCollector={q.collector.length > 0} reteIniziale={reteScelta} />
+        <Insieme key={reteScelta ?? "tutte"} conCollector={q.collector.length > 0} reteIniziale={reteScelta} admin={admin} />
       ) : scheda === "esterno" ? (
         <Esterno admin={admin} />
       ) : scheda === "nonva" ? (

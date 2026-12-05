@@ -216,6 +216,9 @@ interfacce d'ingresso e d'uscita (ifIndex SNMP):
   verso di chi apre la connessione; al più 3.000 righe per finestra, le più grosse. Lo Stormshield racconta le
   pubblicazioni al contrario (destinazione = server interno, «dopo il NAT» = pubblico): dei due indirizzi quello di
   rete privata è l'interno (0.4.1);
+- dalla 0.5.0 `GET /v1/esterni` porta `fonte` e le destinazioni esterne arrivano anche dai flussi degli apparati
+  (prima solo dalla copia): per ogni destinazione vince l'apparato che ne ha visti più byte, come per le coppie; IPAM
+  prende il massimo fra copia e flussi. Un archivio di prima prende la colonna da solo (le righe vecchie sono `mirror`);
 - `/v1/stato` elenca gli apparati visti (`apparati`: indirizzo, fonte, prima e ultima finestra, versione del
   protocollo, campionamento dichiarato). Un apparato dichiarato che tace si riconosce da `ultimo_visto`.
 

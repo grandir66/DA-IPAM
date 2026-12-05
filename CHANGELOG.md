@@ -22,6 +22,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 - **Aggiunto** — In Panoramica ESVA ogni colonna dell'andamento apre «Messaggi fermati» con solo quel giorno (filtro «Giorno» che si toglie, anche nel CSV). Perché: era l'unico punto della tavola approvata il 02/12 non fatto; Riccardo, 03/12: «Sì, così». Restano come sono, confermati: «In quarantena» conta gli ultimi 31 giorni, la colonna «Verso» e il verso ricavato dal mittente.
 
+## 2026-12-05 — Traffico: le destinazioni vere dietro «fuori dalla rete»
+
+- **Aggiunto** — In «Chi parla con chi › Per coppia», sotto «fuori dalla rete» compaiono quante destinazioni ci sono e la più grossa; un clic apre il riquadro «Destinazioni» (nome, indirizzo, paese, fornitore, volume) per quell'host e quel servizio, con «Dai un nome» per segnare una rete nota. In «Fra reti», le righe verso fuori hanno «Destinazioni» per la rete intera. Perché: Riccardo, «fuori dalla rete non vuol dire assolutamente niente se non posso vedere le destinazioni e poter correggere, ad esempio, se è una rete nota». Le destinazioni c'erano già (scheda «Verso l'esterno»), la vista delle coppie non le collegava.
+- **Cambiato** — Collector 0.5.0: le destinazioni esterne arrivano anche dai flussi di router e firewall, non solo dalla copia del traffico, con la fonte segnata. IPAM tiene la fonte in `traffico_esterni` (tabella ricostruita una volta, righe vecchie = copia) e prende il massimo fra copia e flussi, mai la somma. Un paese nuovo visto solo da una fonte di flussi nei suoi 14 giorni non fa avviso. Perché: un host visto solo dallo Stormshield non aveva nessuna destinazione.
+
 ## 2026-12-03 — Traffico: le telecamere non finiscono più in «Altro»
 
 - **Cambiato** — Anche il video su porte casuali (RTP) delle telecamere si riconosce: una coppia non riconosciuta con un capo in una subnet che nel nome dice videosorveglianza, telecamere, TVCC, CCTV, NVR o camera è delle telecamere. Perché: sull'IPAM di Domarc era un terzo di «Altro» e dalla porta non si può riconoscere. Vale in «Chi parla con chi»; i tipi per interfaccia degli apparati restano per porta (lì gli indirizzi non ci sono).

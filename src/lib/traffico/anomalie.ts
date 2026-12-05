@@ -20,7 +20,7 @@ import { isIpInCidr } from "@/lib/utils";
 import { eImpianto } from "@/lib/vuln/impianti-in-rete";
 import type { DopoFinestra, FattoCollector, RigaCollector } from "./lettura";
 import { agganciaHost, anomalieIdentita, scriviIdentita, type IdentitaCollector } from "./identita";
-import { esternoValido, registraEsterni, type EsternoCollector } from "./esterno";
+import { esternoValido, fonteEsterno, registraEsterni, type EsternoCollector } from "./esterno";
 import { creaCercaListe, versoCompromessi } from "./liste";
 
 /** I controlli sul contenuto fatti dal collector (`collector-traffico/collector/controlli.py`): il tipo del fatto è il tipo dell'anomalia. */
@@ -206,11 +206,18 @@ function lettoreReti(): (ip: string) => number | null {
 /** Le destinazioni esterne lette da un collector: si scrivono, e un paese mai visto dà `paese_nuovo` (dopo l'apprendimento). */
 export function creaRegistratoreEsterni(sonde: Set<string> = new Set()): (d: Database.Database, collectorId: number, righe: EsternoCollector[]) => void {
   const reteDi = lettoreReti();
-  return (d, collectorId, righe) => {
+  return (d, collectorId, tutte) => {
+    const righe = tutte.filter(esternoValido);
     if (righe.length === 0) return;
     const spenti = new Set((d.prepare("SELECT network_id FROM traffico_controlli WHERE acceso = 0 AND tipo = 'paese_nuovo'").all() as { network_id: number }[]).map((r) => r.network_id));
     const senzaListe = new Set((d.prepare("SELECT network_id FROM traffico_controlli WHERE acceso = 0 AND tipo = 'indirizzo_compromesso'").all() as { network_id: number }[]).map((r) => r.network_id));
-    const nuove = registraEsterni(d, collectorId, righe, (ip) => sonde.has(ip) || spenti.has(reteDi(ip) ?? RETE_NESSUNA));
+    // Le destinazioni dai flussi di una fonte ancora nei suoi 14 giorni si scrivono, ma un paese nuovo visto solo da lei
+    // non fa avviso (è un'abitudine da imparare, come per le coppie). Gli indirizzi compromessi valgono subito.
+    const quando = righe.reduce((m, r) => (r.inizio > m ? r.inizio : m), righe[0].inizio);
+    const imparano = fontiInApprendimento(d, collectorId, quando, new Set(righe.map(fonteEsterno)));
+    const daGiudicare = righe.filter((r) => !imparano.has(fonteEsterno(r)));
+    registraEsterni(d, collectorId, righe.filter((r) => imparano.has(fonteEsterno(r))));
+    const nuove = registraEsterni(d, collectorId, daGiudicare, (ip) => sonde.has(ip) || spenti.has(reteDi(ip) ?? RETE_NESSUNA));
     // gli indirizzi compromessi non hanno apprendimento: valgono dal primo giorno
     nuove.push(...versoCompromessi(righe.filter(esternoValido), creaCercaListe(d)).filter((a) => !sonde.has(a.client) && !senzaListe.has(reteDi(a.client) ?? RETE_NESSUNA)));
     if (nuove.length > 0) scriviAnomalie(d, righe.reduce((m, r) => (r.inizio > m ? r.inizio : m), righe[0].inizio), nuove);

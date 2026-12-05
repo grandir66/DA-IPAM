@@ -96,12 +96,18 @@ def giro(db, cartella_in: str, reti: list[str], doppio: bool, adesso: float | No
             if tradotti:
                 archivio.scrivi_nat(db, inizio_da_nome(nome, mtime), fonte, tradotti)
         scritte += archivio.scrivi_finestra(db, inizio_da_nome(nome, mtime), coppie, fonte=fonte)
-        # Le destinazioni esterne solo dal mirror: i flussi campionati dello stesso tratto le conterebbero due volte.
-        if tetto_esterni > 0 and fonte == "mirror":
-            fuori = piega.esterni(righe, reti, tetto_esterni)
-            if doppio:
-                fuori = [{**v, "byte": v["byte"] // 2, "pacchetti": (v["pacchetti"] + 1) // 2} for v in fuori]
-            archivio.scrivi_esterni(db, inizio_da_nome(nome, mtime), fuori)
+        # Le destinazioni esterne da ogni fonte, con la fonte segnata (05/12): IPAM prende il massimo fra le fonti,
+        # così la copia e i flussi dello stesso tratto non si sommano; un host visto solo dal firewall ha le sue.
+        if tetto_esterni > 0:
+            if fonte == "mirror":
+                fuori = piega.esterni(righe, reti, tetto_esterni)
+                if doppio:
+                    fuori = [{**v, "byte": v["byte"] // 2, "pacchetti": (v["pacchetti"] + 1) // 2} for v in fuori]
+            elif dagli_apparati:
+                fuori = apparati.esterni_massimo(dagli_apparati, reti, tetto_esterni)
+            else:
+                fuori = piega.esterni(righe, reti, tetto_esterni)
+            archivio.scrivi_esterni(db, inizio_da_nome(nome, mtime), fuori, fonte)
         os.unlink(percorso)
     return scritte
 

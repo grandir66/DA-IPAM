@@ -108,3 +108,23 @@ class NomiDegliIndirizzi(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EsterniDaiFlussi(unittest.TestCase):
+    """05/12/2026, Riccardo: «fuori dalla rete non vuol dire niente se non posso vedere le destinazioni». Prima le
+    destinazioni venivano solo dalla copia: un host visto solo dal firewall non ne aveva."""
+
+    def test_due_apparati_sulla_stessa_strada_non_si_sommano(self):
+        from collector import apparati
+        righe = [{**r("10.4.0.10", "93.184.216.34", 50000, 443, 100), "apparato": "10.0.0.1"},
+                 {**r("10.4.0.10", "93.184.216.34", 50000, 443, 120), "apparato": "10.0.0.2"}]
+        v = apparati.esterni_massimo(righe, RETI, 50)
+        self.assertEqual([(x["interno"], x["ip"], x["byte"]) for x in v], [("10.4.0.10", "93.184.216.34", 120)])
+
+    def test_la_fonte_resta_scritta_e_le_vecchie_sono_mirror(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = archivio.apri(os.path.join(d, "a.db"))
+            archivio.scrivi_esterni(db, "2020-01-01 10:00:00", piega.esterni([r("10.4.0.10", "93.184.216.34", 50000, 443, 100)], RETI))
+            archivio.scrivi_esterni(db, "2020-01-01 10:05:00", piega.esterni([r("10.4.0.11", "93.184.216.34", 50000, 443, 100)], RETI), "netflow")
+            righe, *_ = archivio.leggi_esterni(db, 0, 10)
+            self.assertEqual([x["fonte"] for x in righe], ["mirror", "netflow"])

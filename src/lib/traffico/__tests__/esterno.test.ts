@@ -95,5 +95,15 @@ test("dal collector alla vista: archivio locale, nome dato a mano, massimo fra c
     d.prepare("UPDATE traffico_paesi SET prima_vista = ?").run(alle(15));
     await sincronizzaTraffico(finto([...esterni, riga("10.4.0.11", "45.0.0.9", 9), riga("10.4.0.11", "5.9.1.2", 9)], nomi));
     assert.deepEqual(d.prepare("SELECT client, server, gravita, dettaglio FROM traffico_anomalie WHERE tipo = 'paese_nuovo'").all(), [{ client: "10.4.0.11", server: "45.0.0.9", gravita: 2, dettaglio: '{"paese":"BR"}' }]);
+
+    // 05/12 (Riccardo: «fuori dalla rete non vuol dire niente se non posso vedere le destinazioni»): destinazioni anche
+    // dai flussi. Copia e flussi dello stesso tratto: il massimo, non la somma; un paese nuovo visto solo da una fonte di
+    // flussi ancora nei suoi 14 giorni non fa avviso; il filtro per host e servizio legge solo quelle righe.
+    const piu = [riga("10.4.0.12", "93.184.216.34", 300), riga("10.4.0.12", "93.184.216.34", 500, { fonte: "netflow" }),
+      riga("10.4.0.12", "2001:db8::1", 7, { fonte: "netflow" }), riga("10.4.0.12", "5.9.1.1", 50, { porta: 22 })];
+    await sincronizzaTraffico(finto([...esterni, riga("10.4.0.11", "45.0.0.9", 9), riga("10.4.0.11", "5.9.1.2", 9), ...piu], nomi));
+    const solo = esternoTraffico({ giorni: 1, per: "destinazione", solo: { interno: "10.4.0.12", proto: 6, porta: 443 } });
+    assert.deepEqual(solo.righe.map((x) => [x.chiave, x.byte]), [["93.184.216.34", 500], ["2001:db8::1", 7]]);
+    assert.equal((d.prepare("SELECT COUNT(*) AS n FROM traffico_anomalie WHERE tipo = 'paese_nuovo'").get() as { n: number }).n, 1);
   });
 });

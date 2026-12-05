@@ -74,6 +74,22 @@ def coppie_massimo(righe: list[dict], reti: list[str]) -> list[dict]:
     return [{**c, "apparati": ",".join(sorted(chi.get(k, ()))[:MAX_APPARATI_PER_COPPIA])} for k, c in migliori.items()]
 
 
+def esterni_massimo(righe: list[dict], reti: list[str], tetto: int) -> list[dict]:
+    """Le destinazioni esterne dai flussi (05/12/2026, Riccardo: «fuori dalla rete non vuol dire niente se non posso
+    vedere le destinazioni»): calcolate apparato per apparato, poi per ogni destinazione vince l'apparato che ne ha visti
+    più byte, come per le coppie. Router e firewall sulla stessa strada non la contano due volte."""
+    per_apparato: dict[str, list[dict]] = {}
+    for r in righe:
+        per_apparato.setdefault(r.get("apparato", ""), []).append(r)
+    migliori: dict[tuple, dict] = {}
+    for gruppo in per_apparato.values():
+        for v in piega.esterni(gruppo, reti, tetto):
+            k = (v["interno"], v["ip"], v["verso"], v["proto"], v["porta"])
+            if k not in migliori or v["byte"] > migliori[k]["byte"]:
+                migliori[k] = v
+    return list(migliori.values())
+
+
 _RETI_PRIVATE = tuple(ipaddress.ip_network(r) for r in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "fc00::/7"))
 
 

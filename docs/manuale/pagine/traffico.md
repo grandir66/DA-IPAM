@@ -87,10 +87,21 @@ coppia**: **Chi**, **Verso chi**, **Servizio**, **Tipo**, **Volume**, **Pacchett
 (▣ e il nome del collector per la copia, ⇄ e il nome dell'apparato per i flussi: una coppia vista da più fonti le
 mostra tutte), **Ultima volta**.
 
+**Fuori dalla rete, con le destinazioni vere.** Nelle coppie, sotto «fuori dalla rete» c'è quante destinazioni ci
+sono dietro e la più grossa (per esempio «12 destinazioni · login.microsoftonline.com ▸»); un clic apre in fondo il
+riquadro **Destinazioni**: per quell'host e quel servizio, ogni destinazione con nome, indirizzo, paese, fornitore,
+volume e ultima volta. In **Fra reti**, sulle righe con **Fuori dalla rete**, **Destinazioni** apre lo stesso elenco
+per tutta la rete. Un amministratore ha **Dai un nome** (o **Cambia nome**): una rete nota (un fornitore, una sede,
+un servizio cloud) da lì in poi compare col suo nome in tutte le schede. **✕ Chiudi** toglie il riquadro. Se sotto
+«fuori dalla rete» c'è scritto «destinazioni non mandate dal collector», quel collector non le manda ancora (prima
+della 0.5.0 arrivavano solo dalla copia del traffico, non dai flussi di router e firewall). Il collector tiene le 50
+destinazioni più pesanti per host: il resto è detto in fondo al riquadro.
+
 ### Come si usa
 
 1. Scegli il periodo e il modo di guardare: reti, host o coppie.
 2. Da una riga fra reti, **Vedi le coppie** apre i singoli indirizzi; **Torna alle reti** risale.
+   **Destinazioni** (sulle righe verso fuori) mostra con chi fuori parla quella rete.
 3. Su un host, **Andamento** disegna il suo volume nelle ultime 24 ore; **Torna a tutta la rete** chiude.
 
 Con molti dati la pagina avvisa che i numeri sono calcolati sulle coppie più pesanti.
@@ -263,6 +274,8 @@ giusto.
   o chiuso da una regola.
 - **Far mandare i flussi da un MikroTik**: **Collector e controlli** › **Collega un apparato**, scegli apparato e
   collector, **Copia** i comandi sul router e sul collector.
+- **Capire dove va il traffico «fuori dalla rete»**: **Chi parla con chi** › **Per coppia**, clic su «N destinazioni»
+  sotto «fuori dalla rete»; una rete nota si segna con **Dai un nome**.
 - **Vedere solo quello che racconta il firewall**: **Chi parla con chi**, **Raccolto da** › il nome del firewall.
 - **Sapere chi da internet arriva ai server**: **Verso l'esterno** › **Pubblicazioni usate davvero**; ▲ **Non trovata
   nelle regole lette** è da guardare.

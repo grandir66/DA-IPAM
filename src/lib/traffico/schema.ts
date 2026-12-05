@@ -49,9 +49,9 @@ export function assicuraTabelleTraffico(db: Database.Database): void {
       PRIMARY KEY (giorno, client, server, porta, collector_id)) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS traffico_esterni (
       giorno TEXT NOT NULL, ip TEXT NOT NULL, interno TEXT NOT NULL, verso TEXT NOT NULL DEFAULT 'fuori',
-      proto INTEGER NOT NULL, porta INTEGER NOT NULL, collector_id INTEGER NOT NULL,
+      proto INTEGER NOT NULL, porta INTEGER NOT NULL, collector_id INTEGER NOT NULL, fonte TEXT NOT NULL DEFAULT 'mirror',
       byte INTEGER NOT NULL, pacchetti INTEGER NOT NULL, flussi INTEGER NOT NULL, prima_vista TEXT NOT NULL, ultima_vista TEXT NOT NULL,
-      PRIMARY KEY (giorno, ip, interno, verso, proto, porta, collector_id)) WITHOUT ROWID;
+      PRIMARY KEY (giorno, ip, interno, verso, proto, porta, collector_id, fonte)) WITHOUT ROWID;
     CREATE INDEX IF NOT EXISTS idx_traffico_esterni_interno ON traffico_esterni (interno, giorno);
     CREATE TABLE IF NOT EXISTS traffico_nomi_ip (ip TEXT NOT NULL, tipo TEXT NOT NULL, nome TEXT NOT NULL, ultima_vista TEXT NOT NULL, PRIMARY KEY (ip, tipo)) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS traffico_paesi (paese TEXT PRIMARY KEY, prima_vista TEXT NOT NULL);
@@ -73,6 +73,24 @@ export function assicuraTabelleTraffico(db: Database.Database): void {
     CREATE INDEX IF NOT EXISTS idx_traffico_ore_client ON traffico_ore (client, ora);
     CREATE INDEX IF NOT EXISTS idx_traffico_ore_server ON traffico_ore (server, ora);
   `);
+  // Destinazioni esterne anche dai flussi degli apparati (05/12): `fonte` entra nella chiave come per le coppie, così
+  // copia e flussi dello stesso tratto non si sommano (si legge il massimo). La tabella di prima si ricostruisce una volta.
+  if (!(db.prepare("PRAGMA table_info(traffico_esterni)").all() as { name: string }[]).some((c) => c.name === "fonte")) {
+    db.transaction(() => {
+      db.exec(`
+        CREATE TABLE traffico_esterni_v2 (
+          giorno TEXT NOT NULL, ip TEXT NOT NULL, interno TEXT NOT NULL, verso TEXT NOT NULL DEFAULT 'fuori',
+          proto INTEGER NOT NULL, porta INTEGER NOT NULL, collector_id INTEGER NOT NULL, fonte TEXT NOT NULL DEFAULT 'mirror',
+          byte INTEGER NOT NULL, pacchetti INTEGER NOT NULL, flussi INTEGER NOT NULL, prima_vista TEXT NOT NULL, ultima_vista TEXT NOT NULL,
+          PRIMARY KEY (giorno, ip, interno, verso, proto, porta, collector_id, fonte)) WITHOUT ROWID;
+        INSERT INTO traffico_esterni_v2 (giorno, ip, interno, verso, proto, porta, collector_id, fonte, byte, pacchetti, flussi, prima_vista, ultima_vista)
+          SELECT giorno, ip, interno, verso, proto, porta, collector_id, 'mirror', byte, pacchetti, flussi, prima_vista, ultima_vista FROM traffico_esterni;
+        DROP TABLE traffico_esterni;
+        ALTER TABLE traffico_esterni_v2 RENAME TO traffico_esterni;
+        CREATE INDEX IF NOT EXISTS idx_traffico_esterni_interno ON traffico_esterni (interno, giorno);
+      `);
+    })();
+  }
   // `fonte` (mirror, netflow, sflow) fa parte della chiave: i flussi campionati di un apparato non si
   // sommano al mirror dello stesso tratto. La chiave primaria non si altera: la tabella nata senza
   // `fonte` (20/11, prima di NetFlow e sFlow) si ricostruisce una volta, con le righe che ha.

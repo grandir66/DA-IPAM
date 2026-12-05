@@ -10,12 +10,14 @@ import { Pagination } from "@/components/shared/pagination";
 import { Etichetta, Pannello, TempoRelativo, TesseraNumero, Vuoto } from "@/components/shared/console";
 import { fetchJson } from "@/lib/fetch-json";
 import { formattaByte, protoPorta } from "@/lib/traffico/frasi";
-import type { FonteVista, InsiemeTraffico, Servizio, Vista } from "@/lib/traffico/insieme";
+import type { FonteVista, InsiemeTraffico, RigaCoppia, Servizio, Vista } from "@/lib/traffico/insieme";
+import { chiaveDestinazioni } from "@/lib/traffico/destinazioni-chiave";
 import { tipoDi, tipoTraffico } from "@/lib/traffico/tipi-traffico";
 import { cn } from "@/lib/utils";
 import { BarraTipi, NomeTipo, RaccoltoDa, TasselloTipo, quotaTipo } from "./tipi";
 import { Indirizzo } from "./pezzi";
 import { Andamento } from "./andamento";
+import { Destinazioni, type SceltaDestinazioni } from "./destinazioni";
 
 const TUTTE = "tutte";
 const OGNI_FONTE = "tutto";
@@ -44,8 +46,9 @@ function Servizi({ servizi }: { servizi: Servizio[] }) {
 }
 
 /** Il traffico sulla rete intera: fra reti, per host, per coppia. */
-export function Insieme({ conCollector, reteIniziale }: { conCollector: boolean; reteIniziale?: string }) {
+export function Insieme({ conCollector, reteIniziale, admin = false }: { conCollector: boolean; reteIniziale?: string; admin?: boolean }) {
   const [dati, setDati] = useState<InsiemeTraffico | null>(null);
+  const [destinazioni, setDestinazioni] = useState<SceltaDestinazioni | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
   const [giorni, setGiorni] = useState(1);
   const [vista, setVista] = useState<Vista>(reteIniziale ? "coppie" : "reti");
@@ -93,6 +96,26 @@ export function Insieme({ conCollector, reteIniziale }: { conCollector: boolean;
   const cambia = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPagina(1); };
   const cercaOra = (e: FormEvent) => { e.preventDefault(); setCerca(scritto.trim()); setPagina(1); };
   const apriVerso = (da: string, a: string) => { setVerso({ da, a }); setVista("coppie"); setPagina(1); };
+  const apriDestinazioni = (scelta: SceltaDestinazioni) => {
+    setDestinazioni(scelta);
+    // il pannello sta sotto l'elenco: lo si porta in vista
+    window.setTimeout(() => document.getElementById("destinazioni-traffico")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
+  /** «fuori dalla rete» con le destinazioni vere: quante, la più grossa, e il pulsante che le apre. */
+  const Fuori = ({ c, interno }: { c: RigaCoppia; interno: string }) => {
+    const r = dati?.destinazioni[chiaveDestinazioni(interno, c.proto, c.porta)];
+    const nomeInterno = dati?.nomi[interno]?.nome || interno;
+    return (
+      <span className="block">
+        <span className="block">fuori dalla rete</span>
+        {r ? (
+          <button type="button" className="text-left text-[13px] text-cian-testo underline underline-offset-2" onClick={() => apriDestinazioni({ titolo: `${nomeInterno}, ${protoPorta(c.proto, c.porta)}`, interno, proto: c.proto, porta: c.porta })}>
+            {r.n === 1 ? (r.nome ?? r.ip) : `${r.n} destinazioni · ${r.nome ?? r.ip}`} ▸
+          </button>
+        ) : <span className="block text-[13px] text-muted-foreground">destinazioni non mandate dal collector</span>}
+      </span>
+    );
+  };
 
   const t = dati?.tessere;
   const quota = t && t.byte > 0 ? Math.round((t.byte_esterno / t.byte) * 100) : null;
@@ -266,7 +289,12 @@ export function Insieme({ conCollector, reteIniziale }: { conCollector: boolean;
                   <TableCell><BarraTipi tipi={r.tipi} /></TableCell>
                   <TableCell>{r.tipi[0] ? <NomeTipo id={r.tipi[0].tipo} /> : "—"}</TableCell>
                   <TableCell className="text-right">
-                    <Button size="sm" variant="outline" onClick={() => apriVerso(r.da, r.a)}>Vedi le coppie</Button>
+                    <span className="inline-flex flex-wrap justify-end gap-1.5">
+                      {(r.da === "esterno") !== (r.a === "esterno") && (
+                        <Button size="sm" variant="outline" onClick={() => { const rete = r.da === "esterno" ? r.a : r.da; apriDestinazioni({ titolo: nomeRete(rete).nome, rete }); }}>Destinazioni</Button>
+                      )}
+                      <Button size="sm" variant="outline" onClick={() => apriVerso(r.da, r.a)}>Vedi le coppie</Button>
+                    </span>
                   </TableCell>
                 </TableRow>
               ))}
@@ -325,8 +353,8 @@ export function Insieme({ conCollector, reteIniziale }: { conCollector: boolean;
             <TableBody>
               {dati.coppie.map((c) => (
                 <TableRow key={`${c.client}>${c.server}>${c.proto}/${c.porta}`}>
-                  <TableCell><Indirizzo ip={c.client} nomi={dati.nomi} /></TableCell>
-                  <TableCell><Indirizzo ip={c.server} nomi={dati.nomi} /></TableCell>
+                  <TableCell>{c.client === "esterno" && c.server !== "esterno" ? <Fuori c={c} interno={c.server} /> : <Indirizzo ip={c.client} nomi={dati.nomi} />}</TableCell>
+                  <TableCell>{c.server === "esterno" && c.client !== "esterno" ? <Fuori c={c} interno={c.client} /> : <Indirizzo ip={c.server} nomi={dati.nomi} />}</TableCell>
                   <TableCell className="font-mono">{protoPorta(c.proto, c.porta)}</TableCell>
                   <TableCell><NomeTipo id={c.tipo ?? tipoDi(c.proto, c.porta)} /></TableCell>
                   <TableCell className="text-right font-mono tabular-nums">{formattaByte(c.byte)}</TableCell>
@@ -340,6 +368,12 @@ export function Insieme({ conCollector, reteIniziale }: { conCollector: boolean;
           </Table>
         )}
       </Pannello>
+
+      {destinazioni && (
+        <div id="destinazioni-traffico" className="scroll-mt-4">
+          <Destinazioni scelta={destinazioni} giorni={giorni} admin={admin} onChiudi={() => setDestinazioni(null)} />
+        </div>
+      )}
 
       {dati !== null && dati.nomi_chiesti.length > 0 && (
         <Pannello titolo="Nomi più chiesti" conteggio={dati.nomi_chiesti.length} sottotitolo={dalle ? `Nomi visti dalle ${dalle}; le volte sono quelle di tutta la giornata.` : `Dalle richieste DNS e dall'inizio delle connessioni cifrate (${periodo}).`} corpoClassName="p-0">

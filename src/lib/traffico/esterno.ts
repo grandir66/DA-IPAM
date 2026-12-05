@@ -29,7 +29,11 @@ const MASSIMO_RIGHE = 100000;
 export interface EsternoCollector {
   seq: number; inizio: string; interno: string; ip: string; verso: string;
   proto: number; porta: number; byte: number; pacchetti: number; flussi: number;
+  /** Chi l'ha vista: `mirror` (copia), `netflow`, `sflow`; assente = collector prima della 0.5.0, cioè copia. */
+  fonte?: string;
 }
+const FONTI_ESTERNI = new Set(["mirror", "netflow", "sflow"]);
+export const fonteEsterno = (r: Pick<EsternoCollector, "fonte">): string => (r.fonte && FONTI_ESTERNI.has(r.fonte) ? r.fonte : "mirror");
 export interface NomeIpCollector { seq: number; visto: string; ip: string; tipo: string; nome: string }
 
 const DATA = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
@@ -61,16 +65,16 @@ export function registraEsterni(d: Database.Database, collectorId: number, tutte
   const righe = tutte.filter(esternoValido);
   if (righe.length === 0) return [];
   const ins = d.prepare(`
-    INSERT INTO traffico_esterni (giorno, ip, interno, verso, proto, porta, collector_id, byte, pacchetti, flussi, prima_vista, ultima_vista)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(giorno, ip, interno, verso, proto, porta, collector_id) DO UPDATE SET
+    INSERT INTO traffico_esterni (giorno, ip, interno, verso, proto, porta, collector_id, fonte, byte, pacchetti, flussi, prima_vista, ultima_vista)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(giorno, ip, interno, verso, proto, porta, collector_id, fonte) DO UPDATE SET
       byte = traffico_esterni.byte + excluded.byte,
       pacchetti = traffico_esterni.pacchetti + excluded.pacchetti,
       -- nella riga «altri» i flussi sono QUANTI indirizzi sono rimasti fuori in una finestra: si tiene il più alto
       flussi = CASE WHEN excluded.ip = 'altri' THEN MAX(traffico_esterni.flussi, excluded.flussi) ELSE traffico_esterni.flussi + excluded.flussi END,
       prima_vista = MIN(traffico_esterni.prima_vista, excluded.prima_vista),
       ultima_vista = MAX(traffico_esterni.ultima_vista, excluded.ultima_vista)`);
-  for (const r of righe) ins.run(r.inizio.slice(0, 10), r.ip, r.interno, r.verso, r.proto, r.porta, collectorId, r.byte, r.pacchetti, r.flussi, r.inizio, r.inizio);
+  for (const r of righe) ins.run(r.inizio.slice(0, 10), r.ip, r.interno, r.verso, r.proto, r.porta, collectorId, fonteEsterno(r), r.byte, r.pacchetti, r.flussi, r.inizio, r.inizio);
 
   const geo = creaCercaGeo();
   const noti = new Set((d.prepare("SELECT paese FROM traffico_paesi").all() as { paese: string }[]).map((p) => p.paese));
@@ -222,40 +226,65 @@ export function calcolaEsterno(
 
 export interface EsternoTraffico extends VistaEsterno { giorni: number; per: Per; archivio: StatoGeo; nomi_host: Record<string, NomeDiIp>; troncato: boolean }
 
-export function esternoTraffico(filtro: { giorni?: number; per: Per; pagina?: number; cerca?: string; segnate?: Segnate }): EsternoTraffico {
-  const d = dbTraffico();
-  const giorni = Math.max(1, Math.min(GIORNI_ESTERNI, Math.trunc(filtro.giorni ?? 1)));
-  const righe = d.prepare(`
-    SELECT interno, ip, verso, proto, porta, MAX(byte) AS byte, MAX(flussi) AS flussi, MAX(ultima_vista) AS ultima_vista
-    FROM (
-      SELECT collector_id, interno, ip, verso, proto, porta, SUM(byte) AS byte,
-             CASE WHEN ip = 'altri' THEN MAX(flussi) ELSE SUM(flussi) END AS flussi, MAX(ultima_vista) AS ultima_vista
-      FROM traffico_esterni WHERE giorno >= date('now', ?)
-      GROUP BY collector_id, interno, ip, verso, proto, porta)
-    GROUP BY interno, ip, verso, proto, porta ORDER BY byte DESC LIMIT ${MASSIMO_RIGHE + 1}`).all(`-${giorni - 1} days`) as RigaEsterna[];
-  const troncato = righe.length > MASSIMO_RIGHE;
-  if (troncato) righe.length = MASSIMO_RIGHE;
+/** Le destinazioni di un pezzo solo del traffico (05/12/2026, Riccardo: «fuori dalla rete non vuol dire niente se non
+ * posso vedere le destinazioni»): un host interno, gli host di una rete, un servizio. Si apre da «Chi parla con chi». */
+export interface FiltroDestinazioni { interno?: string; dentro?: (ip: string) => boolean; proto?: number; porta?: number }
 
-  const geo = creaCercaGeo();
-  const cercaListe = creaCercaListe(d);
+export function filtraDestinazioni<T extends Pick<RigaEsterna, "interno" | "proto" | "porta">>(righe: T[], f: FiltroDestinazioni): T[] {
+  return righe.filter((r) =>
+    (f.interno === undefined || r.interno === f.interno) && (f.dentro === undefined || f.dentro(r.interno)) &&
+    (f.proto === undefined || r.proto === f.proto) && (f.porta === undefined || r.porta === f.porta));
+}
+
+/** Il nome di una destinazione: quello dato a mano (anche a una rete intera), poi TLS, poi DNS. */
+export function creaNomeDestinazione(d: Database.Database): (ip: string) => { nome: string | null; a_mano: boolean } {
   const oggetti = elencoOggetti(d);
   const nomeOggetto = new Map(oggetti.map((o) => [o.chiave, o.nome]));
   const diOggetto = creaCercatore(oggetti.map((o) => o.chiave));
   const nomi = new Map<string, string>();
   // il nome del saluto TLS vale più di quello chiesto al DNS: è il servizio a cui ci si è davvero collegati
   for (const n of d.prepare("SELECT ip, tipo, nome FROM traffico_nomi_ip ORDER BY tipo").all() as { ip: string; tipo: string; nome: string }[]) nomi.set(n.ip, n.nome);
+  return (ip) => {
+    const o = diOggetto(ip);
+    const dato = o ? nomeOggetto.get(o) ?? null : null;
+    return { nome: dato ?? nomi.get(ip) ?? null, a_mano: dato !== null };
+  };
+}
+
+export function esternoTraffico(filtro: { giorni?: number; per: Per; pagina?: number; cerca?: string; segnate?: Segnate; solo?: FiltroDestinazioni }): EsternoTraffico {
+  const d = dbTraffico();
+  const giorni = Math.max(1, Math.min(GIORNI_ESTERNI, Math.trunc(filtro.giorni ?? 1)));
+  // un host o un servizio si filtrano già nella lettura: il tetto delle righe non deve tagliare proprio quelli
+  const condizioni: string[] = [];
+  const valori: (string | number)[] = [];
+  if (filtro.solo?.interno !== undefined) { condizioni.push("interno = ?"); valori.push(filtro.solo.interno); }
+  if (filtro.solo?.proto !== undefined) { condizioni.push("proto = ?"); valori.push(filtro.solo.proto); }
+  if (filtro.solo?.porta !== undefined) { condizioni.push("porta = ?"); valori.push(filtro.solo.porta); }
+  const dove = condizioni.map((c) => ` AND ${c}`).join("");
+  const righe = d.prepare(`
+    SELECT interno, ip, verso, proto, porta, MAX(byte) AS byte, MAX(flussi) AS flussi, MAX(ultima_vista) AS ultima_vista
+    FROM (
+      SELECT collector_id, fonte, interno, ip, verso, proto, porta, SUM(byte) AS byte,
+             CASE WHEN ip = 'altri' THEN MAX(flussi) ELSE SUM(flussi) END AS flussi, MAX(ultima_vista) AS ultima_vista
+      FROM traffico_esterni WHERE giorno >= date('now', ?)${dove}
+      GROUP BY collector_id, fonte, interno, ip, verso, proto, porta)
+    GROUP BY interno, ip, verso, proto, porta ORDER BY byte DESC LIMIT ${MASSIMO_RIGHE + 1}`).all(`-${giorni - 1} days`, ...valori) as RigaEsterna[];
+  const troncato = righe.length > MASSIMO_RIGHE;
+  if (troncato) righe.length = MASSIMO_RIGHE;
+
+  const geo = creaCercaGeo();
+  const cercaListe = creaCercaListe(d);
+  const nomeDi = creaNomeDestinazione(d);
   const memo = new Map<string, ReturnType<Parameters<typeof calcolaEsterno>[1]>>();
   const info = (ip: string) => {
     let i = memo.get(ip);
     if (!i) {
-      const o = diOggetto(ip);
-      const dato = o ? nomeOggetto.get(o) ?? null : null;
-      i = { nome: dato ?? nomi.get(ip) ?? null, a_mano: dato !== null, ...geo(ip), liste: cercaListe(ip) };
+      i = { ...nomeDi(ip), ...geo(ip), liste: cercaListe(ip) };
       memo.set(ip, i);
     }
     return i;
   };
-  const vista = calcolaEsterno(righe, info, filtro);
+  const vista = calcolaEsterno(filtro.solo ? filtraDestinazioni(righe, filtro.solo) : righe, info, filtro);
   const nomiHost = filtro.per === "host" ? nomiDegliIp(vista.righe.map((r) => r.chiave)) : {};
   return { ...vista, giorni, per: filtro.per, archivio: statoGeo(), nomi_host: nomiHost, troncato };
 }

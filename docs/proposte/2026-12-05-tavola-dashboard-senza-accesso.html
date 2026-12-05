@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Tavola — Dashboard senza accesso, schermo in ufficio (05/12/2026)</title>
+<link href="https://fonts.googleapis.com/css2?family=Signika:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#0D2537; --navy2:#16344A; --navy3:#1F4560; --cian:#00A7E7; --cianT:#3FBBF0; --gold:#FFD400;
+          --ok:#5ED3A0; --err:#E8625A; --neu:#A9BECC; --txt:#FFFFFF; --mut:#A9BECC; --az:#56B4E9; --ar:#E69F00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:Signika, sans-serif; background:#EDEDED; color:var(--navy); }
+  .schermo { width:1920px; height:1080px; background:var(--navy); color:var(--txt); padding:28px 36px; display:grid;
+             grid-template-rows: 150px 190px minmax(0,1fr) 44px; gap:22px; position:relative; }
+  .num { position:absolute; width:46px; height:46px; border-radius:50%; background:var(--gold); color:var(--navy);
+         font-weight:700; font-size:26px; display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 4px var(--navy); z-index:5; }
+  .box { background:var(--navy2); border-radius:18px; padding:20px 24px; position:relative; }
+  h3 { margin:0 0 10px; font-weight:600; font-size:24px; text-transform:uppercase; letter-spacing:.03em; color:var(--mut); }
+  /* 1 fascia */
+  .fascia { display:flex; align-items:center; gap:28px; background:var(--gold); color:var(--navy); border-radius:18px; padding:0 36px; position:relative; }
+  .fascia .segno { font-size:96px; font-weight:700; line-height:1; }
+  .fascia .frase { font-size:64px; font-weight:700; text-transform:uppercase; letter-spacing:-.01em; }
+  .fascia .sotto { font-size:28px; font-weight:400; }
+  .fascia .ora { margin-left:auto; text-align:right; font-size:26px; }
+  .fascia .ora b { font-size:44px; display:block; }
+  /* 2 numeri */
+  .fila { position:relative; display:grid; grid-template-columns:repeat(5,1fr); gap:20px; }
+  .tessera { background:var(--navy2); border-radius:18px; padding:18px 24px; position:relative; }
+  .tessera .et { font-size:24px; color:var(--mut); }
+  .tessera .v { font-size:84px; font-weight:700; line-height:1.05; }
+  .tessera .v small { font-size:36px; font-weight:400; color:var(--mut); }
+  .tessera .conf { font-size:24px; }
+  .su { color:var(--err); } .giu { color:var(--ok); } .ug { color:var(--mut); }
+  .badge { display:inline-block; padding:2px 12px; border-radius:8px; font-weight:600; font-size:22px; }
+  .b-err { background:var(--err); color:var(--navy); } .b-ok { background:var(--ok); color:var(--navy); } .b-att { background:var(--gold); color:var(--navy); }
+  /* 3 griglia grafici */
+  .griglia { display:grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; grid-template-rows: minmax(0,1fr) minmax(0,1fr); gap:20px; min-height:0; }
+  .box { overflow:visible; min-height:0; }
+  .leg { font-size:20px; color:var(--mut); display:flex; gap:22px; margin-top:6px; }
+  .leg i { display:inline-block; width:26px; height:14px; border-radius:3px; vertical-align:middle; margin-right:6px; }
+  svg text { font-family:Signika; }
+  .piede { display:flex; align-items:center; gap:18px; font-size:22px; color:var(--mut); position:relative; }
+  .barra { flex:1; height:8px; background:var(--navy3); border-radius:4px; overflow:hidden; }
+  .barra div { width:62%; height:100%; background:var(--cian); }
+  /* legenda della tavola */
+  .tavola { width:1920px; padding:36px; background:#fff; }
+  .tavola h1 { margin:0 0 6px; font-size:34px; text-transform:uppercase; }
+  .tavola p.intro { font-size:20px; font-weight:300; margin:0 0 22px; }
+  .voci { display:grid; grid-template-columns:1fr 1fr; gap:14px 40px; }
+  .voce { display:flex; gap:14px; font-size:19px; font-weight:300; line-height:1.4; }
+  .voce .n { flex:0 0 36px; height:36px; border-radius:50%; background:var(--gold); font-weight:700; display:flex; align-items:center; justify-content:center; font-size:20px; }
+  .voce b { font-weight:600; }
+  .domande { margin-top:26px; padding:18px 22px; border:2px solid var(--navy); border-radius:12px; font-size:19px; }
+  .domande li { margin:6px 0; }
+</style>
+</head>
+<body>
+
+<div class="schermo">
+  <!-- 1 -->
+  <div class="fascia">
+    <span class="num" style="left:-14px;top:-14px">1</span>
+    <span class="segno">▲</span>
+    <div>
+      <div class="frase">3 cose da guardare</div>
+      <div class="sotto">1 grave · 2 da tenere d'occhio — nessun apparato fermo</div>
+    </div>
+    <div class="ora">aggiornato alle<b>14:32</b></div>
+  </div>
+
+  <!-- 2 -->
+  <div class="fila">
+    <span class="num" style="left:-14px;top:-14px">2</span>
+    <div class="tessera"><div class="et">Apparati accesi</div><div class="v">142<small> / 150</small></div><div class="conf ug">● come ieri</div></div>
+    <div class="tessera"><div class="et">Salute della rete</div><div class="v">96<small>%</small></div><div class="conf giu">▲ +2 su ieri</div></div>
+    <div class="tessera"><div class="et">Problemi gravi aperti</div><div class="v">1</div><div class="conf su">▲ +1 su ieri</div></div>
+    <div class="tessera"><div class="et">Accessi falliti · 24 h</div><div class="v">27</div><div class="conf giu">▼ −12 su ieri</div></div>
+    <div class="tessera"><div class="et">Mail fermate · oggi</div><div class="v">41</div><div class="conf ug">● media 38</div></div>
+  </div>
+
+  <!-- 3..8 -->
+  <div class="griglia">
+    <div class="box" style="grid-row:span 2">
+      <span class="num" style="left:-14px;top:-14px">3</span>
+      <h3>Apparati accesi · ultime 24 ore</h3>
+      <svg viewBox="0 0 700 600" width="100%" height="430" preserveAspectRatio="none">
+        <g stroke="#1F4560" stroke-dasharray="4 6">
+          <line x1="60" y1="60" x2="690" y2="60"/><line x1="60" y1="210" x2="690" y2="210"/><line x1="60" y1="360" x2="690" y2="360"/><line x1="60" y1="510" x2="690" y2="510"/>
+        </g>
+        <g fill="#A9BECC" font-size="22"><text x="10" y="68">150</text><text x="10" y="218">100</text><text x="18" y="368">50</text><text x="34" y="518">0</text>
+          <text x="60" y="560">15:00</text><text x="260" y="560">21:00</text><text x="455" y="560">03:00</text><text x="630" y="560">ora</text></g>
+        <path d="M60 140 L120 132 L180 128 L240 150 L300 230 L360 300 L420 310 L480 305 L540 250 L600 120 L650 90 L690 92 L690 510 L60 510 Z" fill="#56B4E9" opacity=".35"/>
+        <path d="M60 140 L120 132 L180 128 L240 150 L300 230 L360 300 L420 310 L480 305 L540 250 L600 120 L650 90 L690 92" fill="none" stroke="#56B4E9" stroke-width="6"/>
+        <path d="M60 470 L240 470 L300 400 L480 400 L540 470 L690 470" fill="none" stroke="#E69F00" stroke-width="5" stroke-dasharray="14 10"/>
+      </svg>
+      <div class="leg"><span><i style="background:#56B4E9"></i>accesi</span><span><i style="background:repeating-linear-gradient(90deg,#E69F00 0 10px,transparent 10px 16px)"></i>spenti fuori orario (attesi)</span></div>
+    </div>
+
+    <div class="box">
+      <span class="num" style="left:-14px;top:-14px">4</span>
+      <h3>Accessi falliti · ora per ora</h3>
+      <svg viewBox="0 0 520 230" width="100%" height="160">
+        <g fill="#56B4E9">
+          <rect x="10" y="170" width="16" height="40"/><rect x="32" y="180" width="16" height="30"/><rect x="54" y="190" width="16" height="20"/><rect x="76" y="196" width="16" height="14"/>
+          <rect x="98" y="200" width="16" height="10"/><rect x="120" y="200" width="16" height="10"/><rect x="142" y="186" width="16" height="24"/><rect x="164" y="120" width="16" height="90"/>
+          <rect x="186" y="60" width="16" height="150"/><rect x="208" y="130" width="16" height="80"/><rect x="230" y="160" width="16" height="50"/><rect x="252" y="170" width="16" height="40"/>
+          <rect x="274" y="150" width="16" height="60"/><rect x="296" y="176" width="16" height="34"/><rect x="318" y="182" width="16" height="28"/><rect x="340" y="170" width="16" height="40"/>
+          <rect x="362" y="186" width="16" height="24"/><rect x="384" y="194" width="16" height="16"/><rect x="406" y="198" width="16" height="12"/><rect x="428" y="200" width="16" height="10"/>
+          <rect x="450" y="196" width="16" height="14"/><rect x="472" y="190" width="16" height="20"/><rect x="494" y="176" width="16" height="34"/>
+        </g>
+        <g fill="#E69F00"><rect x="186" y="40" width="16" height="20"/><rect x="208" y="118" width="16" height="12"/></g>
+        <text x="150" y="30" fill="#FFFFFF" font-size="22">picco alle 09: 41 tentativi</text>
+      </svg>
+      <div class="leg"><span><i style="background:#56B4E9"></i>falliti</span><span><i style="background:#E69F00"></i>account bloccati</span></div>
+    </div>
+
+    <div class="box">
+      <span class="num" style="left:-14px;top:-14px">5</span>
+      <h3>Mail Security · 14 giorni</h3>
+      <svg viewBox="0 0 520 230" width="100%" height="160">
+        <defs><pattern id="righe" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#E69F00"/><line x1="0" y1="0" x2="0" y2="8" stroke="#0D2537" stroke-width="3"/></pattern></defs>
+        <g>
+          <!-- coppie fermate/quarantena -->
+          <rect x="10" y="110" width="28" height="100" fill="#56B4E9"/><rect x="10" y="90" width="28" height="20" fill="url(#righe)"/>
+          <rect x="46" y="120" width="28" height="90" fill="#56B4E9"/><rect x="46" y="104" width="28" height="16" fill="url(#righe)"/>
+          <rect x="82" y="150" width="28" height="60" fill="#56B4E9"/><rect x="82" y="140" width="28" height="10" fill="url(#righe)"/>
+          <rect x="118" y="160" width="28" height="50" fill="#56B4E9"/><rect x="118" y="150" width="28" height="10" fill="url(#righe)"/>
+          <rect x="154" y="100" width="28" height="110" fill="#56B4E9"/><rect x="154" y="76" width="28" height="24" fill="url(#righe)"/>
+          <rect x="190" y="96" width="28" height="114" fill="#56B4E9"/><rect x="190" y="70" width="28" height="26" fill="url(#righe)"/>
+          <rect x="226" y="104" width="28" height="106" fill="#56B4E9"/><rect x="226" y="84" width="28" height="20" fill="url(#righe)"/>
+          <rect x="262" y="112" width="28" height="98" fill="#56B4E9"/><rect x="262" y="96" width="28" height="16" fill="url(#righe)"/>
+          <rect x="298" y="118" width="28" height="92" fill="#56B4E9"/><rect x="298" y="100" width="28" height="18" fill="url(#righe)"/>
+          <rect x="334" y="156" width="28" height="54" fill="#56B4E9"/><rect x="334" y="146" width="28" height="10" fill="url(#righe)"/>
+          <rect x="370" y="164" width="28" height="46" fill="#56B4E9"/><rect x="370" y="156" width="28" height="8" fill="url(#righe)"/>
+          <rect x="406" y="104" width="28" height="106" fill="#56B4E9"/><rect x="406" y="80" width="28" height="24" fill="url(#righe)"/>
+          <rect x="442" y="98" width="28" height="112" fill="#56B4E9"/><rect x="442" y="76" width="28" height="22" fill="url(#righe)"/>
+          <rect x="478" y="124" width="28" height="86" fill="#56B4E9"/><rect x="478" y="110" width="28" height="14" fill="url(#righe)"/>
+        </g>
+      </svg>
+      <div class="leg"><span><i style="background:#56B4E9"></i>fermate</span><span><i style="background:repeating-linear-gradient(45deg,#E69F00 0 5px,#0D2537 5px 8px)"></i>in quarantena</span></div>
+    </div>
+
+    <div class="box">
+      <span class="num" style="left:-14px;top:-14px">6</span>
+      <h3>Endpoint Security</h3>
+      <div style="display:flex;gap:26px;align-items:center">
+        <svg viewBox="0 0 200 200" width="170" height="170">
+          <circle cx="100" cy="100" r="78" fill="none" stroke="#1F4560" stroke-width="26"/>
+          <circle cx="100" cy="100" r="78" fill="none" stroke="#5ED3A0" stroke-width="26" stroke-dasharray="480 490" transform="rotate(-90 100 100)"/>
+          <text x="100" y="112" text-anchor="middle" fill="#fff" font-size="44" font-weight="700">98%</text>
+        </svg>
+        <div style="font-size:26px;line-height:1.5">
+          <div>✓ <b>96</b> computer protetti su 98</div>
+          <div><span class="badge b-att">▲ 2</span> incidenti aperti</div>
+          <div style="color:var(--mut)">30 giorni: 7 incidenti, tutti chiusi in 1 giorno</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="box" style="grid-column:span 2">
+      <span class="num" style="left:-14px;top:-14px">7</span>
+      <h3>Problemi da sistemare · 8 settimane</h3>
+      <svg viewBox="0 0 520 210" width="100%" height="160">
+        <g stroke="#1F4560" stroke-dasharray="4 6"><line x1="0" y1="40" x2="520" y2="40"/><line x1="0" y1="110" x2="520" y2="110"/><line x1="0" y1="180" x2="520" y2="180"/></g>
+        <path d="M10 60 L80 70 L150 90 L220 100 L290 120 L360 140 L430 150 L510 160" fill="none" stroke="#56B4E9" stroke-width="6"/>
+        <path d="M10 130 L80 140 L150 150 L220 160 L290 168 L360 172 L430 176 L510 170" fill="none" stroke="#E69F00" stroke-width="6" stroke-dasharray="16 10"/>
+        <text x="300" y="30" fill="#5ED3A0" font-size="24">▼ −38% in 8 settimane</text>
+      </svg>
+      <div class="leg"><span><i style="background:#56B4E9"></i>alti</span><span><i style="background:repeating-linear-gradient(90deg,#E69F00 0 10px,transparent 10px 16px)"></i>gravi</span></div>
+    </div>
+    <div class="box">
+      <span class="num" style="left:-14px;top:-14px">8</span>
+      <h3>Apparati per tipo</h3>
+      <div style="display:flex;gap:22px;align-items:center">
+        <svg viewBox="0 0 200 200" width="160" height="160">
+          <circle cx="100" cy="100" r="70" fill="none" stroke="#56B4E9" stroke-width="40" stroke-dasharray="190 440" transform="rotate(-90 100 100)"/>
+          <circle cx="100" cy="100" r="70" fill="none" stroke="#E69F00" stroke-width="40" stroke-dasharray="90 440" stroke-dashoffset="-190" transform="rotate(-90 100 100)"/>
+          <circle cx="100" cy="100" r="70" fill="none" stroke="#E6EEF4" stroke-width="40" stroke-dasharray="70 440" stroke-dashoffset="-280" transform="rotate(-90 100 100)"/>
+          <circle cx="100" cy="100" r="70" fill="none" stroke="#7C8F9C" stroke-width="40" stroke-dasharray="90 440" stroke-dashoffset="-350" transform="rotate(-90 100 100)"/>
+        </svg>
+        <div style="font-size:24px;line-height:1.6">
+          <div><i style="display:inline-block;width:18px;height:18px;background:#56B4E9;border-radius:3px"></i> Computer 64</div>
+          <div><i style="display:inline-block;width:18px;height:18px;background:#E69F00;border-radius:3px"></i> Server 30</div>
+          <div><i style="display:inline-block;width:18px;height:18px;background:#E6EEF4;border-radius:3px"></i> Rete 24</div>
+          <div><i style="display:inline-block;width:18px;height:18px;background:#7C8F9C;border-radius:3px"></i> Altro 32</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 9 -->
+  <div class="piede">
+    <span class="num" style="left:-14px;top:-6px">9</span>
+    <img src="../../public/logo-white.png" alt="Domarc" style="height:30px;margin-left:30px">
+    <span>si aggiorna da solo ogni minuto</span>
+    <div class="barra"><div></div></div>
+    <span>prossimo tra 23 s</span>
+  </div>
+</div>
+
+<div class="tavola">
+  <h1>Dashboard senza accesso · schermo in ufficio — tavola del 05/12/2026</h1>
+  <p class="intro">Riccardo, 05/12: «la pagina senza accesso è davvero minimale, troppo»; si guarda su uno schermo appeso in ufficio. Resta la regola del 02/12: solo numeri e grafici, niente nomi di macchine, utenti o indirizzi, niente collegamenti. Fondo navy per leggere da lontano; numeri dai 84 px in su; ogni colore ha anche un segno o un tratteggio. I numeri sono d'esempio.</p>
+  <div class="voci">
+    <div class="voce"><span class="n">1</span><div><b>Fascia di stato.</b> La prima cosa che si legge dalla porta: ✓ verde «Tutto regolare», ▲ giallo «N cose da guardare», ✕ rosso «N problemi gravi». Sotto, in una riga, cosa c'è dietro; a destra l'ora dell'ultimo aggiornamento (se è vecchia di più di 10 minuti la fascia lo dice).</div></div>
+    <div class="voce"><span class="n">2</span><div><b>Cinque numeri grandi</b>, ognuno col confronto con ieri (▲ ▼ ●). Quali cinque si sceglie in «Componi», come oggi.</div></div>
+    <div class="voce"><span class="n">3</span><div><b>Apparati accesi nelle 24 ore</b>, il grafico più grande: si vede la giornata di lavoro e chi si spegne la notte (tratteggio: spenti fuori orario, attesi).</div></div>
+    <div class="voce"><span class="n">4</span><div><b>Accessi falliti ora per ora</b>, con gli account bloccati sopra in arancio e il picco scritto in chiaro. Solo con i server di dominio o il SIEM.</div></div>
+    <div class="voce"><span class="n">5</span><div><b>Mail Security, 14 giorni</b>: messaggi fermati e in quarantena (righe). Solo col modulo acceso.</div></div>
+    <div class="voce"><span class="n">6</span><div><b>Endpoint Security</b>: percentuale di computer protetti, incidenti aperti, e una riga sui 30 giorni. Solo col modulo acceso.</div></div>
+    <div class="voce"><span class="n">7</span><div><b>Problemi da sistemare nel tempo</b>: gravi e alti per settimana, con la tendenza scritta («▼ −38%»): fa vedere che il lavoro serve.</div></div>
+    <div class="voce"><span class="n">8</span><div><b>Apparati per tipo</b>: computer, server, rete, altro. Sono categorie, non nomi: da confermare (domanda 2).</div></div>
+    <div class="voce"><span class="n">9</span><div><b>Piede</b>: logo, «si aggiorna da solo ogni minuto» con la barra che si riempie. Niente pulsanti: nessuno lo tocca.</div></div>
+  </div>
+  <div class="domande">
+    <b>Da decidere prima di scrivere:</b>
+    <ol>
+      <li>La disposizione va bene così, o un altro ordine dei riquadri 3-8?</li>
+      <li>Le categorie di apparati (oggetto 8) si possono mostrare? Niente nomi di reti, come oggi, salvo tuo sì.</li>
+      <li>I riquadri dei moduli spenti (5, 6) spariscono e gli altri si allargano: va bene?</li>
+    </ol>
+  </div>
+</div>
+
+</body>
+</html>

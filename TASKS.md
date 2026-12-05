@@ -47,6 +47,14 @@ Rilievi:
   - [ ] Da guardare sull'hub 533 con «Apri a schermo intero» (`/vetrina-anteprima`): riquadri 4-5-6 coi dati veri di Wazuh, ESVA ed ESET.
   - [ ] Regola della fascia da confermare con Riccardo: ✕ se un apparato monitorato è fermo; ▲ se ci sono problemi gravi da sistemare, incidenti Endpoint aperti o account bloccati nelle 24 ore; altrimenti ✓. Sull'hub oggi dà ✕ «5 apparati fermi» e 156 gravi.
   - [ ] Mail Security: per giorno l'ESVA dà spam e pericolose, non la quarantena; il grafico mostra «spam fermato» e «pericolose fermate», la quarantena come numero di adesso (la tavola diceva «fermate / in quarantena»).
+  - [ ] **Correzione di Riccardo, 05/12**: «però se una sezione manca dovremmo riempirla con un altra». Sostituisce «i riquadri dei moduli spenti spariscono e gli altri si allargano» (oggi, in v0.9.1478, spariscono). Un riquadro senza dati (modulo spento, niente server di dominio né SIEM) lascia il posto a un altro riquadro ammesso fra quelli con dati, preso da un elenco di riserva in ordine: la griglia resta sempre piena. Elenco proposto, da approvare:
+    1. Salute della rete nel tempo, 30 giorni (linea; dallo storico `vetrina_storico`, chiave `salute`, raccolto dal 05/12: «in raccolta» i primi giorni).
+    2. Apparati nuovi, ultime 8 settimane (barre per settimana da `hosts.first_seen`; solo conteggi).
+    3. Rilievi aperti per gravità (barra critiche/alte/medie/basse, totali dei rilievi; nessun nome di rete).
+    4. Reti per occupazione degli indirizzi (quante reti sotto il 50%, 50-80%, 80-95%, oltre il 95%; nessun nome di rete).
+    5. Aggiornamenti, se il modulo è acceso (computer seguiti, senza accesso, installazioni fallite 7 giorni).
+    6. Controllo remoto, se il modulo è acceso (agenti collegati su installati).
+    Lo stesso vale per i cinque numeri grandi: un numero che non si sa lascia il posto al successivo dei candidati con un valore. Ogni riquadro di riserva passa dagli stessi freni (solo numeri ed etichette fisse) e dalle stesse prove con fonti avvelenate.
   - [ ] Pulizia dopo: la vecchia disposizione a riquadri della vetrina (`riquadri.ts`, `riquadri-vetrina.tsx`, `/api/vista-cliente/vetrina/disposizione`, `pagina.ts → riquadriVetrina`) non la usa più nessuno; da togliere insieme al segno `senzaAccesso` della libreria.
   - [ ] Idea di Riccardo, 05/12: «eventualmente ne creeremo una aggiuntiva con dati di dettaglio che si presenterà in modo alternato». Seconda schermata a rotazione con la prima; non ora.
 - [x] 05/12 — Menu: «la pagina applicativi con le singole voci ora ha poco senso; il controllo remoto è una opzione e va promossa a menù». Fatto in v0.9.1476: «Controllo remoto» di primo livello, «Applicativi» → «Console esterne» con le sole console. Non visto a schermo.

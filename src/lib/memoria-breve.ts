@@ -36,6 +36,11 @@ export async function memoriaBreve<T>(chiave: string, durataMs: number, calcola:
   return valore;
 }
 
+/** Il valore tenuto, anche scaduto, senza calcolare niente: `undefined` se non c'è ancora. */
+export function giaInMemoria<T>(chiave: string): T | undefined {
+  return (voci.get(chiave) as Voce<T> | undefined)?.valore;
+}
+
 /** Per le prove e dopo una scrittura che cambia i dati: si dimentica la chiave (o tutto). */
 export function dimenticaMemoriaBreve(chiave?: string): void {
   if (chiave) voci.delete(chiave);

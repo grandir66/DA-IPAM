@@ -4,6 +4,10 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## 2026-12-05 — Dashboard: il grafico «per rete» non rifà il conto
+
+- **Corretto** — Il grafico dei rilievi per rete della Dashboard usa il conto di «Da sistemare» già in memoria invece di rifarlo (3,3 s a ogni apertura sull'hub 533 dopo la v0.9.1473, visto nel journal come «grafici»). Alla prima apertura dopo un riavvio resta vuoto finché il riquadro non ha contato.
+
 ## 2026-12-05 — Dashboard: «Da sistemare» arriva per ultimo
 
 - **Cambiato** — Il riquadro «Da sistemare» e le sue voci in «Cosa richiede attenzione» si calcolano dopo il resto della pagina: la Dashboard si vede subito, il riquadro mostra «Sto contando…» e il pannello «altre in arrivo» finché non sono pronti. Perché: Riccardo, 05/12, «se è lento da sistemare, dovresti visualizzarlo quando arriva a prendere il resto».

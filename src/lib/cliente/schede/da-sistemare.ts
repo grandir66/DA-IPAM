@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { memoriaBreve } from "@/lib/memoria-breve";
+import { giaInMemoria, memoriaBreve } from "@/lib/memoria-breve";
 import type Database from "better-sqlite3";
 import { getTenantDb, withTenant } from "@/lib/db-tenant";
 import { barreReteDiSerie, cvssPerRotte } from "@/lib/rilievi/barre-di-serie";
@@ -122,6 +122,14 @@ function contestoRiquadro(gravi: number, alte: number, programmi: number): strin
  */
 function daSistemareInMemoria(c: ContestoCliente): Promise<DaSistemare> {
   return memoriaBreve(`da-sistemare:${c.tenantCode}`, 5 * 60_000, () => daSistemare(c));
+}
+
+/**
+ * Per i grafici della Dashboard: il conto già fatto, o `null` se non c'è ancora (non lo rifà: 3 s; il grafico
+ * «per rete» resta vuoto solo alla prima apertura dopo un riavvio, finché il riquadro tardivo non ha contato).
+ */
+export function daSistemareSeContato(c: ContestoCliente): DaSistemare | null {
+  return giaInMemoria<DaSistemare>(`da-sistemare:${c.tenantCode}`) ?? null;
 }
 
 async function riquadroDaSistemare(c: ContestoCliente): Promise<RiquadroCliente> {

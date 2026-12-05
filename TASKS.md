@@ -21,7 +21,7 @@ Come si lavora: una riga per rilievo, nell'ordine in cui Riccardo li dice. Ogni 
 
 Rilievi:
 
-- (nessuno ancora)
+- [ ] 05/12 — Dashboard senza accesso (`/vetrina`): «è davvero minimale, troppo». Oggi sono solo riquadri di numeri (`src/lib/vetrina/riquadri.ts`); i grafici, ammessi dal 02/12 («solo numeri e grafici»), non ci sono. Proposta da fare con una tavola grafica prima di scrivere (zona rossa: pagina senza accesso).
 
 ## 2026-12-03 — Sessioni per fronte (Riccardo: «Sì, applica»)
 

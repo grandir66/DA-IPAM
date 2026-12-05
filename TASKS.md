@@ -25,6 +25,8 @@ Tavola: `docs/proposte/2026-12-05-tavola-siem-wazuh.html` (+ `.png` a 1920). Una
 - [x] Trovato nella prova: i Synology di DTS mettono utente, IP e percorso in `data.synology.*` e arrivano con sorgente 127.0.0.1 (il manager): letti da lì, 127.x scartato. Microsoft 365 a Domarc: 110.832 Exchange, 7.114 SharePoint.
 - [ ] **Posta vuota anche a DTS**: il Barracuda arriva al manager ma il decoder `barracuda-svf-email` gli mette i gruppi `mikrotik, syslog` (208 eventi in 7 g). Si sistema sul manager di DTS (regole/decoder), non in IPAM.
 - [ ] Menu: le voci delle aree senza dati restano normali (la grigia c'è solo nella panoramica). Farle grigie nel menu chiede una lettura in più a ogni pagina: da decidere.
+- [x] Rilasciato su `dev` (0.9.1479-0.9.1482). Visto sull'hub con `prova-claude` a 1920 (05/12, 10:4x): panoramica, Microsoft 365 e Vulnerabilità si aprono in ~1 s coi dati veri. Corretti dopo la schermata: badge di gravità tutti uguali (gravità in minuscolo) e tabelle che facevano scorrere la pagina. DTS lo prende col suo timer: non guardato a schermo (nessun accesso all'interfaccia).
+- [ ] Rumore visto a schermo: a Domarc l'area Microsoft 365 è quasi tutta «MailItemsAccessed» (101.402 su 120.221). Proposta: nasconderla di serie con un filtro «solo azioni», da decidere con Riccardo.
 - [ ] Aperte dalla tavola: Stormshield fuori dai «notevoli» della panoramica (a Domarc 192.039 su 215.231), vista cliente e PDF, GAO.
 
 ## 2026-12-05 — Pagine lente: Dashboard e Reti (Riccardo: «perché è così lenta…?», «Sì, correggi qui»)

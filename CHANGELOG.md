@@ -8,6 +8,10 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 - **Cambiato** — I collegamenti non chiedono più al server di costruire in anticipo le pagine a cui portano (`prefetch` di Next spento di serie, `src/components/link.tsx`; una prova vieta l'import diretto da `next/link`). La Dashboard mostra subito menu e pulsanti e i riquadri arrivano quando sono pronti; nel journal una riga «[casa] lenta» coi tempi per riquadro quando si superano 500 ms. Perché: Riccardo, 05/12, «perché è così lenta l'apertura della dashboard e di alcune pagine?». Misurato sull'hub 533: Reti faceva costruire 473 pagine in anticipo (9 s con dati pronti in 0,8 s), la Dashboard 43, e la Dashboard teneva fermo l'unico processo 6-8 s, facendo aspettare anche le altre richieste.
 
+## 2026-12-05 — Collector: un file enorme non lo ferma più
+
+- **Corretto** — Collector 0.5.1: un file di flussi più grande di 24 MB si mette da parte in `scartati/`, si conta nello stato (`file_scartati`) e si scrive nel log. Perché: sul collector del DA-PX-04 un file da 71 MB (picco dei firewall del 04/12 alle 09:02) superava il tetto di memoria del servizio (256 MB); il processo moriva a ogni avvio sullo stesso file e per circa 16 ore (5.250 riavvii) non ha archiviato niente, mentre l'arretrato cresceva a 880 MB.
+
 ## 2026-12-05 — Moduli non attivi in grigio, per farli conoscere
 
 - **Aggiunto** — I moduli che il cliente non ha attivato restano visibili: nel menu al loro posto, testo spento, bordo tratteggiato e scritta «da attivare»; in fondo alla Dashboard un riquadro tratteggiato per modulo con «Scopri ▸». Il clic apre `/moduli/<modulo>`: cosa fa, anteprima grigia con numeri d'esempio (scritto che non sono del cliente), cosa vedresti, cosa serve, «Chiedi informazioni a Domarc» (mail al supporto con modulo e cliente). Vale per Endpoint Security, Mail Security, SIEM, DatIA Mon, Edge, Aggiornamenti, Password manager, Network Services. Perché: Riccardo, 05/12, «per invogliare gli utenti alla sottoscrizione», «vale per tutto»; supera «i moduli si vedono se acquistati» (01/12).

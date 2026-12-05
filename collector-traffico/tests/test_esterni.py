@@ -1,6 +1,7 @@
 import os
 import struct
 import tempfile
+import time
 import unittest
 
 from collector import archivio, piega
@@ -128,3 +129,24 @@ class EsterniDaiFlussi(unittest.TestCase):
             archivio.scrivi_esterni(db, "2020-01-01 10:05:00", piega.esterni([r("10.4.0.11", "93.184.216.34", 50000, 443, 100)], RETI), "netflow")
             righe, *_ = archivio.leggi_esterni(db, 0, 10)
             self.assertEqual([x["fonte"] for x in righe], ["mirror", "netflow"])
+
+
+class FileTroppoGrande(unittest.TestCase):
+    """05/12: un file da 71 MB faceva morire il collector a ogni avvio (tetto di 256 MB): ora si mette da parte."""
+
+    def test_il_file_troppo_grande_va_in_scartati_e_gli_altri_passano(self):
+        import os
+        import tempfile
+        from unittest import mock
+        from collector import __main__ as principale
+        with tempfile.TemporaryDirectory() as dati:
+            cartella_in = os.path.join(dati, "in")
+            os.makedirs(cartella_in)
+            for nome in ("netflow-20261204-090200.json", "netflow-20261204-090300.json"):
+                with open(os.path.join(cartella_in, nome), "w") as f:
+                    f.write("x" * 100 if nome.endswith("090200.json") else "")
+            db = archivio.apri(":memory:")
+            with mock.patch.object(principale, "FILE_MASSIMO_BYTE", 50):
+                principale.giro(db, cartella_in, ["10.0.0.0/8"], False, adesso=time.time() + 60)
+            self.assertEqual(os.listdir(cartella_in), [])
+            self.assertEqual(os.listdir(os.path.join(dati, "scartati")), ["netflow-20261204-090200.json"])

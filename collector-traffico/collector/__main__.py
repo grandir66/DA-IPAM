@@ -21,6 +21,10 @@ from . import api, apparati, archivio, piega, zeek_adattatore
 OGNI_S = 30
 # Un file più giovane di così può essere ancora in scrittura da parte di pmacct.
 FERMO_DA_S = 5
+# 05/12: un file di flussi da 71 MB (picco dei firewall del 04/12 alle 09:02) superava il tetto di memoria del servizio
+# (256 MB): il processo moriva a ogni avvio sullo stesso file e per 16 ore non ha elaborato più niente. Un file più
+# grande di così si mette da parte in `scartati/`, si conta nello stato e si dice nel log; gli altri vanno avanti.
+FILE_MASSIMO_BYTE = 24 * 1024 * 1024
 _ORA_NEL_NOME = re.compile(r"(\d{8})-(\d{6})")
 
 
@@ -72,6 +76,15 @@ def giro(db, cartella_in: str, reti: list[str], doppio: bool, adesso: float | No
         try:
             mtime = os.path.getmtime(percorso)
             if not os.path.isfile(percorso) or adesso - mtime < FERMO_DA_S:
+                continue
+            grandezza = os.path.getsize(percorso)
+            if grandezza > FILE_MASSIMO_BYTE:
+                scartati = os.path.join(os.path.dirname(os.path.abspath(cartella_in)), "scartati")
+                os.makedirs(scartati, exist_ok=True)
+                os.replace(percorso, os.path.join(scartati, nome))
+                archivio.aggiungi_stato(db, "file_scartati", 1)
+                print(f"collector: {nome} messo da parte in scartati/ ({grandezza // 1048576} MB, oltre il tetto)",
+                      file=sys.stderr, flush=True)
                 continue
             with open(percorso, encoding="utf-8", errors="replace") as f:
                 righe = piega.da_pmacct(f.read())

@@ -187,7 +187,8 @@ def main() -> int:
             if profilo == "avanzato":
                 scritte = zeek_adattatore.giro_zeek(db, cartella_zeek, reti, tetto_esterni, sonde=sonde) if os.path.isdir(cartella_zeek) else 0
                 if flussi:  # con Zeek la copia la conta lui: dalla cartella di pmacct si prendono solo i flussi degli apparati
-                    scritte += giro(db, cartella_in, reti, False, sonde=sonde, esportatori=esportatori, solo_fonti=flussi)
+                    scritte += giro(db, cartella_in, reti, False, tetto_esterni=tetto_esterni, sonde=sonde,
+                                    esportatori=esportatori, solo_fonti=flussi)
             else:
                 scritte = giro(db, cartella_in, reti, doppio, tetto_esterni=tetto_esterni, sonde=sonde, esportatori=esportatori)
             if scritte:

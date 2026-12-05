@@ -218,6 +218,7 @@ interfacce d'ingresso e d'uscita (ifIndex SNMP):
   rete privata è l'interno (0.4.1);
 - dalla 0.5.0 `GET /v1/esterni` porta `fonte` e le destinazioni esterne arrivano anche dai flussi degli apparati
 - dalla 0.5.1 un file della cartella `in/` più grande di 24 MB va in `scartati/` (contatore `file_scartati` nello stato, riga nel log) invece di far morire il servizio per memoria a ogni avvio
+- dalla 0.5.2 le destinazioni dai flussi arrivano anche col profilo avanzato (Zeek): nella 0.5.0 il giro dei flussi non riceveva il tetto e non le scriveva
   (prima solo dalla copia): per ogni destinazione vince l'apparato che ne ha visti più byte, come per le coppie; IPAM
   prende il massimo fra copia e flussi. Un archivio di prima prende la colonna da solo (le righe vecchie sono `mirror`);
 - `/v1/stato` elenca gli apparati visti (`apparati`: indirizzo, fonte, prima e ultima finestra, versione del

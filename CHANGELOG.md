@@ -10,6 +10,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 ## 2026-12-05 — Collector: un file enorme non lo ferma più
 
+- **Corretto** — Collector 0.5.2: con il profilo avanzato (Zeek) le destinazioni esterne dei flussi degli apparati ora si scrivono; nella 0.5.0 il giro dei flussi non riceveva il tetto delle destinazioni e il collector del DA-PX-04 mandava solo quelle della copia.
 - **Corretto** — Collector 0.5.1: un file di flussi più grande di 24 MB si mette da parte in `scartati/`, si conta nello stato (`file_scartati`) e si scrive nel log. Perché: sul collector del DA-PX-04 un file da 71 MB (picco dei firewall del 04/12 alle 09:02) superava il tetto di memoria del servizio (256 MB); il processo moriva a ogni avvio sullo stesso file e per circa 16 ore (5.250 riavvii) non ha archiviato niente, mentre l'arretrato cresceva a 880 MB.
 
 ## 2026-12-05 — Moduli non attivi in grigio, per farli conoscere

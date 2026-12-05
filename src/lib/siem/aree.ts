@@ -29,11 +29,13 @@ export interface AreaSiem {
   gruppi: readonly string[];
   /** Le righe della tessera e i filtri della pagina dell'area. */
   voci: readonly VoceArea[];
+  /** Eventi di rumore nascosti di serie (panoramica e pagina); la pagina li rimostra con una casella. */
+  nascosti?: { nome: string; operazioni: readonly string[] };
 }
 
-function area(id: string, nome: string, descrizione: string, voci: VoceArea[], ombrello: string[] = []): AreaSiem {
+function area(id: string, nome: string, descrizione: string, voci: VoceArea[], ombrello: string[] = [], nascosti?: AreaSiem["nascosti"]): AreaSiem {
   const gruppi = [...new Set([...ombrello, ...voci.flatMap((v) => v.gruppi)])];
-  return { id, nome, descrizione, fonte: "eventi", gruppi, voci };
+  return { id, nome, descrizione, fonte: "eventi", gruppi, voci, ...(nascosti ? { nascosti } : {}) };
 }
 
 export const AREE_SIEM: readonly AreaSiem[] = [
@@ -70,7 +72,9 @@ export const AREE_SIEM: readonly AreaSiem[] = [
     { id: "sharepoint", nome: "SharePoint e OneDrive", gruppi: ["SharePoint", "SharePointFileOperation", "SharePointSharingOperation", "OneDrive"] },
     { id: "teams", nome: "Teams", gruppi: ["MicrosoftTeams"] },
     { id: "accessi", nome: "Accessi", gruppi: ["AzureActiveDirectoryStsLogon", "AzureActiveDirectory", "m365_accesso_ok", "m365_accesso_fallito"] },
-  ], ["office365", "m365"]),
+  ], ["office365", "m365"],
+  // Riccardo, 05/12: a Domarc 101.402 eventi su 120.221 erano letture di caselle (MailItemsAccessed): di serie si nascondono.
+  { nome: "letture delle caselle (MailItemsAccessed)", operazioni: ["MailItemsAccessed"] }),
   area("posta", "Posta", "Gateway e server di posta fuori da Microsoft 365.", [
     { id: "gateway", nome: "Gateway antispam", gruppi: ["barracuda", "esva", "spamd", "mail_gateway"] },
     { id: "server", nome: "Server di posta", gruppi: ["postfix", "sendmail", "exim", "dovecot", "imapd", "ms-exchange", "mail"] },

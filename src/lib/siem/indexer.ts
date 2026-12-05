@@ -12,13 +12,21 @@ interface Bucket { key: string | number; key_as_string?: string; doc_count: numb
 
 const intervallo = (dalle: string) => ({ range: { timestamp: { gte: dalle } } });
 
+/** La clausola che toglie il rumore dell'area: l'operazione di Office 365 o il nome della regola che la riporta. */
+export function clausolaNascosti(area: Pick<AreaSiem, "nascosti">): unknown | null {
+  const op = area.nascosti?.operazioni ?? [];
+  if (op.length === 0) return null;
+  return { bool: { should: [{ terms: { "data.office365.Operation": [...op] } }, ...op.map((o) => ({ wildcard: { "rule.description": { value: `*${o}*` } } }))], minimum_should_match: 1 } };
+}
+
 export function corpoPanoramica(dalle: string, passo: "hour" | "day"): Agg {
   const aree: Agg = {};
   for (const a of AREE_EVENTI) {
     const voci: Agg = {};
     for (const v of a.voci) voci[v.id] = { terms: { "rule.groups": [...v.gruppi] } };
+    const via = clausolaNascosti(a);
     aree[a.id] = {
-      filter: { terms: { "rule.groups": [...a.gruppi] } },
+      filter: via ? { bool: { filter: [{ terms: { "rule.groups": [...a.gruppi] } }], must_not: [via] } } : { terms: { "rule.groups": [...a.gruppi] } },
       aggs: {
         notevoli: { filter: { range: { "rule.level": { gte: LIVELLO_NOTEVOLE } } } },
         tempo: { date_histogram: { field: "timestamp", fixed_interval: passo === "hour" ? "1h" : "1d", min_doc_count: 0, extended_bounds: { min: dalle, max: "now" } } },
@@ -99,6 +107,8 @@ export function corpoEventiArea(args: {
   livelloMin?: number;
   cerca?: string;
   pagina?: number;
+  /** Clausola del rumore da togliere (da `clausolaNascosti`); assente = si vede tutto. */
+  nascondi?: unknown | null;
 }): Agg {
   const filtri: unknown[] = [intervallo(args.dalle), { terms: { "rule.groups": [...args.gruppi] } }];
   if (args.livelloMin && args.livelloMin > 0) filtri.push({ range: { "rule.level": { gte: args.livelloMin } } });
@@ -115,7 +125,7 @@ export function corpoEventiArea(args: {
     track_total_hits: true,
     sort: [{ timestamp: { order: "desc" } }],
     _source: CAMPI_EVENTO,
-    query: { bool: { filter: filtri, must } },
+    query: { bool: { filter: filtri, must, ...(args.nascondi ? { must_not: [args.nascondi] } : {}) } },
     aggs: {
       agenti: { terms: { field: "agent.name", size: 10 } },
       regole: { terms: { field: "rule.description", size: 10 } },

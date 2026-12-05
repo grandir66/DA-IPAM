@@ -12,7 +12,7 @@ import type { EventoSiem } from "@/lib/siem/indexer";
 import { Cerca, Livello, PERIODI, Pagine, Scelte, StatoLettura, num, quando, useDatiSiem } from "./pezzi";
 
 interface Dati {
-  area: { id: string; nome: string; descrizione: string; voci: Array<{ id: string; nome: string }> };
+  area: { id: string; nome: string; descrizione: string; voci: Array<{ id: string; nome: string }>; nascosti: string | null };
   totale: number;
   eventi: Array<EventoSiem & { host: { hostId: number; nome: string } | null }>;
   agenti: Array<{ nome: string; n: number }>;
@@ -47,9 +47,11 @@ export function AreaEventiSiem({ id }: { id: string }) {
   const [livello, setLivello] = useState<"0" | "7" | "10" | "12">("0");
   const [cerca, setCerca] = useState("");
   const [pagina, setPagina] = useState(0);
+  const [tutti, setTutti] = useState(false);
   const p = new URLSearchParams({ vista: "area", id, periodo, livello, pagina: String(pagina) });
   if (voce) p.set("voce", voce);
   if (cerca) p.set("cerca", cerca);
+  if (tutti) p.set("tutti", "1");
   const { dati, errore, carica } = useDatiSiem<Dati>(p.toString());
   const reimposta = <T,>(f: (v: T) => void) => (v: T) => { f(v); setPagina(0); };
   const azioni = <Scelte voci={PERIODI} valore={periodo} onCambia={reimposta(setPeriodo)} />;
@@ -62,6 +64,12 @@ export function AreaEventiSiem({ id }: { id: string }) {
         <Scelte voci={[["", "Tutta l'area"], ...area.voci.map((v): [string, string] => [v.id, v.nome])]} valore={voce} onCambia={reimposta(setVoce)} />
         <span className="h-6 w-px bg-border" />
         <Scelte voci={LIVELLI} valore={livello} onCambia={reimposta(setLivello)} />
+        {area.nascosti && (
+          <label className="flex items-center gap-1.5 text-[13.5px]" title="Di serie sono nascoste perché sono la gran parte degli eventi e non dicono niente da sole">
+            <input type="checkbox" checked={tutti} onChange={(e) => reimposta(setTutti)(e.target.checked)} />
+            Mostra anche le {area.nascosti}
+          </label>
+        )}
         <span className="ml-auto"><Cerca valore={cerca} onCerca={reimposta(setCerca)} segnaposto="utente, host, IP, file, regola…" /></span>
       </div>
       {errore && <Vuoto titolo="Eventi non aggiornati" testo={errore} />}

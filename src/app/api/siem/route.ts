@@ -14,7 +14,7 @@ import { getWazuhConfig } from "@/lib/integrations/wazuh-config";
 import { createWazuhIndexerClient } from "@/lib/integrations/wazuh-indexer-api";
 import { tenantDb } from "@/lib/integrations/wazuh-alerts-db";
 import { AREE_SIEM, areaPerId, gruppiDi, periodoPerId } from "@/lib/siem/aree";
-import { corpoEventiArea, corpoPanoramica, leggiEventi, leggiPanoramica } from "@/lib/siem/indexer";
+import { clausolaNascosti, corpoEventiArea, corpoPanoramica, leggiEventi, leggiPanoramica } from "@/lib/siem/indexer";
 import { agentiSiem, allarmiAperti, cveFiltrate, GRAVITA_CVE, hostPerAgente, hostPerIp, riepilogoCve, type GravitaCve } from "@/lib/siem/dati";
 
 function sinceOre(ore: number): string {
@@ -75,11 +75,11 @@ export async function GET(request: Request) {
       const voce = q.get("voce");
       const livello = Math.max(0, Math.min(16, Number(q.get("livello") ?? "0") || 0));
       try {
-        const r = leggiEventi(await indexer.aggregaAlert(corpoEventiArea({ gruppi: gruppiDi(area, voce), dalle, livelloMin: livello, cerca: (q.get("cerca") ?? "").slice(0, 200), pagina: Number(q.get("pagina") ?? "0") || 0 })));
+        const r = leggiEventi(await indexer.aggregaAlert(corpoEventiArea({ gruppi: gruppiDi(area, voce), dalle, livelloMin: livello, cerca: (q.get("cerca") ?? "").slice(0, 200), pagina: Number(q.get("pagina") ?? "0") || 0, nascondi: q.get("tutti") === "1" ? null : clausolaNascosti(area) })));
         const perAgente = hostPerAgente(db);
         const perIp = hostPerIp(db, r.eventi.map((e) => e.ip).filter((x): x is string => !!x));
         const eventi = r.eventi.map((e) => ({ ...e, host: (e.ip ? perIp.get(e.ip) : undefined) ?? (e.agenteId ? perAgente.get(e.agenteId) : undefined) ?? null }));
-        return NextResponse.json({ periodo: periodo.id, area: { id: area.id, nome: area.nome, descrizione: area.descrizione, voci: area.voci.map(({ id, nome }) => ({ id, nome })) }, voce, livello, ...r, eventi });
+        return NextResponse.json({ periodo: periodo.id, area: { id: area.id, nome: area.nome, descrizione: area.descrizione, voci: area.voci.map(({ id, nome }) => ({ id, nome })), nascosti: area.nascosti?.nome ?? null }, voce, livello, ...r, eventi });
       } catch (e) {
         return NextResponse.json({ error: `Indexer di Wazuh non letto: ${e instanceof Error ? e.message : "errore"}` }, { status: 502 });
       }

@@ -99,3 +99,20 @@ describe("agenti e CVE", () => {
     assert.deepEqual(rc.perGravita, { Critical: 1, High: 1, Medium: 1, Low: 0 });
   });
 });
+
+it("Microsoft 365: MailItemsAccessed nascosto di serie in panoramica e pagina", async () => {
+  const { areaPerId } = await import("../aree");
+  const { clausolaNascosti, corpoEventiArea, corpoPanoramica } = await import("../indexer");
+  const m365 = areaPerId("microsoft365")!;
+  const via = clausolaNascosti(m365);
+  assert.ok(via, "l'area M365 ha una clausola di rumore");
+  assert.match(JSON.stringify(via), /MailItemsAccessed/);
+  assert.equal(clausolaNascosti(areaPerId("firewall")!), null);
+  const pan = corpoPanoramica("now-7d", "day") as { aggs: Record<string, { filter: unknown }> };
+  assert.match(JSON.stringify(pan.aggs.microsoft365.filter), /must_not/);
+  assert.doesNotMatch(JSON.stringify(pan.aggs.firewall.filter), /must_not/);
+  const conRumore = corpoEventiArea({ gruppi: m365.gruppi, dalle: "now-7d", nascondi: null }) as { query: { bool: Record<string, unknown> } };
+  assert.equal(conRumore.query.bool.must_not, undefined);
+  const senza = corpoEventiArea({ gruppi: m365.gruppi, dalle: "now-7d", nascondi: via }) as { query: { bool: Record<string, unknown> } };
+  assert.deepEqual(senza.query.bool.must_not, [via]);
+});

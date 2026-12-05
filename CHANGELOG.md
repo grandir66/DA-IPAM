@@ -4,6 +4,11 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+
+## 2026-12-05 — SIEM: le letture delle caselle di Microsoft 365 nascoste di serie
+
+- Nell'area Microsoft 365 gli eventi «MailItemsAccessed» non si vedono più di serie, né nella tessera della panoramica né nella pagina dell'area. A Domarc erano 102.626 eventi su 120.290 in 7 giorni e coprivano tutto il resto. Una casella «Mostra anche…» li rimette. Si riconoscono dal campo `data.office365.Operation` o dal nome della regola, perché 14.777 di quegli eventi non hanno il campo. Riccardo, 05/12.
+
 ## 2026-12-05 — SIEM: una pagina per area, senza passare dalla console di Wazuh
 
 - **Aggiunto** — La voce SIEM del menu diventa un gruppo: Panoramica, Allarmi (la pagina di prima) e una voce per area: Agenti, Vulnerabilità, Sicurezza, Accessi, VPN, File server, Microsoft 365 (Exchange e SharePoint), Posta, Backup, Applicativi, Firewall, Rete. Le aree sono un catalogo di gruppi di regole Wazuh (`src/lib/siem/aree.ts`), uguale per ogni cliente: un'area si accende da sola quando i suoi eventi arrivano, altrimenti resta grigia con «nessun dato». Perché: Riccardo, 05/12, «creiamo un frontend utile senza passare da wazuh», sulla tavola `docs/proposte/2026-12-05-tavola-siem-wazuh.html`.

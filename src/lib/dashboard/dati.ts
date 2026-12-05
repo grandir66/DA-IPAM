@@ -1,4 +1,4 @@
-import { memoriaBreve } from "@/lib/memoria-breve";
+import { memoriaBreve, rinfresca } from "@/lib/memoria-breve";
 /**
  * I dati dei widget della Dashboard, fuori dalla pagina (Riccardo, 12/11/2026: «i widget completi, semplicemente
  * filtrati»): la casa a riquadri (Dashboard in `/` e pagina dell'utente «Cliente» in /cliente, una sola dal
@@ -105,9 +105,23 @@ export async function moduliDashboard(tenantCode: string, ruolo: string | undefi
  * Tenuti un minuto e ricalcolati a pagina mandata (05/12/2026: 2 s a ogni apertura sull'hub 533).
  */
 export async function datiDashboard(tenantCode: string, moduleStates: ModuleState[]) {
-  return memoriaBreve(`dati-dashboard:${tenantCode}:${JSON.stringify(moduleStates)}`, 60_000, () =>
-    calcolaDatiDashboard(tenantCode, moduleStates),
-  );
+  return memoriaBreve(chiaveDati(tenantCode, moduleStates), DURATA_DATI, () => calcolaDatiDashboard(tenantCode, moduleStates));
+}
+
+const DURATA_DATI = 5 * 60_000;
+
+/** Solo ciò che cambia i conti: quali moduli ci sono, sono configurati e accesi (lo stato completo cambia a ogni giro). */
+function chiaveDati(tenantCode: string, moduleStates: ModuleState[]): string {
+  const firma = moduleStates
+    .map((m) => `${m.key}:${m.installed ? 1 : 0}${m.configured ? 1 : 0}${m.enabled ? 1 : 0}`)
+    .sort()
+    .join(",");
+  return `dati-dashboard:${tenantCode}:${firma}`;
+}
+
+/** Preriscaldamento (`src/lib/dashboard/precarica.ts`). */
+export function precaricaDatiDashboard(tenantCode: string, moduleStates: ModuleState[]): Promise<void> {
+  return rinfresca(chiaveDati(tenantCode, moduleStates), DURATA_DATI, () => calcolaDatiDashboard(tenantCode, moduleStates));
 }
 
 async function calcolaDatiDashboard(tenantCode: string, moduleStates: ModuleState[]) {

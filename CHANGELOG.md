@@ -4,6 +4,10 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## 2026-12-05 — Dashboard preriscaldata
+
+- **Aggiunto** — All'avvio (dopo 20 s) e ogni 3 minuti l'IPAM rifà per ogni cliente attivo i conti pesanti della Dashboard («da sistemare» e i dati dei widget) e li tiene pronti per 5 minuti: chi apre la pagina non li paga più. `server.ts` chiama la rotta interna `/api/interno/precarica` sulla stessa macchina con una chiave generata a ogni avvio (senza chiave risponde 404); il conto gira dentro Next per usare la stessa memoria della pagina (`src/lib/dashboard/precarica.ts`). La memoria dei dati ora ha una chiave stabile (prima cambiava a ogni giro e non serviva). Perché: Riccardo, 05/12, «la dashboard è ancora terribilmente lenta, dovresti fare qualcosa per precaricare dei dati»: la prima apertura dopo un riavvio o dopo la scadenza costava ancora 6-8 s.
+
 ## 2026-12-05 — Dashboard: il grafico «per rete» non rifà il conto
 
 - **Corretto** — Il grafico dei rilievi per rete della Dashboard usa il conto di «Da sistemare» già in memoria invece di rifarlo (3,3 s a ogni apertura sull'hub 533 dopo la v0.9.1473, visto nel journal come «grafici»). Alla prima apertura dopo un riavvio resta vuoto finché il riquadro non ha contato.

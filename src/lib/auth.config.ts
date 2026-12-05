@@ -172,6 +172,8 @@ export const authConfig: NextAuthConfig = {
         pathname === "/api/health" ||
         pathname === "/api/version" ||
         pathname === "/api/inventory/ingest" ||
+        // Preriscaldamento della Dashboard: la chiama solo server.ts, con la chiave generata all'avvio (05/12/2026).
+        pathname === "/api/interno/precarica" ||
         pathname.startsWith("/api/integrations/inventory-agent/install/")
       ) {
         return true;

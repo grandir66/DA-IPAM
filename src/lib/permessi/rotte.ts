@@ -163,6 +163,7 @@ export const ECCEZIONI: Eccezione[] = [
   { rotta: "/api/auth/lock-state", metodi: ["GET"], tipo: "pubblica", guardia: "nessuna", motivo: "la pagina di accesso la interroga prima che esista una sessione" },
   { rotta: "/api/auth/passo-uno", metodi: ["POST"], tipo: "pubblica", guardia: "nessuna", motivo: "passo 1 della pagina d'accesso, prima che esista una sessione; protetta dallo stesso blocco dei tentativi del login (ADR 0023)" },
   { rotta: "/api/health", metodi: ["GET"], tipo: "pubblica", guardia: "nessuna", motivo: "controllo di salute per il monitoraggio" },
+  { rotta: "/api/interno/precarica", metodi: ["POST"], tipo: "pubblica", guardia: "nessuna", motivo: "preriscaldamento della Dashboard chiamato da server.ts sulla stessa macchina; chiave generata a ogni avvio, senza chiave risponde 404" },
   { rotta: "/api/version", metodi: ["GET"], tipo: "pubblica", guardia: "nessuna", motivo: "versione installata, letta dall'aggiornamento" },
   { rotta: "/api/setup", metodi: ["GET", "POST"], tipo: "pubblica", guardia: "nessuna", motivo: "prima configurazione, prima che esista un utente" },
   { rotta: "/api/inventory/ingest", metodi: ["GET"], tipo: "pubblica", guardia: "nessuna", motivo: "risponde solo con la descrizione del servizio" },

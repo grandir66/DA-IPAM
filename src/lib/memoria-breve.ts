@@ -10,7 +10,11 @@
  */
 type Voce<T> = { valore: T; scade: number; inCorso: boolean };
 
-const voci = new Map<string, Voce<unknown>>();
+// Sul `globalThis`: Next impacchetta le rotte in pezzi separati, e il preriscaldamento (rotta interna) deve
+// riempire la stessa memoria che legge la pagina.
+const CHIAVE_GLOBALE = Symbol.for("da-ipam.memoria-breve");
+const globale = globalThis as unknown as Record<symbol, Map<string, Voce<unknown>> | undefined>;
+const voci: Map<string, Voce<unknown>> = (globale[CHIAVE_GLOBALE] ??= new Map());
 
 export async function memoriaBreve<T>(chiave: string, durataMs: number, calcola: () => T | Promise<T>): Promise<T> {
   const voce = voci.get(chiave) as Voce<T> | undefined;
@@ -34,6 +38,18 @@ export async function memoriaBreve<T>(chiave: string, durataMs: number, calcola:
   const valore = await calcola();
   voci.set(chiave, { valore, scade: Date.now() + durataMs, inCorso: false });
   return valore;
+}
+
+/** Calcola adesso e mette in memoria (preriscaldamento: chi apre la pagina trova il valore pronto). */
+export async function rinfresca<T>(chiave: string, durataMs: number, calcola: () => T | Promise<T>): Promise<void> {
+  const valore = await calcola();
+  const voce = voci.get(chiave) as Voce<T> | undefined;
+  if (voce) {
+    voce.valore = valore;
+    voce.scade = Date.now() + durataMs;
+  } else {
+    voci.set(chiave, { valore, scade: Date.now() + durataMs, inCorso: false });
+  }
 }
 
 /** Il valore tenuto, anche scaduto, senza calcolare niente: `undefined` se non c'è ancora. */

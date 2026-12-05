@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { giaInMemoria, memoriaBreve } from "@/lib/memoria-breve";
+import { giaInMemoria, memoriaBreve, rinfresca } from "@/lib/memoria-breve";
 import type Database from "better-sqlite3";
 import { getTenantDb, withTenant } from "@/lib/db-tenant";
 import { barreReteDiSerie, cvssPerRotte } from "@/lib/rilievi/barre-di-serie";
@@ -120,8 +120,15 @@ function contestoRiquadro(gravi: number, alte: number, programmi: number): strin
  * Per la Dashboard: lo stesso conto tenuto 5 minuti (lo rifà a pagina mandata). I rilievi cambiano solo dopo
  * le scansioni e il conto rilegge tutti i rilievi del cliente: 3 s sull'hub 533 il 05/12/2026.
  */
+const DURATA_DA_SISTEMARE = 5 * 60_000;
+
 function daSistemareInMemoria(c: ContestoCliente): Promise<DaSistemare> {
-  return memoriaBreve(`da-sistemare:${c.tenantCode}`, 5 * 60_000, () => daSistemare(c));
+  return memoriaBreve(`da-sistemare:${c.tenantCode}`, DURATA_DA_SISTEMARE, () => daSistemare(c));
+}
+
+/** Preriscaldamento (`src/lib/dashboard/precarica.ts`): rifà il conto del cliente e lo tiene pronto. */
+export function precaricaDaSistemare(tenantCode: string): Promise<void> {
+  return rinfresca(`da-sistemare:${tenantCode}`, DURATA_DA_SISTEMARE, () => leggi(tenantCode));
 }
 
 /**

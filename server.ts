@@ -10,6 +10,7 @@ import { cifraturaCartella } from "./src/lib/profilo-cifratura";
 import { resolveDataDir } from "./src/lib/data-dir";
 import { controlloVolume } from "./src/lib/volume-richiesto";
 import { indirizzoAscolto } from "./src/lib/ascolto";
+import { avviaPrecarica, preparaChiavePrecarica } from "./src/lib/precarica-avvio";
 
 // ── Tipo d'installazione (ADR 0037): prima dei segreti, di Next e dello scheduler.
 // Assente = installazione com'è oggi; un valore sconosciuto non parte.
@@ -63,6 +64,8 @@ const dev = process.env.NODE_ENV !== "production";
 const hostname = indirizzoAscolto();
 const port = parseInt(process.env.PORT || "3001", 10);
 
+// Chiave del preriscaldamento della Dashboard: nel processo prima che parta Next (05/12/2026).
+preparaChiavePrecarica();
 const app = next({ dev, hostname, port });
 const handle = app.getRequestHandler();
 
@@ -83,6 +86,7 @@ app.prepare().then(() => {
       httpsServer.listen(port, hostname, () => {
         console.log(`> DA-INVENT ready on https://localhost:${port}`);
         avviaInizializzazioni();
+        avviaPrecarica({ tls: true, hostname, port });
       });
 
       // Optional HTTP redirect
@@ -114,6 +118,7 @@ app.prepare().then(() => {
     httpServer.listen(port, hostname, () => {
       console.log(`> DA-INVENT ready on http://${hostname}:${port} (anche http://localhost:${port})`);
       avviaInizializzazioni();
+      avviaPrecarica({ tls: false, hostname, port });
     });
   }
 

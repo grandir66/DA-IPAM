@@ -8,6 +8,7 @@
 
 import type Database from "better-sqlite3";
 import { SCHEDULED_JOB_TYPES_CHECK_SQL } from "./scheduled-job-types";
+import { DDL_VETRINA_STORICO } from "./vetrina/storico";
 
 /**
  * Protocolli di `host_credentials` e `device_credential_bindings`: stessa costante nello schema e nella ricostruzione.
@@ -1827,6 +1828,8 @@ ${DDL_SERVIZI_RETE}
 ${DDL_TRIAGE_RILIEVI}
 
 ${DDL_IDENTITA}
+
+${DDL_VETRINA_STORICO}
 
 ${DDL_SEGMENTAZIONE}
 

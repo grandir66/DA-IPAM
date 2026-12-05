@@ -4,6 +4,13 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## 2026-12-05 — Dashboard senza accesso: lo schermo in ufficio
+
+- **Aggiunto** — La pagina `/vetrina/<chiave>` è ora lo schermo in ufficio della tavola approvata da Riccardo il 05/12 (`docs/proposte/2026-12-05-tavola-dashboard-senza-accesso.html`): fascia di stato (✓/▲/✕, frase, ora dell'aggiornamento e avviso se i numeri hanno più di 10 minuti), cinque numeri grandi col confronto con ieri (scelti in «Componi»), apparati accesi nelle 24 ore, accessi falliti ora per ora con gli account bloccati, Mail Security 14 giorni, Endpoint Security, problemi gravi e alti per settimana, apparati per tipo, piede che si aggiorna ogni minuto. I riquadri dei moduli spenti spariscono. Perché: Riccardo, 05/12, «è davvero minimale, troppo»; si guarda su uno schermo appeso.
+- **Aggiunto** — Storico giornaliero dei numeri (`vetrina_storico` nel database del cliente), raccolto dal preriscaldamento anche con la pagina spenta: serve al confronto con ieri e ai problemi per settimana, che prima non erano registrati da nessuna parte. Finché ci sono meno di due settimane lo schermo scrive «storico in raccolta».
+- **Aggiunto** — Anteprima a schermo intero per l'amministratore (`/vetrina-anteprima`, con accesso), anche con la pagina spenta; in «Componi» la scelta dei cinque numeri e l'anteprima rimpicciolita al posto della griglia dei riquadri.
+- **Sicurezza** — Freni estesi alle serie dei grafici: allo schermo arrivano solo numeri finiti (nemmeno testi di sole cifre) e serie di soli numeri di lunghezza fissa; ogni parola è scritta nel codice. Prove con fonti avvelenate (nomi, indirizzi, MAC, utenti dentro le serie) viste fallire rompendo il freno. La pagina resta spenta di serie.
+
 ## 2026-12-05 — Dashboard degli amministratori: moduli preparati, monitoraggio per ultimo
 
 - **Cambiato** — Il riquadro «Moduli» (solo amministratori) si tiene 5 minuti ed entra nel preriscaldamento; il riquadro del monitoraggio, che chiede lo stato al centro di DatIA Mon, arriva dopo il resto come «Da sistemare». Perché: sulle aperture di Riccardo del 05/12 (amministratore) il journal diceva «moduli» 1,9-4,7 s e «monitoring» fino a 3,5 s; con l'utenza di prova in sola lettura quei pezzi non comparivano.

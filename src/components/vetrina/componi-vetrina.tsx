@@ -1,53 +1,53 @@
-import { GrigliaCasa, type ContenutoRiquadro } from "@/components/cliente/griglia-casa";
-import { NumeriVetrina } from "@/components/vetrina/riquadri-vetrina";
+import Link from "@/components/link";
 import { PannelloVetrina } from "@/components/vetrina/pannello-vetrina";
-import { riquadriSpenti, type VoceDisposizione } from "@/lib/cliente/casa";
+import { ScegliNumeri } from "@/components/vetrina/scegli-numeri";
+import { SchermoUfficio } from "@/components/vetrina/schermo-ufficio";
 import { nelCliente, type ContestoCliente } from "@/lib/cliente/contesto";
-import { moduliAccesi } from "@/lib/dashboard/moduli";
-import { LIBRERIA_VETRINA, leggiDisposizioneVetrina, leggiStatoVetrina, type StatoVetrina } from "@/lib/vetrina/chiave";
-import { anteprimaVetrina } from "@/lib/vetrina/pagina";
-import type { RiquadroVetrina } from "@/lib/vetrina/riquadri";
+import { leggiNumeriVetrina, leggiStatoVetrina, type StatoVetrina } from "@/lib/vetrina/chiave";
+import { schermoVetrina } from "@/lib/vetrina/fonti-schermo";
+import { NUMERI_DI_SERIE, type IdNumero, type SchermoVetrina } from "@/lib/vetrina/schermo";
 
 /**
- * «Componi» della dashboard senza accesso (tappa 3, 3.6; solo amministratori): il pannello con interruttore e chiave,
- * poi la stessa griglia di «Componi» con la libreria ristretta ai riquadri fatti di soli numeri. L'anteprima mostra
- * i riquadri come li vedrà chi apre l'indirizzo.
+ * «Componi» della dashboard senza accesso (solo amministratori). Dal 05/12/2026 è lo schermo in ufficio della tavola
+ * approvata da Riccardo: disposizione fissa, si scelgono i cinque numeri grandi; i riquadri dei moduli spenti
+ * spariscono da soli. Sotto, l'anteprima rimpicciolita; a schermo intero in `/vetrina-anteprima`.
  */
 export async function ComponiVetrina({ c }: { c: ContestoCliente }) {
   let stato: StatoVetrina = { accesa: false, haChiave: false, apertaIl: null };
-  let disposizione: VoceDisposizione[] = [];
+  let numeri: IdNumero[] = [...NUMERI_DI_SERIE];
   try {
     stato = nelCliente(c, (db) => leggiStatoVetrina(db));
-    disposizione = nelCliente(c, (db) => leggiDisposizioneVetrina(db));
+    numeri = nelCliente(c, (db) => leggiNumeriVetrina(db));
   } catch (e) {
     console.error("[vetrina] stato non leggibile:", e instanceof Error ? e.message : "errore");
   }
-  let anteprima: RiquadroVetrina[] = [];
+  let schermo: SchermoVetrina | null = null;
   try {
-    anteprima = await anteprimaVetrina(c.tenantCode);
+    schermo = await schermoVetrina(c.tenantCode);
   } catch (e) {
     console.error("[vetrina] anteprima:", e instanceof Error ? e.message : "errore");
   }
-  const perId = new Map(anteprima.map((r) => [r.id, r]));
-  const contenuti: ContenutoRiquadro[] = LIBRERIA_VETRINA.map((r) => {
-    const a = perId.get(r.id);
-    return { id: r.id, titolo: r.titolo, azioni: null, contenuto: a ? <NumeriVetrina r={a} /> : null };
-  });
   return (
     <div className="space-y-4">
       <PannelloVetrina iniziale={stato} />
-      <GrigliaCasa
-        key="vetrina"
-        perChi="per chi la apre senza accesso"
-        iniziale={disposizione}
-        riquadri={contenuti}
-        libreria={LIBRERIA_VETRINA}
-        spenti={riquadriSpenti(moduliAccesi({ ...c, amministratore: false }), LIBRERIA_VETRINA)}
-        predefinita={[]}
-        modifica
-        endpoint="/api/vista-cliente/vetrina/disposizione"
-        uscita="/"
-      />
+      <ScegliNumeri iniziali={numeri} />
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-baseline gap-3">
+          <h2 className="text-[13px] font-bold uppercase tracking-wider text-cian-testo">Anteprima dello schermo</h2>
+          <Link href="/vetrina-anteprima" target="_blank" className="text-sm font-semibold underline">
+            Apri a schermo intero
+          </Link>
+        </div>
+        {schermo ? (
+          <div className="relative overflow-hidden rounded-xl border" style={{ width: 960, height: 540, maxWidth: "100%" }}>
+            <div style={{ transform: "scale(0.5)", transformOrigin: "top left", width: 1920, height: 1080 }}>
+              <SchermoUfficio s={schermo} anteprima />
+            </div>
+          </div>
+        ) : (
+          <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">Anteprima non disponibile: i numeri non si leggono.</p>
+        )}
+      </div>
     </div>
   );
 }

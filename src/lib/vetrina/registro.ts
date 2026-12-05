@@ -8,7 +8,7 @@ import { resolveDataDir } from "../data-dir";
 import { unisci } from "../percorsi";
 
 export interface RigaRegistroVetrina {
-  azione: "accendi" | "spegni" | "cambia_chiave" | "disposizione";
+  azione: "accendi" | "spegni" | "cambia_chiave" | "disposizione" | "numeri";
   cliente: string;
   utente: string;
   da: string | null;

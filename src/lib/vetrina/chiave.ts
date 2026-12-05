@@ -12,6 +12,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type Database from "better-sqlite3";
 import { RIQUADRI_CASA, normalizza, type VoceDisposizione } from "@/lib/cliente/casa";
+import { normalizzaNumeri, type IdNumero } from "./schermo";
 
 export const CHIAVI_VETRINA = {
   accesa: "casa.vetrina.accesa",
@@ -134,4 +135,23 @@ export function trovaTenant(chiave: string, candidati: readonly CandidatoVetrina
     if (giusta && c.accesa && trovato === null) trovato = c.codice;
   }
   return trovato;
+}
+
+/** I cinque numeri grandi dello schermo (oggetto 2 della tavola del 05/12). Assente → quelli di serie. */
+export const CHIAVE_NUMERI_VETRINA = "casa.vetrina.numeri";
+
+export function leggiNumeriVetrina(db: Database.Database): IdNumero[] {
+  const v = leggi(db, CHIAVE_NUMERI_VETRINA);
+  if (!v) return normalizzaNumeri(null);
+  try {
+    return normalizzaNumeri(JSON.parse(v));
+  } catch {
+    return normalizzaNumeri(null);
+  }
+}
+
+export function salvaNumeriVetrina(db: Database.Database, numeri: unknown): IdNumero[] {
+  const puliti = normalizzaNumeri(numeri);
+  scrivi(db, CHIAVE_NUMERI_VETRINA, JSON.stringify(puliti));
+  return puliti;
 }

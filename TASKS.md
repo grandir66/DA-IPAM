@@ -1,6 +1,16 @@
 # TASKS — DA-IPAM
 
 
+
+## 2026-12-05 — Pagine lente: Dashboard e Reti (Riccardo: «perché è così lenta…?», «Sì, correggi qui»)
+
+Misurato sull'hub 533 con `prova-claude`, browser senza testa (script nello scratchpad della sessione, apertura fino a rete ferma).
+
+- [x] v0.9.1469: caricamento anticipato dei collegamenti spento (`src/components/link.tsx`, prova che vieta `next/link` diretto). Reti 9,2 s → 2,1 s (489 → 13 richieste).
+- [x] v0.9.1469: Dashboard in `Suspense` e riga «[casa] lenta» nel journal coi tempi per pezzo (soglia 500 ms).
+- [x] v0.9.1472-1474: «da sistemare» (5 min) e dati della dashboard (1 min) in memoria breve (`src/lib/memoria-breve.ts`); «Da sistemare» arriva dopo il resto (Riccardo: «dovresti visualizzarlo quando arriva»); il grafico per rete usa il conto già fatto. Dashboard lato server 6-8 s → ~1 s (journal 01:38 UTC del 05/12), pagina completa ~3,7 s.
+- [ ] Resta: grafici 0,56 s e numeri dei moduli 0,3 s a ogni apertura; la prima apertura dopo un riavvio paga ancora tutto (~8 s). Non visto a schermo da Riccardo.
+
 ## 2026-12-03 — UI Redesign, punto per punto (Riccardo)
 
 Riccardo, 03/12: «apri una sezione per la UI Redesign che la affronteremo punto a punto. Io guarderò manualmente le pagine e ti dirò cosa non mi piace, o se possibile potremo trovare un sistema interattivo per fare le analisi». Fronte «UI REDESIGN» (tabella qui sotto); lo stato del lavoro già fatto sta nella Ripartenza del 03/12 in `CONTEXT.md` e nelle sezioni «revisione del menu».

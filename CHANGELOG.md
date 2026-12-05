@@ -4,6 +4,11 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## 2026-12-05 — Dashboard senza accesso: i posti vuoti si riempiono
+
+- **Cambiato** — Un riquadro senza dati (modulo spento, niente server di dominio né SIEM, nessuna misura) non sparisce più: il suo posto lo prende il primo riquadro di riserva con dati, in quest'ordine: salute della rete in 30 giorni, apparati nuovi in 8 settimane, rilievi aperti per gravità, reti per indirizzi occupati, Aggiornamenti, Controllo remoto. Allo stesso modo un numero grande che non si sa lascia il posto al primo candidato con un valore. Solo finite le riserve gli altri si allargano. Perché: Riccardo, 05/12, «però se una sezione manca dovremmo riempirla con un altra».
+- **Sicurezza** — Le riserve passano dagli stessi freni (solo numeri, etichette scritte nel codice, nessun nome di rete); prove con fonti avvelenate viste fallire rompendo il freno di una riserva.
+
 ## 2026-12-05 — Dashboard senza accesso: lo schermo in ufficio
 
 - **Aggiunto** — La pagina `/vetrina/<chiave>` è ora lo schermo in ufficio della tavola approvata da Riccardo il 05/12 (`docs/proposte/2026-12-05-tavola-dashboard-senza-accesso.html`): fascia di stato (✓/▲/✕, frase, ora dell'aggiornamento e avviso se i numeri hanno più di 10 minuti), cinque numeri grandi col confronto con ieri (scelti in «Componi»), apparati accesi nelle 24 ore, accessi falliti ora per ora con gli account bloccati, Mail Security 14 giorni, Endpoint Security, problemi gravi e alti per settimana, apparati per tipo, piede che si aggiorna ogni minuto. I riquadri dei moduli spenti spariscono. Perché: Riccardo, 05/12, «è davvero minimale, troppo»; si guarda su uno schermo appeso.

@@ -187,6 +187,10 @@ async function calcolaDatiDashboard(tenantCode: string, moduleStates: ModuleStat
   }
   const rilieviRete = (barreRete ?? []).slice(0, 6);
   const daSistemare = barreRete ? contiDaSistemare(barreRete) : null;
+  // Totali per gravità, per il riquadro di riserva della dashboard senza accesso (05/12/2026): solo numeri.
+  const gravitaRilievi = barreRete
+    ? barreRete.reduce((t, b) => ({ critiche: t.critiche + b.critical, alte: t.alte + b.high, medie: t.medie + b.medium, basse: t.basse + b.low }), { critiche: 0, alte: 0, medie: 0, basse: 0 })
+    : null;
   const denom = stats.online_hosts + offlineSplit.recenti + stats.unknown_hosts;
   const healthPct = denom > 0 ? Math.round((stats.online_hosts / denom) * 100) : 0;
   const healthColor =
@@ -194,7 +198,7 @@ async function calcolaDatiDashboard(tenantCode: string, moduleStates: ModuleStat
     healthPct >= 70 ? "text-amber-600" :
     "text-destructive";
 
-  return { stats, networks, monitorStats, sicurezza, accessi, offlineSplit, archiviati, rilieviRete, daSistemare, denom, healthPct, healthColor };
+  return { stats, networks, monitorStats, sicurezza, accessi, offlineSplit, archiviati, rilieviRete, daSistemare, gravitaRilievi, denom, healthPct, healthColor };
 }
 
 export type DatiDashboard = Awaited<ReturnType<typeof datiDashboard>>;

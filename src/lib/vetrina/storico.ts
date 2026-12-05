@@ -68,3 +68,12 @@ export function perSettimana(db: Database.Database, chiave: string, ora: Date = 
   }
   return out;
 }
+
+/** Gli ultimi `giorni` valori di una chiave, uno per giorno dal più vecchio a oggi; `null` dove manca. */
+export function perGiorno(db: Database.Database, chiave: string, giorni: number, ora: Date = new Date()): (number | null)[] {
+  prepara(db);
+  const elenco = Array.from({ length: giorni }, (_, i) => giornoItaliano(new Date(ora.getTime() - (giorni - 1 - i) * GIORNO_MS)));
+  const righe = db.prepare("SELECT giorno, valore FROM vetrina_storico WHERE chiave = ? AND giorno >= ?").all(chiave, elenco[0]) as Array<{ giorno: string; valore: number }>;
+  const per = new Map(righe.map((r) => [r.giorno, r.valore]));
+  return elenco.map((g) => per.get(g) ?? null);
+}

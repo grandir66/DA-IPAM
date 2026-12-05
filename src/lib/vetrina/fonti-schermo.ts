@@ -20,7 +20,9 @@ import { panoramicaEsva } from "@/lib/integrations/esva-dalink";
 import type { ContestoCliente } from "@/lib/cliente/contesto";
 import { leggiNumeriVetrina } from "./chiave";
 import { CATEGORIE_TIPI, costruisciSchermo, valoriCandidati, type FontiSchermo, type SchermoVetrina } from "./schermo";
-import { perSettimana, registraGiorno, valoriDiIeri } from "./storico";
+import { perGiorno, perSettimana, registraGiorno, valoriDiIeri } from "./storico";
+import { riepilogoPatchDb } from "@/lib/patch/riepilogo";
+import { hostConCredenzialeWinrmDb } from "@/lib/patch/credentials";
 
 const DURATA = 60_000;
 const chiave = (codice: string) => `vetrina-schermo:${codice}`;
@@ -58,6 +60,40 @@ export function apparatiPerTipo(db: Database.Database): { computer: number; serv
   for (const r of righe) {
     const cat = (Object.keys(CATEGORIE_TIPI) as Array<keyof typeof CATEGORIE_TIPI>).find((k) => CATEGORIE_TIPI[k].includes(r.c.toLowerCase()));
     out[cat ?? "altro"] += r.n;
+  }
+  return out;
+}
+
+/** Apparati visti per la prima volta in ognuna delle ultime 8 settimane (7 giorni che finiscono adesso, a ritroso). */
+export function nuoviPerSettimana(db: Database.Database, ora: Date): number[] {
+  const inizio = (k: number) => new Date(ora.getTime() - (8 - k) * 7 * 86_400_000);
+  const sql = (d: Date) => d.toISOString().slice(0, 19).replace("T", " ");
+  const righe = db.prepare("SELECT first_seen AS il FROM hosts WHERE first_seen >= ?").all(sql(inizio(0))) as Array<{ il: string }>;
+  const out = Array<number>(8).fill(0);
+  for (const r of righe) {
+    for (let k = 7; k >= 0; k--) {
+      if (r.il >= sql(inizio(k))) {
+        out[k] += 1;
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+/** Quante reti IPv4 per fascia di occupazione (host noti sugli indirizzi utilizzabili). Nessun nome esce. */
+export function retiPerOccupazione(reti: ReadonlyArray<{ cidr?: string | null; total_hosts?: number | null }>): { sotto50: number; da50a80: number; da80a95: number; oltre95: number } {
+  const out = { sotto50: 0, da50a80: 0, da80a95: 0, oltre95: 0 };
+  for (const r of reti) {
+    const m = /^\d{1,3}(?:\.\d{1,3}){3}\/(\d{1,2})$/.exec(r.cidr ?? "");
+    if (!m) continue;
+    const prefisso = Number(m[1]);
+    if (prefisso < 8 || prefisso > 30) continue;
+    const pct = ((r.total_hosts ?? 0) / (2 ** (32 - prefisso) - 2)) * 100;
+    if (pct < 50) out.sotto50 += 1;
+    else if (pct < 80) out.da50a80 += 1;
+    else if (pct < 95) out.da80a95 += 1;
+    else out.oltre95 += 1;
   }
   return out;
 }
@@ -111,12 +147,28 @@ async function calcolaSchermo(codice: string): Promise<SchermoVetrina> {
       eset,
       settimane: { gravi: [], alti: [] },
       ieri: prova("storico di ieri", () => valoriDiIeri(db, ora)) ?? {},
+      riserva: {
+        nuovi8: prova("apparati nuovi", () => nuoviPerSettimana(db, ora)),
+        gravita: dash?.gravitaRilievi ?? null,
+        occupazione: dash ? prova("occupazione delle reti", () => retiPerOccupazione(dash!.networks)) : null,
+        aggiornamenti: accesi.has("patch_management")
+          ? prova("Aggiornamenti", () => {
+              const r = riepilogoPatchDb(db, hostConCredenzialeWinrmDb(db));
+              return { computer: r.computer, senzaAccesso: r.senzaAccesso, fallite7g: r.fallite7g };
+            })
+          : null,
+        // `conn` è una maschera di MeshCentral: il bit 1 è l'agente collegato.
+        remoto: accesi.has("meshcentral")
+          ? prova("Controllo remoto", () => db.prepare("SELECT COALESCE(SUM((COALESCE(conn, 0) & 1) = 1), 0) AS collegati, COUNT(*) AS installati FROM mc_node").get() as { collegati: number; installati: number })
+          : null,
+      },
       scelti: prova("numeri scelti", () => leggiNumeriVetrina(db)) ?? [],
       ora,
     };
     // Si registra oggi prima di leggere le settimane: la settimana in corso ha già il suo valore.
     const oggi = Object.fromEntries(Object.entries(valoriCandidati(fonti)).map(([id, v]) => [id, v.valore]));
     prova("storico di oggi", () => registraGiorno(db, oggi, ora));
+    fonti.riserva = { ...fonti.riserva, salute30: prova("salute per giorno", () => perGiorno(db, "salute", 30, ora)) };
     fonti.settimane = prova("storico per settimana", () => ({ gravi: perSettimana(db, "gravi", ora), alti: perSettimana(db, "alti", ora) })) ?? { gravi: [], alti: [] };
     return costruisciSchermo(fonti);
   });

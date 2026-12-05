@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { CANDIDATI_NUMERI, type NumeroGrande, type SchermoVetrina } from "@/lib/vetrina/schermo";
+import { CANDIDATI_NUMERI, type NumeroGrande, type RiservaVetrina, type SchermoVetrina } from "@/lib/vetrina/schermo";
 import { OraAggiornamento, PiedeVetrina } from "./piede-vetrina";
 
 /**
@@ -30,8 +30,30 @@ const cifra = (v: number | null | undefined): string => (v == null ? "—" : Mat
 const due = (n: number) => String(n).padStart(2, "0");
 
 /** `anteprima`: in «Componi», a misura fissa 1920×1080 (poi rimpicciolita) e senza ricaricarsi da sola. */
+/** Un posto della griglia: un riquadro della tavola o uno di riserva. */
+type Posto = { tipo: "accesi24h" | "accessi" | "mail" | "endpoint" | "problemi" | "tipi" } | RiservaVetrina;
+
+/**
+ * Riccardo, 05/12: «però se una sezione manca dovremmo riempirla con un altra». Ogni posto senza dati prende il
+ * primo riquadro di riserva con dati (`s.riserva`, già in ordine); finite le riserve, il posto sparisce e gli altri
+ * si allargano.
+ */
+function posti(s: SchermoVetrina): { principale: Posto | null; sopra: Posto[]; sotto: Posto[] } {
+  const coda = [...s.riserva];
+  const o = (c: boolean, p: Posto): Posto | null => (c ? p : (coda.shift() ?? null));
+  const principale = o(!!s.accesi24h && s.accesi24h.accesi.some((v) => v != null), { tipo: "accesi24h" });
+  const sopra = [o(!!s.accessi, { tipo: "accessi" }), o(!!s.mail, { tipo: "mail" }), o(!!s.endpoint, { tipo: "endpoint" })];
+  const tipi = o(!!s.tipi, { tipo: "tipi" });
+  return {
+    principale,
+    sopra: sopra.filter((p): p is Posto => p != null),
+    sotto: [{ tipo: "problemi" } as Posto, ...(tipi ? [tipi] : [])],
+  };
+}
+
+/** `anteprima`: in «Componi», a misura fissa 1920×1080 (poi rimpicciolita) e senza ricaricarsi da sola. */
 export function SchermoUfficio({ s, anteprima = false }: { s: SchermoVetrina; anteprima?: boolean }) {
-  const sopra = [s.accessi && "accessi", s.mail && "mail", s.endpoint && "endpoint"].filter(Boolean);
+  const { principale, sopra, sotto } = posti(s);
   return (
     <div
       className={`grid ${anteprima ? "h-[1080px] w-[1920px]" : "h-screen min-h-[760px] w-full"} gap-[22px] overflow-hidden px-9 py-7 font-sans text-white`}
@@ -45,45 +67,82 @@ export function SchermoUfficio({ s, anteprima = false }: { s: SchermoVetrina; an
           ))}
         </div>
       )}
-      <div className="grid min-h-0 gap-5" style={{ gridTemplateColumns: "minmax(0, 0.3fr) minmax(0, 0.7fr)" }}>
-        <Riquadro titolo="Apparati accesi · ultime 24 ore">
-          <Accesi24h s={s} />
-        </Riquadro>
+      <div className="grid min-h-0 gap-5" style={{ gridTemplateColumns: principale ? "minmax(0, 0.3fr) minmax(0, 0.7fr)" : "minmax(0, 1fr)" }}>
+        {principale && <RiquadroDi p={principale} s={s} />}
         <div className="grid min-h-0 gap-5" style={{ gridTemplateRows: sopra.length > 0 ? "minmax(0,1fr) minmax(0,1fr)" : "minmax(0,1fr)" }}>
           {sopra.length > 0 && (
             <div className="grid min-h-0 gap-5" style={{ gridTemplateColumns: `repeat(${sopra.length}, minmax(0, 1fr))` }}>
-              {s.accessi && (
-                <Riquadro titolo="Accessi falliti · per ora">
-                  <Accessi a={s.accessi} />
-                </Riquadro>
-              )}
-              {s.mail && (
-                <Riquadro titolo="Mail Security · 14 giorni">
-                  <Mail m={s.mail} />
-                </Riquadro>
-              )}
-              {s.endpoint && (
-                <Riquadro titolo="Endpoint Security">
-                  <Endpoint e={s.endpoint} />
-                </Riquadro>
-              )}
+              {sopra.map((p) => (
+                <RiquadroDi key={p.tipo} p={p} s={s} />
+              ))}
             </div>
           )}
-          <div className="grid min-h-0 gap-5" style={{ gridTemplateColumns: s.tipi ? "minmax(0, 2fr) minmax(0, 1fr)" : "minmax(0, 1fr)" }}>
-            <Riquadro titolo="Problemi da sistemare · 8 settimane">
-              <Problemi p={s.problemi} />
-            </Riquadro>
-            {s.tipi && (
-              <Riquadro titolo="Apparati per tipo">
-                <Tipi t={s.tipi} />
-              </Riquadro>
-            )}
+          <div className="grid min-h-0 gap-5" style={{ gridTemplateColumns: sotto.length > 1 ? "minmax(0, 2fr) minmax(0, 1fr)" : "minmax(0, 1fr)" }}>
+            {sotto.map((p) => (
+              <RiquadroDi key={p.tipo} p={p} s={s} />
+            ))}
           </div>
         </div>
       </div>
       <PiedeVetrina ferma={anteprima} />
     </div>
   );
+}
+
+function RiquadroDi({ p, s }: { p: Posto; s: SchermoVetrina }) {
+  switch (p.tipo) {
+    case "accesi24h":
+      return <Riquadro titolo="Apparati accesi · ultime 24 ore"><Accesi24h s={s} /></Riquadro>;
+    case "accessi":
+      return s.accessi ? <Riquadro titolo="Accessi falliti · per ora"><Accessi a={s.accessi} /></Riquadro> : null;
+    case "mail":
+      return s.mail ? <Riquadro titolo="Mail Security · 14 giorni"><Mail m={s.mail} /></Riquadro> : null;
+    case "endpoint":
+      return s.endpoint ? <Riquadro titolo="Endpoint Security"><Endpoint e={s.endpoint} /></Riquadro> : null;
+    case "problemi":
+      return <Riquadro titolo="Problemi da sistemare · 8 settimane"><Problemi p={s.problemi} /></Riquadro>;
+    case "tipi":
+      return s.tipi ? <Riquadro titolo="Apparati per tipo"><Tipi t={s.tipi} /></Riquadro> : null;
+    case "salute30":
+      return <Riquadro titolo="Salute della rete · 30 giorni"><Salute30 serie={p.serie} /></Riquadro>;
+    case "nuovi8":
+      return (
+        <Riquadro titolo="Apparati nuovi · 8 settimane">
+          <Barre basso={p.serie} alto={p.serie.map(() => 0)} nota={`questa settimana: ${cifra(p.serie[p.serie.length - 1])}`} />
+          <Legenda voci={[{ testo: "apparati visti la prima volta", campione: PIENO_AZZURRO }]} />
+        </Riquadro>
+      );
+    case "gravita":
+      return (
+        <Riquadro titolo="Rilievi aperti per gravità">
+          <Righe voci={[["critici", p.critiche], ["alti", p.alte], ["medi", p.medie], ["bassi", p.basse]]} />
+        </Riquadro>
+      );
+    case "occupazione":
+      return (
+        <Riquadro titolo="Reti per indirizzi occupati">
+          <Righe voci={[["sotto il 50%", p.sotto50], ["dal 50 all'80%", p.da50a80], ["dall'80 al 95%", p.da80a95], ["oltre il 95%", p.oltre95]]} />
+        </Riquadro>
+      );
+    case "aggiornamenti":
+      return (
+        <Riquadro titolo="Aggiornamenti">
+          <Trio voci={[["computer seguiti", p.computer], ["senza accesso", p.senzaAccesso], ["fallite in 7 giorni", p.fallite7g]]} />
+        </Riquadro>
+      );
+    case "remoto":
+      return (
+        <Riquadro titolo="Controllo remoto">
+          <div className="flex min-h-0 flex-1 items-center gap-5">
+            <Anello pct={p.installati ? ((p.collegati ?? 0) / p.installati) * 100 : null} />
+            <p className="text-[26px] font-semibold leading-tight">
+              {cifra(p.collegati)} agenti collegati
+              <span className="block text-[22px] font-normal" style={{ color: C.tenue }}>su {cifra(p.installati)} installati</span>
+            </p>
+          </div>
+        </Riquadro>
+      );
+  }
 }
 
 // ───────────────────────────── 1 fascia di stato ─────────────────────────────
@@ -401,6 +460,58 @@ function Tipi({ t }: { t: NonNullable<SchermoVetrina["tipi"]> }) {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+// ───────────────────────────── riquadri di riserva ─────────────────────────────
+
+function Salute30({ serie }: { serie: (number | null)[] }) {
+  const pezzi = tratti(serie, 100, W, H);
+  const ultimo = [...serie].reverse().find((v) => v != null) ?? null;
+  return (
+    <>
+      <p className="text-center text-[18px] font-semibold tabular-nums">oggi: {cifra(ultimo)}%</p>
+      <div className="relative min-h-0 flex-1">
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
+          {[0, 0.5, 1].map((k) => (
+            <line key={k} x1={0} x2={W} y1={H * k} y2={H * k} stroke={C.griglia} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+          ))}
+          {pezzi.map((q, i) => (
+            <polyline key={i} points={q.map((x) => x.join(",")).join(" ")} fill="none" stroke={C.azzurro} strokeWidth={4} vectorEffect="non-scaling-stroke" />
+          ))}
+        </svg>
+      </div>
+      <Legenda voci={[{ testo: "salute in %, un punto al giorno", campione: PIENO_AZZURRO }]} />
+    </>
+  );
+}
+
+/** Righe con etichetta fissa, numero e barra lunga in proporzione al più grande. */
+function Righe({ voci }: { voci: Array<[string, number | null]> }) {
+  const max = Math.max(1, ...voci.map(([, v]) => v ?? 0));
+  return (
+    <div className="flex min-h-0 flex-1 flex-col justify-center gap-3">
+      {voci.map(([testo, v]) => (
+        <div key={testo} className="grid items-center gap-4 text-[22px]" style={{ gridTemplateColumns: "minmax(0, 11rem) 4.5rem minmax(0, 1fr)" }}>
+          <span className="truncate" style={{ color: C.chiaro }}>{testo}</span>
+          <span className="text-right font-bold tabular-nums">{cifra(v)}</span>
+          <span className="h-4 rounded-sm" style={{ width: `${((v ?? 0) / max) * 100}%`, minWidth: (v ?? 0) > 0 ? 4 : 0, background: C.azzurro }} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Trio({ voci }: { voci: Array<[string, number | null]> }) {
+  return (
+    <div className="flex min-h-0 flex-1 items-center justify-around gap-4">
+      {voci.map(([testo, v]) => (
+        <div key={testo} className="min-w-0 text-center">
+          <p className="text-[56px] font-bold leading-none tabular-nums">{cifra(v)}</p>
+          <p className="mt-2 text-[20px]" style={{ color: C.tenue }}>{testo}</p>
+        </div>
+      ))}
     </div>
   );
 }

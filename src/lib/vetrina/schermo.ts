@@ -69,10 +69,25 @@ export interface NumeroGrande {
   cattivo: boolean;
 }
 
+/**
+ * Riquadri di riserva (Riccardo, 05/12: «però se una sezione manca dovremmo riempirla con un altra»). Un riquadro
+ * senza dati lascia il posto al primo di questi che ha dati, in quest'ordine: la griglia resta piena.
+ */
+export const ORDINE_RISERVA = ["salute30", "nuovi8", "gravita", "occupazione", "aggiornamenti", "remoto"] as const;
+export type TipoRiserva = (typeof ORDINE_RISERVA)[number];
+
+export type RiservaVetrina =
+  | { tipo: "salute30"; serie: (number | null)[] }
+  | { tipo: "nuovi8"; serie: (number | null)[] }
+  | { tipo: "gravita"; critiche: number | null; alte: number | null; medie: number | null; basse: number | null }
+  | { tipo: "occupazione"; sotto50: number | null; da50a80: number | null; da80a95: number | null; oltre95: number | null }
+  | { tipo: "aggiornamenti"; computer: number | null; senzaAccesso: number | null; fallite7g: number | null }
+  | { tipo: "remoto"; collegati: number | null; installati: number | null };
+
 export interface SchermoVetrina {
   /** Oggetto 1. */
   stato: { segno: SegnoStato; gravi: number | null; occhio: number | null; fermi: number | null };
-  /** Oggetto 2: solo quelli che oggi hanno un valore. */
+  /** Oggetto 2: quelli scelti con un valore; i posti vuoti presi dai candidati successivi. */
   numeri: NumeroGrande[];
   /** Oggetto 3: 24 ore, dalla più vecchia a quella in corso. `ore` è l'ora italiana di ogni punto (0-23). */
   accesi24h: { ore: number[]; accesi: (number | null)[]; totale: number | null } | null;
@@ -86,6 +101,8 @@ export interface SchermoVetrina {
   problemi: { gravi: (number | null)[]; alti: (number | null)[]; inRaccolta: boolean; tendenza: number | null };
   /** Oggetto 8. */
   tipi: { computer: number | null; server: number | null; rete: number | null; altro: number | null } | null;
+  /** I riquadri di riserva che hanno dati, nell'ordine di `ORDINE_RISERVA`: riempiono i posti vuoti. */
+  riserva: RiservaVetrina[];
   /** Quando sono stati contati (millisecondi), per l'ora nella fascia e l'avviso se è vecchia. */
   calcolatoIl: number;
 }
@@ -110,6 +127,15 @@ export interface FontiSchermo {
   settimane: { gravi: unknown[]; alti: unknown[] };
   /** Valori di ieri dallo storico, per id. */
   ieri: Readonly<Record<string, unknown>>;
+  /** Le fonti dei riquadri di riserva; `null` = quella fonte non c'è (modulo spento, lettura fallita). */
+  riserva?: {
+    salute30?: unknown[] | null;
+    nuovi8?: unknown[] | null;
+    gravita?: { critiche: unknown; alte: unknown; medie: unknown; basse: unknown } | null;
+    occupazione?: { sotto50: unknown; da50a80: unknown; da80a95: unknown; oltre95: unknown } | null;
+    aggiornamenti?: { computer: unknown; senzaAccesso: unknown; fallite7g: unknown } | null;
+    remoto?: { collegati: unknown; installati: unknown } | null;
+  };
   scelti: readonly IdNumero[];
   ora: Date;
 }
@@ -184,6 +210,39 @@ function serieSettimane(v: unknown): (number | null)[] {
   return [...Array<null>(Math.max(0, SETTIMANE - s.length)).fill(null), ...s];
 }
 
+const qualcosa = (xs: ReadonlyArray<number | null>, minimo = 1) => xs.filter((x) => x != null).length >= minimo;
+
+/** I riquadri di riserva con dati, in ordine. Solo numeri: ogni valore passa da `soloCifra`/`soloSerie`. */
+export function costruisciRiserva(r: FontiSchermo["riserva"]): RiservaVetrina[] {
+  if (!r) return [];
+  const out: RiservaVetrina[] = [];
+  for (const tipo of ORDINE_RISERVA) {
+    if (tipo === "salute30" && r.salute30) {
+      const serie = soloSerie(r.salute30, 30) ?? [];
+      // Due giorni almeno, sennò è un punto solo.
+      if (qualcosa(serie, 2)) out.push({ tipo, serie });
+    } else if (tipo === "nuovi8" && r.nuovi8) {
+      const serie = soloSerie(r.nuovi8, 8) ?? [];
+      if (qualcosa(serie)) out.push({ tipo, serie });
+    } else if (tipo === "gravita" && r.gravita) {
+      const v = { critiche: soloCifra(r.gravita.critiche), alte: soloCifra(r.gravita.alte), medie: soloCifra(r.gravita.medie), basse: soloCifra(r.gravita.basse) };
+      if (qualcosa(Object.values(v))) out.push({ tipo, ...v });
+    } else if (tipo === "occupazione" && r.occupazione) {
+      const o = r.occupazione;
+      const v = { sotto50: soloCifra(o.sotto50), da50a80: soloCifra(o.da50a80), da80a95: soloCifra(o.da80a95), oltre95: soloCifra(o.oltre95) };
+      if (Object.values(v).some((x) => (x ?? 0) > 0)) out.push({ tipo, ...v });
+    } else if (tipo === "aggiornamenti" && r.aggiornamenti) {
+      const a = r.aggiornamenti;
+      const v = { computer: soloCifra(a.computer), senzaAccesso: soloCifra(a.senzaAccesso), fallite7g: soloCifra(a.fallite7g) };
+      if (qualcosa(Object.values(v))) out.push({ tipo, ...v });
+    } else if (tipo === "remoto" && r.remoto) {
+      const v = { collegati: soloCifra(r.remoto.collegati), installati: soloCifra(r.remoto.installati) };
+      if ((v.installati ?? 0) > 0) out.push({ tipo, ...v });
+    }
+  }
+  return out;
+}
+
 export function costruisciSchermo(f: FontiSchermo): SchermoVetrina {
   const d = f.dash;
   const candidati = valoriCandidati(f);
@@ -194,6 +253,15 @@ export function costruisciSchermo(f: FontiSchermo): SchermoVetrina {
     const c = candidati[id];
     // Un numero che oggi non si sa (modulo spento, fonte muta) sparisce: gli altri si allargano.
     if (c.valore == null) continue;
+    numeri.push({ id, valore: c.valore, su: c.su, percento: id === "salute", differenza: meno(c.valore, c.ieri), cattivo: CANDIDATI_NUMERI[id].cattivo });
+  }
+  // Riccardo, 05/12: un posto vuoto si riempie. Un numero che oggi non si sa lascia il posto al primo candidato con
+  // un valore, nell'ordine di `CANDIDATI_NUMERI`.
+  const quanti = normalizzaNumeri(f.scelti).length;
+  for (const id of ID_NUMERI) {
+    if (numeri.length >= quanti) break;
+    const c = candidati[id];
+    if (c.valore == null || numeri.some((n) => n.id === id)) continue;
     numeri.push({ id, valore: c.valore, su: c.su, percento: id === "salute", differenza: meno(c.valore, c.ieri), cattivo: CANDIDATI_NUMERI[id].cattivo });
   }
 
@@ -242,6 +310,7 @@ export function costruisciSchermo(f: FontiSchermo): SchermoVetrina {
       : null,
     problemi: { ...sett, inRaccolta: settimanePiene < 2, tendenza: tendenza(sett.gravi, sett.alti) },
     tipi: f.tipi ? { computer: soloCifra(f.tipi.computer), server: soloCifra(f.tipi.server), rete: soloCifra(f.tipi.rete), altro: soloCifra(f.tipi.altro) } : null,
+    riserva: costruisciRiserva(f.riserva),
     calcolatoIl: f.ora.getTime(),
   };
 }

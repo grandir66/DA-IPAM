@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
-import { costruisciSchermo, ID_NUMERI, normalizzaNumeri, NUMERI_DI_SERIE, soloCifra, soloSerie, type FontiSchermo } from "../schermo";
+import { costruisciSchermo, ID_NUMERI, normalizzaNumeri, NUMERI_DI_SERIE, ORDINE_RISERVA, soloCifra, soloSerie, type FontiSchermo } from "../schermo";
 import { SchermoUfficio } from "@/components/vetrina/schermo-ufficio";
 
 const SEGRETI = ["host-finto-1", "host-finto-2", "192.0.2.77", "aa:bb:cc:dd:ee:ff", "utente.finto", "rete-segreta-finta", "PC-FINTO-UFFICIO"];
@@ -38,6 +38,14 @@ const avvelenate = (): FontiSchermo =>
   eset: { macchine: 98, conProblemi: H1, incidentiAperti: 2, incidentiAlti: PC, serie30: [1, H2, 3, "12", 2] },
   settimane: { gravi: [5, H1, 3, 2, 2, 1, 1, 1], alti: [40, 38, RETE, 30, 28, 26, 25, 24] },
   ieri: { accesi: 142, salute: H2, gravi: "0" },
+  riserva: {
+    salute30: [90, H1, 92, "93"],
+    nuovi8: [1, 2, IP, 0, 0, 3, 1, 2],
+    gravita: { critiche: 3, alte: UT, medie: 10, basse: 4, rete: RETE },
+    occupazione: { sotto50: 4, da50a80: RETE, da80a95: 1, oltre95: 0 },
+    aggiornamenti: { computer: 10, senzaAccesso: PC, fallite7g: 1 },
+    remoto: { collegati: MAC, installati: 5 },
+  },
   scelti: ["accesi", "salute", "gravi", "falliti", "mail", "monitorati"],
   ora,
 }) as unknown as FontiSchermo;
@@ -51,6 +59,7 @@ function soloNumeri(v: unknown, dove: string): void {
   if (typeof v === "string") {
     if (dove.endsWith(".id")) return assert.ok((ID_NUMERI as string[]).includes(v), `${dove}: «${v}»`);
     if (dove.endsWith(".segno")) return assert.ok(["ok", "attenzione", "guasto"].includes(v), `${dove}: «${v}»`);
+    if (dove.endsWith(".tipo")) return assert.ok((ORDINE_RISERVA as readonly string[]).includes(v), `${dove}: «${v}»`);
     assert.fail(`${dove}: è uscito un testo, «${v}»`);
   }
   if (Array.isArray(v)) return v.forEach((x, i) => soloNumeri(x, `${dove}[${i}]`));
@@ -101,16 +110,34 @@ test("numeri grandi: elenco chiuso, al massimo cinque; quelli che oggi non si sa
   assert.deepEqual(normalizzaNumeri([H1]), [...NUMERI_DI_SERIE]);
   assert.equal(normalizzaNumeri(ID_NUMERI).length, 5);
   const s = costruisciSchermo({ ...avvelenate(), esva: null });
-  assert.deepEqual(s.numeri.map((n) => n.id), ["accesi", "salute", "gravi", "falliti"], "senza Mail Security il numero delle mail sparisce, il sesto resta fuori");
+  assert.deepEqual(s.numeri.map((n) => n.id), ["accesi", "salute", "gravi", "falliti", "bloccati"], "senza Mail Security il posto va al primo candidato con un valore");
   assert.equal(s.numeri.find((n) => n.id === "accesi")?.differenza, 0);
   assert.equal(s.numeri.find((n) => n.id === "salute")?.differenza, null, "ieri non è un numero: confronto da domani");
 });
 
-test("riquadri dei moduli spenti: spariscono", () => {
-  const f = avvelenate();
-  const html = rendi({ ...f, esva: null, eset: null, dash: f.dash && { ...f.dash, accessi: null } });
+const spenti = (f: FontiSchermo): FontiSchermo => ({ ...f, esva: null, eset: null, dash: f.dash && { ...f.dash, accessi: null } });
+
+test("Riccardo 05/12, «se una sezione manca dovremmo riempirla con un altra»: i posti vuoti prendono le riserve in ordine", () => {
+  const html = rendi(spenti(avvelenate()));
   assert.ok(!html.includes("Mail Security") && !html.includes("Endpoint Security") && !html.includes("Accessi falliti · per ora"));
+  // Tre posti vuoti in alto: le prime tre riserve con dati.
+  assert.ok(html.includes("Salute della rete · 30 giorni"), "salute nel tempo");
+  assert.ok(html.includes("Apparati nuovi · 8 settimane"), "apparati nuovi");
+  assert.ok(html.includes("Rilievi aperti per gravità"), "rilievi per gravità");
+  assert.ok(!html.includes("Reti per indirizzi occupati"), "la quarta riserva resta fuori: non c'è posto");
   assert.ok(html.includes("Apparati per tipo") && html.includes("Problemi da sistemare"));
+  for (const x of SEGRETI) assert.ok(!html.includes(x), `è uscito «${x}»`);
+});
+
+test("riserve: solo quelle con dati; senza riserve il posto sparisce e gli altri si allargano", () => {
+  const f = avvelenate();
+  const s = costruisciSchermo(f);
+  soloNumeri(s.riserva, "riserva");
+  assert.deepEqual(s.riserva.map((r) => r.tipo), [...ORDINE_RISERVA]);
+  const senza = costruisciSchermo({ ...f, riserva: { salute30: [90], remoto: { collegati: 0, installati: 0 } } });
+  assert.deepEqual(senza.riserva, [], "un punto solo di salute e nessun agente installato non sono dati");
+  const html = rendi({ ...spenti(f), riserva: {} });
+  assert.ok(!html.includes("Salute della rete · 30 giorni") && html.includes("Problemi da sistemare"));
 });
 
 test("fascia: ✕ con un monitorato fermo, ▲ con cose da guardare, ✓ altrimenti", () => {

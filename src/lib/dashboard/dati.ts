@@ -29,6 +29,18 @@ export type StatoModuloRiga = IntegrationHealth & {
 
 /** I riquadri dei moduli e il conto di quelli in errore. `ruolo` decide il link di LibreNMS (T3-26). */
 export async function moduliDashboard(tenantCode: string, ruolo: string | undefined) {
+  return memoriaBreve(`moduli-dashboard:${tenantCode}:${ruolo ?? ""}`, DURATA_DATI, () => calcolaModuliDashboard(tenantCode, ruolo));
+}
+
+/**
+ * Preriscaldamento del riquadro «Moduli» (solo amministratori): la salute dei moduli interroga i servizi e sulle
+ * aperture di Riccardo del 05/12/2026 costava 1,9-4,7 s.
+ */
+export function precaricaModuliDashboard(tenantCode: string, ruolo: string): Promise<void> {
+  return rinfresca(`moduli-dashboard:${tenantCode}:${ruolo}`, DURATA_DATI, () => calcolaModuliDashboard(tenantCode, ruolo));
+}
+
+async function calcolaModuliDashboard(tenantCode: string, ruolo: string | undefined) {
   // Stato moduli (registry + health cachato 60s) + riga Active Directory separata
   // (AD non è uno dei 6 moduli base ma resta visibile per non regredire).
   const moduleHealth = await getModulesHealth(tenantCode);

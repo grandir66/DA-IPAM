@@ -4,6 +4,10 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## 2026-12-05 — Dashboard degli amministratori: moduli preparati, monitoraggio per ultimo
+
+- **Cambiato** — Il riquadro «Moduli» (solo amministratori) si tiene 5 minuti ed entra nel preriscaldamento; il riquadro del monitoraggio, che chiede lo stato al centro di DatIA Mon, arriva dopo il resto come «Da sistemare». Perché: sulle aperture di Riccardo del 05/12 (amministratore) il journal diceva «moduli» 1,9-4,7 s e «monitoring» fino a 3,5 s; con l'utenza di prova in sola lettura quei pezzi non comparivano.
+
 ## 2026-12-05 — Menu: «Controllo remoto» di primo livello, «Applicativi» diventa «Console esterne»
 
 - **Cambiato** — «Controllo remoto» (MeshCentral) è una voce di primo livello accanto ad Aggiornamenti, col modulo acceso. Il gruppo «Applicativi», rimasto con quella sola voce e le console, si chiama «Console esterne» e contiene solo le console dei prodotti (si aprono in una scheda nuova); senza console non compare. Manuale allineato. Perché: Riccardo, 05/12, «la pagina applicativi con le singole voci ora ha poco senso; il controllo remoto è una opzione e va promossa a menù».

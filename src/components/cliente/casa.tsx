@@ -79,8 +79,11 @@ const apri = (chiave: string, dove: Dove) => {
  * dell'utente «Cliente» (`/cliente`, `dove="cliente"`). Stessi riquadri, stessa disposizione salvata; cambia
  * solo dove portano i collegamenti. A destra «Cosa richiede attenzione» (Riccardo, 11/11/2026).
  */
-/** Le schede che si calcolano dopo il resto della pagina: «da sistemare» rilegge tutti i rilievi (3 s sull'hub 533). */
-const SCHEDE_TARDIVE = new Set(["da-sistemare"]);
+/**
+ * Le schede che si calcolano dopo il resto della pagina: «da sistemare» rilegge tutti i rilievi (3 s sull'hub 533),
+ * «monitoring» chiede lo stato al centro di DatIA Mon (fino a 3,5 s sulle aperture di Riccardo del 05/12/2026).
+ */
+const SCHEDE_TARDIVE = new Set(["da-sistemare", "monitoring"]);
 
 /**
  * Calcola `f` a pagina già partita: il `setTimeout` lascia mandare prima il resto (le letture di better-sqlite3

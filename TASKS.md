@@ -23,6 +23,9 @@ Come si lavora: una riga per rilievo, nell'ordine in cui Riccardo li dice. Ogni 
 Rilievi:
 
 - [ ] 05/12 — Dashboard senza accesso (`/vetrina`): «è davvero minimale, troppo». Oggi sono solo riquadri di numeri (`src/lib/vetrina/riquadri.ts`); i grafici, ammessi dal 02/12 («solo numeri e grafici»), non ci sono. Proposta da fare con una tavola grafica prima di scrivere (zona rossa: pagina senza accesso).
+  - [x] Tavola `docs/proposte/2026-12-05-tavola-dashboard-senza-accesso.html` (schermo in ufficio, Riccardo: «Schermo in ufficio»): nove oggetti, fondo navy, numeri grandi, solo numeri e grafici. Riccardo, 05/12: «sì abbastanza bene». Le tre domande della tavola senza obiezioni valgono come proposte accettate: disposizione così, categorie di apparati sì (niente nomi di reti), riquadri dei moduli spenti spariscono.
+  - [ ] Da scrivere (zona rossa, livello completo): fascia di stato, numeri col confronto su ieri, grafici 3-8 con le serie necessarie (lo storico settimanale dei problemi va verificato: se non c'è, si comincia a tenerlo), piede che si aggiorna da solo.
+  - [ ] Idea di Riccardo, 05/12: «eventualmente ne creeremo una aggiuntiva con dati di dettaglio che si presenterà in modo alternato». Seconda schermata a rotazione con la prima; non ora.
 - [x] 05/12 — Menu: «la pagina applicativi con le singole voci ora ha poco senso; il controllo remoto è una opzione e va promossa a menù». Fatto in v0.9.1476: «Controllo remoto» di primo livello, «Applicativi» → «Console esterne» con le sole console. Non visto a schermo.
 
 ## 2026-12-03 — Sessioni per fronte (Riccardo: «Sì, applica»)

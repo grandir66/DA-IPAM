@@ -4,6 +4,13 @@ Tutte le modifiche notevoli al progetto DA-INVENT (alias DA-IPAM) sono documenta
 Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni hub semver
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
+## 2026-12-05 — SIEM: una pagina per area, senza passare dalla console di Wazuh
+
+- **Aggiunto** — La voce SIEM del menu diventa un gruppo: Panoramica, Allarmi (la pagina di prima) e una voce per area: Agenti, Vulnerabilità, Sicurezza, Accessi, VPN, File server, Microsoft 365 (Exchange e SharePoint), Posta, Backup, Applicativi, Firewall, Rete. Le aree sono un catalogo di gruppi di regole Wazuh (`src/lib/siem/aree.ts`), uguale per ogni cliente: un'area si accende da sola quando i suoi eventi arrivano, altrimenti resta grigia con «nessun dato». Perché: Riccardo, 05/12, «creiamo un frontend utile senza passare da wazuh», sulla tavola `docs/proposte/2026-12-05-tavola-siem-wazuh.html`.
+- **Aggiunto** — Panoramica con cinque numeri e una tessera per area (eventi, notevoli dal livello 10, andamento, tre righe), letta dall'indexer con una sola aggregazione (0,2-0,6 s misurati a Domarc e DTS). Pagina dell'area con gli eventi più recenti, schede per le voci, filtro di livello, ricerca, e host e utente legati a IPAM (per IP di provenienza o per agente; Synology da `data.synology`).
+- **Aggiunto** — Vulnerabilità con i filtri contro l'eccesso (Riccardo: «compresi i filtri per evitare l'eccesso di CVE visualizzate»): di serie per programma, solo critiche e alte e solo valide; per CVE, gravità, CVSS minimo, ricerca e agente si chiedono. A Domarc sono 19.943 CVE su 366 programmi: di serie se ne vedono 282 programmi, 50 per pagina.
+- **Aggiunto** — Agenti con stato, versione vecchia segnata (minore più bassa della più recente), host di IPAM, allarmi aperti e CVE critiche e alte per agente.
+
 ## 2026-12-05 — Dashboard senza accesso: i posti vuoti si riempiono
 
 - **Cambiato** — Un riquadro senza dati (modulo spento, niente server di dominio né SIEM, nessuna misura) non sparisce più: il suo posto lo prende il primo riquadro di riserva con dati, in quest'ordine: salute della rete in 30 giorni, apparati nuovi in 8 settimane, rilievi aperti per gravità, reti per indirizzi occupati, Aggiornamenti, Controllo remoto. Allo stesso modo un numero grande che non si sa lascia il posto al primo candidato con un valore. Solo finite le riserve gli altri si allargano. Perché: Riccardo, 05/12, «però se una sezione manca dovremmo riempirla con un altra».

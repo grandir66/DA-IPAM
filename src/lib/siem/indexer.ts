@@ -1,0 +1,198 @@
+/**
+ * Le domande del SIEM all'indexer di Wazuh e la lettura delle risposte. Modulo puro: corpo della query e parsing si
+ * provano senza indexer. Le chiamate vere passano da `WazuhIndexerClient.aggregaAlert` (POST su `wazuh-alerts-*`).
+ *
+ * Panoramica: una sola aggregazione (size 0) con un filtro per area; nessun documento scaricato.
+ * Area: gli eventi più recenti dell'area (o di una sua voce), con filtro di livello e ricerca, più i primi agenti.
+ */
+import { AREE_EVENTI, LIVELLO_NOTEVOLE, type AreaSiem } from "./aree";
+
+type Agg = Record<string, unknown>;
+interface Bucket { key: string | number; key_as_string?: string; doc_count: number; [k: string]: unknown }
+
+const intervallo = (dalle: string) => ({ range: { timestamp: { gte: dalle } } });
+
+export function corpoPanoramica(dalle: string, passo: "hour" | "day"): Agg {
+  const aree: Agg = {};
+  for (const a of AREE_EVENTI) {
+    const voci: Agg = {};
+    for (const v of a.voci) voci[v.id] = { terms: { "rule.groups": [...v.gruppi] } };
+    aree[a.id] = {
+      filter: { terms: { "rule.groups": [...a.gruppi] } },
+      aggs: {
+        notevoli: { filter: { range: { "rule.level": { gte: LIVELLO_NOTEVOLE } } } },
+        tempo: { date_histogram: { field: "timestamp", fixed_interval: passo === "hour" ? "1h" : "1d", min_doc_count: 0, extended_bounds: { min: dalle, max: "now" } } },
+        voci: { filters: { filters: voci } },
+        regole: { terms: { field: "rule.description", size: 3 } },
+      },
+    };
+  }
+  return {
+    size: 0,
+    track_total_hits: true,
+    query: { bool: { filter: [intervallo(dalle)] } },
+    aggs: {
+      notevoli: { filter: { range: { "rule.level": { gte: LIVELLO_NOTEVOLE } } } },
+      agenti: { cardinality: { field: "agent.id" } },
+      ...aree,
+    },
+  };
+}
+
+export interface RiepilogoArea {
+  id: string;
+  eventi: number;
+  notevoli: number;
+  andamento: Array<{ t: string; n: number }>;
+  voci: Array<{ id: string; n: number }>;
+  regole: Array<{ nome: string; n: number }>;
+}
+
+export interface RisultatoPanoramica {
+  eventi: number;
+  notevoli: number;
+  agenti: number;
+  aree: RiepilogoArea[];
+}
+
+const num = (x: unknown): number => (typeof x === "number" && Number.isFinite(x) ? x : 0);
+const conta = (x: unknown): number => num((x as { doc_count?: unknown } | undefined)?.doc_count);
+const secchi = (x: unknown): Bucket[] => ((x as { buckets?: unknown } | undefined)?.buckets as Bucket[] | undefined) ?? [];
+
+export function leggiPanoramica(risposta: Agg): RisultatoPanoramica {
+  const hits = risposta.hits as { total?: { value?: unknown } | number } | undefined;
+  const totale = typeof hits?.total === "number" ? hits.total : num(hits?.total?.value);
+  const ag = (risposta.aggregations ?? {}) as Agg;
+  const aree = AREE_EVENTI.map((a): RiepilogoArea => {
+    const x = (ag[a.id] ?? {}) as Agg;
+    const voci = ((x.voci as { buckets?: Record<string, unknown> } | undefined)?.buckets ?? {}) as Record<string, unknown>;
+    return {
+      id: a.id,
+      eventi: conta(x),
+      notevoli: conta(x.notevoli),
+      andamento: secchi(x.tempo).map((b) => ({ t: String(b.key_as_string ?? b.key), n: b.doc_count })),
+      voci: a.voci.map((v) => ({ id: v.id, n: conta(voci[v.id]) })),
+      regole: secchi(x.regole).map((b) => ({ nome: String(b.key), n: b.doc_count })),
+    };
+  });
+  return { eventi: totale, notevoli: conta(ag.notevoli), agenti: num((ag.agenti as { value?: unknown } | undefined)?.value), aree };
+}
+
+/** Campi letti di ogni evento: solo quelli che la tabella mostra (mai `full_log` intero, che può essere enorme). */
+export const CAMPI_EVENTO = [
+  "timestamp", "rule.id", "rule.level", "rule.description", "rule.groups", "rule.mitre.tactic",
+  "agent.id", "agent.name", "agent.ip", "location",
+  "data.srcip", "data.srcuser", "data.dstuser", "data.dstip", "data.url",
+  "data.win.eventdata.targetUserName", "data.win.eventdata.subjectUserName", "data.win.eventdata.ipAddress",
+  "data.win.eventdata.shareName", "data.win.eventdata.relativeTargetName", "data.win.eventdata.objectName",
+  "data.office365.UserId", "data.office365.ClientIP", "data.office365.ObjectId", "data.office365.Operation",
+  "syscheck.path", "syscheck.event",
+  // File server Synology (DTS, 05/12): utente, IP e percorso stanno sotto data.synology.
+  "data.synology.user", "data.synology.srcip", "data.synology.path", "data.synology.action",
+];
+
+export const EVENTI_PER_PAGINA = 100;
+
+export function corpoEventiArea(args: {
+  gruppi: readonly string[];
+  dalle: string;
+  livelloMin?: number;
+  cerca?: string;
+  pagina?: number;
+}): Agg {
+  const filtri: unknown[] = [intervallo(args.dalle), { terms: { "rule.groups": [...args.gruppi] } }];
+  if (args.livelloMin && args.livelloMin > 0) filtri.push({ range: { "rule.level": { gte: args.livelloMin } } });
+  const must: unknown[] = [];
+  const testo = (args.cerca ?? "").trim();
+  if (testo) {
+    // simple_query_string non dà errore sulla sintassi sbagliata: una ricerca con un apice non rompe la pagina.
+    must.push({ simple_query_string: { query: testo, default_operator: "and", lenient: true, fields: ["rule.description", "agent.name", "data.srcip", "data.srcuser", "data.dstuser", "data.win.eventdata.targetUserName", "data.office365.UserId", "syscheck.path", "location", "data.synology.user", "data.synology.path", "data.synology.srcip"] } });
+  }
+  const pagina = Math.max(0, Math.min(args.pagina ?? 0, 49));
+  return {
+    size: EVENTI_PER_PAGINA,
+    from: pagina * EVENTI_PER_PAGINA,
+    track_total_hits: true,
+    sort: [{ timestamp: { order: "desc" } }],
+    _source: CAMPI_EVENTO,
+    query: { bool: { filter: filtri, must } },
+    aggs: {
+      agenti: { terms: { field: "agent.name", size: 10 } },
+      regole: { terms: { field: "rule.description", size: 10 } },
+      livelli: { range: { field: "rule.level", ranges: [{ key: "basso", to: 7 }, { key: "medio", from: 7, to: 10 }, { key: "alto", from: 10, to: 12 }, { key: "grave", from: 12 }] } },
+    },
+  };
+}
+
+export interface EventoSiem {
+  quando: string;
+  livello: number;
+  regola: string;
+  descrizione: string;
+  agenteId: string | null;
+  agente: string | null;
+  /** IP di provenienza: quello del dato, o la sorgente syslog (`location`) per gli apparati. */
+  ip: string | null;
+  utente: string | null;
+  oggetto: string | null;
+  tattiche: string[];
+}
+
+const testo = (x: unknown): string | null => (typeof x === "string" && x.trim() !== "" ? x : null);
+const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
+/** Una sorgente syslog «127.0.0.1» è il manager stesso (integrazioni locali): non dice da dove viene l'evento. */
+const LOCALE = /^127\./;
+
+function scendi(o: unknown, percorso: string): unknown {
+  let cur = o;
+  for (const p of percorso.split(".")) {
+    if (cur && typeof cur === "object" && p in (cur as Agg)) cur = (cur as Agg)[p];
+    else return undefined;
+  }
+  return cur;
+}
+
+export function eventoDaDocumento(src: Agg): EventoSiem {
+  const s = (p: string) => testo(scendi(src, p));
+  const location = s("location");
+  const cartella = [s("data.win.eventdata.shareName"), s("data.win.eventdata.relativeTargetName")].filter(Boolean).join("\\");
+  const tattiche = scendi(src, "rule.mitre.tactic");
+  return {
+    quando: s("timestamp") ?? "",
+    livello: num(scendi(src, "rule.level")),
+    regola: s("rule.id") ?? "",
+    descrizione: s("rule.description") ?? "",
+    agenteId: s("agent.id"),
+    agente: s("agent.name"),
+    ip: s("data.srcip") ?? s("data.synology.srcip") ?? s("data.win.eventdata.ipAddress") ?? s("data.office365.ClientIP") ?? (location && IPV4.test(location) && !LOCALE.test(location) ? location : null),
+    utente: s("data.srcuser") ?? s("data.dstuser") ?? s("data.synology.user") ?? s("data.win.eventdata.targetUserName") ?? s("data.office365.UserId") ?? s("data.win.eventdata.subjectUserName"),
+    oggetto: s("syscheck.path") ?? s("data.synology.path") ?? (cartella || null) ?? s("data.win.eventdata.objectName") ?? s("data.office365.ObjectId") ?? s("data.url"),
+    tattiche: Array.isArray(tattiche) ? tattiche.filter((t): t is string => typeof t === "string") : [],
+  };
+}
+
+export interface RisultatoEventi {
+  totale: number;
+  eventi: EventoSiem[];
+  agenti: Array<{ nome: string; n: number }>;
+  regole: Array<{ nome: string; n: number }>;
+  livelli: Array<{ id: string; n: number }>;
+}
+
+export function leggiEventi(risposta: Agg): RisultatoEventi {
+  const hits = (risposta.hits ?? {}) as { total?: { value?: unknown } | number; hits?: Array<{ _source?: Agg }> };
+  const ag = (risposta.aggregations ?? {}) as Agg;
+  return {
+    totale: typeof hits.total === "number" ? hits.total : num(hits.total?.value),
+    eventi: (hits.hits ?? []).map((h) => eventoDaDocumento(h._source ?? {})),
+    agenti: secchi(ag.agenti).map((b) => ({ nome: String(b.key), n: b.doc_count })),
+    regole: secchi(ag.regole).map((b) => ({ nome: String(b.key), n: b.doc_count })),
+    livelli: secchi(ag.livelli).map((b) => ({ id: String(b.key), n: b.doc_count })),
+  };
+}
+
+export function areaHaDati(r: RiepilogoArea | undefined): boolean {
+  return !!r && r.eventi > 0;
+}
+
+export type { AreaSiem };

@@ -1,0 +1,118 @@
+"use client";
+
+/**
+ * «SIEM → <area>» (05/12/2026, tavola oggetto 6): gli eventi dell'area dall'indexer di Wazuh, ognuno col suo host di
+ * IPAM (per IP di provenienza, o per l'agente). Schede per le voci dell'area, filtro di livello, ricerca, pagine da 100.
+ */
+import { useState } from "react";
+import Link from "@/components/link";
+import { IntestazionePagina, Pannello, Vuoto } from "@/components/shared/console";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import type { EventoSiem } from "@/lib/siem/indexer";
+import { Cerca, Livello, PERIODI, Pagine, Scelte, StatoLettura, num, quando, useDatiSiem } from "./pezzi";
+
+interface Dati {
+  area: { id: string; nome: string; descrizione: string; voci: Array<{ id: string; nome: string }> };
+  totale: number;
+  eventi: Array<EventoSiem & { host: { hostId: number; nome: string } | null }>;
+  agenti: Array<{ nome: string; n: number }>;
+  regole: Array<{ nome: string; n: number }>;
+  livelli: Array<{ id: string; n: number }>;
+}
+
+const LIVELLI: Array<["0" | "7" | "10" | "12", string]> = [["0", "Tutti i livelli"], ["7", "7 e oltre"], ["10", "10 e oltre"], ["12", "12 e oltre"]];
+
+function Classifica({ titolo, voci, onScegli }: { titolo: string; voci: Array<{ nome: string; n: number }>; onScegli: (nome: string) => void }) {
+  return (
+    <Pannello titolo={titolo} corpoClassName="p-2">
+      {voci.length === 0 ? <p className="p-1.5 text-[13px] text-muted-foreground">Nessuno nel periodo.</p> : (
+        <ul className="space-y-0.5">
+          {voci.map((v) => (
+            <li key={v.nome}>
+              <button type="button" onClick={() => onScegli(v.nome)} className="flex w-full justify-between gap-2 rounded-md px-1.5 py-1 text-left text-[13.5px] hover:bg-muted" title="Cerca solo questo">
+                <span className="truncate">{v.nome}</span>
+                <span className="shrink-0 font-mono text-[13px] tabular-nums">{num(v.n)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Pannello>
+  );
+}
+
+export function AreaEventiSiem({ id }: { id: string }) {
+  const [periodo, setPeriodo] = useState<"24h" | "7g" | "30g">("7g");
+  const [voce, setVoce] = useState("");
+  const [livello, setLivello] = useState<"0" | "7" | "10" | "12">("0");
+  const [cerca, setCerca] = useState("");
+  const [pagina, setPagina] = useState(0);
+  const p = new URLSearchParams({ vista: "area", id, periodo, livello, pagina: String(pagina) });
+  if (voce) p.set("voce", voce);
+  if (cerca) p.set("cerca", cerca);
+  const { dati, errore, carica } = useDatiSiem<Dati>(p.toString());
+  const reimposta = <T,>(f: (v: T) => void) => (v: T) => { f(v); setPagina(0); };
+  const azioni = <Scelte voci={PERIODI} valore={periodo} onCambia={reimposta(setPeriodo)} />;
+  if (!dati) return <div className="space-y-4"><IntestazionePagina titolo="SIEM" azioni={azioni} /><StatoLettura errore={errore} /></div>;
+  const { area } = dati;
+  return (
+    <div className="space-y-4">
+      <IntestazionePagina titolo={`SIEM · ${area.nome}`} sottotitolo={area.descrizione} azioni={azioni} />
+      <div className="flex flex-wrap items-center gap-3">
+        <Scelte voci={[["", "Tutta l'area"], ...area.voci.map((v): [string, string] => [v.id, v.nome])]} valore={voce} onCambia={reimposta(setVoce)} />
+        <span className="h-6 w-px bg-border" />
+        <Scelte voci={LIVELLI} valore={livello} onCambia={reimposta(setLivello)} />
+        <span className="ml-auto"><Cerca valore={cerca} onCerca={reimposta(setCerca)} segnaposto="utente, host, IP, file, regola…" /></span>
+      </div>
+      {errore && <Vuoto titolo="Eventi non aggiornati" testo={errore} />}
+      <div className="grid gap-4 lg:grid-cols-12">
+        <div className="lg:col-span-9">
+          <Pannello
+            titolo="Eventi"
+            conteggio={num(dati.totale)}
+            sottotitolo={carica ? "Lettura in corso…" : "I più recenti in cima; host e utente già legati a IPAM dove si trovano."}
+            azioni={<Pagine pagina={pagina} perPagina={100} totale={Math.min(dati.totale, 5000)} onPagina={setPagina} />}
+            corpoClassName="p-0"
+          >
+            {dati.eventi.length === 0 ? (
+              <div className="p-3"><Vuoto titolo="Nessun evento" testo={cerca || voce || livello !== "0" ? "Nessun evento con questi filtri nel periodo scelto." : "Wazuh non ha ricevuto eventi di quest'area nel periodo scelto: o il sistema non manda log, o non è collegato."} /></div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Quando</TableHead>
+                    <TableHead title="Livello della regola Wazuh: ✕ 12 e oltre, ▲ 10-11, ● sotto">Livello</TableHead>
+                    <TableHead>Evento</TableHead>
+                    <TableHead>Host</TableHead>
+                    <TableHead>IP</TableHead>
+                    <TableHead>Utente</TableHead>
+                    <TableHead>Oggetto</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {dati.eventi.map((e, i) => (
+                    <TableRow key={`${e.quando}-${i}`}>
+                      <TableCell className="whitespace-nowrap font-mono text-[13px]">{quando(e.quando)}</TableCell>
+                      <TableCell><Livello livello={e.livello} /></TableCell>
+                      <TableCell className="max-w-[420px] text-[13.5px]" title={e.tattiche.length ? `MITRE: ${e.tattiche.join(", ")}` : undefined}>{e.descrizione}</TableCell>
+                      <TableCell className="whitespace-nowrap text-[13.5px]">
+                        {e.host ? <Link href={`/hosts/${e.host.hostId}`} className="text-cian-testo underline underline-offset-2">{e.host.nome}</Link> : <span className="font-mono text-[13px] text-muted-foreground">{e.agente ?? "—"}</span>}
+                      </TableCell>
+                      <TableCell className="font-mono text-[13px]">{e.ip ?? "—"}</TableCell>
+                      <TableCell className="font-mono text-[13px]">{e.utente ?? "—"}</TableCell>
+                      <TableCell className="max-w-[320px] truncate font-mono text-[13px]" title={e.oggetto ?? undefined}>{e.oggetto ?? "—"}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </Pannello>
+        </div>
+        <div className="space-y-4 lg:col-span-3">
+          <Classifica titolo="Agenti con più eventi" voci={dati.agenti} onScegli={reimposta(setCerca)} />
+          <Classifica titolo="Regole più frequenti" voci={dati.regole} onScegli={(n) => { setCerca(`"${n}"`); setPagina(0); }} />
+        </div>
+      </div>
+    </div>
+  );
+}

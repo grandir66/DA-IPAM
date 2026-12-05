@@ -1,0 +1,101 @@
+/**
+ * SIEM (05/12/2026): catalogo delle aree, domande all'indexer e lettura delle risposte, confronto delle versioni degli
+ * agenti, filtri delle CVE sul database vero dello schema. Riccardo: «compresi i filtri per evitare l'eccesso di CVE».
+ */
+import Database from "better-sqlite3";
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { AREE_EVENTI, AREE_SIEM, areaPerId, gruppiDi } from "../aree";
+import { corpoEventiArea, corpoPanoramica, eventoDaDocumento, leggiEventi, leggiPanoramica } from "../indexer";
+import { cveFiltrate, riepilogoCve, versioneVecchia } from "../dati";
+
+describe("aree del SIEM", () => {
+  it("le aree chieste da Riccardo ci sono, con id unici", () => {
+    const ids = AREE_SIEM.map((a) => a.id);
+    assert.equal(new Set(ids).size, ids.length);
+    for (const id of ["agenti", "vulnerabilita", "sicurezza", "accessi", "vpn", "file-server", "microsoft365", "posta", "backup", "applicativi", "firewall", "rete"]) assert.ok(ids.includes(id), id);
+  });
+  it("ogni area di eventi contiene i gruppi di tutte le sue voci", () => {
+    for (const a of AREE_EVENTI) {
+      assert.ok(a.gruppi.length > 0);
+      for (const v of a.voci) for (const g of v.gruppi) assert.ok(a.gruppi.includes(g), `${a.id}/${g}`);
+    }
+  });
+  it("Microsoft 365 tiene sia Exchange sia SharePoint", () => {
+    const m = areaPerId("microsoft365")!;
+    assert.ok(gruppiDi(m, "exchange").includes("ExchangeItem"));
+    assert.ok(gruppiDi(m, "sharepoint").includes("SharePointFileOperation"));
+    assert.deepEqual(gruppiDi(m, "inesistente"), m.gruppi);
+  });
+});
+
+describe("indexer", () => {
+  it("la panoramica è un'aggregazione sola, senza documenti, con un filtro per area", () => {
+    const c = corpoPanoramica("2026-12-01T00:00:00Z", "day") as { size: number; aggs: Record<string, unknown> };
+    assert.equal(c.size, 0);
+    for (const a of AREE_EVENTI) assert.ok(c.aggs[a.id]);
+  });
+  it("legge la risposta della panoramica", () => {
+    const r = leggiPanoramica({
+      hits: { total: { value: 1234 } },
+      aggregations: {
+        notevoli: { doc_count: 12 }, agenti: { value: 3 },
+        "file-server": { doc_count: 100, notevoli: { doc_count: 2 }, tempo: { buckets: [{ key: 1, key_as_string: "2026-12-04", doc_count: 60 }] }, voci: { buckets: { letture: { doc_count: 70 } } }, regole: { buckets: [{ key: "lettura", doc_count: 70 }] } },
+      },
+    });
+    assert.equal(r.eventi, 1234);
+    const fs = r.aree.find((a) => a.id === "file-server")!;
+    assert.equal(fs.eventi, 100);
+    assert.equal(fs.notevoli, 2);
+    assert.equal(fs.voci.find((v) => v.id === "letture")?.n, 70);
+    assert.equal(r.aree.find((a) => a.id === "firewall")?.eventi, 0);
+  });
+  it("la ricerca degli eventi non si rompe sulla sintassi e la pagina ha un tetto", () => {
+    const c = corpoEventiArea({ gruppi: ["fileserver"], dalle: "x", cerca: 'a "b', pagina: 999, livelloMin: 10 }) as { from: number; query: { bool: { must: Array<{ simple_query_string: { lenient: boolean } }>; filter: unknown[] } } };
+    assert.equal(c.query.bool.must[0]!.simple_query_string.lenient, true);
+    assert.equal(c.from, 49 * 100);
+    assert.equal(c.query.bool.filter.length, 3);
+  });
+  it("un evento syslog prende l'IP dalla sorgente, un evento Windows utente e cartella", () => {
+    assert.equal(eventoDaDocumento({ location: "172.16.1.222", rule: { level: 3, description: "UniFi" } }).ip, "172.16.1.222");
+    // Synology (DTS, 05/12): la sorgente è il manager (127.0.0.1), il dato vero sta in data.synology.
+    const syn = eventoDaDocumento({ location: "127.0.0.1", data: { synology: { user: "e.cassano", srcip: "172.16.10.9", path: "/Tecnico/a.dwg" } } });
+    assert.equal(syn.ip, "172.16.10.9");
+    assert.equal(syn.utente, "e.cassano");
+    assert.equal(syn.oggetto, "/Tecnico/a.dwg");
+    assert.equal(eventoDaDocumento({ location: "127.0.0.1" }).ip, null);
+    const w = eventoDaDocumento({ rule: { level: 5, mitre: { tactic: ["Collection"] } }, data: { win: { eventdata: { targetUserName: "m.rossi", shareName: "\\\\*\\Commerciale", relativeTargetName: "Offerte\\a.pdf", ipAddress: "172.16.10.57" } } } });
+    assert.equal(w.utente, "m.rossi");
+    assert.equal(w.ip, "172.16.10.57");
+    assert.equal(w.oggetto, "\\\\*\\Commerciale\\Offerte\\a.pdf");
+    assert.deepEqual(w.tattiche, ["Collection"]);
+    assert.equal(leggiEventi({ hits: { total: { value: 1 }, hits: [{ _source: { rule: { level: 12 } } }] } }).eventi[0]!.livello, 12);
+  });
+});
+
+describe("agenti e CVE", () => {
+  it("versione vecchia = minore più bassa della più recente", () => {
+    assert.equal(versioneVecchia("Wazuh v4.12.0", "Wazuh v4.14.9"), true);
+    assert.equal(versioneVecchia("Wazuh v4.14.5", "Wazuh v4.14.9"), false);
+    assert.equal(versioneVecchia(null, "Wazuh v4.14.9"), false);
+  });
+  it("di serie solo critiche e alte valide; per programma le raggruppa", () => {
+    const db = new Database(":memory:");
+    db.exec(`CREATE TABLE wazuh_vuln (agent_id TEXT, cve TEXT, severity TEXT, cvss2_score REAL, cvss3_score REAL, package_name TEXT, package_version TEXT, status TEXT, title TEXT, published TEXT)`);
+    const ins = db.prepare("INSERT INTO wazuh_vuln VALUES (?,?,?,?,?,?,?,?,?,?)");
+    ins.run("001", "CVE-1", "Critical", null, 9.8, "chrome", "1", "VALID", "t", "2026-01-01");
+    ins.run("002", "CVE-1", "Critical", null, 9.8, "chrome", "2", "VALID", "t", "2026-01-01");
+    ins.run("001", "CVE-2", "High", null, 7.5, "chrome", "1", "VALID", "t", null);
+    ins.run("001", "CVE-3", "Medium", null, 5, "zip", "1", "VALID", "t", null);
+    ins.run("001", "CVE-4", "Critical", null, 9, "old", "1", "SOLVED", "t", null);
+    const p = cveFiltrate(db, { vista: "programmi", gravita: ["Critical", "High"] });
+    assert.equal(p.totale, 1);
+    assert.deepEqual({ ...p.righe[0], cvssMax: undefined }, { programma: "chrome", cve: 2, critiche: 1, alte: 1, agenti: 2, versioni: 2, cvssMax: undefined });
+    const c = cveFiltrate(db, { vista: "cve", gravita: ["Critical", "High", "Medium", "Low"], cvssMin: 7 });
+    assert.deepEqual(c.righe.map((r) => (r as { cve: string }).cve), ["CVE-1", "CVE-2"]);
+    const rc = riepilogoCve(db);
+    assert.equal(rc.cve, 3);
+    assert.equal(rc.programmi, 2);
+    assert.deepEqual(rc.perGravita, { Critical: 1, High: 1, Medium: 1, Low: 0 });
+  });
+});

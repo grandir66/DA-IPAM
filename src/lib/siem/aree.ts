@@ -1,0 +1,128 @@
+/**
+ * Le aree del SIEM (Riccardo, 05/12/2026: «cerca di generarla abbastanza generica sulla base dei moduli presenti…
+ * agenti, cve, security, login, vpn, file server, applicativi, firewall, network»; poi «posta e backup e microsoft365
+ * che ha sia exchange che sharepoint»). Tavola: `docs/proposte/2026-12-05-tavola-siem-wazuh.html`.
+ *
+ * Un'area è un elenco di gruppi di regole Wazuh (`rule.groups`): la pagina è la stessa per ogni cliente e un'area si
+ * accende da sola quando i suoi eventi arrivano. Aggiungere un'area o un sistema è una riga qui, non una pagina.
+ * I gruppi sono quelli misurati il 05/12 sugli indexer di Domarc (70791) e DTS (71734), più i nomi comuni dei decoder
+ * di serie per i sistemi che oggi non mandano niente (meglio un'area vuota che una che non esiste).
+ *
+ * Due aree non vengono dall'indexer: «Agenti» (tabella `wazuh_agent`) e «Vulnerabilità» (tabella `wazuh_vuln`).
+ */
+
+export type FonteArea = "eventi" | "agenti" | "cve";
+
+export interface VoceArea {
+  id: string;
+  nome: string;
+  gruppi: readonly string[];
+}
+
+export interface AreaSiem {
+  id: string;
+  nome: string;
+  /** Una riga: cosa si trova nell'area. */
+  descrizione: string;
+  fonte: FonteArea;
+  /** Gruppi di regole che fanno entrare un evento nell'area (unione delle voci, più eventuali gruppi «ombrello»). */
+  gruppi: readonly string[];
+  /** Le righe della tessera e i filtri della pagina dell'area. */
+  voci: readonly VoceArea[];
+}
+
+function area(id: string, nome: string, descrizione: string, voci: VoceArea[], ombrello: string[] = []): AreaSiem {
+  const gruppi = [...new Set([...ombrello, ...voci.flatMap((v) => v.gruppi)])];
+  return { id, nome, descrizione, fonte: "eventi", gruppi, voci };
+}
+
+export const AREE_SIEM: readonly AreaSiem[] = [
+  { id: "agenti", nome: "Agenti", descrizione: "Gli agenti Wazuh, il loro stato e l'host di IPAM a cui sono legati.", fonte: "agenti", gruppi: [], voci: [] },
+  { id: "vulnerabilita", nome: "Vulnerabilità", descrizione: "Le CVE viste dagli agenti, per programma o per CVE.", fonte: "cve", gruppi: [], voci: [] },
+  area("sicurezza", "Sicurezza", "Integrità dei file, controllo della configurazione, ransomware, attacchi.", [
+    { id: "integrita", nome: "Integrità dei file", gruppi: ["syscheck"] },
+    { id: "configurazione", nome: "Configurazione CIS", gruppi: ["sca"] },
+    { id: "ransomware", nome: "Ransomware", gruppi: ["ransomware_detection"] },
+    { id: "rootcheck", nome: "Rootkit e anomalie", gruppi: ["rootcheck"] },
+    { id: "malware", nome: "Malware", gruppi: ["virustotal", "yara", "malware"] },
+  ]),
+  area("accessi", "Accessi", "Chi entra, chi sbaglia, chi entra fuori orario.", [
+    { id: "riusciti", nome: "Riusciti", gruppi: ["authentication_success", "m365_accesso_ok"] },
+    { id: "falliti", nome: "Falliti", gruppi: ["authentication_failed", "authentication_failures", "win_authentication_failed", "invalid_login", "m365_accesso_fallito"] },
+    { id: "fuori-orario", nome: "Fuori orario", gruppi: ["after_hours"] },
+    { id: "fine-settimana", nome: "Fine settimana", gruppi: ["weekend_access"] },
+    { id: "amministratori", nome: "Amministratori", gruppi: ["admin_access"] },
+  ]),
+  area("vpn", "VPN", "Collegamenti da fuori: IPsec, WireGuard, OpenVPN.", [
+    { id: "ipsec", nome: "IPsec", gruppi: ["ipsec"] },
+    { id: "wireguard", nome: "WireGuard", gruppi: ["wireguard"] },
+    { id: "openvpn", nome: "OpenVPN", gruppi: ["openvpn"] },
+    { id: "altre", nome: "Altre VPN", gruppi: ["vpn"] },
+  ]),
+  area("file-server", "File server", "Letture, scritture e cancellazioni sulle cartelle condivise.", [
+    { id: "letture", nome: "Letture", gruppi: ["file_read"] },
+    { id: "scritture", nome: "Scritture", gruppi: ["file_write", "data_modification"] },
+    { id: "cancellazioni", nome: "Cancellazioni", gruppi: ["file_delete", "data_loss"] },
+    { id: "esfiltrazione", nome: "Possibile esfiltrazione", gruppi: ["data_exfiltration"] },
+  ], ["fileserver", "fileserverqnap", "synology_winfile", "smb_access", "smb2", "smb3"]),
+  area("microsoft365", "Microsoft 365", "Exchange Online, SharePoint e OneDrive, Teams, accessi al cloud.", [
+    { id: "exchange", nome: "Exchange", gruppi: ["Exchange", "ExchangeItem", "ExchangeItemAggregated", "ExchangeItemGroup", "ExchangeAdmin"] },
+    { id: "sharepoint", nome: "SharePoint e OneDrive", gruppi: ["SharePoint", "SharePointFileOperation", "SharePointSharingOperation", "OneDrive"] },
+    { id: "teams", nome: "Teams", gruppi: ["MicrosoftTeams"] },
+    { id: "accessi", nome: "Accessi", gruppi: ["AzureActiveDirectoryStsLogon", "AzureActiveDirectory", "m365_accesso_ok", "m365_accesso_fallito"] },
+  ], ["office365", "m365"]),
+  area("posta", "Posta", "Gateway e server di posta fuori da Microsoft 365.", [
+    { id: "gateway", nome: "Gateway antispam", gruppi: ["barracuda", "esva", "spamd", "mail_gateway"] },
+    { id: "server", nome: "Server di posta", gruppi: ["postfix", "sendmail", "exim", "dovecot", "imapd", "ms-exchange", "mail"] },
+  ]),
+  area("backup", "Backup", "Lavori di backup e accessi ai sistemi di backup.", [
+    { id: "lavori", nome: "Lavori", gruppi: ["pbs_lavoro", "veeam", "bacula"] },
+    { id: "accessi", nome: "Accessi", gruppi: ["pbs_accesso"] },
+  ], ["backup", "pbs"]),
+  area("applicativi", "Applicativi", "Web, container, Proxmox, database, installazioni di pacchetti.", [
+    { id: "web", nome: "Web", gruppi: ["apache", "nginx", "web", "iis"] },
+    { id: "container", nome: "Container", gruppi: ["docker", "docker-error"] },
+    { id: "proxmox", nome: "Proxmox", gruppi: ["proxmox", "proxmox-ve"] },
+    { id: "database", nome: "Database", gruppi: ["mssql", "mysql", "postgresql", "mongodb"] },
+    { id: "pacchetti", nome: "Pacchetti installati", gruppi: ["dpkg", "yum", "msi"] },
+  ]),
+  area("firewall", "Firewall", "Allarmi e blocchi dei firewall che scrivono a Wazuh.", [
+    { id: "stormshield", nome: "Stormshield", gruppi: ["stormshield", "firewallstormshield"] },
+    { id: "fortigate", nome: "FortiGate", gruppi: ["fortigate"] },
+    { id: "pfsense", nome: "pfSense e OPNsense", gruppi: ["pfsense", "opnsense"] },
+    { id: "altri", nome: "Altri firewall", gruppi: ["sonicwall", "paloalto", "checkpoint", "cisco_asa", "firewall"] },
+  ]),
+  area("rete", "Rete", "Router, switch, Wi-Fi e DHCP.", [
+    { id: "mikrotik", nome: "MikroTik", gruppi: ["mikrotik", "mikrotikmikrotik"] },
+    { id: "unifi", nome: "UniFi", gruppi: ["unifi", "unifi_wifi", "unifi_wired"] },
+    { id: "dhcp", nome: "DHCP", gruppi: ["dhcp"] },
+    { id: "problemi", nome: "Problemi di rete", gruppi: ["network_issue", "network_loop"] },
+  ], ["router", "switch"]),
+];
+
+export const AREE_EVENTI: readonly AreaSiem[] = AREE_SIEM.filter((a) => a.fonte === "eventi");
+
+export function areaPerId(id: string): AreaSiem | undefined {
+  return AREE_SIEM.find((a) => a.id === id);
+}
+
+/** I gruppi di una voce dell'area, o dell'area intera se la voce non c'è. */
+export function gruppiDi(area: AreaSiem, voce?: string | null): readonly string[] {
+  if (!voce) return area.gruppi;
+  return area.voci.find((v) => v.id === voce)?.gruppi ?? area.gruppi;
+}
+
+/** Livello da cui un evento è «notevole» nella panoramica (stessa soglia della tavola). */
+export const LIVELLO_NOTEVOLE = 10;
+
+export const PERIODI_SIEM = [
+  { id: "24h", nome: "24 ore", ore: 24, intervallo: "hour" },
+  { id: "7g", nome: "7 giorni", ore: 24 * 7, intervallo: "day" },
+  { id: "30g", nome: "30 giorni", ore: 24 * 30, intervallo: "day" },
+] as const;
+
+export type IdPeriodo = (typeof PERIODI_SIEM)[number]["id"];
+
+export function periodoPerId(id: string | null | undefined): (typeof PERIODI_SIEM)[number] {
+  return PERIODI_SIEM.find((p) => p.id === id) ?? PERIODI_SIEM[1];
+}

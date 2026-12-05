@@ -19,7 +19,13 @@ Tavola: `docs/proposte/2026-12-05-tavola-siem-wazuh.html` (+ `.png` a 1920). Una
   4. A Domarc gli eventi Stormshield (quasi tutto il livello 12+) solo nell'area Firewall e fuori dai «notevoli» della panoramica? Sì/No
   5. Tessere marcate C anche al cliente (e PDF mensile): ora o dopo?
   6. GAO: come ci entro per leggere il suo Wazuh?
-- [ ] Dopo il sì: piano breve (tabella aree→gruppi di regole, aggregazioni sull'indexer, pagina panoramica, una pagina per area, poi la vista cliente).
+- [x] Risposte di Riccardo, 05/12: «posta e backup e microsoft365 che ha sia exchange che sharepoint» (tre aree in più, fuori da Applicativi); «le sottovoci sono top insieme agli allarmi… creiamo un frontend utile senza passare da wazuh»; «compresi i filtri per evitare l'eccesso di CVE visualizzate». Restano senza risposta le domande 3-6 (area vuota grigia: si fa così, come i moduli; Stormshield; vista cliente; GAO).
+- [x] Prima versione (05/12): catalogo aree (`src/lib/siem/aree.ts`), panoramica `/siem`, una pagina per area `/siem/[area]` con gli eventi dall'indexer, Agenti dalla tabella `wazuh_agent`, Vulnerabilità raggruppate per CVE con filtri (gravità, ricerca, host), sotto-voci nel menu insieme agli Allarmi.
+  Verifica: `node --import tsx --test src/lib/siem/__tests__/siem.test.ts` 9/9, `rotte-censite` 21/21, tsc ed eslint puliti sui file toccati; le due query provate sugli indexer veri di Domarc e DTS (panoramica 243 e 582 ms, eventi file server 35 e 118 ms).
+- [x] Trovato nella prova: i Synology di DTS mettono utente, IP e percorso in `data.synology.*` e arrivano con sorgente 127.0.0.1 (il manager): letti da lì, 127.x scartato. Microsoft 365 a Domarc: 110.832 Exchange, 7.114 SharePoint.
+- [ ] **Posta vuota anche a DTS**: il Barracuda arriva al manager ma il decoder `barracuda-svf-email` gli mette i gruppi `mikrotik, syslog` (208 eventi in 7 g). Si sistema sul manager di DTS (regole/decoder), non in IPAM.
+- [ ] Menu: le voci delle aree senza dati restano normali (la grigia c'è solo nella panoramica). Farle grigie nel menu chiede una lettura in più a ogni pagina: da decidere.
+- [ ] Aperte dalla tavola: Stormshield fuori dai «notevoli» della panoramica (a Domarc 192.039 su 215.231), vista cliente e PDF, GAO.
 
 ## 2026-12-05 — Pagine lente: Dashboard e Reti (Riccardo: «perché è così lenta…?», «Sì, correggi qui»)
 

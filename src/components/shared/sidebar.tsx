@@ -71,6 +71,7 @@ import { useUrlPerBrowser } from "./url-per-browser";
 import { vociApplicativi, vociDatiaMon, type IconaVoce, type ModuloPerMenu } from "@/lib/modules/voci-applicativi";
 import { motivoBlocco, presenzeDaModuli, type Presenze, type VoceCondizionata } from "@/lib/modules/voci-condizionate";
 import { PRODOTTI_DA_ATTIVARE, hrefDaAttivare, type ChiaveDaAttivare } from "@/lib/modules/da-attivare";
+import { AREE_SIEM } from "@/lib/siem/aree";
 import { Button } from "@/components/ui/button";
 
 type SubItem = {
@@ -176,6 +177,18 @@ const esetSubItems: readonly SubItem[] = [
   { href: "/eset/vulnerabilita", label: "Vulnerabilità", icon: Bug },
   { href: "/eset/patch", label: "Patch", icon: PackageCheck },
   { href: "/eset/macchine", label: "Macchine", icon: Laptop },
+];
+
+// SIEM (Riccardo, 05/12/2026: «le sottovoci sono top insieme agli allarmi… creiamo un frontend utile senza passare da
+// wazuh»): Panoramica, Allarmi (la pagina di prima) e una voce per area (`lib/siem/aree.ts`). Tavola del 05/12.
+const ICONE_AREE_SIEM: Record<string, LucideIcon> = {
+  agenti: Laptop, vulnerabilita: Bug, sicurezza: ShieldCheck, accessi: KeyRound, vpn: Lock, "file-server": FolderTree,
+  microsoft365: Building2, posta: MailCheck, backup: History, applicativi: LayoutGrid, firewall: ShieldHalf, rete: Network,
+};
+const siemSubItems: readonly SubItem[] = [
+  { href: "/siem", label: "Panoramica", icon: LayoutDashboard },
+  { href: "/security-alerts", label: "Allarmi", icon: Siren },
+  ...AREE_SIEM.map((a, i) => ({ href: `/siem/${a.id}`, label: a.nome, icon: ICONE_AREE_SIEM[a.id] ?? ShieldCheck, ...(i === 0 ? { divider: "Aree" } : {}) })),
 ];
 
 // VA (Riccardo, 02/12/2026: le schede diventano voci): i dati, la gestione delle scansioni e la configurazione sono
@@ -581,6 +594,7 @@ export function Sidebar() {
   const [vaOpen, setVaOpen] = useState(() => pathname.startsWith(VA_SCANSIONI) || pathname === VA_CONFIGURAZIONE);
   const [esetOpen, setEsetOpen] = useState(() => pathname.startsWith("/eset"));
   const [esvaOpen, setEsvaOpen] = useState(() => pathname.startsWith("/esva"));
+  const [siemOpen, setSiemOpen] = useState(() => pathname.startsWith("/siem") || pathname.startsWith("/security-alerts"));
   const [inventoryOpen, setInventoryOpen] = useState(() =>
     inventorySubItems.some((d) => pathname.startsWith(d.href))
   );
@@ -690,6 +704,7 @@ export function Sidebar() {
     // «Panoramica» di ESET è la radice del gruppo: si accende solo su sé stessa.
     if (href === "/eset") return pathname === "/eset";
     if (href === "/esva") return pathname === "/esva";
+    if (href === "/siem") return pathname === "/siem";
     // Su Scansioni VA non si accende anche «Vulnerabilità».
     if (href === "/vulnerabilities" && pathname.startsWith("/vulnerabilities/scansioni")) return false;
     // Sulle Reti dal trunk non si accende anche «Tabella ARP».
@@ -794,9 +809,9 @@ export function Sidebar() {
         {enabledModules.has("esva")
           ? <NavGroup icon={MailCheck} label="Mail Security" items={esvaSubItems} open={esvaOpen} setOpen={setEsvaOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
           : daAttivare && <VoceDaAttivare chiave="esva" icon={MailCheck} active={isActive(hrefDaAttivare("esva"))} collapsed={collapsed} onNavigate={closeMobile} />}
-        {/* SIEM (Wazuh): voce a sé. Per ora porta agli allarmi di sicurezza; la console vera è un lavoro a parte. */}
+        {/* SIEM (Wazuh): Panoramica, Allarmi e una voce per area (05/12/2026). */}
         {enabledModules.has("wazuh")
-          ? <NavItem href="/security-alerts" icon={Siren} label="SIEM" active={isActive("/security-alerts")} collapsed={collapsed} onNavigate={closeMobile} />
+          ? <NavGroup icon={Siren} label="SIEM" items={siemSubItems} open={siemOpen} setOpen={setSiemOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
           : daAttivare && <VoceDaAttivare chiave="wazuh" icon={Siren} active={isActive(hrefDaAttivare("wazuh"))} collapsed={collapsed} onNavigate={closeMobile} />}
         {/* DATIA MON: monitoraggio (Zabbix), pagina del cliente, aggiunta apparati e configurazione. */}
         {datiaMonItems.length > 0

@@ -12,12 +12,16 @@ import { withTenantFromSession } from "@/lib/api-tenant";
 import { ALERT_CATEGORIES } from "@/lib/integrations/wazuh-alerts";
 import { sinceForWindow, systemFilterById, windowById } from "@/lib/integrations/wazuh-alerts-stats";
 import {
+  countByCategory,
   countOpenByCategory,
   ensureWazuhAlertSchema,
   getAlertSyncState,
   listAlertEvents,
   tenantDb,
 } from "@/lib/integrations/wazuh-alerts-db";
+import { getWazuhConfig } from "@/lib/integrations/wazuh-config";
+import { createWazuhIndexerClient } from "@/lib/integrations/wazuh-indexer-api";
+import { corpoOccorrenzePeriodo, leggiOccorrenzePeriodo, occorrenzeDcPeriodo } from "@/lib/integrations/wazuh-alerts-periodo";
 import { syncWazuhAlertsForTenant } from "@/lib/integrations/wazuh-alerts-sync";
 import { modoEventiDc, motivoPerNonLeggere, wazuhLeggeGliAllarmi } from "@/lib/security/eventi-dc/raccolta";
 import { giroEventiDcDelContesto, testoEsitoDc } from "@/lib/security/eventi-dc/job";
@@ -48,6 +52,36 @@ export async function GET(req: Request) {
     const db = tenantDb();
     ensureWazuhAlertSchema(db);
 
+    const dalle = win ? sinceForWindow(win.hours) : undefined;
+    const events = listAlertEvents(db, {
+      category: q.category,
+      onlyOpen: q.onlyOpen === "1",
+      includeDiagnostic: q.includeDiagnostic === "0" ? false : undefined,
+      since: dalle,
+      groups: systemFilterById(q.system)?.match,
+      limit: q.limit ?? 200,
+      offset: q.offset ?? 0,
+    });
+
+    // Occorrenze nel periodo (06/12/2026): la colonna contava dal giorno in cui la riga è nata.
+    // Assente = non si sa (indexer spento o in errore): la pagina mostra solo il totale con la sua data.
+    let occorrenzePeriodo: Record<number, number> | null = null;
+    if (dalle) {
+      occorrenzePeriodo = occorrenzeDcPeriodo(db, events, dalle);
+      const corpo = corpoOccorrenzePeriodo(events, dalle);
+      const cfg = getWazuhConfig();
+      const client = corpo && cfg.enabled && cfg.indexerUrl
+        ? createWazuhIndexerClient({ url: cfg.indexerUrl, username: cfg.indexerUsername, password: cfg.indexerPassword, verifyTls: cfg.indexerVerifyTls })
+        : null;
+      if (corpo && client) {
+        try {
+          Object.assign(occorrenzePeriodo, leggiOccorrenzePeriodo(await client.aggregaAlert(corpo), events));
+        } catch {
+          // Indexer non letto: quelle righe restano senza numero del periodo, non con zero.
+        }
+      }
+    }
+
     return NextResponse.json({
       categories: ALERT_CATEGORIES.map((c) => ({
         id: c.id,
@@ -56,14 +90,14 @@ export async function GET(req: Request) {
       })),
       openByCategory: countOpenByCategory(db),
       syncState: getAlertSyncState(db),
-      events: listAlertEvents(db, {
-        category: q.category,
+      events,
+      occorrenzePeriodo,
+      // Le schede per categoria contano le stesse righe della lista (periodo, stato, sistema).
+      perCategoria: countByCategory(db, {
         onlyOpen: q.onlyOpen === "1",
         includeDiagnostic: q.includeDiagnostic === "0" ? false : undefined,
-        since: win ? sinceForWindow(win.hours) : undefined,
+        since: dalle,
         groups: systemFilterById(q.system)?.match,
-        limit: q.limit ?? 200,
-        offset: q.offset ?? 0,
       }),
     });
   });

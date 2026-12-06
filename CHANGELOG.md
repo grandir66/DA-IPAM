@@ -5,6 +5,15 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni h
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
+
+## 2026-12-06 — Allarmi e SIEM: numeri coerenti con la finestra scelta
+
+- **Allarmi, colonna Occorrenze.** Ora conta il periodo scelto, e sotto riporta il totale col giorno da cui parte («22.703 dal 26/07»). Prima, con «Ultime 24 ore», mostrava il totale di una riga aperta da luglio. Le righe degli agenti si contano sull'indexer, quelle dei domain controller su `dc_evento`. Il conto parte dalla prima volta della riga e non supera mai il suo totale. Le righe ESET restano col solo totale. Riccardo, 06/12: «ma siamo sicuri che i dati siano veramente delle ultime 24 ore».
+- **Allarmi, schede per categoria.** Contano le stesse righe della lista: periodo, stato e sistema. Prima contavano tutti gli aperti di sempre: «Tutte 306» contro i 41 eventi in lista.
+- **SIEM, VPN.** La voce «Altre VPN» non riconta più gli eventi IPsec, che portano anche il gruppo «vpn»: 58 + 163 su 182 eventi.
+- **SIEM, panoramica.** La nota di «Allarmi da guardare» dice cosa esclude: salute degli agent e nostre sonde. Per questo il numero è 240 e negli Allarmi è 306.
+- Verifica: le tessere della panoramica (totale, notevoli, ogni area, ogni linea dell'andamento) coincidono con conteggi indipendenti sull'indexer di Domarc, sulla stessa finestra di 24 ore.
+
 ## 2026-12-05 — SIEM: le letture delle caselle di Microsoft 365 nascoste di serie
 
 - Nell'area Microsoft 365 gli eventi «MailItemsAccessed» non si vedono più di serie, né nella tessera della panoramica né nella pagina dell'area. A Domarc erano 102.626 eventi su 120.290 in 7 giorni e coprivano tutto il resto. Una casella «Mostra anche…» li rimette. Si riconoscono dal campo `data.office365.Operation` o dal nome della regola, perché 14.777 di quegli eventi non hanno il campo. Riccardo, 05/12.

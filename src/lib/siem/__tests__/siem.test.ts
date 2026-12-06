@@ -112,7 +112,15 @@ it("Microsoft 365: MailItemsAccessed nascosto di serie in panoramica e pagina", 
   assert.match(JSON.stringify(pan.aggs.microsoft365.filter), /must_not/);
   assert.doesNotMatch(JSON.stringify(pan.aggs.firewall.filter), /must_not/);
   const conRumore = corpoEventiArea({ gruppi: m365.gruppi, dalle: "now-7d", nascondi: null }) as { query: { bool: Record<string, unknown> } };
-  assert.equal(conRumore.query.bool.must_not, undefined);
+  assert.deepEqual(conRumore.query.bool.must_not, []);
   const senza = corpoEventiArea({ gruppi: m365.gruppi, dalle: "now-7d", nascondi: via }) as { query: { bool: Record<string, unknown> } };
   assert.deepEqual(senza.query.bool.must_not, [via]);
+});
+
+it("VPN: «Altre VPN» non riconta IPsec (06/12: 58 + 163 su 182 eventi)", () => {
+  const vpn = areaPerId("vpn")!;
+  const pan = corpoPanoramica("now-24h", "hour") as { aggs: Record<string, { aggs: { voci: { filters: { filters: Record<string, unknown> } } } }> };
+  assert.match(JSON.stringify(pan.aggs.vpn.aggs.voci.filters.filters.altre), /must_not.*ipsec/);
+  const c = corpoEventiArea({ gruppi: gruppiDi(vpn, "altre"), escludiGruppi: ["ipsec"], dalle: "now-24h" }) as { query: { bool: { must_not: unknown[] } } };
+  assert.match(JSON.stringify(c.query.bool.must_not), /ipsec/);
 });

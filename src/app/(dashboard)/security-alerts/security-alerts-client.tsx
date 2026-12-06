@@ -98,6 +98,10 @@ interface AlertsResponse {
   categories: AlertCategoryDto[];
   openByCategory: Record<string, number>;
   events: AlertEventDto[];
+  /** id riga → occorrenze nel periodo scelto; manca la riga = non si sa. */
+  occorrenzePeriodo?: Record<string, number> | null;
+  /** Righe per categoria con gli stessi filtri della lista: sono i numeri delle schede. */
+  perCategoria?: Record<string, number>;
 }
 
 interface StatsWindowDto {
@@ -278,7 +282,8 @@ export function SecurityAlertsClient() {
   }
 
   const categories = data?.categories ?? [];
-  const openCounts = data?.openByCategory ?? {};
+  // Schede: le righe che la lista mostrerebbe con periodo, stato e sistema scelti (06/12/2026).
+  const openCounts = data?.perCategoria ?? data?.openByCategory ?? {};
   const allEvents = data?.events ?? [];
   const truncated = allEvents.length > ALERTS_LIMIT;
   const events = truncated ? allEvents.slice(0, ALERTS_LIMIT) : allEvents;
@@ -291,9 +296,10 @@ export function SecurityAlertsClient() {
   const systemLabel = system ? (stats?.systems.find((sy) => sy.id === system)?.labelIt ?? system) : null;
   // Aperti fuori dal periodo: senza questa cifra un evento vecchio non preso in carico
   // sparirebbe dall'elenco senza dirlo.
+  const apertiDiSempre = data?.openByCategory ?? {};
   const openTotal = category
-    ? (openCounts[category] ?? 0)
-    : Object.values(openCounts).reduce((a, b) => a + b, 0);
+    ? (apertiDiSempre[category] ?? 0)
+    : Object.values(apertiDiSempre).reduce((a, b) => a + b, 0);
   const totals = stats?.stats?.totals;
   const byCategory = stats?.stats?.byCategory ?? [];
   // I grafici rispondono a "mi stanno attaccando?": le nostre sonde e la salute
@@ -576,7 +582,9 @@ export function SecurityAlertsClient() {
                             {dettagliDi(e).length > 0 ? `Altri ${dettagliDi(e).length} dettagli ›` : "Dettagli ›"}
                           </div>
                         </TableCell>
-                        <TableCell className="text-right tabular-nums">{numero(e.occurrence_count)}</TableCell>
+                        <TableCell className="text-right tabular-nums">
+                          <Occorrenze totale={e.occurrence_count} periodo={data?.occorrenzePeriodo?.[String(e.id)]} dal={e.first_seen_at} />
+                        </TableCell>
                         <TableCell className="text-[13px]">{formatDate(e.last_seen_at)}</TableCell>
                         <TableCell className="text-right">
                           {e.acknowledged ? (
@@ -665,6 +673,18 @@ export function SecurityAlertsClient() {
 }
 
 const numero = (n: number) => n.toLocaleString("it-IT");
+
+/** Occorrenze nel periodo scelto, in grande; sotto il totale della riga con il giorno da cui conta (06/12/2026). */
+function Occorrenze({ totale, periodo, dal }: { totale: number; periodo: number | undefined; dal: string }) {
+  const giorno = new Date(dal).toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit" });
+  if (periodo === undefined) return <div title={`Totale da quando la riga è aperta (${giorno})`}>{numero(totale)}<div className="text-[13px] text-muted-foreground">dal {giorno}</div></div>;
+  return (
+    <div title="In grande: nel periodo scelto. Sotto: da quando la riga è aperta">
+      {numero(periodo)}
+      {totale > periodo && <div className="text-[13px] text-muted-foreground">{numero(totale)} dal {giorno}</div>}
+    </div>
+  );
+}
 
 /** Livello della regola Wazuh nei toni dei token (niente pastello, Riccardo è daltonico). */
 function tonoLivello(level: number): ToniStato {

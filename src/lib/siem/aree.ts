@@ -17,6 +17,8 @@ export interface VoceArea {
   id: string;
   nome: string;
   gruppi: readonly string[];
+  /** Gruppi che tolgono l'evento dalla voce: «Altre VPN» non riconta IPsec, che porta anche il gruppo «vpn» (06/12). */
+  escludi?: readonly string[];
 }
 
 export interface AreaSiem {
@@ -59,7 +61,7 @@ export const AREE_SIEM: readonly AreaSiem[] = [
     { id: "ipsec", nome: "IPsec", gruppi: ["ipsec"] },
     { id: "wireguard", nome: "WireGuard", gruppi: ["wireguard"] },
     { id: "openvpn", nome: "OpenVPN", gruppi: ["openvpn"] },
-    { id: "altre", nome: "Altre VPN", gruppi: ["vpn"] },
+    { id: "altre", nome: "Altre VPN", gruppi: ["vpn"], escludi: ["ipsec", "wireguard", "openvpn"] },
   ]),
   area("file-server", "File server", "Letture, scritture e cancellazioni sulle cartelle condivise.", [
     { id: "letture", nome: "Letture", gruppi: ["file_read"] },
@@ -111,6 +113,11 @@ export function areaPerId(id: string): AreaSiem | undefined {
 }
 
 /** I gruppi di una voce dell'area, o dell'area intera se la voce non c'è. */
+/** Gruppi da togliere quando si guarda una voce (nessuno per l'area intera). */
+export function esclusiDi(area: AreaSiem, voce?: string | null): readonly string[] {
+  return (voce && area.voci.find((v) => v.id === voce)?.escludi) || [];
+}
+
 export function gruppiDi(area: AreaSiem, voce?: string | null): readonly string[] {
   if (!voce) return area.gruppi;
   return area.voci.find((v) => v.id === voce)?.gruppi ?? area.gruppi;

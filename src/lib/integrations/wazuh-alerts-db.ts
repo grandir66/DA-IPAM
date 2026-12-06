@@ -175,20 +175,18 @@ export function upsertAlertEvent(db: Database, a: NormalizedAlert): UpsertResult
   return { created: true };
 }
 
-export function listAlertEvents(
-  db: Database,
-  filter: {
-    category?: string;
-    onlyOpen?: boolean;
-    includeDiagnostic?: boolean;
-    /** Solo eventi visti da questo istante in poi (ISO UTC, come `last_seen_at`). */
-    since?: string;
-    /** Solo eventi con almeno uno di questi rule.groups (filtro «sistema»). */
-    groups?: string[];
-    limit?: number;
-    offset?: number;
-  },
-): WazuhAlertEventRow[] {
+export interface FiltroCoda {
+  category?: string;
+  onlyOpen?: boolean;
+  includeDiagnostic?: boolean;
+  /** Solo eventi visti da questo istante in poi (ISO UTC, come `last_seen_at`). */
+  since?: string;
+  /** Solo eventi con almeno uno di questi rule.groups (filtro «sistema»). */
+  groups?: string[];
+}
+
+/** WHERE comune a lista e conteggi: le schede per categoria contano le stesse righe che la lista mostra. */
+function whereCoda(filter: FiltroCoda): { sql: string; params: unknown[] } {
   const where: string[] = [];
   const params: unknown[] = [];
   if (filter.category) {
@@ -209,12 +207,27 @@ export function listAlertEvents(
     );
     params.push(...filter.groups);
   }
-  const sql =
-    "SELECT * FROM wazuh_alert_event" +
-    (where.length ? ` WHERE ${where.join(" AND ")}` : "") +
-    " ORDER BY acknowledged ASC, last_seen_at DESC LIMIT ? OFFSET ?";
-  params.push(filter.limit ?? 200, filter.offset ?? 0);
-  return db.prepare(sql).all(...params) as WazuhAlertEventRow[];
+  return { sql: where.length ? ` WHERE ${where.join(" AND ")}` : "", params };
+}
+
+export function listAlertEvents(
+  db: Database,
+  filter: FiltroCoda & { limit?: number; offset?: number },
+): WazuhAlertEventRow[] {
+  const w = whereCoda(filter);
+  const sql = "SELECT * FROM wazuh_alert_event" + w.sql + " ORDER BY acknowledged ASC, last_seen_at DESC LIMIT ? OFFSET ?";
+  return db.prepare(sql).all(...w.params, filter.limit ?? 200, filter.offset ?? 0) as WazuhAlertEventRow[];
+}
+
+/**
+ * Righe per categoria con gli stessi filtri della lista (categoria esclusa: le schede la scelgono).
+ * 06/12/2026: le schede contavano tutti gli aperti di sempre («Tutte 306») mentre la lista, con «Ultime 24 ore»,
+ * ne mostrava 41.
+ */
+export function countByCategory(db: Database, filter: Omit<FiltroCoda, "category">): Record<string, number> {
+  const w = whereCoda(filter);
+  const rows = db.prepare("SELECT category, COUNT(*) AS n FROM wazuh_alert_event" + w.sql + " GROUP BY category").all(...w.params) as Array<{ category: string; n: number }>;
+  return Object.fromEntries(rows.map((r) => [r.category, r.n]));
 }
 
 export function acknowledgeAlertEvent(

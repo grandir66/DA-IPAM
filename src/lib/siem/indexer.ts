@@ -23,7 +23,10 @@ export function corpoPanoramica(dalle: string, passo: "hour" | "day"): Agg {
   const aree: Agg = {};
   for (const a of AREE_EVENTI) {
     const voci: Agg = {};
-    for (const v of a.voci) voci[v.id] = { terms: { "rule.groups": [...v.gruppi] } };
+    for (const v of a.voci) {
+      const t = { terms: { "rule.groups": [...v.gruppi] } };
+      voci[v.id] = v.escludi?.length ? { bool: { filter: [t], must_not: [{ terms: { "rule.groups": [...v.escludi] } }] } } : t;
+    }
     const via = clausolaNascosti(a);
     aree[a.id] = {
       filter: via ? { bool: { filter: [{ terms: { "rule.groups": [...a.gruppi] } }], must_not: [via] } } : { terms: { "rule.groups": [...a.gruppi] } },
@@ -109,6 +112,8 @@ export function corpoEventiArea(args: {
   pagina?: number;
   /** Clausola del rumore da togliere (da `clausolaNascosti`); assente = si vede tutto. */
   nascondi?: unknown | null;
+  /** Gruppi da togliere (voce «Altre VPN»). */
+  escludiGruppi?: readonly string[];
 }): Agg {
   const filtri: unknown[] = [intervallo(args.dalle), { terms: { "rule.groups": [...args.gruppi] } }];
   if (args.livelloMin && args.livelloMin > 0) filtri.push({ range: { "rule.level": { gte: args.livelloMin } } });
@@ -125,7 +130,10 @@ export function corpoEventiArea(args: {
     track_total_hits: true,
     sort: [{ timestamp: { order: "desc" } }],
     _source: CAMPI_EVENTO,
-    query: { bool: { filter: filtri, must, ...(args.nascondi ? { must_not: [args.nascondi] } : {}) } },
+    query: { bool: { filter: filtri, must, must_not: [
+      ...(args.nascondi ? [args.nascondi] : []),
+      ...(args.escludiGruppi?.length ? [{ terms: { "rule.groups": [...args.escludiGruppi] } }] : []),
+    ] } },
     aggs: {
       agenti: { terms: { field: "agent.name", size: 10 } },
       regole: { terms: { field: "rule.description", size: 10 } },

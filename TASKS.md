@@ -27,6 +27,7 @@ Tavola: `docs/proposte/2026-12-05-tavola-siem-wazuh.html` (+ `.png` a 1920). Una
 - [ ] Menu: le voci delle aree senza dati restano normali (la grigia c'è solo nella panoramica). Farle grigie nel menu chiede una lettura in più a ogni pagina: da decidere.
 - [x] Rilasciato su `dev` (0.9.1479-0.9.1482). Visto sull'hub con `prova-claude` a 1920 (05/12, 10:4x): panoramica, Microsoft 365 e Vulnerabilità si aprono in ~1 s coi dati veri. Corretti dopo la schermata: badge di gravità tutti uguali (gravità in minuscolo) e tabelle che facevano scorrere la pagina. DTS lo prende col suo timer: non guardato a schermo (nessun accesso all'interfaccia).
 - [x] Rumore di Microsoft 365: Riccardo (05/12) «Sì, nascondili». «MailItemsAccessed» nascosto di serie in panoramica e pagina, con una casella per rimostrarlo. Verifica sull'indexer di Domarc: 102.626 tolti su 120.290, ne restano 17.664.
+- [x] Coerenza delle finestre (06/12, Riccardo). Allarmi: le Occorrenze contano il periodo, con sotto il totale e la data; le schede contano le righe della lista. SIEM: le tessere di Domarc coincidono con conteggi indipendenti nelle 24 ore; «Altre VPN» non riconta IPsec. In Rete le voci si sovrappongono davvero (DHCP dei MikroTik).
 - [ ] Aperte dalla tavola: Stormshield fuori dai «notevoli» della panoramica (a Domarc 192.039 su 215.231), vista cliente e PDF, GAO.
 
 ## 2026-12-05 — Pagine lente: Dashboard e Reti (Riccardo: «perché è così lenta…?», «Sì, correggi qui»)

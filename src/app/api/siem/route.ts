@@ -13,7 +13,7 @@ import { withTenantFromSession } from "@/lib/api-tenant";
 import { getWazuhConfig } from "@/lib/integrations/wazuh-config";
 import { createWazuhIndexerClient } from "@/lib/integrations/wazuh-indexer-api";
 import { tenantDb } from "@/lib/integrations/wazuh-alerts-db";
-import { AREE_SIEM, areaPerId, gruppiDi, periodoPerId } from "@/lib/siem/aree";
+import { AREE_SIEM, areaPerId, esclusiDi, gruppiDi, periodoPerId } from "@/lib/siem/aree";
 import { clausolaNascosti, corpoEventiArea, corpoPanoramica, leggiEventi, leggiPanoramica } from "@/lib/siem/indexer";
 import { agentiSiem, allarmiAperti, cveFiltrate, GRAVITA_CVE, hostPerAgente, hostPerIp, riepilogoCve, type GravitaCve } from "@/lib/siem/dati";
 
@@ -75,7 +75,7 @@ export async function GET(request: Request) {
       const voce = q.get("voce");
       const livello = Math.max(0, Math.min(16, Number(q.get("livello") ?? "0") || 0));
       try {
-        const r = leggiEventi(await indexer.aggregaAlert(corpoEventiArea({ gruppi: gruppiDi(area, voce), dalle, livelloMin: livello, cerca: (q.get("cerca") ?? "").slice(0, 200), pagina: Number(q.get("pagina") ?? "0") || 0, nascondi: q.get("tutti") === "1" ? null : clausolaNascosti(area) })));
+        const r = leggiEventi(await indexer.aggregaAlert(corpoEventiArea({ gruppi: gruppiDi(area, voce), escludiGruppi: esclusiDi(area, voce), dalle, livelloMin: livello, cerca: (q.get("cerca") ?? "").slice(0, 200), pagina: Number(q.get("pagina") ?? "0") || 0, nascondi: q.get("tutti") === "1" ? null : clausolaNascosti(area) })));
         const perAgente = hostPerAgente(db);
         const perIp = hostPerIp(db, r.eventi.map((e) => e.ip).filter((x): x is string => !!x));
         const eventi = r.eventi.map((e) => ({ ...e, host: (e.ip ? perIp.get(e.ip) : undefined) ?? (e.agenteId ? perAgente.get(e.agenteId) : undefined) ?? null }));

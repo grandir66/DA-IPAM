@@ -590,6 +590,16 @@ Fonte: https://github.com/Bestbow35/rackward (letto il 30/11: README, decisioni,
 - [ ] Resta: numero «Nuove dall'ultima scansione» (serve il confronto con la scansione precedente, oggi non calcolato); lo storico oltre l'ultima scansione di ogni rete; schermate del manuale per le due pagine VA.
 - [ ] Riccardo: «la parte di VA estratta da Edge la metteremo in una voce specifica VA del menù con la sua modalità di definizione delle scansioni e un suo report delle vulnerabilità dedicato, che confluirà comunque sotto findings». Da proporre con una tavola prima di scrivere: oggi è la scheda «VA dall'Edge» di Scansioni (`/vulnerabilities/scansioni`). Aspetta il suo sì.
 
+## 2026-12-06 — DATIA MONITORING: allarmi vecchi che non si gestiscono, apparati tolti che restano (Riccardo)
+
+Riccardo, 06/12, dalla pagina `/cliente/monitoring`: «ci sono allarmi vecchi che non posso gestire o prendere in carico, e ci sono device che non esistono più che ad esempio ho appena rimosso» (in pagina: 192.168.40.114, .115, .165 «Router · Fermo», AP02-232-LAB «non risponde dal 13/11»).
+
+Visto nel codice, 06/12:
+- La pagina legge tutto dal centro DA-Zabbix, cioè da Zabbix (`leggiMonitoringCentro`, memorie di 30 s, 2 e 10 minuti). Un apparato tolto solo da DA-IPAM resta in Zabbix e quindi in pagina, coi suoi allarmi. I tre router a IP sono con ogni probabilità fra i 18 aggiunti nella prova del 26/11 («I 18 host restano in Zabbix»).
+- La presa in carico c'è solo nella console di DA-Zabbix (`event.acknowledge`, `web/app.py`); fra le rotte `/api/scrittura/v1/*` usate da DA-IPAM non ce n'è una per i problemi. In DA-IPAM i problemi sono solo da leggere.
+- [ ] Chiesto a Riccardo (06/12): dove li ha tolti (DA-IPAM o Zabbix); proposta: «Togli anche da Zabbix» quando si cancella in DA-IPAM un host che Zabbix ha, e un «Togli da Zabbix» dalla pagina del monitoraggio per l'amministratore.
+- [ ] Proposta: rotta nuova in DA-Zabbix per i problemi (prendi in carico, commento, chiudi dove Zabbix lo permette) con la chiave di scrittura, e i pulsanti nei «Problemi aperti» solo per l'amministratore (il Cliente resta in sola lettura). Da approvare con il livello.
+
 ## 2026-11-26 — Apparati di DatIA Mon: punto d'ingresso della gestione di Zabbix (approvato il 26/11)
 Riccardo, 26/11: «la tabella è quasi un prototipo: non ci sono filtri, colonne modificabili, utilizzo del tasto destro, raggruppamenti gestibili e da forzare, gestione dei modelli e degli agenti… il punto di ingresso della gestione della integrazione, senza l'esigenza di passare dalla UI di da-zabbix».
 Piano, censimento e tavola: `docs/superpowers/plans/2026-11-26-apparati-zabbix-punto-di-ingresso.md`. Nessun codice applicativo finché non approva la tavola.

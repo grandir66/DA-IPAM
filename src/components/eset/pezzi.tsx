@@ -100,7 +100,9 @@ export function TestataEset({ t, titolo, azioni }: { t: DatiTestata; titolo: str
       : `dati letti da DA-Link ${daQuanto(t.ultimoOk)}`;
   const dettagli = [
     t.console.length ? `console ${t.console.map((c) => c.toUpperCase()).join(" + ")}` : "console —",
-    `${t.macchine.toLocaleString("it-IT")} macchine`,
+    t.ferme > 0
+      ? `${t.macchine.toLocaleString("it-IT")} macchine, ${t.ferme.toLocaleString("it-IT")} ferme da oltre 30 giorni`
+      : `${t.macchine.toLocaleString("it-IT")} macchine`,
     t.vpm === false ? "patch management di ESET non attivo" : t.vpm ? "patch management attivo" : "",
   ].filter(Boolean);
   return (

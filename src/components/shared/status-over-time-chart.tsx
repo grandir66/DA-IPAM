@@ -77,12 +77,12 @@ export function StatusOverTimeChart({ altezza = 280 }: { altezza?: number } = {}
             </span>
             <span className="inline-flex items-center gap-1">
               <span className="h-2.5 w-2.5 rounded-sm" style={{ background: TRAMA_OFFLINE }} />
-              <span className="text-muted-foreground">Offline</span>
+              <span className="text-muted-foreground" title="Offline all’ultimo controllo delle 24 ore">Offline</span>
               <span className="font-mono font-semibold">{latest.offline}</span>
             </span>
             <span className="inline-flex items-center gap-1">
               <span className="h-2.5 w-2.5 rounded-sm bg-[var(--host-sconosciuto)]" />
-              <span className="text-muted-foreground">Sconosciuti</span>
+              <span className="text-muted-foreground" title="Host che nelle ultime 24 ore nessun controllo ha raggiunto: non sono gli «sconosciuti» degli indicatori in alto">Non controllati 24 h</span>
               <span className="font-mono font-semibold">{latest.unknown}</span>
             </span>
             <span className="inline-flex items-center gap-1 ml-2 pl-2 border-l border-border" title="Host controllati nelle ultime 24 ore. La Health in alto conta anche gli offline visti negli ultimi 7 giorni.">
@@ -181,7 +181,7 @@ export function StatusOverTimeChart({ altezza = 280 }: { altezza?: number } = {}
               yAxisId="counts"
               type="monotone"
               dataKey="unknown"
-              name="Sconosciuti"
+              name="Non controllati 24 h"
               stackId="1"
               stroke="var(--host-sconosciuto)"
               fill="url(#gUnknown)"

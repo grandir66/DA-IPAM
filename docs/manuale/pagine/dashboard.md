@@ -35,8 +35,8 @@ Il menu funziona come in tutte le pagine: vedi le [parti comuni dell'interfaccia
   [Findings](pagine/vulnerabilities.md)**: le CVE che stanno solo su kernel Linux installati ma non avviati non
   contano), Accessi falliti 24h, Account bloccati 30g, Alert da gestire, Health AD. Grigio = il modulo che porta quel
   dato non è configurato.
-- **Stato host nel tempo**: Online, Offline (a righe) e Sconosciuti nelle ultime **24h**, **7d** o **30d**.
-- **Accessi falliti** nelle ultime 24 ore: per ora, **per utente** e **da dove**.
+- **Stato host nel tempo**: Online, Offline (a righe) e **Non controllati 24 h** (host che nessun controllo ha raggiunto nelle ultime 24 ore: non sono gli «sconosciuti» degli indicatori) nelle ultime **24h**, **7d** o **30d**.
+- **Accessi falliti** nelle ultime 24 ore piene (l'ora in corso resta fuori): per ora, **per utente** e **da dove**. **Account bloccati 30g** conta gli eventi 4740 sull'indexer di Wazuh; senza indexer resta una stima, e il riquadro lo scrive.
 - **Subnet**: online e offline per ogni rete; **Vedi tutte →** apre [Subnet](pagine/networks.md).
 - **Cose da sistemare per rete**: una barra per rete divisa per gravità, con la legenda a tacche.
 - **Transizioni recenti**, **Apparati nuovi in rete**, **Apparati importanti spenti**, **Disponibilità** degli ultimi

@@ -74,7 +74,7 @@ export function RigaSicurezza({ k, accessi, daSistemare, dove = "dashboard", acc
                 ? "Fallimenti di autenticazione di Windows e Linux dall'indexer di Wazuh nelle ultime 24 ore, esclusi i nostri account e le nostre reti. La freccia confronta le 24 ore piene con le 24 prima."
                 : `${accessi.motivo ? `${accessi.motivo[0].toUpperCase()}${accessi.motivo.slice(1)}: ` : ""}eventi 4625 stimati, ogni gruppo d'allarme è ripartito sul periodo in cui è rimasto aperto.`} />
           )}
-          <CardSicurezza tono={a.bloccati30g > 0 ? "attenzione" : "ok"} titolo="Account bloccati 30g" valore={numero(a.bloccati30g)} href={vai(dove, "/security-alerts")} title="Eventi 4740 da Wazuh negli ultimi 30 giorni" />
+          <CardSicurezza tono={a.bloccati30g > 0 ? "attenzione" : "ok"} titolo="Account bloccati 30g" valore={numero(a.bloccati30g)} nota={a.bloccatiStimati ? "stima" : undefined} href={vai(dove, "/security-alerts")} title={a.bloccatiStimati ? "Stima dagli allarmi raggruppati: l'indexer di Wazuh non ha risposto" : "Eventi 4740 contati sull'indexer di Wazuh negli ultimi 30 giorni"} />
           <CardSicurezza tono={a.daGestire > 0 ? "attenzione" : "ok"} titolo="Alert da gestire" valore={numero(a.daGestire)} href={vai(dove, "/security-alerts")} title="Alert di Wazuh non ancora presi in carico" />
         </>
       ) : (

@@ -24,10 +24,12 @@ export interface KpiSicurezza {
     falliti24h: number;
     falliti24hPrima: number;
     bloccati30g: number;
+    /** true = stima dai gruppi d'allarme (conta due volte i blocchi letti anche dai domain controller); false = indexer. */
+    bloccatiStimati: boolean;
     daGestire: number;
     /** Ultimi 14 giorni (ora italiana), dal più vecchio a oggi. */
     serie: { giorno: string; falliti: number; bloccati: number }[];
-    /** Ultime 24 ore, ora per ora (ora italiana «HH»), dalla più vecchia all'ora in corso. */
+    /** Le 24 ore piene prima dell'ora in corso (ora italiana «HH»), dalla più vecchia. */
     serie24h: { ora: string; falliti: number; bloccati: number }[];
   } | null;
   healthAd: { critici: number; alti: number; punteggio: number | null; giorni: number; ultimoFallito: boolean } | null;
@@ -89,15 +91,18 @@ export function kpiSicurezza(db: Database.Database, ora: Date = new Date()): Kpi
       .filter((g) => Number.isFinite(g.da) && Number.isFinite(g.a) && g.a >= inizioFinestre);
     const somma = (evento: string, inizio: number, fine: number) =>
       Math.round(gruppi.filter((g) => g.evento === evento).reduce((s, g) => s + quoteNellIntervallo(g, inizio, fine), 0));
+    // Le 24 ore piene prima dell'ora in corso, come l'indexer (Riccardo, 06/12/2026).
+    const inizioOra = Math.floor(adesso / ORA_MS) * ORA_MS;
     accessi = {
-      falliti24h: somma("4625", adesso - 24 * ORA_MS, adesso + 1),
-      falliti24hPrima: somma("4625", adesso - 48 * ORA_MS, adesso - 24 * ORA_MS),
+      falliti24h: somma("4625", inizioOra - 24 * ORA_MS, inizioOra),
+      falliti24hPrima: somma("4625", inizioOra - 48 * ORA_MS, inizioOra - 24 * ORA_MS),
       bloccati30g: somma("4740", adesso - 30 * 24 * ORA_MS, adesso + 1),
+      bloccatiStimati: true,
       daGestire: (db.prepare("SELECT COUNT(*) AS n FROM wazuh_alert_event WHERE acknowledged = 0 AND diagnostic = 0").get() as { n: number }).n,
       serie24h: Array.from({ length: 24 }, (_, i) => {
-        // Ore piene: l'ultima è quella in corso, fino ad adesso.
-        const fine = i === 23 ? adesso + 1 : Math.floor(adesso / ORA_MS) * ORA_MS - (22 - i) * ORA_MS;
-        const inizio = Math.floor(adesso / ORA_MS) * ORA_MS - (23 - i) * ORA_MS;
+        // Ore piene: l'ultima è quella appena finita.
+        const inizio = inizioOra - (24 - i) * ORA_MS;
+        const fine = inizio + ORA_MS;
         const ora = new Intl.DateTimeFormat("en-GB", { timeZone: FUSO_UTENTI, hour: "2-digit", hourCycle: "h23" }).format(inizio);
         return { ora, falliti: somma("4625", inizio, fine), bloccati: somma("4740", inizio, fine) };
       }),

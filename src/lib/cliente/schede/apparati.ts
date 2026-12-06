@@ -388,7 +388,8 @@ export function fraseApparatoSpento(
 function contestoApparati(accesi: number, porte: number): string {
   const a = accesi === 1 ? "1 acceso" : `${accesi} accesi`;
   const p = porte === 1 ? "1 porta di rete letta" : `${porte} porte di rete lette`;
-  return `${a} · ${p}`;
+  // «senza doppi» (Riccardo, 06/12/2026): accanto agli «Host» degli indicatori, che contano gli indirizzi, il numero era un altro.
+  return `senza doppi · ${a} · ${p}`;
 }
 
 function riquadroApparati(c: ContestoCliente): RiquadroCliente {

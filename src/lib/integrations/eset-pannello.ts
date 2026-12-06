@@ -49,6 +49,8 @@ export interface TestataEset {
   oreDaUltimoOk: number | null;
   console: string[];
   macchine: number;
+  /** Fra `macchine`, quelle che non si sentono da oltre 30 giorni: fuori dalla copertura (Riccardo, 06/12/2026). */
+  ferme: number;
   vpm: boolean | null;
 }
 
@@ -62,6 +64,7 @@ export function testataEset(db: Database.Database, ora: Date): TestataEset {
     oreDaUltimoOk: s.ultimoOk ? Math.floor((ora.getTime() - new Date(s.ultimoOk).getTime()) / 3_600_000) : null,
     console,
     macchine: s.macchine,
+    ferme: (db.prepare("SELECT COUNT(*) AS n FROM eset_macchina WHERE COALESCE(ferma, 0) = 1").get() as { n: number }).n,
     vpm: vpmAttivo(db),
   };
 }

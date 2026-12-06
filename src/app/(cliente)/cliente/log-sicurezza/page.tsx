@@ -4,7 +4,7 @@ import { PaginaModulo } from "@/components/cliente/pagina-modulo";
 import { Pannello, Vuoto } from "@/components/shared/console";
 import { STILE_STATO } from "@/components/shared/stile-stato-modulo";
 import { contestoCliente, nelCliente } from "@/lib/cliente/contesto";
-import { contoTipo, logSicurezza, schedaLogSicurezza, type LogSicurezza, type TipoAvviso } from "@/lib/cliente/schede/log-sicurezza";
+import { contoTipo, logSicurezza, occorrenzeLog, schedaLogSicurezza, type LogSicurezza, type TipoAvviso } from "@/lib/cliente/schede/log-sicurezza";
 import { daQuanto } from "@/lib/cliente/testi";
 import type { Gravita } from "@/lib/cliente/registro";
 import { FUSO_UTENTI, parseDbDate } from "@/lib/db-date";
@@ -96,7 +96,8 @@ export default async function PaginaLogSicurezza() {
   let log: LogSicurezza | null = null;
   let rotto = false;
   try {
-    log = nelCliente(c, (db) => logSicurezza(db, c.ora));
+    const occ = await occorrenzeLog(c);
+    log = nelCliente(c, (db) => logSicurezza(db, c.ora, occ));
   } catch (e) {
     rotto = true;
     console.error("[cliente] log di sicurezza:", e instanceof Error ? e.message : String(e));

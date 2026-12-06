@@ -6,6 +6,16 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-06 — Dashboard, Log di sicurezza, ESET: le cinque risposte di Riccardo sui numeri
+
+Riccardo, 06/12: «sì a tutte e cinque» alle domande nate dal controllo dei numeri sull'hub 533.
+- **Stato host nel tempo.** «Sconosciuti» diventa «Non controllati 24 h»: erano gli host non raggiunti da un controllo nelle 24 ore (84), non gli sconosciuti degli indicatori (0).
+- **Riquadro Apparati.** Il contesto dice «senza doppi»: 389 apparati contro 420 indirizzi degli indicatori.
+- **Log di sicurezza.** Si contano le occorrenze nei 7 giorni, giorno per giorno, non le righe raggruppate: «Troppi accessi Windows falliti: 4 avvisi» stava accanto a 821 accessi falliti in 24 h. Le fonti sono quelle della colonna Occorrenze degli Allarmi: indexer per gli agenti, `dc_evento` per i domain controller. Le righe ESET, o tutte se l'indexer non risponde entro 5 secondi, valgono un avviso come prima.
+- **Accessi falliti 24h.** Contano le 24 ore piene prima dell'ora in corso. Prima erano 23 ore più i minuti di quella in corso, fino a un'ora in meno.
+- **Account bloccati 30g.** Si contano gli eventi 4740 sull'indexer. La stima dai gruppi contava due volte i blocchi dei domain controller: arrivano dall'agente Wazuh e dalla lettura diretta. Senza indexer resta la stima, con la nota «stima».
+- **ESET, testata.** «63 macchine, 34 ferme da oltre 30 giorni»: la Copertura conta solo le 29 attive.
+
 ## 2026-12-06 — Dashboard: due numeri che non tornavano col dato
 
 - **Log di sicurezza, «N tipi».** Il riquadro e il conteggio della pagina dicevano al massimo 30 tipi, perché l'elenco si ferma a 30. Sull'hub di Domarc i tipi dei 7 giorni erano 34. Ora il numero è il totale, l'elenco resta di 30.

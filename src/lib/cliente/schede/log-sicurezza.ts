@@ -1,6 +1,10 @@
 import type Database from "better-sqlite3";
 import { FUSO_UTENTI, parseDbDate } from "@/lib/db-date";
 import { fraseAvviso } from "../frasi-avvisi";
+import { memoriaBreve } from "@/lib/memoria-breve";
+import { getWazuhConfig } from "@/lib/integrations/wazuh-config";
+import { createWazuhIndexerClient } from "@/lib/integrations/wazuh-indexer-api";
+import { corpoPerGiorno, leggiPerGiorno, perGiornoDc, type OccorrenzeGiorno } from "./log-occorrenze";
 import { nelCliente, moduloAttivo, type ContestoCliente } from "../contesto";
 import type { Gravita, RiquadroCliente, SchedaCliente, VoceAttenzione } from "../registro";
 
@@ -8,7 +12,7 @@ export interface TipoAvviso {
   gravita: Gravita;
   /** fraseAvviso(rule_description); descrizione vuota → «Avviso». */
   testo: string;
-  /** Righe del tipo negli ultimi 7 giorni. */
+  /** Occorrenze del tipo nei 7 giorni (una per riga dove il conteggio non c'è: ESET, indexer spento). */
   avvisi: number;
   /** agent_name distinti; i vuoti non contano. */
   computer: number;
@@ -35,6 +39,12 @@ const GIORNI = 7;
 const PESO: Record<Gravita, number> = { grave: 0, attenzione: 1, nota: 2 };
 
 interface RigaFinestra {
+  id: number;
+  category: string;
+  agent_id: string | null;
+  rule_id: string | null;
+  first_seen_at: string;
+  occurrence_count: number;
   rule_level: number;
   rule_description: string | null;
   agent_name: string | null;
@@ -92,34 +102,44 @@ function righeNellaFinestra(db: Database.Database, giorni: readonly string[]): R
   if (!tabella(db, "wazuh_alert_event")) return [];
   const dal = new Date(mezzanotteItaliana(giorni[0] ?? "")).toISOString();
   return db.prepare(`
-    SELECT rule_level, rule_description, agent_name, last_seen_at
+    SELECT id, category, agent_id, rule_id, first_seen_at, occurrence_count, rule_level, rule_description, agent_name, last_seen_at
     FROM wazuh_alert_event
     WHERE diagnostic = 0 AND last_seen_at >= ?
   `).all(dal) as RigaFinestra[];
 }
 
-function perGiorno(giorni: readonly string[], righe: readonly RigaFinestra[]): LogSicurezza["perGiorno"] {
+/** Le occorrenze di una riga nei giorni della finestra; senza conteggio, una nel giorno dell'ultima volta. */
+function quoteDi(riga: RigaFinestra, nelSet: ReadonlySet<string>, occ: OccorrenzeGiorno | null): Map<string, number> {
+  const contate = occ?.get(riga.id);
+  if (contate) return new Map([...contate].filter(([g, n]) => nelSet.has(g) && n > 0));
+  const istante = parseDbDate(riga.last_seen_at).getTime();
+  const giorno = Number.isNaN(istante) ? "" : giornoItaliano(istante);
+  return nelSet.has(giorno) ? new Map([[giorno, 1]]) : new Map();
+}
+
+function perGiorno(giorni: readonly string[], righe: readonly RigaFinestra[], occ: OccorrenzeGiorno | null): LogSicurezza["perGiorno"] {
+  const nelSet = new Set(giorni);
   const conti = new Map(giorni.map((g) => [g, 0]));
   for (const riga of righe) {
-    const giorno = giornoItaliano(parseDbDate(riga.last_seen_at).getTime());
-    if (conti.has(giorno)) conti.set(giorno, (conti.get(giorno) ?? 0) + 1);
+    for (const [g, n] of quoteDi(riga, nelSet, occ)) conti.set(g, (conti.get(g) ?? 0) + n);
   }
   return giorni.map((giorno) => ({ giorno, avvisi: conti.get(giorno) ?? 0 }));
 }
 
-function tipiDi(giorni: readonly string[], righe: readonly RigaFinestra[]): TipoAvviso[] {
+function tipiDi(giorni: readonly string[], righe: readonly RigaFinestra[], occ: OccorrenzeGiorno | null): TipoAvviso[] {
   const nelSet = new Set(giorni);
   const gruppi = new Map<string, { livello: number; avvisi: number; computer: Set<string>; ultima: string; ultimaT: number }>();
   for (const riga of righe) {
+    const quote = [...quoteDi(riga, nelSet, occ).values()].reduce((a, b) => a + b, 0);
+    if (quote === 0) continue;
     const istante = parseDbDate(riga.last_seen_at).getTime();
-    if (Number.isNaN(istante) || !nelSet.has(giornoItaliano(istante))) continue;
     const testo = fraseDi(riga.rule_description);
     let gruppo = gruppi.get(testo);
     if (!gruppo) {
       gruppo = { livello: riga.rule_level, avvisi: 0, computer: new Set(), ultima: riga.last_seen_at, ultimaT: istante };
       gruppi.set(testo, gruppo);
     }
-    gruppo.avvisi += 1;
+    gruppo.avvisi += quote;
     if (riga.rule_level > gruppo.livello) gruppo.livello = riga.rule_level;
     const computer = pulito(riga.agent_name);
     if (computer) gruppo.computer.add(computer);
@@ -139,8 +159,11 @@ function tipiDi(giorni: readonly string[], righe: readonly RigaFinestra[]): Tipo
     .sort((a, b) => PESO[a.gravita] - PESO[b.gravita] || b.avvisi - a.avvisi || a.testo.localeCompare(b.testo, "it"));
 }
 
-/** Va chiamata dentro il contesto del cliente. Conta solo gli avvisi veri (diagnostic = 0) degli ultimi 7 giorni. */
-export function logSicurezza(db: Database.Database, ora: Date): LogSicurezza {
+/**
+ * Va chiamata dentro il contesto del cliente. Conta solo gli avvisi veri (diagnostic = 0) degli ultimi 7 giorni.
+ * `occ`: le occorrenze per riga e giorno (`occorrenzeLog`); senza, ogni riga vale un avviso.
+ */
+export function logSicurezza(db: Database.Database, ora: Date, occ: OccorrenzeGiorno | null = null): LogSicurezza {
   const giorni = setteGiorni(ora);
   let sottoControllo = 0;
   let totaleComputer = 0;
@@ -150,8 +173,8 @@ export function logSicurezza(db: Database.Database, ora: Date): LogSicurezza {
     sottoControllo = computer.accesi ?? 0;
   }
   const righe = righeNellaFinestra(db, giorni);
-  const barre = perGiorno(giorni, righe);
-  const tipi = tipiDi(giorni, righe);
+  const barre = perGiorno(giorni, righe, occ);
+  const tipi = tipiDi(giorni, righe, occ);
   return {
     sottoControllo,
     totaleComputer,
@@ -162,14 +185,52 @@ export function logSicurezza(db: Database.Database, ora: Date): LogSicurezza {
   };
 }
 
+const ATTESA_INDEXER_MS = 5_000;
+const DURATA_OCCORRENZE = 5 * 60_000;
+
+/**
+ * Le occorrenze per riga e giorno: `dc_evento` per i domain controller, l'indexer per gli agenti. Tenute 5 minuti
+ * (riquadro, elenco «da guardare» e pagina le chiedono insieme). Indexer spento o lento: quelle righe restano senza
+ * conteggio, e valgono un avviso, come prima.
+ */
+export function occorrenzeLog(c: ContestoCliente): Promise<OccorrenzeGiorno> {
+  return memoriaBreve(`log-occorrenze:${c.tenantCode}`, DURATA_OCCORRENZE, async () => {
+    const giorni = setteGiorni(c.ora);
+    const dalle = new Date(mezzanotteItaliana(giorni[0] ?? "")).toISOString();
+    const { righe, occ, corpo, cfg } = nelCliente(c, (db) => {
+      const righe = righeNellaFinestra(db, giorni);
+      return { righe, occ: perGiornoDc(db, righe, dalle), corpo: corpoPerGiorno(righe, dalle), cfg: getWazuhConfig() };
+    });
+    const client = corpo && righe.length > 0 && cfg.enabled && cfg.indexerUrl
+      ? createWazuhIndexerClient({ url: cfg.indexerUrl, username: cfg.indexerUsername, password: cfg.indexerPassword, verifyTls: cfg.indexerVerifyTls })
+      : null;
+    if (corpo && client) {
+      let scaduto: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const risposta = await Promise.race([
+          client.aggregaAlert(corpo),
+          new Promise<never>((_, rifiuta) => { scaduto = setTimeout(() => rifiuta(new Error("attesa oltre 5 secondi")), ATTESA_INDEXER_MS); }),
+        ]);
+        for (const [id, g] of leggiPerGiorno(risposta)) occ.set(id, g);
+      } catch (e) {
+        console.warn(`[cliente] log di sicurezza, occorrenze dall'indexer non lette: ${e instanceof Error ? e.message : String(e)}`);
+      } finally {
+        clearTimeout(scaduto);
+      }
+    }
+    return occ;
+  });
+}
+
 function contestoRiquadro(tipi: number): string {
   const n = tipi === 1 ? "1 tipo" : `${tipi} tipi`;
   return `avvisi in 7 giorni · ${n}`;
 }
 
-function riquadroLog(c: ContestoCliente): RiquadroCliente {
+async function riquadroLog(c: ContestoCliente): Promise<RiquadroCliente> {
+  const occ = await occorrenzeLog(c);
   return nelCliente(c, (db) => {
-    const log = logSicurezza(db, c.ora);
+    const log = logSicurezza(db, c.ora, occ);
     const gravi = log.tipi.filter((t) => t.gravita === "grave").length;
     const attenzioni = log.tipi.filter((t) => t.gravita === "attenzione").length;
     return {
@@ -181,9 +242,10 @@ function riquadroLog(c: ContestoCliente): RiquadroCliente {
   });
 }
 
-function attenzioneLog(c: ContestoCliente): VoceAttenzione[] {
+async function attenzioneLog(c: ContestoCliente): Promise<VoceAttenzione[]> {
+  const occ = await occorrenzeLog(c);
   return nelCliente(c, (db) =>
-    logSicurezza(db, c.ora).tipi
+    logSicurezza(db, c.ora, occ).tipi
       .filter((t) => t.gravita === "grave")
       .slice(0, MASSIMO_VOCI)
       .map((t) => ({

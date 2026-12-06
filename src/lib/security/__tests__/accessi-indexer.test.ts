@@ -9,34 +9,35 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { accessiDaSerie, inizioFinestra, primiBersagliati } from "../accessi-indexer";
+import { accessiDaSerie, corpoBloccati, inizioFinestra, leggiBloccati, primiBersagliati } from "../accessi-indexer";
 import type { TargetedAccount } from "@/lib/integrations/wazuh-alerts-stats";
 
 const ORA = new Date("2026-10-20T10:25:00.000Z"); // 12:25 italiane (ora legale)
 const b = (iso: string, n: number, altro = 0) => ({ bucket: iso, auth_failure: n, ransomware: altro });
 
-test("24 punti ora per ora, l'ultimo è l'ora in corso, le ore mancanti valgono 0", () => {
+// Riccardo, 06/12/2026: le 24 ore piene, non 23 più l'ora in corso.
+test("24 punti ora per ora, le 24 ore piene prima di quella in corso, le ore mancanti valgono 0", () => {
   const r = accessiDaSerie([b("2026-10-20T10:00:00.000Z", 7, 99), b("2026-10-20T08:00:00.000Z", 3)], ORA);
   assert.equal(r.ore.length, 24);
-  assert.deepEqual(r.ore[23], { ora: "12", falliti: 7 });
-  assert.deepEqual(r.ore[22], { ora: "11", falliti: 0 });
-  assert.deepEqual(r.ore[21], { ora: "10", falliti: 3 });
-  assert.equal(r.ore[0].ora, "13");
-  assert.equal(r.totale24h, 10, "solo auth_failure, non le altre categorie");
+  assert.deepEqual(r.ore[23], { ora: "11", falliti: 0 });
+  assert.deepEqual(r.ore[22], { ora: "10", falliti: 3 });
+  assert.equal(r.ore[0].ora, "12");
+  assert.equal(r.totale24h, 3, "solo auth_failure, e l'ora in corso (7) resta fuori");
 });
 
-test("le 24 ore prima: dalla 47ª alla 24ª ora indietro, escluse le altre", () => {
+test("le 24 ore prima: dalla 48ª alla 25ª ora piena indietro, escluse le altre", () => {
   const r = accessiDaSerie(
     [
-      b("2026-10-19T11:00:00.000Z", 5), // 23 ore fa: dentro le ultime 24
-      b("2026-10-19T10:00:00.000Z", 4), // 24 ore fa: nelle 24 prima
-      b("2026-10-18T11:00:00.000Z", 2), // 47 ore fa: nelle 24 prima
-      b("2026-10-18T10:00:00.000Z", 1), // 48 ore fa: fuori
+      b("2026-10-19T11:00:00.000Z", 5), // 23 ore piene fa: dentro le 24
+      b("2026-10-19T10:00:00.000Z", 4), // 24ª ora piena: dentro le 24
+      b("2026-10-18T11:00:00.000Z", 2), // 47ª: nelle 24 prima
+      b("2026-10-18T10:00:00.000Z", 1), // 48ª: nelle 24 prima
+      b("2026-10-18T09:00:00.000Z", 8), // 49ª: fuori
     ],
     ORA,
   );
-  assert.equal(r.totale24h, 5);
-  assert.equal(r.totale24hPrima, 6);
+  assert.equal(r.totale24h, 9);
+  assert.equal(r.totale24hPrima, 3);
 });
 
 test("tendenza su blocchi di 24 ore piene: l'ora in corso non la fa pendere verso «giù»", () => {
@@ -94,4 +95,14 @@ test("finestra della serie: dalla mezzanotte italiana di 13 giorni fa", () => {
   assert.equal(new Date(inizioFinestra(ORA)).toISOString(), "2026-10-06T22:00:00.000Z");
   // Dopo il cambio d'ora (ora solare): mezzanotte del 13/11 = 12/11 alle 23:00 UTC.
   assert.equal(new Date(inizioFinestra(new Date("2026-11-26T09:00:00.000Z"))).toISOString(), "2026-11-12T23:00:00.000Z");
+});
+
+// Riccardo, 06/12/2026: gli account bloccati contati sull'indexer, non stimati dai gruppi (che contavano due volte i DC).
+test("account bloccati: evento 4740 dalla data chiesta, solo il totale", () => {
+  const c = corpoBloccati("2026-11-06T16:00:00.000Z") as { size: number; query: { bool: { filter: unknown[] } } };
+  assert.equal(c.size, 0);
+  assert.deepEqual(c.query.bool.filter[0], { term: { "data.win.system.eventID": "4740" } });
+  assert.equal(leggiBloccati({ hits: { total: { value: 41, relation: "eq" } } }), 41);
+  assert.equal(leggiBloccati({ hits: { total: 3 } }), 3);
+  assert.equal(leggiBloccati({}), null);
 });

@@ -28,13 +28,13 @@ export interface Bersagliato {
 
 export interface SerieAccessi {
   fonte: "indexer" | "stima";
-  /** Ultime 24 ore, ora italiana «HH», dalla più vecchia all'ora in corso. */
+  /** Le 24 ore piene prima dell'ora in corso, ora italiana «HH», dalla più vecchia. */
   ore: { ora: string; falliti: number }[];
   /** Ultimi 14 giorni italiani «YYYY-MM-DD», dal più vecchio a oggi. */
   giorni: { giorno: string; falliti: number }[];
   totale24h: number;
   totale24hPrima: number;
-  /** Le 24 ore piene più recenti contro le 24 prima (l'ora in corso è parziale e resta fuori). */
+  /** Le 24 ore piene contro le 24 prima. */
   tendenza: "su" | "giu" | "pari";
   /** Con la stima: perché l'indexer non è stato usato. */
   motivo?: string;
@@ -43,6 +43,28 @@ export interface SerieAccessi {
    * non dice cosa fare). Solo dall'indexer: la stima non sa chi né da dove.
    */
   bersagliati?: { ore: Bersagliato[]; giorni: Bersagliato[] };
+  /**
+   * Account bloccati (evento Windows 4740) negli ultimi 30 giorni, contati sull'indexer (Riccardo, 06/12/2026).
+   * La stima dai gruppi contava due volte i blocchi dei domain controller (agente Wazuh + lettura diretta):
+   * 96 sull'hub di Domarc. null = conteggio non riuscito.
+   */
+  bloccati30g?: number | null;
+}
+
+/** Corpo dell'interrogazione dei blocchi: solo il totale, nessun documento (pura, provata). */
+export function corpoBloccati(dalle: string): Record<string, unknown> {
+  return {
+    size: 0,
+    track_total_hits: true,
+    query: { bool: { filter: [{ term: { "data.win.system.eventID": "4740" } }, { range: { timestamp: { gte: dalle } } }] } },
+  };
+}
+
+/** Il totale della risposta; null se non c'è un numero. */
+export function leggiBloccati(risposta: unknown): number | null {
+  const t = (risposta as { hits?: { total?: number | { value?: unknown } } })?.hits?.total;
+  const n = typeof t === "number" ? t : typeof t?.value === "number" ? t.value : null;
+  return n != null && Number.isFinite(n) ? n : null;
 }
 
 /** Esito della lettura: la serie, oppure perché non c'è (si mostra accanto alla stima). */
@@ -74,17 +96,16 @@ export function accessiDaSerie(serie: SeriesRow[], ora: Date): Omit<SerieAccessi
   const inizioOra = Math.floor(ora.getTime() / ORA_MS) * ORA_MS;
   const quante = (t: number) => perOra.get(t) ?? 0;
 
+  // Le 24 ore piene prima dell'ora in corso (Riccardo, 06/12/2026): con l'ora in corso dentro, le «24 ore»
+  // erano 23 piene più qualche minuto, fino a un'ora in meno.
   const ore = Array.from({ length: 24 }, (_, i) => {
-    const t = inizioOra - (23 - i) * ORA_MS;
+    const t = inizioOra - (24 - i) * ORA_MS;
     return { ora: oraItaliana.format(t), falliti: quante(t) };
   });
   let totale24hPrima = 0;
-  for (let k = 24; k < 48; k++) totale24hPrima += quante(inizioOra - k * ORA_MS);
-  // Tendenza su blocchi uguali: con l'ora in corso dentro, la freccia pendeva verso «giù».
-  let piene = 0;
-  let pienePrima = 0;
-  for (let k = 1; k <= 24; k++) piene += quante(inizioOra - k * ORA_MS);
-  for (let k = 25; k <= 48; k++) pienePrima += quante(inizioOra - k * ORA_MS);
+  for (let k = 25; k <= 48; k++) totale24hPrima += quante(inizioOra - k * ORA_MS);
+  const piene = ore.reduce((s, o) => s + o.falliti, 0);
+  const pienePrima = totale24hPrima;
   const tendenza = piene > pienePrima ? "su" : piene < pienePrima ? "giu" : "pari";
 
   const perGiorno = new Map<string, number>();
@@ -169,10 +190,13 @@ export async function leggiAccessiIndexer(tenantCode: string): Promise<LetturaAc
     let scaduto: ReturnType<typeof setTimeout> | undefined;
     // Due interrogazioni insieme: la serie oraria dei 14 giorni e le sole ultime 24 ore,
     // che servono per i bersagliati del giorno (quelli dei 14 giorni li dà la prima).
-    const [stats, ultime24] = await Promise.race([
+    const [stats, ultime24, bloccati] = await Promise.race([
       Promise.all([
         client.alertStats({ since: new Date(inizioFinestra(ora)).toISOString(), interval: "1h", ...filtri }),
         client.alertStats({ since: new Date(ora.getTime() - 24 * ORA_MS).toISOString(), interval: "1h", ...filtri }),
+        client.aggregaAlert(corpoBloccati(new Date(ora.getTime() - 30 * 24 * ORA_MS).toISOString()))
+          .then(leggiBloccati)
+          .catch(() => null),
       ]),
       new Promise<never>((_, rifiuta) => {
         scaduto = setTimeout(() => rifiuta(new Error("attesa oltre 5 secondi")), ATTESA_MAX_MS);
@@ -183,6 +207,7 @@ export async function leggiAccessiIndexer(tenantCode: string): Promise<LetturaAc
         fonte: "indexer",
         ...accessiDaSerie(stats.series, ora),
         bersagliati: { ore: primiBersagliati(ultime24.topAccounts), giorni: primiBersagliati(stats.topAccounts) },
+        bloccati30g: bloccati,
       },
       motivo: null,
     });

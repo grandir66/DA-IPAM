@@ -154,6 +154,11 @@ async function calcolaDatiDashboard(tenantCode: string, moduleStates: ModuleStat
   if (!configurato("wazuh")) sicurezza = { ...sicurezza, accessi: null };
   // Accessi falliti (Riccardo, 20/10): i conteggi veri dell'indexer; senza indexer la stima.
   const lettura = sicurezza.accessi ? await leggiAccessiIndexer(tenantCode) : null;
+  // Account bloccati: il conto dell'indexer quando c'è; la stima resta solo senza indexer (06/12/2026).
+  const bloccatiIndexer = lettura?.serie?.bloccati30g;
+  if (sicurezza.accessi && typeof bloccatiIndexer === "number") {
+    sicurezza = { ...sicurezza, accessi: { ...sicurezza.accessi, bloccati30g: bloccatiIndexer, bloccatiStimati: false } };
+  }
   const stimati = sicurezza.accessi;
   const accessi: SerieAccessi | null = lettura?.serie ?? (stimati
     ? {

@@ -7,7 +7,7 @@
 - [x] `ALLARMI_DI_ROUTINE` fuori dai notevoli e dagli allarmi critici delle anomalie (prove `siem.test.ts` verdi), rilascio 0.9.1490
 - [x] Misurato sull'IPAM di Domarc, 7 giorni: notevoli del firewall da 193.653 a 82.070, notevoli totali da 216.636 a 105.234; allarmi critici del firewall nelle anomalie da 12.812 a 909 (24 ore)
 - [ ] Restano notevoli soprattutto i «Multiple IPS alarms … Active attack» da host interni (192.168.2.240, .241, 192.168.30.253): da guardare con Riccardo se sono veri o routine
-- [ ] Rete: 21.271 notevoli, quasi tutti login/logout SSH di `domarc` dall'IPAM (192.168.4.8) marcati livello 12 dal decoder MikroTik: stessa cura, da decidere
+- [x] Rete (Riccardo: «Sì, anche la Rete»): logout e login di `domarc` fuori dai notevoli, rilascio 0.9.1491; misurato: notevoli della Rete da 21.271 a 418, totali da 105.234 a 84.383
 - [ ] Cura alla radice: livello basso a questi allarmi nelle regole di DA-Wazuh (100441), pulirebbe anche Alert sicurezza; richiede rilascio sul server Wazuh
 - Trappola: senza `npm run version:release -- --staged-only` l'hub non si aggiorna; e con una scansione in corso l'aggiornamento si rimanda al tick dopo
 

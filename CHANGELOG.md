@@ -11,6 +11,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 Riccardo, 06/12: «nella console siem dovremmo vedere più che altro informazioni significative, le anomalie… sapere quante volte viene instaurato un tunnel ipsec è insignificante».
 - **Anomalie.** In cima alla panoramica ci sono sei misure: logon falliti, accessi riusciti, accessi fuori orario, VPN cadute o fallite, collegamenti NetBird e allarmi critici del firewall. Per ognuna si vedono le ultime 24 ore, il solito (la mediana delle 14 finestre di 24 ore prima, chiuse alla stessa ora) e 15 barre. Una misura è anomala quando arriva ad almeno il triplo del solito e cresce di un minimo di eventi, così una misura rara non si accende per tre eventi. Accanto stanno gli IP e gli account con logon falliti mai visti nei 14 giorni prima. La lettura è un'unica aggregazione: 290 ms sull'hub 533.
 - **VPN.** Escono dall'area 1098 eventi Windows su 2254 che Wazuh marca «ipsec» (dispositivo esterno, oggetto di directory, attività pianificata). La routine dello Stormshield (tunnel su, SA chiusa, rekey) è nascosta di serie come MailItemsAccessed in Microsoft 365. Restano visibili le cadute («Remote seems to be dead»). C'è anche la voce NetBird.
+- **Accessi NetBird.** Si contano gli accessi degli utenti da un device (codice 49 del management, 27 in 15 giorni). Le connessioni dei peer non arrivano: NetBird non scrive più il loro stato nel suo archivio dal 13/11.
 
 ## 2026-12-06 — Dashboard, Log di sicurezza, ESET: le cinque risposte di Riccardo sui numeri
 

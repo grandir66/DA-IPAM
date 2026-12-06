@@ -5,7 +5,7 @@
  * `docs/superpowers/tavole/2026-12-02-esva-pannello.html`, oggetti 2-13): Panoramica, Messaggi fermati, Quarantena,
  * Domini. I dati da `/api/esva`. Solo lettura: rilascio dalla quarantena, liste e domini si gestiscono sull'ESVA.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -16,6 +16,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, Con
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FUSO_UTENTI } from "@/lib/db-date";
 import { cn } from "@/lib/utils";
+import { esitoInItaliano, type FaseEsva, type FaseRiepilogo } from "@/lib/integrations/esva-dalink";
 import type { PanoramicaEsva as DatiPanoramica, QuarantenaEsva as RigaQuarantena, RigaDominio, RigaFermato, TestataEsva as DatiTestata } from "@/lib/integrations/esva-dalink";
 
 const num = (x: number) => x.toLocaleString("it-IT");
@@ -171,10 +172,25 @@ function SceltaPeriodo({ valore, onCambia }: { valore: string; onCambia: (v: str
   );
 }
 
-/** Una colonna per giorno, tre fasce: pulite chiare, spam a righe gialle, virus e bloccate scure (oggetto 8). */
+/**
+ * Le tre fasi della posta (06/12/2026), ognuna col suo segno: distinguibili per luminanza e motivo, non solo per tinta
+ * (Riccardo è daltonico). Ingresso scuro pieno, motori a righe gialle, consegnati chiaro.
+ */
+const RIGHE_GIALLE = "repeating-linear-gradient(45deg,#FFD400 0 4px,#fff 4px 7px)";
+const FASE: Record<FaseEsva, { titolo: string; breve: string; spiega: string; campione: string; stile?: CSSProperties }> = {
+  ingresso: { titolo: "Rifiutati in ingresso", breve: "rifiutati in ingresso", spiega: "Fermati dalle regole di connessione prima dell'analisi del contenuto: DNS, SPF, destinatario, liste nere.", campione: "bg-[#0D2537]" },
+  motori: { titolo: "Fermati dai motori", breve: "fermati dai motori", spiega: "Analizzati e fermati da antispam, antivirus, antiphishing e controllo degli allegati.", campione: "border border-[#0D2537]", stile: { backgroundImage: RIGHE_GIALLE } },
+  consegnati: { titolo: "Consegnati", breve: "consegnati", spiega: "Arrivati alle caselle, anche quelli ripuliti o in lista bianca.", campione: "bg-[#cfd8de]" },
+};
+
+function Campione({ fase, className }: { fase: FaseEsva; className?: string }) {
+  return <i aria-hidden className={cn("inline-block shrink-0", FASE[fase].campione, className)} style={FASE[fase].stile} />;
+}
+
+/** Una colonna per giorno, una fascia per fase (06/12/2026). */
 function Andamento({ giorni }: { giorni: DatiPanoramica["andamento"] }) {
   if (giorni.length === 0) return <Vuoto titolo="Nessun giorno registrato ancora" testo="Lo storico parte dalla prima lettura riuscita dei dati dell'ESVA." />;
-  const massimo = Math.max(1, ...giorni.map((g) => g.pulite + g.spam + g.gravi));
+  const massimo = Math.max(1, ...giorni.map((g) => g.consegnati + g.motori + g.ingresso));
   const alto = 150;
   return (
     <>
@@ -182,22 +198,82 @@ function Andamento({ giorni }: { giorni: DatiPanoramica["andamento"] }) {
         {giorni.map((g) => {
           const px = (n: number) => (n === 0 ? 0 : Math.max(2, Math.round((n / massimo) * alto)));
           return (
-            <Link key={g.giorno} href={`/esva/fermati?giorno=${g.giorno}`} className="flex h-full min-w-0 flex-1 flex-col justify-end gap-px hover:opacity-75" title={`${quando(g.giorno, false)} · ${num(g.pulite)} pulite · ${num(g.spam)} spam · ${num(g.gravi)} virus e bloccate — clic: i fermati del giorno`}>
-              <span style={{ height: px(g.gravi) }} className="block bg-[#0D2537]" />
-              <span style={{ height: px(g.spam), backgroundImage: "repeating-linear-gradient(45deg,#FFD400 0 4px,#fff 4px 7px)" }} className="block border border-[#0D2537]" hidden={g.spam === 0} />
-              <span style={{ height: px(g.pulite) }} className="block bg-[#cfd8de]" />
+            <Link key={g.giorno} href={`/esva/fermati?giorno=${g.giorno}`} className="flex h-full min-w-0 flex-1 flex-col justify-end gap-px hover:opacity-75"
+              title={`${quando(g.giorno, false)} · ${num(g.ingresso)} rifiutati in ingresso · ${num(g.motori)} fermati dai motori · ${num(g.consegnati)} consegnati — clic: i fermati del giorno`}>
+              <span style={{ height: px(g.ingresso) }} className="block bg-[#0D2537]" />
+              <span style={{ height: px(g.motori), backgroundImage: RIGHE_GIALLE }} className="block border border-[#0D2537]" hidden={g.motori === 0} />
+              <span style={{ height: px(g.consegnati) }} className="block bg-[#cfd8de]" />
             </Link>
           );
         })}
       </div>
       <div className="mt-1 flex justify-between text-[13px] text-muted-foreground"><span>{quando(giorni[0].giorno, false)}</span><span>{quando(giorni[giorni.length - 1].giorno, false)}</span></div>
       <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-muted-foreground">
-        <span className="flex items-center gap-1.5"><i className="inline-block h-3 w-7 bg-[#cfd8de]" />pulite</span>
-        <span className="flex items-center gap-1.5"><i className="inline-block h-3 w-7 border border-[#0D2537]" style={{ backgroundImage: "repeating-linear-gradient(45deg,#FFD400 0 4px,#fff 4px 7px)" }} />spam</span>
-        <span className="flex items-center gap-1.5"><i className="inline-block h-3 w-7 bg-[#0D2537]" />virus, phishing e bloccate</span>
+        {(["consegnati", "motori", "ingresso"] as const).map((f) => <span key={f} className="flex items-center gap-1.5"><Campione fase={f} className="h-3 w-7" />{FASE[f].breve}</span>)}
         <span className="ml-auto">i giorni sono contati in UTC; passa sopra una colonna per i numeri</span>
       </div>
     </>
+  );
+}
+
+const percento = (n: number, su: number) => (su > 0 ? `${(Math.round((n / su) * 1000) / 10).toLocaleString("it-IT")}%` : "—");
+
+/** Il percorso della posta: ricevuti, poi le tre fasi con numero e quota (06/12/2026). */
+function Percorso({ totale, fasi }: { totale: number; fasi: FaseRiepilogo[] }) {
+  return (
+    <div className="grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 xl:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr]">
+      <div className="rounded-lg border bg-muted/40 p-3">
+        <p className="text-[13px] font-semibold uppercase tracking-wide text-muted-foreground">Ricevuti dall&apos;ESVA</p>
+        <p className="mt-1 text-[22px] font-bold leading-tight tabular-nums">{num(totale)}</p>
+        <p className="text-[13px] text-muted-foreground">in entrata e in uscita, nel periodo</p>
+      </div>
+      {fasi.map((f) => (
+        <div key={f.fase} className="contents">
+          <span aria-hidden className="hidden self-center text-[20px] text-muted-foreground xl:block">→</span>
+          <div className="rounded-lg border p-3">
+            <p className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-wide text-muted-foreground"><Campione fase={f.fase} className="h-3.5 w-3.5" />{FASE[f.fase].titolo}</p>
+            <p className="mt-1 text-[22px] font-bold leading-tight tabular-nums">{num(f.messaggi)} <span className="text-[15px] font-semibold text-muted-foreground">{percento(f.messaggi, totale)}</span></p>
+            <p className="text-[13px] text-muted-foreground">{FASE[f.fase].spiega}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Una fase, esito per esito: il nome in italiano, cosa vuol dire, quanti, e l'elenco dei messaggi (06/12/2026). */
+function TabellaFase({ f }: { f: FaseRiepilogo }) {
+  const elenco = f.fase !== "consegnati";
+  return (
+    <Pannello titolo={FASE[f.fase].titolo} conteggio={num(f.messaggi)}
+      sottotitolo={elenco ? "Esito per esito, nel periodo scelto. «Quali» apre i messaggi di quell'esito (ultimi 31 giorni)." : "Esito per esito, nel periodo scelto. Dei consegnati non si tiene l'elenco."} corpoClassName="p-0">
+      {f.esiti.length === 0 && f.senzaDettaglio === 0 ? <p className="p-3 text-[13px] text-muted-foreground">Nessun messaggio nel periodo.</p> : (
+        <Table>
+          <TableHeader><TableRow><TableHead>Esito</TableHead><TableHead className="text-right">Messaggi</TableHead><TableHead className="text-right">Della fase</TableHead>{elenco && <TableHead />}</TableRow></TableHeader>
+          <TableBody>
+            {f.esiti.map((e) => (
+              <TableRow key={e.esito}>
+                <TableCell className="whitespace-normal">
+                  <span className="font-semibold" title={`Esito dell'ESVA: ${e.esito}`}>{e.nome}</span>
+                  {e.spiega && <span className="block text-[13px] text-muted-foreground">{e.spiega}</span>}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">{num(e.messaggi)}</TableCell>
+                <TableCell className="text-right tabular-nums">{percento(e.messaggi, f.messaggi)}</TableCell>
+                {elenco && <TableCell className="text-right"><Link className="text-[13px] text-cian-testo hover:underline" href={`/esva/fermati?esito=${encodeURIComponent(e.esito)}`}>Quali ▸</Link></TableCell>}
+              </TableRow>
+            ))}
+            {f.senzaDettaglio > 0 && (
+              <TableRow>
+                <TableCell className="whitespace-normal text-muted-foreground">Senza dettaglio<span className="block text-[13px]">giorni letti prima che DA-Link mandasse gli esiti</span></TableCell>
+                <TableCell className="text-right tabular-nums text-muted-foreground">{num(f.senzaDettaglio)}</TableCell>
+                <TableCell className="text-right tabular-nums text-muted-foreground">{percento(f.senzaDettaglio, f.messaggi)}</TableCell>
+                {elenco && <TableCell />}
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      )}
+    </Pannello>
   );
 }
 
@@ -260,26 +336,15 @@ export function PanoramicaEsva() {
         <Riquadro titolo="Domini" href="/esva/domini" grande={num(dati.domini.length)} sotto={dati.caselle === null ? "caselle non lette" : `${num(dati.caselle)} caselle in tutto`}
           avviso={dati.senzaProtezione > 0 ? <>▲ {num(dati.senzaProtezione)} con la RBL spenta</> : undefined} />
       </div>
+      <Pannello titolo="Il percorso della posta" sottotitolo="Ogni messaggio passa prima dalle regole di connessione, poi dai motori di analisi. Le percentuali sono sul totale ricevuto.">
+        <Percorso totale={dati.passati} fasi={dati.fasi} />
+      </Pannello>
+      <div className="grid grid-cols-1 items-start gap-3.5 xl:grid-cols-3">
+        {dati.fasi.map((f) => <TabellaFase key={f.fase} f={f} />)}
+      </div>
       <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-2">
-        <Pannello titolo="Andamento, giorno per giorno" sottotitolo="Tenuto in IPAM da quando il modulo è acceso. Un giorno senza dati resta vuoto, non vale zero. Clic su un giorno: i suoi messaggi fermati.">
+        <Pannello titolo="Andamento, giorno per giorno" className="xl:col-span-2" sottotitolo="Tenuto in IPAM da quando il modulo è acceso. Un giorno senza dati resta vuoto, non vale zero. Clic su un giorno: i suoi messaggi fermati.">
           <Andamento giorni={dati.andamento} />
-        </Pannello>
-        <Pannello titolo="Fermati, tipo per tipo" sottotitolo="Nel periodo scelto. Ogni riga porta all'elenco dei messaggi di quel tipo (ultimi 31 giorni)." corpoClassName="p-0">
-          {dati.perTipo.length === 0 ? <p className="p-3 text-[13px] text-muted-foreground">Nessun messaggio fermato nel periodo.</p> : (
-            <Table>
-              <TableHeader><TableRow><TableHead>Tipo</TableHead><TableHead className="text-right">Messaggi</TableHead><TableHead className="text-right">Sul totale dei fermati</TableHead><TableHead /></TableRow></TableHeader>
-              <TableBody>
-                {dati.perTipo.map((t) => (
-                  <TableRow key={t.gruppo}>
-                    <TableCell><Tipo gruppo={t.gruppo} /></TableCell>
-                    <TableCell className="text-right tabular-nums">{num(t.messaggi)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{dati.fermati > 0 ? `${Math.round((t.messaggi / dati.fermati) * 100)}%` : "—"}</TableCell>
-                    <TableCell className="text-right"><Link className="text-[13px] text-cian-testo hover:underline" href={`/esva/fermati?gruppo=${t.gruppo}`}>Quali ▸</Link></TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
         </Pannello>
         <Pannello titolo="Per dominio" sottotitolo="Messaggi degli ultimi 31 giorni." className="xl:col-span-2" azioni={<Link href="/esva/domini" className="text-[13px] text-cian-testo hover:underline">Tutti i domini ▸</Link>} corpoClassName="p-0">
           <TabellaDomini righe={dati.domini} completa={false} />
@@ -292,7 +357,7 @@ export function PanoramicaEsva() {
 // ─────────────────────────── Messaggi fermati (oggetto 10) ───────────────────────────
 
 interface DatiFermati { testata: DatiTestata; domini: string[]; righe: RigaFermato[]; totale: number; troncati: boolean }
-interface Bersaglio { colonna: "gruppo" | "dominio" | "cerca" | null; valore: string; mostrato: string }
+interface Bersaglio { colonna: "gruppo" | "esito" | "dominio" | "cerca" | null; valore: string; mostrato: string }
 
 export function FermatiEsva() {
   const iniziali = typeof window === "undefined" ? new URLSearchParams() : new URLSearchParams(window.location.search);
@@ -300,6 +365,7 @@ export function FermatiEsva() {
   const [cerca, setCerca] = useState("");
   const [gruppo, setGruppo] = useState(iniziali.get("gruppo") ?? "");
   const [dominio, setDominio] = useState(iniziali.get("dominio") ?? "");
+  const [esito, setEsito] = useState(iniziali.get("esito") ?? "");
   const [giorno, setGiorno] = useState(/^\d{4}-\d{2}-\d{2}$/.test(iniziali.get("giorno") ?? "") ? iniziali.get("giorno")! : "");
   const [pagina, setPagina] = useState(1);
   const bersaglioRef = useRef<Bersaglio | null>(null);
@@ -314,16 +380,18 @@ export function FermatiEsva() {
   if (cerca.trim()) sp.set("cerca", cerca.trim());
   if (gruppo) sp.set("gruppo", gruppo);
   if (dominio) sp.set("dominio", dominio);
+  if (esito) sp.set("esito", esito);
   if (giorno) sp.set("giorno", giorno);
   const { dati, errore, spento } = useDatiEsva<DatiFermati>(sp.toString());
   if (!dati) return <Attesa errore={errore} spento={spento} />;
   const pagine = Math.max(1, Math.ceil(dati.totale / 100));
   const csv = new URLSearchParams(sp); csv.set("formato", "csv"); csv.delete("pagina");
-  const filtrato = Boolean(cerca.trim() || gruppo || dominio || giorno);
+  const filtrato = Boolean(cerca.trim() || gruppo || dominio || giorno || esito);
   const scelta = "h-8 rounded-md border bg-background px-2 text-sm";
   const applica = (b: Bersaglio) => {
     if (b.colonna === "gruppo") setGruppo(b.valore);
     else if (b.colonna === "dominio") setDominio(b.valore);
+    else if (b.colonna === "esito") setEsito(b.valore);
     else if (b.colonna === "cerca") { setScritto(b.valore); setCerca(b.valore); }
     setPagina(1);
   };
@@ -344,8 +412,9 @@ export function FermatiEsva() {
               <option value="">Dominio: tutti</option>
               {dati.domini.map((d) => <option key={d} value={d}>{d}</option>)}
             </select>
+            {esito && <Button variant="outline" size="sm" aria-label="Togli l'esito" onClick={() => { setEsito(""); setPagina(1); }}>Esito: {esitoInItaliano(esito).nome} ✕</Button>}
             {giorno && <Button variant="outline" size="sm" aria-label="Togli il giorno" onClick={() => { setGiorno(""); setPagina(1); }}>Giorno: {quando(giorno, false)} ✕</Button>}
-            {filtrato && <Button variant="outline" size="sm" onClick={() => { setScritto(""); setCerca(""); setGruppo(""); setDominio(""); setGiorno(""); setPagina(1); }}>Togli i filtri</Button>}
+            {filtrato && <Button variant="outline" size="sm" onClick={() => { setScritto(""); setCerca(""); setGruppo(""); setDominio(""); setGiorno(""); setEsito(""); setPagina(1); }}>Togli i filtri</Button>}
             <Button variant="outline" size="sm" render={<a href={`/api/esva?${csv.toString()}`} />}>Scarica in CSV</Button>
           </div>
         }
@@ -374,7 +443,7 @@ export function FermatiEsva() {
                       <TableCell className="max-w-[26rem] truncate font-mono text-[13px]" title={r.mittente ?? undefined} onContextMenu={punta("cerca", r.mittente ?? "", r.mittente ?? "")}>{r.mittente ?? <span className="text-muted-foreground">—</span>}</TableCell>
                       <TableCell className="font-mono text-[13px]" onContextMenu={punta("dominio", primo, primo)}>{r.domini.split(",").join(", ")}</TableCell>
                       <TableCell onContextMenu={punta(null, "", r.verso)}>{r.verso === "uscita" ? "in uscita" : "in entrata"}</TableCell>
-                      <TableCell className="max-w-[18rem] truncate" title={r.esito} onContextMenu={punta("cerca", r.esito, r.esito)}>{r.esito}</TableCell>
+                      <TableCell className="max-w-[18rem] truncate" title={`Esito dell'ESVA: ${r.esito}`} onContextMenu={punta("esito", r.esito, esitoInItaliano(r.esito).nome)}>{esitoInItaliano(r.esito).nome}</TableCell>
                       <TableCell onContextMenu={punta(null, "", r.in_quarantena ? "sì" : "no")}>{r.in_quarantena ? "sì" : "—"}</TableCell>
                     </TableRow>
                   );

@@ -70,7 +70,7 @@ test("la copia si scrive e le viste la leggono", async () => {
   assert.equal(p.inQuarantena, 2);
   assert.equal(p.caselle, 10);
   assert.equal(p.senzaProtezione, 1); // alfa.test senza RBL; il dominio non sull'ESVA non conta, l'antispoofing spento nemmeno
-  assert.deepEqual(p.andamento, [{ giorno: "2026-12-01", pulite: 20, spam: 4, gravi: 0 }, { giorno: "2026-12-02", pulite: 18, spam: 0, gravi: 3 }]);
+  assert.deepEqual(p.andamento.map(({ giorno, pulite, spam, gravi }) => ({ giorno, pulite, spam, gravi })), [{ giorno: "2026-12-01", pulite: 20, spam: 4, gravi: 0 }, { giorno: "2026-12-02", pulite: 18, spam: 0, gravi: 3 }]);
   assert.equal(dominiEsva(db)[0].dominio, "alfa.test");
   assert.equal(quarantenaEsva(db)[0].mittenti[0].messaggi, 2);
   assert.equal(fermatiEsva(db, {}).totale, 2);
@@ -114,5 +114,44 @@ test("lo storico tiene i giorni che DA-Link non manda più e riscrive quelli che
   await giroEsva({ db, codcli: "70001", chiedi: chiedi(dopo), ora: () => ORA });
   const p = panoramicaEsva(db, ORA, 0);
   // il 01/12 resta com'era; il 02/12 è riscritto intero (il virus e l'uscita di prima non restano)
-  assert.deepEqual(p.andamento, [{ giorno: "2026-12-01", pulite: 20, spam: 4, gravi: 0 }, { giorno: "2026-12-02", pulite: 7, spam: 0, gravi: 0 }]);
+  assert.deepEqual(p.andamento.map(({ giorno, pulite, spam, gravi }) => ({ giorno, pulite, spam, gravi })), [{ giorno: "2026-12-01", pulite: 20, spam: 4, gravi: 0 }, { giorno: "2026-12-02", pulite: 7, spam: 0, gravi: 0 }]);
+});
+
+test("le tre fasi e gli esiti uno per uno (06/12): rifiutate in ingresso, fermate dai motori, consegnate", async () => {
+  const db = banco();
+  const esiti = [
+    { giorno: "2026-12-01", verso: "entrata", gruppo: "pulite", esito: "Clean", messaggi: 18 },
+    { giorno: "2026-12-01", verso: "entrata", gruppo: "pulite", esito: "Welcomelisted", messaggi: 2 },
+    { giorno: "2026-12-01", verso: "entrata", gruppo: "spam", esito: "Spam", messaggi: 4 },
+    { giorno: "2026-12-02", verso: "entrata", gruppo: "bloccate", esito: "SPF Helo Fail", messaggi: 5 },
+    { giorno: "2026-12-02", verso: "entrata", gruppo: "bloccate", esito: "Nuovo Esito", messaggi: 1 },
+    { giorno: "2026-12-02", verso: "entrata", gruppo: "rbl_locale", esito: "Local RBL", messaggi: 2 },
+  ];
+  const giornaliero = [
+    { giorno: "2026-12-01", verso: "entrata", gruppo: "pulite", messaggi: 20 },
+    { giorno: "2026-12-01", verso: "entrata", gruppo: "spam", messaggi: 4 },
+    { giorno: "2026-12-02", verso: "entrata", gruppo: "bloccate", messaggi: 6 },
+    { giorno: "2026-12-02", verso: "entrata", gruppo: "rbl_locale", messaggi: 2 },
+    { giorno: "2026-11-25", verso: "entrata", gruppo: "pulite", messaggi: 10 }, // giorno senza dettaglio per esito
+  ];
+  await giroEsva({ db, codcli: "70001", chiedi: chiedi(risposta("70001", { giornaliero, giornaliero_esiti: esiti })), ora: () => ORA });
+  const p = panoramicaEsva(db, ORA, 14);
+  const [ingresso, motori, consegnati] = p.fasi;
+  assert.deepEqual(p.fasi.map((f) => [f.fase, f.messaggi]), [["ingresso", 8], ["motori", 4], ["consegnati", 30]]);
+  assert.deepEqual(ingresso.esiti.map((e) => [e.nome, e.messaggi]), [["SPF del server non valido", 5], ["Lista nera locale (RBL)", 2], ["Nuovo Esito", 1]]);
+  assert.equal(ingresso.esiti[2].spiega, null); // un esito che non conosciamo resta col nome dell'ESVA
+  assert.deepEqual(motori.esiti.map((e) => e.nome), ["Spam probabile"]);
+  assert.equal(consegnati.senzaDettaglio, 10);
+  assert.equal(ingresso.senzaDettaglio, 0);
+  assert.deepEqual(p.andamento.find((g) => g.giorno === "2026-12-02"), { giorno: "2026-12-02", consegnati: 0, motori: 0, ingresso: 8, pulite: 0, spam: 0, gravi: 8 });
+  // una risposta di un DA-Link di prima (senza esiti) non cancella il dettaglio già tenuto
+  await giroEsva({ db, codcli: "70001", chiedi: chiedi(risposta("70001", { giornaliero })), ora: () => ORA });
+  assert.equal(panoramicaEsva(db, ORA, 14).fasi[0].esiti.length, 3);
+});
+
+test("filtro dei fermati per esito, senza badare alle maiuscole", async () => {
+  const db = banco();
+  await giroEsva({ db, codcli: "70001", chiedi: chiedi(risposta("70001")), ora: () => ORA });
+  assert.deepEqual(fermatiEsva(db, { esito: "high spam" }).righe.map((r) => r.id), ["m2"]);
+  assert.equal(fermatiEsva(db, { esito: "spam" }).totale, 0);
 });

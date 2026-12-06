@@ -3,7 +3,7 @@
  * 2026-12-02-eset-esva-in-ipam, Task V3). Il cliente è quello della sessione.
  *
  * GET `?vista=`: `stato` (anche a modulo spento: serve alla pagina per dire cosa manca), `panoramica` (`giorni` =
- * 14, 30, 90, 365, 0 per tutto), `fermati` (`cerca`, `gruppo`, `dominio`, `pagina`; `formato=csv` per scaricare),
+ * 14, 30, 90, 365, 0 per tutto), `fermati` (`cerca`, `gruppo`, `esito`, `dominio`, `giorno`, `pagina`; `formato=csv` per scaricare),
  * `quarantena`, `domini`. Modulo spento → 404 col motivo.
  * POST (solo amministratori): `accendi`, `spegni`, `leggi`.
  */
@@ -43,7 +43,7 @@ export async function GET(request: Request) {
         return NextResponse.json(panoramicaEsva(db, ora, giorni));
       }
       case "fermati": {
-        const filtri = { cerca: q.get("cerca") ?? undefined, gruppo: q.get("gruppo") ?? undefined, dominio: q.get("dominio") ?? undefined, giorno: q.get("giorno") ?? undefined };
+        const filtri = { cerca: q.get("cerca") ?? undefined, gruppo: q.get("gruppo") ?? undefined, dominio: q.get("dominio") ?? undefined, giorno: q.get("giorno") ?? undefined, esito: q.get("esito") ?? undefined };
         if (q.get("formato") === "csv") {
           const { righe } = fermatiEsva(db, { ...filtri, pagina: 1, perPagina: 5000 });
           const corpo = ["Quando (UTC);Tipo;Mittente;Dominio del cliente;Verso;Esito;In quarantena",

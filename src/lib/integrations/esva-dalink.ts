@@ -28,6 +28,64 @@ export const GRUPPI_ESVA = ["pulite", "ripulite", "spam", "high_spam", "virus", 
 /** I gruppi dei messaggi consegnati: tutti gli altri sono «fermati». */
 export const CONSEGNATI_ESVA: readonly string[] = ["pulite", "ripulite"];
 export type GruppoEsva = (typeof GRUPPI_ESVA)[number];
+
+/**
+ * Le tre fasi della posta (06/12/2026, Riccardo: «le mail totali, bloccate anche da altre regole prima dell'inoltro ai
+ * motori aggiuntivi»). «ingresso»: rifiutate dalle regole di connessione (DNS, SPF, destinatario, liste nere) prima
+ * dell'analisi del contenuto; «motori»: fermate da antispam, antivirus, phishing, allegati; «consegnati».
+ */
+export type FaseEsva = "ingresso" | "motori" | "consegnati";
+export const FASI_ESVA: readonly FaseEsva[] = ["ingresso", "motori", "consegnati"];
+export function faseDiGruppo(gruppo: string): FaseEsva {
+  if (gruppo === "bloccate" || gruppo === "rbl_locale") return "ingresso";
+  if (gruppo === "pulite" || gruppo === "ripulite") return "consegnati";
+  return "motori";
+}
+
+/**
+ * Gli esiti dell'ESVA in italiano, uno per uno (06/12/2026, Riccardo: «la tipologie di blocco che vengono rilevate nel
+ * dettaglio»). Chiave: l'esito in minuscolo come lo scrive l'ESVA. Elenco dagli esiti visti su DA-Link dal 26/11 più
+ * quelli che DA-Link riconosce (`dalink/esva.py`); un esito nuovo si mostra col nome dell'ESVA, non si indovina.
+ */
+export const ESITI_ESVA: Record<string, { nome: string; spiega: string }> = {
+  "user unknown": { nome: "Destinatario inesistente", spiega: "l'indirizzo non esiste fra le caselle del dominio" },
+  "recipient verification failed": { nome: "Destinatario non verificato", spiega: "il server di posta del cliente non ha riconosciuto il destinatario" },
+  "sender revdns fail": { nome: "Server mittente senza DNS inverso", spiega: "l'indirizzo IP di chi spedisce non ha un nome valido" },
+  "invalid sender (dns)": { nome: "Dominio del mittente inesistente", spiega: "il dominio del mittente non ha record DNS" },
+  "invalid sender": { nome: "Mittente non valido", spiega: "indirizzo del mittente malformato o rifiutato" },
+  "spf helo fail": { nome: "SPF del server non valido", spiega: "il nome con cui si presenta il server non autorizza quell'IP" },
+  "spf from fail": { nome: "SPF del mittente non valido", spiega: "il dominio del mittente non autorizza il server che spedisce" },
+  "spf failed": { nome: "SPF non valido", spiega: "il dominio del mittente non autorizza il server che spedisce" },
+  "helo problems": { nome: "Presentazione del server non valida", spiega: "il server mittente si presenta con un nome scorretto" },
+  spoofing: { nome: "Mittente falsificato", spiega: "si presenta con un dominio che non è il suo" },
+  antispoofing: { nome: "Mittente falsificato (antispoofing)", spiega: "usa un dominio del cliente da un server esterno" },
+  blocklisted: { nome: "Mittente in lista nera", spiega: "bloccato da una lista nera dell'ESVA o del cliente" },
+  blocked: { nome: "Bloccato da regola", spiega: "fermato da una regola impostata sull'ESVA" },
+  rejected: { nome: "Rifiutato", spiega: "rifiutato alla connessione" },
+  "relay access denied": { nome: "Inoltro non permesso", spiega: "tentativo di usare l'ESVA per spedire ad altri domini" },
+  rbl: { nome: "Lista nera pubblica (RBL)", spiega: "l'IP del mittente è in una lista nera pubblica" },
+  "local rbl": { nome: "Lista nera locale (RBL)", spiega: "l'IP del mittente è nella lista nera tenuta sull'ESVA" },
+  "high spam": { nome: "Spam certo", spiega: "punteggio antispam molto alto" },
+  spam: { nome: "Spam probabile", spiega: "punteggio antispam sopra la soglia" },
+  "high mcp": { nome: "Contenuto vietato, certo (MCP)", spiega: "regola di contenuto dell'ESVA con punteggio molto alto" },
+  mcp: { nome: "Contenuto vietato (MCP)", spiega: "regola di contenuto dell'ESVA sopra la soglia" },
+  virus: { nome: "Virus", spiega: "allegato o contenuto infetto" },
+  phishing: { nome: "Phishing", spiega: "imita un servizio per rubare credenziali o denaro" },
+  malicious: { nome: "Contenuto malevolo", spiega: "link o file giudicati pericolosi" },
+  "attachment blocked": { nome: "Allegato vietato", spiega: "tipo di allegato non ammesso dalle regole" },
+  "quicksand blocked": { nome: "Allegato attivo bloccato (QuickSand)", spiega: "documento con macro o codice attivo" },
+  clean: { nome: "Pulito", spiega: "analizzato e consegnato" },
+  welcomelisted: { nome: "Mittente in lista bianca", spiega: "consegnato senza analisi antispam" },
+  off: { nome: "Filtro spento", spiega: "destinatario o dominio con il filtro disattivato" },
+  watermarked: { nome: "Risposta riconosciuta", spiega: "ritorno di un messaggio spedito dal cliente (filigrana)" },
+  release: { nome: "Rilasciato dalla quarantena", spiega: "trattenuto e poi consegnato a mano" },
+  "quicksand uri disarm": { nome: "Link disattivati (QuickSand)", spiega: "consegnato con i link resi innocui" },
+  "quicksand sanitized": { nome: "Allegato ripulito (QuickSand)", spiega: "consegnato con l'allegato privato del codice attivo" },
+};
+export function esitoInItaliano(esito: string): { nome: string; spiega: string | null } {
+  const e = ESITI_ESVA[esito.trim().toLowerCase()];
+  return e ? e : { nome: esito.trim() || "Sconosciuto", spiega: null };
+}
 export type VersoEsva = "entrata" | "uscita";
 
 const SCHEMA = `
@@ -68,6 +126,15 @@ CREATE TABLE IF NOT EXISTS esva_storico_giorno (
   gruppo TEXT NOT NULL,
   messaggi INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (giorno, verso, gruppo)
+);
+-- Lo stesso storico diviso per l'esito dell'ESVA (06/12/2026). Parte dal rilascio di DA-Link che lo manda.
+CREATE TABLE IF NOT EXISTS esva_storico_esito (
+  giorno TEXT NOT NULL,
+  verso TEXT NOT NULL,
+  gruppo TEXT NOT NULL,
+  esito TEXT NOT NULL,
+  messaggi INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (giorno, verso, gruppo, esito)
 );
 CREATE TABLE IF NOT EXISTS esva_stato (chiave TEXT PRIMARY KEY, valore TEXT);
 CREATE TABLE IF NOT EXISTS esva_giro (
@@ -118,12 +185,15 @@ export interface FermatoEsva {
 }
 export interface QuarantenaEsva { dominio: string; in_quarantena: number; mittenti: Array<{ mittente: string; messaggi: number }> }
 export interface GiornoEsva { giorno: string; verso: VersoEsva; gruppo: string; messaggi: number }
+export interface GiornoEsitoEsva extends GiornoEsva { esito: string }
 export interface RispostaEsva {
   cliente: string;
   giro: { fine: string | null; stato: string; messaggio: string | null } | null;
   ultima_lettura_buona: string | null;
   domini: DominioEsva[];
   giornaliero: GiornoEsva[];
+  /** Vuoto se DA-Link non lo manda ancora (rilasci prima del 06/12/2026). */
+  giornaliero_esiti: GiornoEsitoEsva[];
   fermati: FermatoEsva[];
   fermati_troncati: boolean;
   quarantena: QuarantenaEsva[];
@@ -167,6 +237,9 @@ export function leggiRispostaEsva(corpo: string, codcliAtteso: string): { ok: tr
       giornaliero: oggetti(r.giornaliero).filter((g) => /^\d{4}-\d{2}-\d{2}$/.test(String(g.giorno ?? ""))).map((g) => ({
         giorno: String(g.giorno), verso: verso(g.verso), gruppo: String(g.gruppo ?? "altro"), messaggi: numero(g.messaggi),
       })),
+      giornaliero_esiti: oggetti(r.giornaliero_esiti).filter((g) => /^\d{4}-\d{2}-\d{2}$/.test(String(g.giorno ?? ""))).map((g) => ({
+        giorno: String(g.giorno), verso: verso(g.verso), gruppo: String(g.gruppo ?? "altro"), esito: String(g.esito ?? "").trim() || "sconosciuto", messaggi: numero(g.messaggi),
+      })),
       fermati: oggetti(r.fermati).filter((f) => testo(f.id) && testo(f.ricevuto)).map((f) => ({
         id: String(f.id), ricevuto: String(f.ricevuto), esito: String(f.esito ?? ""), gruppo: String(f.gruppo ?? "altro"),
         in_quarantena: f.in_quarantena === true, mittente: testo(f.mittente), verso: verso(f.verso),
@@ -208,6 +281,12 @@ export function scriviCopiaEsva(db: Database.Database, dati: RispostaEsva): Cont
     for (const g of giorni) via.run(g);
     const insG = db.prepare("INSERT OR REPLACE INTO esva_storico_giorno (giorno, verso, gruppo, messaggi) VALUES (?,?,?,?)");
     for (const g of dati.giornaliero) insG.run(g.giorno, g.verso, g.gruppo, g.messaggi);
+    // Per esito, stessa regola; una risposta senza questo elenco (DA-Link di prima) non tocca niente.
+    const viaE = db.prepare("DELETE FROM esva_storico_esito WHERE giorno = ?");
+    for (const g of new Set(dati.giornaliero_esiti.map((x) => x.giorno))) viaE.run(g);
+    const insE = db.prepare(`INSERT INTO esva_storico_esito (giorno, verso, gruppo, esito, messaggi) VALUES (?,?,?,?,?)
+      ON CONFLICT(giorno, verso, gruppo, esito) DO UPDATE SET messaggi = messaggi + excluded.messaggi`);
+    for (const g of dati.giornaliero_esiti) insE.run(g.giorno, g.verso, g.gruppo, g.esito, g.messaggi);
     const insS = db.prepare("INSERT INTO esva_stato (chiave, valore) VALUES (?, ?) ON CONFLICT(chiave) DO UPDATE SET valore = excluded.valore");
     insS.run("giro_link_stato", dati.giro?.stato ?? null);
     insS.run("giro_link_messaggio", dati.giro?.messaggio ?? null);
@@ -290,7 +369,22 @@ export function testataEsva(db: Database.Database, ora: Date): TestataEsva {
   };
 }
 
-export interface GiornoAndamento { giorno: string; pulite: number; spam: number; gravi: number }
+/** Una colonna dell'andamento: i messaggi del giorno nelle tre fasi. */
+export interface GiornoAndamento {
+  giorno: string;
+  consegnati: number; motori: number; ingresso: number;
+  /** I tre conti di prima, letti dalla vetrina (`lib/vetrina/schermo.ts`): pulite, spam, il resto dei fermati. */
+  pulite: number; spam: number; gravi: number;
+}
+export interface RigaEsito { esito: string; nome: string; spiega: string | null; gruppo: string; messaggi: number }
+export interface FaseRiepilogo {
+  fase: FaseEsva;
+  messaggi: number;
+  /** Esito per esito, dal più numeroso. */
+  esiti: RigaEsito[];
+  /** Messaggi della fase nei giorni senza dettaglio per esito (prima del rilascio di DA-Link del 06/12/2026). */
+  senzaDettaglio: number;
+}
 export interface PanoramicaEsva {
   testata: TestataEsva;
   giorni: number;
@@ -303,6 +397,8 @@ export interface PanoramicaEsva {
   andamento: GiornoAndamento[];
   /** I fermati del periodo, tipo per tipo, dal più numeroso. */
   perTipo: Array<{ gruppo: string; messaggi: number }>;
+  /** Le tre fasi, nell'ordine ingresso, motori, consegnati. */
+  fasi: FaseRiepilogo[];
   domini: RigaDominio[];
 }
 export interface RigaDominio extends Omit<DominioEsva, "sull_esva" | "antispoofing" | "rbl"> { sull_esva: boolean; antispoofing: boolean | null; rbl: boolean | null }
@@ -334,12 +430,22 @@ export function panoramicaEsva(db: Database.Database, ora: Date, giorni: number)
       perTipo.set(r.gruppo, (perTipo.get(r.gruppo) ?? 0) + r.messaggi);
     }
     if (r.gruppo === "virus") virus += r.messaggi;
-    const g = perGiorno.get(r.giorno) ?? { giorno: r.giorno, pulite: 0, spam: 0, gravi: 0 };
+    const g = perGiorno.get(r.giorno) ?? { giorno: r.giorno, consegnati: 0, motori: 0, ingresso: 0, pulite: 0, spam: 0, gravi: 0 };
+    g[faseDiGruppo(r.gruppo)] += r.messaggi;
     if (consegnato) g.pulite += r.messaggi;
     else if (r.gruppo === "spam" || r.gruppo === "high_spam") g.spam += r.messaggi;
     else g.gravi += r.messaggi;
     perGiorno.set(r.giorno, g);
   }
+  const totaleFase: Record<FaseEsva, number> = { ingresso: 0, motori: 0, consegnati: 0 };
+  for (const g of perGiorno.values()) for (const f of FASI_ESVA) totaleFase[f] += g[f];
+  const perEsito = db.prepare(`SELECT gruppo, esito, SUM(messaggi) AS messaggi FROM esva_storico_esito WHERE giorno >= ?
+    GROUP BY gruppo, lower(esito) ORDER BY messaggi DESC`).all(da) as Array<{ gruppo: string; esito: string; messaggi: number }>;
+  const fasi: FaseRiepilogo[] = FASI_ESVA.map((fase) => {
+    const esiti = perEsito.filter((e) => faseDiGruppo(e.gruppo) === fase).map((e) => ({ ...e, ...esitoInItaliano(e.esito), esito: e.esito }));
+    const conDettaglio = esiti.reduce((t, e) => t + e.messaggi, 0);
+    return { fase, messaggi: totaleFase[fase], esiti, senzaDettaglio: Math.max(0, totaleFase[fase] - conDettaglio) };
+  });
   const domini = dominiEsva(db);
   const conCaselle = domini.filter((d) => d.account !== null);
   return {
@@ -354,12 +460,13 @@ export function panoramicaEsva(db: Database.Database, ora: Date, giorni: number)
     senzaProtezione: domini.filter((d) => d.sull_esva && d.rbl === false).length,
     andamento: [...perGiorno.values()],
     perTipo: [...perTipo.entries()].map(([gruppo, messaggi]) => ({ gruppo, messaggi })).sort((a, b) => b.messaggi - a.messaggi),
+    fasi,
     domini,
   };
 }
 
 export interface RigaFermato { id: string; ricevuto: string; esito: string; gruppo: string; in_quarantena: boolean; mittente: string | null; verso: VersoEsva; domini: string }
-export interface FiltriFermati { cerca?: string; gruppo?: string; dominio?: string; giorno?: string; pagina?: number; perPagina?: number }
+export interface FiltriFermati { cerca?: string; gruppo?: string; esito?: string; dominio?: string; giorno?: string; pagina?: number; perPagina?: number }
 export const PER_PAGINA_FERMATI = 100;
 
 function condizioniFermati(f: FiltriFermati): { dove: string; valori: Array<string | number> } {
@@ -371,6 +478,7 @@ function condizioniFermati(f: FiltriFermati): { dove: string; valori: Array<stri
     valori.push(t, t, t);
   }
   if (f.gruppo && (GRUPPI_ESVA as readonly string[]).includes(f.gruppo)) { dove.push("gruppo = ?"); valori.push(f.gruppo); }
+  if (f.esito?.trim()) { dove.push("lower(esito) = ?"); valori.push(f.esito.trim().toLowerCase()); }
   if (f.dominio?.trim()) { dove.push("(',' || domini || ',') LIKE ?"); valori.push(`%,${f.dominio.trim().toLowerCase()},%`); }
   // Il giorno dell'andamento (clic sulla colonna, 03/12): stesso giorno UTC dello storico (`date()` normalizza il fuso).
   if (f.giorno && /^\d{4}-\d{2}-\d{2}$/.test(f.giorno)) { dove.push("date(ricevuto) = ?"); valori.push(f.giorno); }

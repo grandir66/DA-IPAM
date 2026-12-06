@@ -10,6 +10,13 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 - **Corretto** — Dopo un «Togli da Zabbix» (o un'altra scrittura sul centro) DA-IPAM svuota anche la memoria dello storico, non solo apparati e problemi. Perché: tolti tre router, la pagina del monitoraggio poteva ancora contarli fino a dieci minuti.
 
+## 2026-12-06 — ESVA: le tipologie di blocco nel dettaglio
+
+Riccardo, 06/12: «la pagina di esva deve mostrare più dettaglio … le mail totali, bloccate anche da altre regole prima dell'inoltro ai motori aggiuntivi e la distinzione per tipologia di definizione di spam … e altre classificazioni»; «intendo le tipologie di blocco che vengono rilevate nel dettaglio».
+- **Tre fasi.** La Panoramica mostra il percorso della posta: ricevuti, rifiutati in ingresso dalle regole di connessione (DNS, SPF, destinatario, liste nere), fermati dai motori (spam certo o probabile, phishing, malevoli, allegati), consegnati. Su Link, dal 26/11, sono il 15%, il 10% e il 75% di 61.269 messaggi.
+- **Esito per esito.** Una tabella per fase con ogni esito dell'ESVA in italiano e la sua spiegazione. Prima c'erano gli 11 gruppi. «Quali ▸» filtra i messaggi fermati per quell'esito; nell'elenco dei fermati anche l'esito è in italiano.
+- **Storico per esito** in `esva_storico_esito`, dal campo `giornaliero_esiti` che manda DA-Link dal 06/12. Una risposta di un Link di prima non tocca niente; i giorni senza dettaglio si contano a parte. I conti `pulite`/`spam`/`gravi` dell'andamento restano per la vetrina.
+
 ## 2026-12-06 — SIEM: anomalie in cima, VPN senza rumore
 
 Riccardo, 06/12: «nella console siem dovremmo vedere più che altro informazioni significative, le anomalie… sapere quante volte viene instaurato un tunnel ipsec è insignificante».

@@ -2,6 +2,14 @@
 
 
 
+## 2026-12-06 — ESVA: tipologie di blocco nel dettaglio (Riccardo: «Sì, entrambe»)
+
+- [x] Link: `giornaliero_esiti` nella risposta alle appliance (prova `tests/test_esva.py` verde)
+- [x] IPAM: `esva_storico_esito`, fasi e esiti in panoramica, filtro `esito` dei fermati (prove `esva-dalink.test.ts` verdi)
+- [x] IPAM: pagina con percorso, tabella per fase, andamento per fase; guida aggiornata
+- [ ] Rilascio di Link sul live e schermata a 1920 sull'IPAM di DTS
+- Trovato: `copertura.test.ts` rosso su dev per `/siem`, `/siem/[area]`, `/vetrina-anteprima` senza guida (non di questo lavoro)
+
 ## 2026-12-06 — Coerenza dei numeri
 
 Riccardo, 06/12: «dovresti valutare che tutti i dati riportati nelle schermate siano coerenti con i dati reali e con le finestre selezionate». Confronto sull'hub 533 (192.168.4.8, istanza 70791, in servizio la v0.9.1483), con `prova-claude`. Testo a schermo letto alle 15:49-15:59 UTC. Database letto in sola lettura subito dopo (`sqlite3 -readonly`). La memoria breve (5 min) può spostare un numero di pochi minuti: quei casi sono segnati «vecchio di minuti».

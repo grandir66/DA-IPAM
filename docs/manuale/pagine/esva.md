@@ -2,7 +2,7 @@
 percorso: /esva
 titolo: ESVA — la posta filtrata per i domini del cliente
 versione: 0.9.1447
-aggiornata: 2026-12-02
+aggiornata: 2026-12-06
 ---
 
 ## A cosa serve
@@ -35,8 +35,22 @@ Cinque riquadri, ognuno porta alla sua pagina:
 - **In quarantena**: i messaggi trattenuti negli ultimi 31 giorni.
 - **Domini**: quanti sono e quante caselle hanno, con l'avviso se la RBL è spenta. L'opzione antispoofing del dominio non fa avviso: spenta non vuol dire senza protezione, l'ESVA ferma comunque i messaggi falsificati.
 
-Sotto, l'**andamento giorno per giorno**: una colonna per giorno in tre fasce, pulite (chiare), spam (a righe) e
-virus e bloccate (scure). Passando sopra una colonna si leggono i numeri.
+Sotto, **il percorso della posta**: i messaggi ricevuti e dove si sono fermati, con numero e percentuale sul totale.
+
+- **Rifiutati in ingresso** (scuri): fermati dalle regole di connessione prima di arrivare ai motori di analisi.
+  Per esempio destinatario inesistente, server senza DNS inverso, SPF non valido, mittente falsificato, liste nere.
+- **Fermati dai motori** (a righe gialle): analizzati e fermati per spam certo o probabile, phishing, contenuto
+  malevolo, virus, allegati vietati.
+- **Consegnati** (chiari): puliti, mittenti in lista bianca, destinatari col filtro spento, ripuliti da QuickSand,
+  rilasciati dalla quarantena.
+
+Sotto ancora, **una tabella per fase**, esito per esito: il nome in italiano, cosa vuol dire, quanti messaggi e che
+quota della fase. Passando sopra il nome si legge l'esito come lo scrive l'ESVA. «Quali ▸» apre i messaggi di
+quell'esito. Dei consegnati non c'è l'elenco, perché DA-Link non lo tiene. La riga «Senza dettaglio» conta i giorni
+letti prima del 06/12/2026, quando DA-Link non mandava ancora gli esiti.
+
+Poi l'**andamento giorno per giorno**: una colonna per giorno con le stesse tre fasce. Passando sopra una colonna si
+leggono i numeri; un clic apre i messaggi fermati di quel giorno.
 
 Il periodo si sceglie in alto: 14, 30, 90 giorni, un anno, o dall'inizio. Lo storico lo tiene IPAM e parte da quando
 il modulo è stato acceso: un giorno senza dati resta vuoto, non vale zero.
@@ -44,10 +58,11 @@ il modulo è stato acceso: un giorno senza dati resta vuoto, non vale zero.
 ## Messaggi fermati {#fermati}
 
 L'elenco dei messaggi fermati negli ultimi 31 giorni, dal più recente. Di ogni messaggio si vedono ora, tipo,
-mittente, dominio del cliente, verso ed esito dato dall'ESVA. Oggetto e testo non ci sono.
+mittente, dominio del cliente, verso ed esito dato dall'ESVA, in italiano. Oggetto e testo non ci sono.
 
 - Il campo di ricerca cerca nel mittente, nel dominio e nell'esito.
-- I due menu filtrano per tipo e per dominio.
+- I due menu filtrano per tipo e per dominio. Dalla Panoramica, «Quali ▸» filtra per un esito: il filtro si toglie dal
+  pulsante «Esito: … ✕».
 - **Tasto destro** su una cella: «Mostra solo questo valore» o «Copia il valore».
 - **Scarica in CSV** scarica l'elenco coi filtri in uso.
 

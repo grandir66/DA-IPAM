@@ -15,6 +15,7 @@ import { createWazuhIndexerClient } from "@/lib/integrations/wazuh-indexer-api";
 import { tenantDb } from "@/lib/integrations/wazuh-alerts-db";
 import { AREE_SIEM, areaPerId, esclusiDi, gruppiDi, periodoPerId } from "@/lib/siem/aree";
 import { clausolaNascosti, corpoEventiArea, corpoPanoramica, leggiEventi, leggiPanoramica } from "@/lib/siem/indexer";
+import { corpoAnomalie, leggiAnomalie } from "@/lib/siem/anomalie";
 import { agentiSiem, allarmiAperti, cveFiltrate, GRAVITA_CVE, hostPerAgente, hostPerIp, riepilogoCve, type GravitaCve } from "@/lib/siem/dati";
 
 function sinceOre(ore: number): string {
@@ -60,12 +61,15 @@ export async function GET(request: Request) {
       const cve = riepilogoCve(db);
       const base = { periodo: periodo.id, aree: AREE_SIEM.map(({ id, nome, descrizione, fonte, voci }) => ({ id, nome, descrizione, fonte, voci: voci.map(({ id: v, nome: n }) => ({ id: v, nome: n })) })), agenti, cve, allarmiAperti: allarmiAperti(db) };
       if (!indexer) return NextResponse.json({ ...base, eventi: null, erroreEventi: "Indexer di Wazuh non configurato: si mostrano solo agenti e vulnerabilità." });
-      try {
-        const r = await indexer.aggregaAlert(corpoPanoramica(dalle, periodo.intervallo));
-        return NextResponse.json({ ...base, eventi: leggiPanoramica(r) });
-      } catch (e) {
-        return NextResponse.json({ ...base, eventi: null, erroreEventi: `Indexer di Wazuh non letto: ${e instanceof Error ? e.message : "errore"}` });
-      }
+      // Anomalie (06/12): sempre ultime 24 ore contro i 14 giorni prima, qualunque sia il periodo scelto. Una lettura
+      // fallita non toglie il resto della pagina.
+      const ora = new Date();
+      const [pan, ano] = await Promise.allSettled([indexer.aggregaAlert(corpoPanoramica(dalle, periodo.intervallo)), indexer.aggregaAlert(corpoAnomalie(ora))]);
+      const motivo = (r: PromiseRejectedResult) => `Indexer di Wazuh non letto: ${r.reason instanceof Error ? r.reason.message : "errore"}`;
+      const anomalie = ano.status === "fulfilled" ? leggiAnomalie(ano.value, ora) : null;
+      const erroreAnomalie = ano.status === "rejected" ? motivo(ano) : undefined;
+      if (pan.status === "rejected") return NextResponse.json({ ...base, eventi: null, erroreEventi: motivo(pan), anomalie, erroreAnomalie });
+      return NextResponse.json({ ...base, eventi: leggiPanoramica(pan.value), anomalie, erroreAnomalie });
     }
 
     if (vista === "area") {

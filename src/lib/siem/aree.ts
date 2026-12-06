@@ -33,11 +33,13 @@ export interface AreaSiem {
   voci: readonly VoceArea[];
   /** Eventi di rumore nascosti di serie (panoramica e pagina); la pagina li rimostra con una casella. */
   nascosti?: { nome: string; operazioni: readonly string[] };
+  /** Gruppi che tolgono l'evento dall'area intera: in VPN, gli eventi Windows che Wazuh marca «ipsec» (06/12). */
+  escludi?: readonly string[];
 }
 
-function area(id: string, nome: string, descrizione: string, voci: VoceArea[], ombrello: string[] = [], nascosti?: AreaSiem["nascosti"]): AreaSiem {
+function area(id: string, nome: string, descrizione: string, voci: VoceArea[], ombrello: string[] = [], nascosti?: AreaSiem["nascosti"], escludi?: readonly string[]): AreaSiem {
   const gruppi = [...new Set([...ombrello, ...voci.flatMap((v) => v.gruppi)])];
-  return { id, nome, descrizione, fonte: "eventi", gruppi, voci, ...(nascosti ? { nascosti } : {}) };
+  return { id, nome, descrizione, fonte: "eventi", gruppi, voci, ...(nascosti ? { nascosti } : {}), ...(escludi?.length ? { escludi } : {}) };
 }
 
 export const AREE_SIEM: readonly AreaSiem[] = [
@@ -57,12 +59,18 @@ export const AREE_SIEM: readonly AreaSiem[] = [
     { id: "fine-settimana", nome: "Fine settimana", gruppi: ["weekend_access"] },
     { id: "amministratori", nome: "Amministratori", gruppi: ["admin_access"] },
   ]),
-  area("vpn", "VPN", "Collegamenti da fuori: IPsec, WireGuard, OpenVPN.", [
+  area("vpn", "VPN", "Collegamenti da fuori: NetBird, IPsec, WireGuard, OpenVPN.", [
+    { id: "netbird", nome: "NetBird", gruppi: ["netbird"] },
     { id: "ipsec", nome: "IPsec", gruppi: ["ipsec"] },
     { id: "wireguard", nome: "WireGuard", gruppi: ["wireguard"] },
     { id: "openvpn", nome: "OpenVPN", gruppi: ["openvpn"] },
     { id: "altre", nome: "Altre VPN", gruppi: ["vpn"], escludi: ["ipsec", "wireguard", "openvpn"] },
-  ]),
+  ], [],
+  // Riccardo, 06/12: «sapere quante volte viene instaurato un tunnel ipsec è insignificante». A Domarc in 7 giorni erano
+  // ~1100 eventi di routine dello Stormshield su 1156: restano visibili le cadute («Remote seems to be dead») e i fallimenti.
+  { nome: "rinegoziazioni di routine dei tunnel", operazioni: ["VPN tunnel ESTABLISHED", "IPSEC SA deleted", "Closing IPSEC SA", "DELETE for IPSEC SA", "DELETE for IKE SA", "IKE SA rekeyed", "INITIAL-CONTACT received"] },
+  // 1098 eventi su 2254 erano di Windows (dispositivo esterno, oggetto di directory, attività pianificata) col gruppo «ipsec».
+  ["windows"]),
   area("file-server", "File server", "Letture, scritture e cancellazioni sulle cartelle condivise.", [
     { id: "letture", nome: "Letture", gruppi: ["file_read"] },
     { id: "scritture", nome: "Scritture", gruppi: ["file_write", "data_modification"] },
@@ -115,7 +123,8 @@ export function areaPerId(id: string): AreaSiem | undefined {
 /** I gruppi di una voce dell'area, o dell'area intera se la voce non c'è. */
 /** Gruppi da togliere quando si guarda una voce (nessuno per l'area intera). */
 export function esclusiDi(area: AreaSiem, voce?: string | null): readonly string[] {
-  return (voce && area.voci.find((v) => v.id === voce)?.escludi) || [];
+  const dellaVoce = (voce && area.voci.find((v) => v.id === voce)?.escludi) || [];
+  return [...(area.escludi ?? []), ...dellaVoce];
 }
 
 export function gruppiDi(area: AreaSiem, voce?: string | null): readonly string[] {

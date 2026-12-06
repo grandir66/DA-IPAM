@@ -10,7 +10,9 @@ import Link from "@/components/link";
 import { IntestazionePagina, TesseraNumero, Vuoto } from "@/components/shared/console";
 import type { ToniStato } from "@/components/shared/stile-stato-modulo";
 import type { RiepilogoAgenti, RiepilogoCve } from "@/lib/siem/dati";
+import type { RisultatoAnomalie } from "@/lib/siem/anomalie";
 import type { RisultatoPanoramica, RiepilogoArea } from "@/lib/siem/indexer";
+import { AnomalieSiem } from "./anomalie";
 import { cn } from "@/lib/utils";
 import { Andamento, PERIODI, Scelte, Stato, StatoLettura, num, useDatiSiem } from "./pezzi";
 
@@ -23,6 +25,8 @@ interface Dati {
   allarmiAperti: number;
   eventi: RisultatoPanoramica | null;
   erroreEventi?: string;
+  anomalie?: RisultatoAnomalie | null;
+  erroreAnomalie?: string;
 }
 
 function Tessera({ href, nome, stato, grande, sotto, righe, punti, vuota, descrizione }: {
@@ -98,6 +102,7 @@ export function PanoramicaSiem() {
     <div className="space-y-4">
       <IntestazionePagina titolo="SIEM" sottotitolo="Gli eventi di Wazuh per area, legati agli host di IPAM." azioni={azioni} />
       {dati.erroreEventi && <Vuoto titolo="Eventi non letti" testo={dati.erroreEventi} />}
+      <AnomalieSiem anomalie={dati.anomalie} errore={dati.erroreAnomalie} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Link href="/security-alerts"><TesseraNumero titolo="Allarmi da guardare" valore={dati.allarmiAperti} nota="aperti di sempre, senza salute degli agent e nostre sonde" /></Link>
@@ -107,6 +112,7 @@ export function PanoramicaSiem() {
         <TesseraNumero titolo="Aree con dati" valore={conDati} qualifica={`su ${areeEventi.length}`} nota="si accendono da sole quando arrivano eventi" />
       </div>
 
+      <h2 className="pt-1 text-[16px] font-bold">Per area <span className="text-[13.5px] font-normal text-muted-foreground">· {nomePeriodo}</span></h2>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         <Tessera
           href="/siem/agenti" nome="Agenti" descrizione=""

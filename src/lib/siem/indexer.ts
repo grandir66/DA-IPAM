@@ -28,8 +28,9 @@ export function corpoPanoramica(dalle: string, passo: "hour" | "day"): Agg {
       voci[v.id] = v.escludi?.length ? { bool: { filter: [t], must_not: [{ terms: { "rule.groups": [...v.escludi] } }] } } : t;
     }
     const via = clausolaNascosti(a);
+    const fuori = [...(via ? [via] : []), ...(a.escludi?.length ? [{ terms: { "rule.groups": [...a.escludi] } }] : [])];
     aree[a.id] = {
-      filter: via ? { bool: { filter: [{ terms: { "rule.groups": [...a.gruppi] } }], must_not: [via] } } : { terms: { "rule.groups": [...a.gruppi] } },
+      filter: fuori.length ? { bool: { filter: [{ terms: { "rule.groups": [...a.gruppi] } }], must_not: fuori } } : { terms: { "rule.groups": [...a.gruppi] } },
       aggs: {
         notevoli: { filter: { range: { "rule.level": { gte: LIVELLO_NOTEVOLE } } } },
         tempo: { date_histogram: { field: "timestamp", fixed_interval: passo === "hour" ? "1h" : "1d", min_doc_count: 0, extended_bounds: { min: dalle, max: "now" } } },

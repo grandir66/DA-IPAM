@@ -54,9 +54,9 @@ Non controllati in questo giro: Porte di rete (262 libere su 468), Topologia, Do
 ## 2026-12-06 — SIEM: anomalie invece dei conteggi (Riccardo: «nella console siem dovremmo vedere più che altro informazioni significative, le anomalie… sapere quante volte viene instaurato un tunnel ipsec è insignificante»)
 
 Misurato sull'hub 533, tenant 70791, 7-14 giorni:
-- [ ] Area VPN sporca: 1098 eventi su 2254 sono di Windows col gruppo `ipsec` (dispositivo esterno, oggetto di directory, attività pianificata). Il resto è routine Stormshield (tunnel su, SA chiusa, rekey). Unico segnale vero: «Remote seems to be dead» (21). Nessuna negoziazione fallita nei log.
+- [x] Area VPN sporca (corretto: Windows fuori dall'area, routine Stormshield nascosta di serie, voce NetBird): 1098 eventi su 2254 sono di Windows col gruppo `ipsec` (dispositivo esterno, oggetto di directory, attività pianificata). Il resto è routine Stormshield (tunnel su, SA chiusa, rekey). Unico segnale vero: «Remote seems to be dead» (21). Nessuna negoziazione fallita nei log.
 - [ ] NetBird: le regole di DA-Wazuh per peer connesso e disconnesso non scattano mai. Arrivano solo «attivita' del management — codice_N», col codice non tradotto. Da sistemare nel poller di DA-Wazuh (`moduli/netbird/sorgente`); rimando nel TASKS di DA-Wazuh.
-- [ ] Logon falliti al giorno ~600, con picchi 26/11 (6161) e 03/12 (9226): sono le anomalie che la panoramica deve mostrare. Proposta: confronto con la mediana dei 14 giorni prima, nella stessa finestra.
+- [x] Sezione Anomalie in cima alla panoramica: 6 misure su 24 ore contro la mediana di 14 giorni, sorgenti nuove di logon falliti; provata sull'indexer vero (290 ms). Logon falliti al giorno ~600, con picchi 26/11 (6161) e 03/12 (9226): sono le anomalie che la panoramica deve mostrare. Proposta: confronto con la mediana dei 14 giorni prima, nella stessa finestra.
 
 ## 2026-12-05 — SIEM: pagina Wazuh arricchita (Riccardo: «ragiona anche su come arricchire le informazioni di wazuh nella sua pagina dedicata SIEM»)
 

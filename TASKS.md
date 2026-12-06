@@ -2,6 +2,51 @@
 
 
 
+## 2026-12-06 — Coerenza dei numeri
+
+Riccardo, 06/12: «dovresti valutare che tutti i dati riportati nelle schermate siano coerenti con i dati reali e con le finestre selezionate». Confronto sull'hub 533 (192.168.4.8, istanza 70791, in servizio la v0.9.1483), con `prova-claude`. Testo a schermo letto alle 15:49-15:59 UTC. Database letto in sola lettura subito dopo (`sqlite3 -readonly`). La memoria breve (5 min) può spostare un numero di pochi minuti: quei casi sono segnati «vecchio di minuti».
+
+| Pagina | Numero | Fonte | Finestra | A schermo | Misurato | Esito |
+| --- | --- | --- | --- | --- | --- | --- |
+| Dashboard | Health | `datiDashboard`: online / (online + offline visti 7 g + sconosciuti) | stato attuale | 69% | 204/294 = 69% | ✓ |
+| Dashboard | Subnet · Host | `getDashboardStats` | attuale | 15 · 420 | 15 · 420 | ✓ |
+| Dashboard | Offline · Assenti > 7 g | `offlineSplit` (`condizioneAssente`, `last_seen` con lo spazio: confronto giusto) | 7 g | 90 · 126 | 90 · 126 | ✓ |
+| Dashboard | Monitorati | `getKnownHostStats` | attuale | 23/28 | 23/28 | ✓ |
+| Dashboard | Apparati importanti spenti | `importantiSpenti` | attuale | 5 su 28 | 5 offline su 28 | ✓ |
+| Dashboard | Alert da gestire | `kpiSicurezza.daGestire` (non presi in carico, non diagnostici) | nessuna | 240 | 240 | ✓ |
+| Dashboard | Health AD critici · alti | `kpiSicurezza.healthAd`, ultimo giro riuscito (10/11) | ultimo giro | 4 · 11 | 4 · 11, ma 1 critico è il punteggio diagnostico `DA-A-DomainScore` | **corretto v0.9.1485**: ora 3 · 11, come i «14 rilievi gravi» di Rischio del dominio |
+| Dashboard | Health AD «25 g fa» | `started_at` | — | 25 g | 25,9 g | ✓ |
+| Dashboard | Log di sicurezza: avvisi · tipi | `logSicurezza`: righe di `wazuh_alert_event` con l'ultima occorrenza nei 7 giorni italiani | 7 g | 99 · 30 tipi | 99 righe · 34 descrizioni | avvisi ✓; **tipi corretto v0.9.1485** (l'elenco si fermava a 30 e il conto con lui) |
+| Dashboard | Accessi falliti 24h | indexer Wazuh (`accessiDaSerie`), 24 barre orarie | 23 ore piene + l'ora in corso | 821 | non letto sull'indexer | ⚠ finestra corta fino a 1 ora (vedi domanda 3) |
+| Dashboard | Account bloccati 30g | `kpiSicurezza`, stima: ogni gruppo 4740 ripartito sulla sua durata | 30 g | 96 | stessa formula | ⚠ stima, l'etichetta non lo dice |
+| Dashboard | Stato host nel tempo: Online · Offline · Sconosciuti | `getStatusOverTime` (ultimo controllo entro 24 h) | 24h/7d/30d | 197 · 13 · 84 | in tabella 204 · 216 · 0 | ⚠ stessi nomi degli indicatori, conti diversi (domanda 1) |
+| Dashboard | Apparati · accesi | `riquadroApparati`, host senza doppi (`unici`) | attuale | 389 · 175 | host 420 · online 204 | ⚠ due conti sulla stessa pagina (domanda 1) |
+| Dashboard | Apparati nuovi in rete | `apparatiNuovi`, `first_seen` | 7 g | 25 | 25 | ✓ |
+| Dashboard | Sistemi operativi | `sistemiOperativi` da `wazuh_os` | attuale | 2 su 48 | 48 righe | ✓ |
+| Dashboard | Critiche · Alte da sistemare | `barreReteDiSerie` → `contiDaSistemare` | ultima scansione | 141 · 496 «in 11 reti» | stessa funzione della vista «Per rete» di Vulnerabilità, barre identiche a schermo | ✓ (non contato fuori dall'app) |
+| Dashboard | Endpoint Security | pannello ESET | attuale | 29 · 392 · 4811 | pagina ESET: 29 · 392 · 4811 | ✓ |
+| Dashboard | Mail Security | ESVA | 14 gg | 14.014 · 1793 · 312 | pagina ESVA uguale | ✓ |
+| Dashboard | Aggiornamenti | patch management | 7 gg per le fallite | 18 · 0 · 3 | pagina: 18 · 3 fallite su 13 | ✓ |
+| Dashboard | DATIA Monitoring | monitoring | attuale | 115 di 161, 7 fermi (15:49) | pagina alle 15:59: 114 funzionano, 8 fermi | vecchio di minuti |
+| Vetrina | tutti | `costruisciVetrina` legge gli stessi `datiDashboard` e `numeriModuli` | come sopra | — | — | come la Dashboard (non aperta: sessione vetrina) |
+| ESET | testata «63 macchine» · Copertura «di 29» | `testataEset` (tutte) · `copertura` (solo non ferme da 30 g) | attuale | 63 · 29 | 63 · 29 attive | ⚠ due numeri senza dire che 34 sono ferme |
+| Traffico | Volume · Verso l'esterno (Oggi) | `insiemeTraffico`, `traffico_coppie` del giorno UTC | «Oggi» = giorno UTC | 2,5 TB · 25,3 GB | 2,72 TB · 27,2 GB decimali = 2,47 TiB · 25,3 GiB | ✓ (unità binarie con nome decimale) |
+| Traffico | Andamento 24 ore | `andamentoTraffico`, `traffico_ore` | 24 ore | 4,7 TB | 5,18 TB = 4,71 TiB | ✓ |
+| Traffico | Altro e non riconosciuto | `tipoCoppia` | Oggi | 25,3 GB | 25,4 GiB | ✓ (uguale al «verso l'esterno» per caso, misurato) |
+| SIEM | Eventi notevoli · 7 giorni | indexer | selettore, di serie 7 g | 216.541 | — | finestra giusta; il resto è della sessione SIEM |
+| Allarmi | Eventi aperti 306 contro Alert da gestire 240 | `wazuh_alert_event` con e senza diagnostici | — | 306 · 240 | 240 + 56 nostre sonde + 10 agent | ✓, già spiegato dalla sessione SIEM in v0.9.1484 (schede per categoria e Occorrenze nel periodo: non ancora sull'hub, che è a 1483) |
+
+Non controllati in questo giro: Porte di rete (262 libere su 468), Topologia, Dominio e accessi (punteggio), Controllo remoto (solo elenco, 2 endpoint), Zabbix, Aggiornamenti per programma. Accessi falliti non contati sull'indexer (credenziali cifrate nel DB, non lette).
+
+- [x] Corrette e rilasciate in v0.9.1485 su `dev` (non ancora sull'hub, aggiornamento rimandato): tipi del Log di sicurezza, Health AD senza i rilievi diagnostici. Prove `kpi-dashboard` e `log-sicurezza` verdi; la tabella finta della prova ora ha `rule_id` come lo schema vero.
+- [ ] **Domande a Riccardo** (06/12):
+  1. Sulla stessa Dashboard «Host 420 · Offline 90» (indirizzi), «Apparati 389 · 175 accesi» (host senza doppi) e il grafico «Online 197 · Offline 13 · Sconosciuti 84» (sconosciuto = non controllato nelle 24 ore). Rinomino nel grafico «Sconosciuti» in «non controllati 24 h» e «Apparati» in «apparati (senza doppi)», o tieni i conti come sono?
+  2. «Avvisi» nel Log di sicurezza contano le righe raggruppate, non le occorrenze. «Troppi accessi Windows falliti: 4 avvisi» sta accanto a «821 accessi falliti in 24 h». Conto le occorrenze nella finestra, come fa ora Allarmi, o resta un avviso per riga?
+  3. «Accessi falliti 24h» somma 24 barre orarie: le 23 ore piene più quella in corso, fino a un'ora in meno. Va bene così o le 24 ore piene?
+  4. «Account bloccati 30g» è una stima (gruppi ripartiti sulla durata) mentre i falliti vengono contati sull'indexer. Lo conto anche lui sull'indexer?
+  5. ESET: la testata dice 63 macchine, la Copertura 29 (34 non si sentono da oltre 30 giorni). Aggiungo «34 ferme» in testata?
+
+
 ## 2026-12-05 — SIEM: pagina Wazuh arricchita (Riccardo: «ragiona anche su come arricchire le informazioni di wazuh nella sua pagina dedicata SIEM»)
 
 Fase di analisi; **niente codice dell'app prima del sì sulla tavola**. Riccardo, 05/12, a lavoro in corso: «cerca di generarla abbastanza generica sulla base dei moduli presenti… domarc, dts e gao: agenti, cve, security, login, vpn, file server, applicativi, firewall, network».

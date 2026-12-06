@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { GrigliaCasa, type ContenutoRiquadro } from "@/components/cliente/griglia-casa";
 import { GestioneVisibilita } from "@/components/cliente/monitoring/gestione-visibilita";
 import { Apparati } from "@/components/cliente/monitoring/apparati";
+import { AzioniProblema } from "@/components/cliente/monitoring/azioni-problema";
 import { ApparatiPerStato, GraficoDisponibilita, GraficoIncidenti, numeriDelMese, SpazioPiuPieno } from "@/components/cliente/monitoring/kpi";
 import { ICONA_STATO as ICONA, Stato, TONO_STATO as TONO } from "@/components/cliente/monitoring/stato";
 import { leggiDisposizione, disposizionePredefinita, type VoceDisposizione } from "@/lib/cliente/casa";
@@ -185,7 +186,7 @@ function Famiglie({ m }: { m: Monitoring }) {
 }
 
 /** Riga su due righe: il riquadro è largo un terzo (01/12/2026), il dettaglio va sotto. */
-function Problemi({ m, ora }: { m: Monitoring; ora: Date }) {
+function Problemi({ m, ora, amministratore }: { m: Monitoring; ora: Date; amministratore: boolean }) {
   if (m.problemi.length === 0) return <p className="text-sm">Nessun problema aperto.</p>;
   return (
     <div>
@@ -207,6 +208,7 @@ function Problemi({ m, ora }: { m: Monitoring; ora: Date }) {
                 <span>· non ancora preso in carico</span>
               )}
             </span>
+            {amministratore && <AzioniProblema eventids={p.eventids} presoInCarico={p.presoInCarico} />}
           </span>
         </div>
       ))}
@@ -249,7 +251,7 @@ export default async function PaginaMonitoring({ searchParams }: { searchParams:
     { id: "fascia", titolo: "Stato e numeri del mese", azioni: null, nudo: true, contenuto: <Fascia m={m} /> },
     { id: "famiglie", titolo: "Famiglie", azioni: null, nudo: true, contenuto: m.famiglie.length ? <Famiglie m={m} /> : null },
     { id: "apparati", titolo: `Apparati · ${tutti}`, azioni: null, contenuto: tutti ? <Apparati famiglie={m.famiglie} /> : null },
-    { id: "problemi", titolo: `Problemi aperti · ${m.problemi.length}`, azioni: null, contenuto: <Problemi m={m} ora={c.ora} /> },
+    { id: "problemi", titolo: `Problemi aperti · ${m.problemi.length}`, azioni: null, contenuto: <Problemi m={m} ora={c.ora} amministratore={c.amministratore} /> },
     { id: "grafico-disponibilita", titolo: "Disponibilità per giorno", azioni: null, contenuto: m.serie ? <GraficoDisponibilita serie={m.serie} /> : null },
     { id: "grafico-incidenti", titolo: "Incidenti per settimana", azioni: null, contenuto: m.serie ? <GraficoIncidenti serie={m.serie} /> : null },
     { id: "stati", titolo: "Apparati per stato", azioni: null, contenuto: tutti ? <ApparatiPerStato m={m} /> : null },

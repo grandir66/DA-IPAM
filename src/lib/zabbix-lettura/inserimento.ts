@@ -16,6 +16,9 @@ import {
   comandoAgente,
   mettiInMonitoraggio,
   togliDaZabbix,
+  agisciSuProblema,
+  type AzioneProblema,
+  type EsitoProblema,
   type CambioModelli,
   type EsitoAgente,
   type EsitoFamiglia,
@@ -176,6 +179,14 @@ export function cambiaStatoApparato(
 /** Toglie un apparato da Zabbix, con lo storico (26/11/2026). */
 export function togliApparatoDaZabbix(d: DipendenzeInserimento, c: { hostid: string; prova?: boolean }): Promise<Esito<EsitoTogli>> {
   return colCentro(d, (l) => togliDaZabbix(l, c));
+}
+
+/** Prende in carico, commenta o chiude un problema di Zabbix del cliente (06/12/2026). */
+export function agisciSuProblemaZabbix(
+  d: DipendenzeInserimento,
+  c: { eventid: string; azione: AzioneProblema; messaggio?: string; utente?: string },
+): Promise<Esito<EsitoProblema>> {
+  return colCentro(d, (l) => agisciSuProblema(l, c));
 }
 
 const CHIAVE_SERVER_ACTIVE = "zabbix.server_active";

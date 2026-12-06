@@ -6,6 +6,10 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-06 — DATIA MONITORING: prendere in carico, commentare e chiudere i problemi
+
+- **Aggiunto** — Nei «Problemi aperti» della pagina del monitoraggio l'amministratore ha «Prendi in carico», «Commenta» e «Chiudi». L'azione va in Zabbix attraverso il centro DA-Zabbix, firmata «da DA-IPAM» col nome di chi l'ha fatta; «Chiudi» vale solo dove Zabbix lo permette. Chi entra come cliente continua a leggere e basta. Perché: Riccardo, 06/12, «allarmi vecchi che non posso gestire o prendere in carico».
+
 ## 2026-12-06 — Dashboard senza accesso: tolta la vecchia disposizione a riquadri
 
 - **Tolto** — `lib/vetrina/riquadri.ts`, `components/vetrina/riquadri-vetrina.tsx`, la rotta `PUT /api/vista-cliente/vetrina/disposizione`, `riquadriVetrina`/`anteprimaVetrina` e il segno `senzaAccesso` della libreria della Dashboard. Perché: dal 05/12 la pagina senza accesso è lo schermo fisso della tavola e nessuno li usava più; una rotta che scrive in meno su una zona rossa. La riga `casa.vetrina.disposizione` già salvata resta nel database e non si legge. Riccardo, 06/12: confermati la regola della fascia e Mail Security com'è.

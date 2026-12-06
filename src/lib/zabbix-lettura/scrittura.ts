@@ -270,6 +270,35 @@ export async function togliDaZabbix(
   return posta(l, "/api/scrittura/v1/togli", corpo, EsitoTogli);
 }
 
+// ── Problemi: prendere in carico, commentare, chiudere (06/12/2026, Riccardo: «allarmi vecchi che non posso gestire
+//    o prendere in carico») ──
+
+export const AZIONI_PROBLEMA = ["prendi", "commenta", "chiudi"] as const;
+export type AzioneProblema = (typeof AZIONI_PROBLEMA)[number];
+
+export const EsitoProblema = z.object({
+  esito: z.enum(["prova", "fatto"]),
+  eventid: z.string(),
+  azione: z.enum(AZIONI_PROBLEMA),
+  nome: z.string().catch(""),
+  hostid: z.string().catch(""),
+});
+export type EsitoProblema = z.infer<typeof EsitoProblema>;
+
+/**
+ * Agisce su un problema di Zabbix del cliente. `chiudi` vale solo se il trigger lo permette (altrimenti il centro
+ * risponde 409 col perché); il messaggio resta in Zabbix firmato «da DA-IPAM (utente)».
+ */
+export async function agisciSuProblema(
+  l: { base: URL; trasportoPost: TrasportoPost },
+  c: { eventid: string; azione: AzioneProblema; messaggio?: string; utente?: string },
+): Promise<EsitoProblema> {
+  const corpo: Record<string, unknown> = { eventid: c.eventid, azione: c.azione };
+  if (c.messaggio) corpo.messaggio = c.messaggio;
+  if (c.utente) corpo.utente = c.utente;
+  return posta(l, "/api/scrittura/v1/problema", corpo, EsitoProblema);
+}
+
 // ── Rinomina e proposta dei modelli (26/11/2026) ──
 
 export const EsitoRinomina = z.object({

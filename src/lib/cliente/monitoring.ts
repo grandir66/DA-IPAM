@@ -47,6 +47,8 @@ const IN_CODA = new Set(["altro"]);
 
 export interface ProblemaMostrato {
   eventid: string;
+  /** Tutti gli eventi raccolti nella riga (stesso problema su più nodi): la presa in carico vale per tutti. */
+  eventids: string[];
   hostid: string;
   nomeOggetto: string;
   famiglia: string;
@@ -415,6 +417,7 @@ export function componiMonitoring(i: IngressoMonitoring): Monitoring {
     if (gia !== undefined) {
       const r = problemi[gia]!;
       r.quante += 1;
+      r.eventids.push(p.eventid);
       r.grave = r.grave || p.gravita >= SOGLIA_GRAVE;
       r.presoInCarico = r.presoInCarico && p.preso_in_carico;
       if (p.dal && (!r.dal || p.dal < r.dal)) r.dal = p.dal;
@@ -423,6 +426,7 @@ export function componiMonitoring(i: IngressoMonitoring): Monitoring {
     indice.set(chiave, problemi.length);
     problemi.push({
       eventid: p.eventid,
+      eventids: [p.eventid],
       hostid: p.hostid,
       nomeOggetto: nomeDi.get(p.hostid)!,
       famiglia: famigliaDi.get(p.hostid)!,

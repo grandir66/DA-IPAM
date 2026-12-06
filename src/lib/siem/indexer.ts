@@ -5,7 +5,7 @@
  * Panoramica: una sola aggregazione (size 0) con un filtro per area; nessun documento scaricato.
  * Area: gli eventi più recenti dell'area (o di una sua voce), con filtro di livello e ricerca, più i primi agenti.
  */
-import { AREE_EVENTI, LIVELLO_NOTEVOLE, type AreaSiem } from "./aree";
+import { AREE_EVENTI, filtroNotevoli, type AreaSiem } from "./aree";
 
 type Agg = Record<string, unknown>;
 interface Bucket { key: string | number; key_as_string?: string; doc_count: number; [k: string]: unknown }
@@ -32,7 +32,7 @@ export function corpoPanoramica(dalle: string, passo: "hour" | "day"): Agg {
     aree[a.id] = {
       filter: fuori.length ? { bool: { filter: [{ terms: { "rule.groups": [...a.gruppi] } }], must_not: fuori } } : { terms: { "rule.groups": [...a.gruppi] } },
       aggs: {
-        notevoli: { filter: { range: { "rule.level": { gte: LIVELLO_NOTEVOLE } } } },
+        notevoli: { filter: filtroNotevoli() },
         tempo: { date_histogram: { field: "timestamp", fixed_interval: passo === "hour" ? "1h" : "1d", min_doc_count: 0, extended_bounds: { min: dalle, max: "now" } } },
         voci: { filters: { filters: voci } },
         regole: { terms: { field: "rule.description", size: 3 } },
@@ -44,7 +44,7 @@ export function corpoPanoramica(dalle: string, passo: "hour" | "day"): Agg {
     track_total_hits: true,
     query: { bool: { filter: [intervallo(dalle)] } },
     aggs: {
-      notevoli: { filter: { range: { "rule.level": { gte: LIVELLO_NOTEVOLE } } } },
+      notevoli: { filter: filtroNotevoli() },
       agenti: { cardinality: { field: "agent.id" } },
       ...aree,
     },

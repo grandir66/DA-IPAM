@@ -135,6 +135,26 @@ export function gruppiDi(area: AreaSiem, voce?: string | null): readonly string[
 /** Livello da cui un evento è «notevole» nella panoramica (stessa soglia della tavola). */
 export const LIVELLO_NOTEVOLE = 10;
 
+/**
+ * Allarmi di routine che arrivano a livello 10-12 ma non sono notevoli (06/12/2026, Riccardo: «sistema anche la soglia
+ * dei notevoli del firewall»). La regola 100441 di DA-Wazuh dà livello 12 a OGNI allarme Stormshield «pri=1»: a Domarc
+ * in 7 giorni erano 193.627 notevoli su 562.801 eventi del firewall, quasi tutti questi. Restano fra gli eventi e
+ * nell'elenco dell'area; non contano fra i notevoli né fra gli allarmi critici delle anomalie. «Active attack» resta.
+ */
+export const ALLARMI_DI_ROUTINE: readonly string[] = [
+  "IP address spoofing", "DNS query mismatch", "SSL version mismatch", "ALPN custom protocol", "ALPN denied protocol", "NTP : version denied",
+];
+
+/** Il filtro dei notevoli: livello almeno `livello`, senza gli allarmi di routine. */
+export function filtroNotevoli(livello: number = LIVELLO_NOTEVOLE): unknown {
+  return {
+    bool: {
+      filter: [{ range: { "rule.level": { gte: livello } } }],
+      must_not: ALLARMI_DI_ROUTINE.map((d) => ({ wildcard: { "rule.description": { value: `*${d}*` } } })),
+    },
+  };
+}
+
 export const PERIODI_SIEM = [
   { id: "24h", nome: "24 ore", ore: 24, intervallo: "hour" },
   { id: "7g", nome: "7 giorni", ore: 24 * 7, intervallo: "day" },

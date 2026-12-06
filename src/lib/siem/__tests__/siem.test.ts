@@ -5,7 +5,7 @@
 import Database from "better-sqlite3";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { AREE_EVENTI, AREE_SIEM, areaPerId, gruppiDi } from "../aree";
+import { ALLARMI_DI_ROUTINE, AREE_EVENTI, AREE_SIEM, areaPerId, filtroNotevoli, gruppiDi } from "../aree";
 import { corpoEventiArea, corpoPanoramica, eventoDaDocumento, leggiEventi, leggiPanoramica } from "../indexer";
 import { cveFiltrate, riepilogoCve, versioneVecchia } from "../dati";
 
@@ -123,4 +123,13 @@ it("VPN: «Altre VPN» non riconta IPsec (06/12: 58 + 163 su 182 eventi)", () =>
   assert.match(JSON.stringify(pan.aggs.vpn.aggs.voci.filters.filters.altre), /must_not.*ipsec/);
   const c = corpoEventiArea({ gruppi: gruppiDi(vpn, "altre"), escludiGruppi: ["ipsec"], dalle: "now-24h" }) as { query: { bool: { must_not: unknown[] } } };
   assert.match(JSON.stringify(c.query.bool.must_not), /ipsec/);
+});
+
+it("i notevoli non contano gli allarmi di routine del firewall (06/12)", () => {
+  const corpo = JSON.stringify(corpoPanoramica("2026-12-01T00:00:00Z", "day"));
+  for (const d of ALLARMI_DI_ROUTINE) assert.ok(corpo.includes(`*${d}*`), d);
+  assert.ok(!corpo.includes("Active attack")); // l'attacco in corso resta notevole
+  const f = filtroNotevoli(12) as { bool: { filter: Array<{ range: { "rule.level": { gte: number } } }>; must_not: unknown[] } };
+  assert.equal(f.bool.filter[0].range["rule.level"].gte, 12);
+  assert.equal(f.bool.must_not.length, ALLARMI_DI_ROUTINE.length);
 });

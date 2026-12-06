@@ -10,7 +10,7 @@
  *
  * Modulo puro: corpo della query e lettura si provano senza indexer. Una sola aggregazione (size 0).
  */
-import { AREE_EVENTI } from "./aree";
+import { AREE_EVENTI, filtroNotevoli } from "./aree";
 
 type Agg = Record<string, unknown>;
 interface Bucket { key: string | number; doc_count: number; [k: string]: unknown }
@@ -43,7 +43,7 @@ export const MISURE_ANOMALIE: readonly MisuraAnomalia[] = [
   // Accessi NetBird: il codice 49 del management («User logged in peer», 27 in 15 giorni a Domarc) più la 110801 di
   // DA-Wazuh (peer connesso), che oggi non scatta: NetBird non scrive più lo stato dei peer nel suo archivio (06/12).
   { id: "netbird", nome: "Accessi NetBird", spiega: "utenti che entrano in NetBird da un device", filtro: { bool: { should: [{ term: { "data.netbird.codice_attivita": "49" } }, { terms: { "rule.id": ["110801"] } }], minimum_should_match: 1 } }, minimo: 20, href: "/siem/vpn" },
-  { id: "firewall-critici", nome: "Allarmi critici del firewall", spiega: "livello 12 o più", filtro: { bool: { filter: [{ terms: { "rule.groups": gruppiArea("firewall") } }, { range: { "rule.level": { gte: 12 } } }] } }, minimo: 100, href: "/siem/firewall" },
+  { id: "firewall-critici", nome: "Allarmi critici del firewall", spiega: "livello 12 o più, senza gli allarmi di routine", filtro: { bool: { filter: [{ terms: { "rule.groups": gruppiArea("firewall") } }, filtroNotevoli(12)] } }, minimo: 100, href: "/siem/firewall" },
 ];
 
 export const GIORNI_CONFRONTO = 14;

@@ -22,7 +22,7 @@ guardano sempre le ultime 24 ore. **Allarmi ›** apre [Alert sicurezza](pagine/
 ## Anomalie
 
 In cima alla pagina, sei misure confrontate col solito: logon falliti, accessi riusciti, accessi fuori orario, VPN cadute o fallite,
-collegamenti NetBird e allarmi critici del firewall. Per ognuna si vedono le ultime 24 ore, il solito (la mediana dei
+collegamenti NetBird e allarmi critici del firewall (senza quelli di routine). Per ognuna si vedono le ultime 24 ore, il solito (la mediana dei
 14 giorni prima, alla stessa ora) e l'andamento. Una misura è **anomala** quando arriva almeno al triplo del solito:
 è segnata e va guardata; altrimenti porta «✓ nella norma».
 
@@ -33,7 +33,9 @@ Accanto, **Accessi sbagliati da sorgenti nuove**: gli IP e gli account con logon
 
 - **Allarmi da guardare**: gli allarmi aperti di sempre, senza quelli sulla salute degli agent e delle nostre sonde.
   Il clic apre Alert sicurezza.
-- **Eventi notevoli**: gli eventi di livello 10 o più nel periodo, sul totale degli eventi.
+- **Eventi notevoli**: gli eventi di livello 10 o più nel periodo, sul totale degli eventi. Non contano gli allarmi
+  di routine del firewall (falsificazione d'indirizzo, DNS non corrispondente, versione SSL, protocolli ALPN, NTP
+  rifiutato), che Wazuh marca critici tutti: restano visibili nell'area Firewall.
 - **Agenti attivi**: quanti agenti Wazuh rispondono, su quanti ce ne sono, con l'avviso ✕ se qualcuno è scollegato.
   Il clic apre l'area Agenti.
 - **CVE critiche**: le vulnerabilità critiche viste dagli agenti. Il clic apre l'area Vulnerabilità.

@@ -6,6 +6,10 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-06 — SIEM: i notevoli del firewall senza gli allarmi di routine
+
+Riccardo, 06/12: «sistema anche la soglia dei notevoli del firewall». A Domarc in 7 giorni erano notevoli 193.627 eventi su 562.801 del firewall: la regola 100441 di DA-Wazuh dà livello 12 a ogni allarme Stormshield «pri=1». In testa c'erano falsificazione d'indirizzo IP (42.192), DNS non corrispondente (26.131), versione SSL (25.557) e protocolli ALPN (13.521). Questi esiti (`ALLARMI_DI_ROUTINE` in `lib/siem/aree.ts`) non contano più fra i notevoli né fra gli allarmi critici delle anomalie, ma restano fra gli eventi. «Active attack» resta notevole.
+
 ## 2026-12-06 — DatIA Mon: credenziali dei modelli e componenti per i database
 
 - **Aggiunto** — In «Aggiungi un modello» e in «Proponi i modelli», un modello che chiede credenziali (SQL Server, MySQL, PostgreSQL, MongoDB, Redis, Proxmox, VMware, Hikvision) mostra i suoi campi; le password restano nascoste. Passano al centro DA-Zabbix con la scrittura: DA-IPAM non le salva né le registra, Zabbix le tiene come macro segrete dell'host. In «Prepara l'agente» la casella «Con i componenti per i database» aggiunge al comando i plugin dell'agente 2. Perché: Riccardo, 06/12, «prevedere in UI l'inserimento delle credenziali dei moduli che lo richiedono», anche per MySQL e PostgreSQL.

@@ -106,7 +106,7 @@ export function PanoramicaSiem() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Link href="/security-alerts"><TesseraNumero titolo="Allarmi da guardare" valore={dati.allarmiAperti} nota="aperti di sempre, senza salute degli agent e nostre sonde" /></Link>
-        <TesseraNumero titolo={`Eventi notevoli · ${nomePeriodo}`} valore={ev ? ev.notevoli : null} nota={ev ? `livello 10 o più, su ${num(ev.eventi)}` : "indexer non letto"} />
+        <TesseraNumero titolo={`Eventi notevoli · ${nomePeriodo}`} valore={ev ? ev.notevoli : null} nota={ev ? `livello 10 o più senza la routine, su ${num(ev.eventi)}` : "indexer non letto"} />
         <Link href="/siem/agenti"><TesseraNumero titolo="Agenti attivi" valore={ag.attivi} qualifica={`su ${num(ag.totale)}`} nota={ag.scollegati > 0 ? `✕ ${num(ag.scollegati)} scollegati` : "nessuno scollegato"} /></Link>
         <Link href="/siem/vulnerabilita"><TesseraNumero titolo="CVE critiche" valore={cve.perGravita.Critical} nota={`su ${num(cve.agenti)} agenti · ${num(cve.cve)} CVE in tutto`} /></Link>
         <TesseraNumero titolo="Aree con dati" valore={conDati} qualifica={`su ${areeEventi.length}`} nota="si accendono da sole quando arrivano eventi" />

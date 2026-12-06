@@ -8,7 +8,7 @@
 - [x] IPAM: `esva_storico_esito`, fasi e esiti in panoramica, filtro `esito` dei fermati (prove `esva-dalink.test.ts` verdi)
 - [x] IPAM: pagina con percorso, tabella per fase, andamento per fase; guida aggiornata
 - [x] Rilascio di Link sul live (`e5959da`, snapshot `pre-esva-esiti-20261206` VM 109 DA-PX-02); storico per esito pieno su DTS (150 righe); schermata a 1920 sull'IPAM di Domarc 0.9.1488 (su DTS niente utenza di prova)
-- Trovato: `copertura.test.ts` rosso su dev per `/siem`, `/siem/[area]`, `/vetrina-anteprima` senza guida (non di questo lavoro)
+- [x] Guide mancanti scritte (Riccardo: «aggiungi anche le pagine mancanti al manuale»): `siem.md`, `siem-area.md`, `vetrina-anteprima.md`; `copertura.test.ts` verde
 
 ## 2026-12-06 — Coerenza dei numeri
 

@@ -1,0 +1,48 @@
+---
+percorso: /siem
+titolo: SIEM — gli eventi di Wazuh per area, legati agli host di IPAM
+versione: 0.9.1489
+aggiornata: 2026-12-06
+---
+
+## A cosa serve
+
+È la console degli eventi che **Wazuh** raccoglie dai sistemi del cliente: server, PC, firewall, Microsoft 365,
+backup, rete. Gli eventi sono divisi per **area** e legati agli host di IPAM. È **sola lettura**: regole, agenti e
+risposte automatiche si gestiscono su Wazuh.
+
+Gli allarmi da prendere in carico, uno per uno, stanno in [Alert sicurezza](pagine/security-alerts.md). Qui si guarda
+l'insieme: cosa è normale e cosa no.
+
+## Il periodo
+
+In alto si sceglie **24 ore**, **7 giorni** o **30 giorni**. Vale per i numeri e per le tessere delle aree.
+
+## I numeri in cima
+
+- **Allarmi da guardare**: gli allarmi aperti di sempre, senza quelli sulla salute degli agent e delle nostre sonde.
+  Il clic apre Alert sicurezza.
+- **Eventi notevoli**: gli eventi di livello 10 o più nel periodo, sul totale degli eventi.
+- **Agenti attivi**: quanti agenti Wazuh rispondono, su quanti ce ne sono, con l'avviso ✕ se qualcuno è scollegato.
+  Il clic apre l'area Agenti.
+- **CVE critiche**: le vulnerabilità critiche viste dagli agenti. Il clic apre l'area Vulnerabilità.
+- **Aree con dati**: quante aree hanno ricevuto eventi. Un'area si accende da sola quando i suoi eventi arrivano.
+
+## Anomalie
+
+Sei misure confrontate col solito: logon falliti, accessi riusciti, accessi fuori orario, VPN cadute o fallite,
+collegamenti NetBird e allarmi critici del firewall. Per ognuna si vedono le ultime 24 ore, il solito (la mediana dei
+14 giorni prima, alla stessa ora) e l'andamento. Una misura è **anomala** quando arriva almeno al triplo del solito:
+è segnata e va guardata.
+
+Accanto, **Accessi sbagliati da sorgenti nuove**: gli IP e gli account con logon falliti nelle ultime 24 ore che nei
+14 giorni prima non si erano mai visti. Se non si possono calcolare, la pagina dice «Anomalie non calcolate» e perché.
+
+## Le aree
+
+Una tessera per area, con le sue voci e i conti del periodo. **Apri l'area →** porta alla sua pagina (vedi
+[SIEM, un'area](pagine/siem-area.md)). Un'area senza eventi mostra **Cosa serve per collegarla →**: o il sistema non
+manda log a Wazuh, o non è collegato.
+
+Le aree: Agenti, Vulnerabilità, Sicurezza, Accessi, VPN, File server, Microsoft 365, Posta, Backup, Applicativi,
+Firewall, Rete.

@@ -627,6 +627,7 @@ Visto nel codice, 06/12:
   - [x] DA-IPAM: campi nelle finestre «Aggiungi un modello» e «Proponi i modelli», casella «Con i componenti per i database» in «Prepara l'agente». tsc, lint e prova mirata verdi; non visto reso.
   - [x] Rilascio del centro e creazione della copia active di MSSQL sul `.15` (06/12, centro @ c85cac3c, snapshot `pre-credenziali-modelli-20261206` della VM 107 su DA-PX-01; il modello c'è in Zabbix con 12 misure attive).
   - [ ] DA-SEVEN (Riccardo): comando dell'agente coi componenti, utenza SQL con VIEW SERVER STATE, modello collegato dalla finestra con le credenziali; poi allarme sulla lentezza.
+  - [ ] Riccardo, 07/12: «avendo già accesso tramite WinRM alla macchina non si potrebbe gestire senza dover accedere alla macchina Windows». Cambia la decisione del 13/11 («installazione sempre manuale»): proposta in chat, cioè un pulsante «Installa via WinRM» in «Prepara l'agente» per le macchine con credenziale WinRM legata, che lancia lo stesso script del centro col bridge di `devices/winrm-run.ts` (come fa già `patch/executor.ts`). In attesa del sì.
 
 ## 2026-11-26 — Apparati di DatIA Mon: punto d'ingresso della gestione di Zabbix (approvato il 26/11)
 Riccardo, 26/11: «la tabella è quasi un prototipo: non ci sono filtri, colonne modificabili, utilizzo del tasto destro, raggruppamenti gestibili e da forzare, gestione dei modelli e degli agenti… il punto di ingresso della gestione della integrazione, senza l'esigenza di passare dalla UI di da-zabbix».

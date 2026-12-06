@@ -21,7 +21,7 @@ function db(): Database.Database {
     CREATE TABLE vuln_findings (id INTEGER PRIMARY KEY, host_id INTEGER, cve_id TEXT, nvt_oid TEXT, severity TEXT, scanned_at TEXT);
     CREATE TABLE wazuh_alert_event (id INTEGER PRIMARY KEY, category TEXT, diagnostic INTEGER DEFAULT 0, event_id TEXT, occurrence_count INTEGER, first_seen_at TEXT, last_seen_at TEXT, acknowledged INTEGER DEFAULT 0);
     CREATE TABLE ad_health_runs (id INTEGER PRIMARY KEY, started_at TEXT, status TEXT, score_global INTEGER);
-    CREATE TABLE ad_health_findings (id INTEGER PRIMARY KEY, run_id INTEGER, severity TEXT);
+    CREATE TABLE ad_health_findings (id INTEGER PRIMARY KEY, run_id INTEGER, rule_id TEXT NOT NULL, severity TEXT);
   `);
   return d;
 }
@@ -83,8 +83,10 @@ test("un evento alle 00:30 italiane cade nel giorno italiano, non in quello UTC 
 test("Health AD: ultima riuscita, rilievi, età; segnala un tentativo fallito più recente", () => {
   const d = db();
   d.prepare("INSERT INTO ad_health_runs (id, started_at, status, score_global) VALUES (1, '2026-07-27T18:42:54.554Z', 'ok', 100)").run();
-  const f = d.prepare("INSERT INTO ad_health_findings (run_id, severity) VALUES (1, ?)");
-  for (const s of ["Critical", "Critical", "High", "Medium"]) f.run(s);
+  const f = d.prepare("INSERT INTO ad_health_findings (run_id, rule_id, severity) VALUES (1, ?, ?)");
+  for (const s of ["Critical", "Critical", "High", "Medium"]) f.run("S-Prova", s);
+  // Il punteggio diagnostico non è un rilievo: «Rischio del dominio» lo nasconde e qui non conta (06/12/2026).
+  f.run("DA-A-DomainScore", "Critical");
   assert.deepEqual(kpiSicurezza(d, ORA).healthAd, { critici: 2, alti: 1, punteggio: 100, giorni: 84, ultimoFallito: false });
   d.prepare("INSERT INTO ad_health_runs (id, started_at, status, score_global) VALUES (2, '2026-10-01T10:00:00.000Z', 'error', null)").run();
   assert.equal(kpiSicurezza(d, ORA).healthAd?.ultimoFallito, true);

@@ -16,6 +16,7 @@
  */
 import type Database from "better-sqlite3";
 import { FUSO_UTENTI } from "@/lib/db-date";
+import { rilievoNascosto } from "@/lib/cliente/frasi-dominio";
 
 export interface KpiSicurezza {
   cve: { critiche: { cve: number; host: number }; alte: { cve: number; host: number }; ultimaScansione: string | null } | null;
@@ -114,8 +115,11 @@ export function kpiSicurezza(db: Database.Database, ora: Date = new Date()): Kpi
       .get() as { id: number; started_at: string; score_global: number | null } | undefined;
     const ultimo = db.prepare("SELECT id, status FROM ad_health_runs ORDER BY id DESC LIMIT 1").get() as { id: number; status: string } | undefined;
     if (run) {
-      const conta = (s: string) =>
-        (db.prepare("SELECT COUNT(*) AS n FROM ad_health_findings WHERE run_id = ? AND severity = ?").get(run.id, s) as { n: number }).n;
+      // Senza i rilievi diagnostici (raccolta parziale, punteggio): li toglie anche «Rischio del dominio», e sulla
+      // stessa Dashboard i due riquadri dicevano 15 e 14 rilievi gravi (06/12/2026).
+      const rilievi = (db.prepare("SELECT rule_id, severity FROM ad_health_findings WHERE run_id = ?").all(run.id) as { rule_id: string | null; severity: string }[])
+        .filter((r) => !rilievoNascosto(r.rule_id));
+      const conta = (s: string) => rilievi.filter((r) => r.severity === s).length;
       healthAd = {
         critici: conta("Critical"),
         alti: conta("High"),

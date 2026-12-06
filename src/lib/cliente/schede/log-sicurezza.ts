@@ -23,6 +23,8 @@ export interface LogSicurezza {
   perGiorno: Array<{ giorno: string; avvisi: number }>;
   /** Al più 30, i più gravi prima. */
   tipi: TipoAvviso[];
+  /** Quanti tipi ci sono in tutto nei 7 giorni: `tipi` si ferma a 30 (06/12/2026: il riquadro diceva «30 tipi» con 34). */
+  totaleTipi: number;
   /** Somma di perGiorno. */
   totaleSettimana: number;
 }
@@ -134,8 +136,7 @@ function tipiDi(giorni: readonly string[], righe: readonly RigaFinestra[]): Tipo
       computer: gruppo.computer.size,
       ultima: gruppo.ultima,
     }))
-    .sort((a, b) => PESO[a.gravita] - PESO[b.gravita] || b.avvisi - a.avvisi || a.testo.localeCompare(b.testo, "it"))
-    .slice(0, MASSIMO_TIPI);
+    .sort((a, b) => PESO[a.gravita] - PESO[b.gravita] || b.avvisi - a.avvisi || a.testo.localeCompare(b.testo, "it"));
 }
 
 /** Va chiamata dentro il contesto del cliente. Conta solo gli avvisi veri (diagnostic = 0) degli ultimi 7 giorni. */
@@ -150,11 +151,13 @@ export function logSicurezza(db: Database.Database, ora: Date): LogSicurezza {
   }
   const righe = righeNellaFinestra(db, giorni);
   const barre = perGiorno(giorni, righe);
+  const tipi = tipiDi(giorni, righe);
   return {
     sottoControllo,
     totaleComputer,
     perGiorno: barre,
-    tipi: tipiDi(giorni, righe),
+    tipi: tipi.slice(0, MASSIMO_TIPI),
+    totaleTipi: tipi.length,
     totaleSettimana: barre.reduce((n, g) => n + g.avvisi, 0),
   };
 }
@@ -171,7 +174,7 @@ function riquadroLog(c: ContestoCliente): RiquadroCliente {
     const attenzioni = log.tipi.filter((t) => t.gravita === "attenzione").length;
     return {
       numero: String(log.totaleSettimana),
-      contesto: contestoRiquadro(log.tipi.length),
+      contesto: contestoRiquadro(log.totaleTipi),
       aperti: gravi + attenzioni,
       stato: gravi > 0 ? "grave" : attenzioni > 0 ? "attenzione" : "a_posto",
     };

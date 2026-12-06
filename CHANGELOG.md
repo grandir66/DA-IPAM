@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-06 — Dashboard: due numeri che non tornavano col dato
+
+- **Log di sicurezza, «N tipi».** Il riquadro e il conteggio della pagina dicevano al massimo 30 tipi, perché l'elenco si ferma a 30. Sull'hub di Domarc i tipi dei 7 giorni erano 34. Ora il numero è il totale, l'elenco resta di 30.
+- **Health AD, critici e alti.** Contava anche i rilievi diagnostici (il punteggio `DA-A-DomainScore`, le raccolte parziali) che «Rischio del dominio» nasconde. Sulla stessa Dashboard: «4 critici · 11 alti» contro «14 rilievi gravi». Ora 3 + 11. Riccardo, 06/12: «tutti i dati riportati nelle schermate siano coerenti con i dati reali».
+
 ## 2026-12-06 — Allarmi e SIEM: numeri coerenti con la finestra scelta
 
 - **Allarmi, colonna Occorrenze.** Ora conta il periodo scelto, e sotto riporta il totale col giorno da cui parte («22.703 dal 26/07»). Prima, con «Ultime 24 ore», mostrava il totale di una riga aperta da luglio. Le righe degli agenti si contano sull'indexer, quelle dei domain controller su `dc_evento`. Il conto parte dalla prima volta della riga e non supera mai il suo totale. Le righe ESET restano col solo totale. Riccardo, 06/12: «ma siamo sicuri che i dati siano veramente delle ultime 24 ore».

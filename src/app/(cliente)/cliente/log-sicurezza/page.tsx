@@ -119,7 +119,7 @@ export default async function PaginaLogSicurezza() {
             </div>
           )}
         </Pannello>
-        <Pannello titolo="Cosa è successo negli ultimi 7 giorni" conteggio={log?.tipi.length}>
+        <Pannello titolo="Cosa è successo negli ultimi 7 giorni" conteggio={log?.totaleTipi}>
           {rotto || !log ? (
             <p className="text-sm">Dato non disponibile</p>
           ) : log.tipi.length === 0 ? (

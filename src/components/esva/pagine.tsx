@@ -216,7 +216,11 @@ function Andamento({ giorni }: { giorni: DatiPanoramica["andamento"] }) {
   );
 }
 
-const percento = (n: number, su: number) => (su > 0 ? `${(Math.round((n / su) * 1000) / 10).toLocaleString("it-IT")}%` : "—");
+const percento = (n: number, su: number) => {
+  if (su <= 0) return "—";
+  const p = Math.round((n / su) * 1000) / 10;
+  return p === 0 && n > 0 ? "<0,1%" : `${p.toLocaleString("it-IT")}%`;
+};
 
 /** Il percorso della posta: ricevuti, poi le tre fasi con numero e quota (06/12/2026). */
 function Percorso({ totale, fasi }: { totale: number; fasi: FaseRiepilogo[] }) {

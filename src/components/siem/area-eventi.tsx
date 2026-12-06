@@ -102,7 +102,7 @@ export function AreaEventiSiem({ id }: { id: string }) {
                     <TableRow key={`${e.quando}-${i}`}>
                       <TableCell className="whitespace-nowrap font-mono text-[13px]">{quando(e.quando)}</TableCell>
                       <TableCell><Livello livello={e.livello} /></TableCell>
-                      <TableCell className="max-w-[420px] text-[13.5px]" title={e.tattiche.length ? `MITRE: ${e.tattiche.join(", ")}` : undefined}>{e.descrizione}</TableCell>
+                      <TableCell className="max-w-[420px] truncate text-[13.5px]" title={e.tattiche.length ? `${e.descrizione}\nMITRE: ${e.tattiche.join(", ")}` : e.descrizione}>{e.descrizione}</TableCell>
                       <TableCell className="whitespace-nowrap text-[13.5px]">
                         {e.host ? <Link href={`/hosts/${e.host.hostId}`} className="text-cian-testo underline underline-offset-2">{e.host.nome}</Link> : <span className="font-mono text-[13px] text-muted-foreground">{e.agente ?? "—"}</span>}
                       </TableCell>

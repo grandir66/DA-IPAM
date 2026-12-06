@@ -15,7 +15,7 @@ dalla tessera dell'area nella Panoramica (**Apri l'area →**) o dal menu SIEM. 
 Valgono per tutte le aree tranne Agenti e Vulnerabilità.
 
 - In alto si sceglie il periodo: **24 ore**, **7 giorni** (di serie) o **30 giorni**.
-- Le **voci** dell'area (per esempio in Accessi: Riusciti, Falliti, Fuori orario, Fine settimana, Amministratori)
+- **Tutta l'area** o una delle **voci** (per esempio in Accessi: Riusciti, Falliti, Fuori orario, Fine settimana, Amministratori)
   filtrano l'elenco. Con la ricerca e il livello minimo (7, 10 o 12) si restringe ancora.
 - **Regole più frequenti** e **Agenti con più eventi** dicono da dove viene il grosso degli eventi.
 - **Eventi**: l'elenco, dal più recente, a pagine da 100: quando, livello, evento, host di IPAM, IP, utente e oggetto.
@@ -28,11 +28,13 @@ o non è collegato. «Eventi non aggiornati» vuol dire che l'indexer di Wazuh n
 
 ## Agenti
 
-Gli agenti Wazuh del cliente, uno per riga: stato, nome dell'agente, host di IPAM a cui è legato, sistema, versione,
+In alto i filtri **Tutti**, **Scollegati**, **Senza host**, **Versione vecchia**, **Mai collegati**, ognuno col suo
+numero, e la ricerca per nome, IP, host o sistema. Gli agenti Wazuh del cliente, uno per riga: stato, nome dell'agente, host di IPAM a cui è legato, sistema, versione,
 ultimo contatto, allarmi aperti e CVE critiche e alte.
 
 ## Vulnerabilità
 
 Le CVE viste dagli agenti Wazuh. Di serie si vedono **solo critiche e alte, raggruppate per programma**: aggiornare un
-programma chiude tutte le sue CVE. Si può passare alla vista **per CVE**, scegliere altre **gravità**, un CVSS minimo o
-un agente solo.
+programma chiude tutte le sue CVE. I pulsanti in alto passano da **Per programma** a **Per CVE**, accendono o spengono le gravità
+(**Critiche**, **Alte**, **Medie**, **Basse**) e scelgono il CVSS minimo (**Ogni CVSS**, **CVSS 7+**, **CVSS 9+**). Un clic
+su un programma mostra le sue CVE.

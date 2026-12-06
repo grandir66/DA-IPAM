@@ -16,9 +16,20 @@ l'insieme: cosa è normale e cosa no.
 
 ## Il periodo
 
-In alto si sceglie **24 ore**, **7 giorni** o **30 giorni**. Vale per i numeri e per le tessere delle aree.
+In alto si sceglie **24 ore**, **7 giorni** o **30 giorni**. Vale per i numeri e per le tessere delle aree; le anomalie
+guardano sempre le ultime 24 ore. **Allarmi ›** apre [Alert sicurezza](pagine/security-alerts.md).
 
-## I numeri in cima
+## Anomalie
+
+In cima alla pagina, sei misure confrontate col solito: logon falliti, accessi riusciti, accessi fuori orario, VPN cadute o fallite,
+collegamenti NetBird e allarmi critici del firewall. Per ognuna si vedono le ultime 24 ore, il solito (la mediana dei
+14 giorni prima, alla stessa ora) e l'andamento. Una misura è **anomala** quando arriva almeno al triplo del solito:
+è segnata e va guardata; altrimenti porta «✓ nella norma».
+
+Accanto, **Accessi sbagliati da sorgenti nuove**: gli IP e gli account con logon falliti nelle ultime 24 ore che nei
+14 giorni prima non si erano mai visti. Se non si possono calcolare, la pagina dice «Anomalie non calcolate» e perché.
+
+## I numeri
 
 - **Allarmi da guardare**: gli allarmi aperti di sempre, senza quelli sulla salute degli agent e delle nostre sonde.
   Il clic apre Alert sicurezza.
@@ -27,16 +38,6 @@ In alto si sceglie **24 ore**, **7 giorni** o **30 giorni**. Vale per i numeri e
   Il clic apre l'area Agenti.
 - **CVE critiche**: le vulnerabilità critiche viste dagli agenti. Il clic apre l'area Vulnerabilità.
 - **Aree con dati**: quante aree hanno ricevuto eventi. Un'area si accende da sola quando i suoi eventi arrivano.
-
-## Anomalie
-
-Sei misure confrontate col solito: logon falliti, accessi riusciti, accessi fuori orario, VPN cadute o fallite,
-collegamenti NetBird e allarmi critici del firewall. Per ognuna si vedono le ultime 24 ore, il solito (la mediana dei
-14 giorni prima, alla stessa ora) e l'andamento. Una misura è **anomala** quando arriva almeno al triplo del solito:
-è segnata e va guardata.
-
-Accanto, **Accessi sbagliati da sorgenti nuove**: gli IP e gli account con logon falliti nelle ultime 24 ore che nei
-14 giorni prima non si erano mai visti. Se non si possono calcolare, la pagina dice «Anomalie non calcolate» e perché.
 
 ## Le aree
 

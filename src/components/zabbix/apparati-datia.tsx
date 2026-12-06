@@ -32,7 +32,7 @@ import {
   nonVisto, spostaColonna, testoRete, valoriFiltro, type Filtri, type Gruppo, type IdColonna, type IdGruppo, type Vista,
 } from "@/lib/zabbix-lettura/vista-apparati";
 import { piuVecchioDelCentro, type ApparatoElenco, type StatoAgente, type StatoApparato } from "@/lib/zabbix-lettura/apparati";
-import type { EsitoAgente, EsitoFamiglia, EsitoModelli, EsitoProponi, EsitoRinomina, EsitoScrittura, EsitoStato, EsitoTogli } from "@/lib/zabbix-lettura/scrittura";
+import type { CampoModello, EsitoAgente, EsitoFamiglia, EsitoModelli, EsitoProponi, EsitoRinomina, EsitoScrittura, EsitoStato, EsitoTogli } from "@/lib/zabbix-lettura/scrittura";
 
 interface Risposta {
   letto: boolean;
@@ -43,6 +43,8 @@ interface Risposta {
   versioneCentro?: string | null;
   apparati?: ApparatoElenco[];
   modelliAdatti?: Record<string, string[]> | null;
+  /** Le credenziali che ogni modello chiede (06/12/2026); null con un centro che non le manda. */
+  campiModelli?: Record<string, CampoModello[]> | null;
   scrittura?: { possibile: boolean; motivo?: string };
   proxy?: Array<{ nome: string; inLinea: boolean }>;
 }
@@ -147,10 +149,49 @@ function BloccoComando({ titolo, comando, file }: { titolo: string; comando: str
 
 // ── Finestra dei modelli: aggiungere o togliere, su uno o più apparati ──
 
+/**
+ * Le credenziali di un modello che le chiede (06/12/2026, Riccardo: «prevedere in UI l'inserimento delle credenziali
+ * dei moduli che lo richiedono»). Le password restano nascoste; un campo vuoto prende il valore scritto in grigio.
+ * Vanno al centro con la scrittura e basta: DA-IPAM non le salva, Zabbix le tiene come macro segrete.
+ */
+function CampiCredenziali({ modello, campi, valori, cambia, spento }: {
+  modello: string;
+  campi: CampoModello[];
+  valori: Record<string, string>;
+  cambia: (v: Record<string, string>) => void;
+  spento: boolean;
+}) {
+  return (
+    <fieldset className="grid gap-2 rounded-md border p-2 sm:grid-cols-2" disabled={spento}>
+      <legend className="px-1 text-[13px] font-semibold">Credenziali per {modello}</legend>
+      {campi.map((c) => {
+        const id = `cred-${modello}-${c.macro}`.replace(/[^A-Za-z0-9-]/g, "_");
+        return (
+          <label key={c.macro} htmlFor={id} className="space-y-0.5 text-[13px]">
+            <span className="font-medium">{c.etichetta}</span>
+            <Input
+              id={id}
+              className="h-8 font-mono"
+              type={c.segreto ? "password" : "text"}
+              autoComplete={c.segreto ? "new-password" : "off"}
+              placeholder={c.predefinito}
+              value={valori[c.macro] ?? ""}
+              onChange={(e) => cambia({ ...valori, [c.macro]: e.target.value })}
+            />
+          </label>
+        );
+      })}
+    </fieldset>
+  );
+}
+
 type CambioModelli = { tipo: "aggiungi" | "togli"; apparati: ApparatoElenco[]; /** Il modello già scelto (dal «Togli» della scheda). */ modello?: string };
 
-function FinestraModelli({ cambio, adatti, chiudi, fatto }: { cambio: CambioModelli; adatti: Record<string, string[]> | null; chiudi: () => void; fatto: () => void }) {
+function FinestraModelli({ cambio, adatti, campi, chiudi, fatto }: { cambio: CambioModelli; adatti: Record<string, string[]> | null; campi: Record<string, CampoModello[]> | null; chiudi: () => void; fatto: () => void }) {
   const [modello, setModello] = useState<string>(cambio.modello ?? "");
+  const [valori, setValori] = useState<Record<string, string>>({});
+  const campiDi = cambio.tipo === "aggiungi" ? (campi?.[modello] ?? []) : [];
+  const conCredenziali = campiDi.length ? { credenziali: { [modello]: valori } } : {};
   const [prove, setProve] = useState<Map<string, { ok: true; esito: EsitoModelli } | { ok: false; errore: string }> | null>(null);
   const [lavoro, setLavoro] = useState<"prova" | "applica" | null>(null);
   const [esiti, setEsiti] = useState<Map<string, string> | null>(null);
@@ -168,7 +209,7 @@ function FinestraModelli({ cambio, adatti, chiudi, fatto }: { cambio: CambioMode
     setLavoro("prova");
     const m = new Map<string, { ok: true; esito: EsitoModelli } | { ok: false; errore: string }>();
     for (const a of cambio.apparati) {
-      const r = await postaConAttesa<EsitoModelli>("/api/zabbix/apparati/modelli", { hostid: a.hostid, [cambio.tipo]: [modello], prova: true });
+      const r = await postaConAttesa<EsitoModelli>("/api/zabbix/apparati/modelli", { hostid: a.hostid, [cambio.tipo]: [modello], prova: true, ...conCredenziali });
       m.set(a.chiave, r.ok ? { ok: true, esito: r.data } : { ok: false, errore: r.message });
       setProve(new Map(m));
     }
@@ -181,7 +222,7 @@ function FinestraModelli({ cambio, adatti, chiudi, fatto }: { cambio: CambioMode
     for (const a of cambio.apparati) {
       const p = prove?.get(a.chiave);
       if (!p?.ok || (p.esito.aggiunti.length === 0 && p.esito.tolti.length === 0)) continue;
-      const r = await postaConAttesa<EsitoModelli>("/api/zabbix/apparati/modelli", { hostid: a.hostid, [cambio.tipo]: [modello] });
+      const r = await postaConAttesa<EsitoModelli>("/api/zabbix/apparati/modelli", { hostid: a.hostid, [cambio.tipo]: [modello], ...conCredenziali });
       m.set(a.chiave, r.ok ? "fatto" : r.message);
       setEsiti(new Map(m));
     }
@@ -207,11 +248,14 @@ function FinestraModelli({ cambio, adatti, chiudi, fatto }: { cambio: CambioMode
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {scelte.map((m) => (
-                <Button key={m} type="button" size="sm" variant={modello === m ? "default" : "outline"} disabled={lavoro !== null || esiti !== null} onClick={() => { setModello(m); setProve(null); }}>
+                <Button key={m} type="button" size="sm" variant={modello === m ? "default" : "outline"} disabled={lavoro !== null || esiti !== null} onClick={() => { setModello(m); setProve(null); setValori({}); }}>
                   {m}
                 </Button>
               ))}
             </div>
+          )}
+          {campiDi.length > 0 && (
+            <CampiCredenziali modello={modello} campi={campiDi} valori={valori} spento={lavoro !== null || esiti !== null} cambia={(v) => { setValori(v); setProve(null); }} />
           )}
           {prove && (
             <ul className="divide-y text-sm">
@@ -367,13 +411,15 @@ function FinestraAgente({ apparati, chiudi }: { apparati: ApparatoElenco[]; chiu
   // Se il centro non sa dove l'agente deve mandare i dati (cliente senza proxy), lo si scrive qui una volta.
   const [indirizzo, setIndirizzo] = useState("");
   const [chiediIndirizzo, setChiediIndirizzo] = useState(false);
+  // 06/12/2026: i componenti dell'agente 2 per misurare SQL Server, PostgreSQL e MongoDB.
+  const [database, setDatabase] = useState(false);
 
   async function prepara() {
     setLavoro(true);
     setErrore(null);
     const fuori: Array<{ titolo: string; comando: string; file: string }> = [];
     const chiedi = async (sistema: "windows" | "linux", hostname: string | null) => {
-      const r = await postaConAttesa<EsitoAgente>("/api/zabbix/apparati/agente", { sistema, hostname, serverActive: indirizzo.trim() || null });
+      const r = await postaConAttesa<EsitoAgente>("/api/zabbix/apparati/agente", { sistema, hostname, serverActive: indirizzo.trim() || null, ...(database ? { database: true } : {}) });
       if (!r.ok && /indirizzo/.test(r.message)) setChiediIndirizzo(true);
       return r;
     };
@@ -415,6 +461,13 @@ function FinestraAgente({ apparati, chiudi }: { apparati: ApparatoElenco[]; chiu
             <label className="flex items-start gap-2">
               <input type="radio" name="modo" checked={modo === "linux_tutte"} onChange={() => setModo("linux_tutte")} disabled={!linux.length} className="mt-1" />
               <span><b>Tutti i Linux</b> — un comando solo, uguale per tutti: ogni macchina si presenta col suo nome.</span>
+            </label>
+            <label className="flex items-start gap-2 border-t pt-2">
+              <input type="checkbox" checked={database} onChange={(e) => setDatabase(e.target.checked)} className="mt-1" />
+              <span>
+                <b>Con i componenti per i database</b> — per misurare SQL Server, PostgreSQL o MongoDB su quella macchina. Dopo,
+                collega il modello del database con «Aggiungi un modello» e scrivi lì le sue credenziali.
+              </span>
             </label>
           </fieldset>
           {perTutte.length > 0 && !comandi && (
@@ -642,6 +695,8 @@ function FinestraProponi({ apparati, chiudi, fatto, segnala }: { apparati: Appar
   const [spuntati, setSpuntati] = useState<Set<string>>(new Set());
   const [fase, setFase] = useState<"leggo" | "pronto" | "applico" | "fatto">("leggo");
   const [esiti, setEsiti] = useState<Map<string, string>>(new Map());
+  /** Le credenziali scritte per un modello di un apparato (chiave `apparato|modello`); restano solo in questa finestra. */
+  const [credenziali, setCredenziali] = useState<Map<string, Record<string, string>>>(new Map());
   const chiaveMod = (a: ApparatoElenco, modello: string) => `${a.chiave}|${modello}`;
 
   useEffect(() => {
@@ -689,7 +744,14 @@ function FinestraProponi({ apparati, chiudi, fatto, segnala }: { apparati: Appar
         // Chi prende il posto di un altro modello (il ping) lo toglie nella stessa scrittura: insieme Zabbix li rifiuta.
         const riga = righe.get(a.chiave);
         const via = riga?.ok ? [...new Set(riga.esito.proposti.filter((x) => blocco.includes(x.modello)).flatMap((x) => x.sostituisce))].filter((m) => !blocco.includes(m)) : [];
-        const r = await postaConAttesa<EsitoModelli>("/api/zabbix/apparati/modelli", { hostid: a.hostid, aggiungi: blocco, ...(via.length ? { togli: via } : {}) });
+        const chiedono = riga?.ok ? riga.esito.proposti.filter((x) => blocco.includes(x.modello) && x.campi.length) : [];
+        const cred = Object.fromEntries(chiedono.map((x) => [x.modello, credenziali.get(chiaveMod(a, x.modello)) ?? {}]));
+        const r = await postaConAttesa<EsitoModelli>("/api/zabbix/apparati/modelli", {
+          hostid: a.hostid,
+          aggiungi: blocco,
+          ...(via.length ? { togli: via } : {}),
+          ...(chiedono.length ? { credenziali: cred } : {}),
+        });
         dettagli.push(r.ok ? (r.data.esito === "invariato" ? "c'erano già" : `aggiunti: ${r.data.aggiunti.join(", ")}${r.data.tolti?.length ? ` · tolti: ${r.data.tolti.join(", ")}` : ""}`) : `✕ ${r.message}`);
       }
       if (modelli.length) m.set(a.chiave, dettagli.join(" · "));
@@ -735,7 +797,8 @@ function FinestraProponi({ apparati, chiudi, fatto, segnala }: { apparati: Appar
                     {proposti.map((x) => {
                       const k = chiaveMod(a, x.modello);
                       return (
-                        <tr key={k}>
+                        <Fragment key={k}>
+                        <tr>
                           <td />
                           <td />
                           <td className="px-2 py-1">
@@ -746,6 +809,22 @@ function FinestraProponi({ apparati, chiudi, fatto, segnala }: { apparati: Appar
                           </td>
                           <td className="px-2 py-1 text-muted-foreground">{x.pronto ? "" : "▲ "}{perchePulito(x.perche)}</td>
                         </tr>
+                        {x.pronto && x.campi.length > 0 && spuntati.has(k) && (
+                          <tr>
+                            <td />
+                            <td />
+                            <td className="px-2 pb-2" colSpan={2}>
+                              <CampiCredenziali
+                                modello={x.modello}
+                                campi={x.campi}
+                                valori={credenziali.get(k) ?? {}}
+                                spento={fase === "applico" || fase === "fatto"}
+                                cambia={(v) => setCredenziali((p) => new Map(p).set(k, v))}
+                              />
+                            </td>
+                          </tr>
+                        )}
+                        </Fragment>
                       );
                     })}
                   </Fragment>
@@ -1528,7 +1607,7 @@ export function ApparatiDatia({ modo = "apparati" }: { modo?: "apparati" | "agen
       {finestra?.tipo === "famiglia" && <FinestraFamiglia apparati={finestra.apparati} famiglie={dati.famiglie ?? []} automatico={finestra.automatico} chiudi={() => setFinestra(null)} fatto={dopoScrittura} segnala={segnalaErrore} />}
       {finestra?.tipo === "proponi" && <FinestraProponi apparati={finestra.apparati} chiudi={() => setFinestra(null)} fatto={dopoScrittura} segnala={segnalaErrore} />}
       {finestra?.tipo === "rinomina" && <FinestraRinomina apparati={finestra.apparati} chiudi={() => setFinestra(null)} fatto={dopoScrittura} segnala={segnalaErrore} />}
-      {finestra?.tipo === "modelli" && <FinestraModelli cambio={finestra.cambio} adatti={dati.modelliAdatti ?? null} chiudi={() => setFinestra(null)} fatto={dopoScrittura} />}
+      {finestra?.tipo === "modelli" && <FinestraModelli cambio={finestra.cambio} adatti={dati.modelliAdatti ?? null} campi={dati.campiModelli ?? null} chiudi={() => setFinestra(null)} fatto={dopoScrittura} />}
       {finestra?.tipo === "stato" && <FinestraStato attivo={finestra.attivo} apparati={finestra.apparati} chiudi={() => setFinestra(null)} fatto={dopoScrittura} />}
       {finestra?.tipo === "togli" && (
         <FinestraTogli

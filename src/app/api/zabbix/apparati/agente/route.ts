@@ -16,6 +16,7 @@ const Corpo = z
     sistema: z.enum(["windows", "linux"]),
     hostname: z.string().max(128).nullable().optional(),
     serverActive: z.string().regex(/^(?:\d{1,3}\.){3}\d{1,3}$/).nullable().optional(),
+    database: z.boolean().optional(),
   })
   .strict();
 

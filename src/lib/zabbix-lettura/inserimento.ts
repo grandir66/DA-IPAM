@@ -210,7 +210,7 @@ export function salvaServerActive(db: Database.Database, ip: string): void {
 /** Il comando dell'agente da lanciare a mano sulla macchina (13/11/2026). */
 export function comandoAgenteApparato(
   d: DipendenzeInserimento,
-  a: { sistema: "windows" | "linux"; hostname?: string | null; serverActive?: string | null },
+  a: { sistema: "windows" | "linux"; hostname?: string | null; serverActive?: string | null; database?: boolean },
 ): Promise<Esito<EsitoAgente>> {
   return colCentro(d, (l) => comandoAgente(l, a));
 }

@@ -217,8 +217,19 @@ export const RispostaStorico = Testa.extend({
 export type RispostaStorico = z.infer<typeof RispostaStorico>;
 
 /** I modelli che la chiave di scrittura può collegare, per famiglia (13/11/2026). */
+/** Una credenziale che un modello chiede (06/12/2026): `macro` è il nome in Zabbix, `segreto` la vuole nascosta. */
+export const CampoModello = z.object({
+  macro: z.string(),
+  etichetta: z.string(),
+  segreto: z.boolean().catch(false),
+  predefinito: z.string().catch(""),
+});
+export type CampoModello = z.infer<typeof CampoModello>;
+
 export const RispostaModelli = Testa.extend({
   famiglie: z.record(z.string(), z.array(z.string())).catch({}),
+  /** 06/12/2026: le credenziali che ogni modello chiede (modello → campi); un centro vecchio non le manda. */
+  campi: z.record(z.string(), z.array(CampoModello)).catch({}),
 });
 export type RispostaModelli = z.infer<typeof RispostaModelli>;
 

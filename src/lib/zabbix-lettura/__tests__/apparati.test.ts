@@ -63,6 +63,16 @@ test("modelli: corpo con i soli campi pieni, esito letto, errori col testo nostr
   );
 });
 
+test("modelli: le credenziali passano al centro così come sono, e i componenti database solo se chiesti", async () => {
+  const { t, chiamate } = centro(200, { esito: "prova", hostid: "501", aggiunti: ["M"] });
+  const credenziali = { M: { "{$MSSQL.USER}": "zbx", "{$MSSQL.PASSWORD}": "x" } };
+  await cambiaModelli({ base: BASE, trasportoPost: t }, { hostid: "501", aggiungi: ["M"], prova: true, credenziali });
+  assert.deepEqual(chiamate[0]?.corpo, { hostid: "501", aggiungi: ["M"], prova: true, credenziali });
+  const a = centro(200, { sistema: "windows", comando: "msiexec …" });
+  await comandoAgente({ base: BASE, trasportoPost: a.t }, { sistema: "windows", hostname: "SRV", database: true });
+  assert.deepEqual(a.chiamate[0]?.corpo, { sistema: "windows", hostname: "SRV", database: true });
+});
+
 test("agente: senza nome è il comando per tutte le macchine", async () => {
   const { t, chiamate } = centro(200, { sistema: "windows", hostname: "", per_tutte: true, server_active: "192.0.2.1", comando: "msiexec …" });
   const r = await comandoAgente({ base: BASE, trasportoPost: t }, { sistema: "windows", hostname: "  " });

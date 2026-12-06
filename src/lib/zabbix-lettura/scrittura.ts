@@ -10,7 +10,8 @@
  * Senza import lato server: il trasporto si passa, come per la lettura.
  */
 import { z } from "zod";
-import { ErroreApi, TESTO_CODICE_ERRORE } from "./api";
+import { CampoModello, ErroreApi, TESTO_CODICE_ERRORE } from "./api";
+export { CampoModello } from "./api";
 import { ErroreLettura, type TrasportoPost } from "./trasporto";
 
 /** Il testo quando la rotta nuova non c'è sul centro (404): la pagina spegne i pulsanti nuovi e lo dice. */
@@ -175,6 +176,11 @@ export interface CambioModelli {
   aggiungi?: string[];
   togli?: string[];
   prova?: boolean;
+  /**
+   * Per i modelli che le chiedono (database, Proxmox, VMware…): modello → macro → valore (06/12/2026). Passano al
+   * centro e basta: DA-IPAM non le salva e non le scrive nei log; il centro le mette in Zabbix come macro segrete.
+   */
+  credenziali?: Record<string, Record<string, string>>;
 }
 
 /** Aggiunge e toglie modelli a un apparato del cliente. Togliere cancella le misure di quel modello. */
@@ -183,6 +189,7 @@ export async function cambiaModelli(l: { base: URL; trasportoPost: TrasportoPost
   if (c.aggiungi?.length) corpo.aggiungi = c.aggiungi;
   if (c.togli?.length) corpo.togli = c.togli;
   if (c.prova) corpo.prova = true;
+  if (c.credenziali && Object.keys(c.credenziali).length) corpo.credenziali = c.credenziali;
   return posta(l, "/api/scrittura/v1/modelli", corpo, EsitoModelli);
 }
 
@@ -198,9 +205,11 @@ export type EsitoAgente = z.infer<typeof EsitoAgente>;
 /** Il comando dell'agente. Senza `hostname`: uno solo per tutte le macchine (usa il loro nome). */
 export async function comandoAgente(
   l: { base: URL; trasportoPost: TrasportoPost },
-  a: { sistema: "windows" | "linux"; hostname?: string | null; serverActive?: string | null },
+  a: { sistema: "windows" | "linux"; hostname?: string | null; serverActive?: string | null; database?: boolean },
 ): Promise<EsitoAgente> {
   const corpo: Record<string, unknown> = { sistema: a.sistema };
+  // 06/12/2026: anche i componenti dell'agente 2 per i database (SQL Server, PostgreSQL, MongoDB).
+  if (a.database) corpo.database = true;
   if (a.hostname && a.hostname.trim()) corpo.hostname = a.hostname.trim();
   if (a.serverActive && a.serverActive.trim()) corpo.server_active = a.serverActive.trim();
   return posta(l, "/api/scrittura/v1/agente", corpo, EsitoAgente);
@@ -326,6 +335,8 @@ export const ModelloProposto = z.object({
   perche: z.string().catch(""),
   /** I modelli di cui prende il posto (oggi solo «ICMP Ping»): si tolgono nella stessa scrittura. */
   sostituisce: z.array(z.string()).catch([]),
+  /** Le credenziali da scrivere nella finestra prima di collegarlo; vuoto se non ne chiede. */
+  campi: z.array(CampoModello).catch([]),
 });
 export type ModelloProposto = z.infer<typeof ModelloProposto>;
 

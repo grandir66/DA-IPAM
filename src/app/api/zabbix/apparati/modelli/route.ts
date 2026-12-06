@@ -18,6 +18,10 @@ const Corpo = z
     aggiungi: z.array(z.string().min(1).max(120)).max(10).optional(),
     togli: z.array(z.string().min(1).max(120)).max(10).optional(),
     prova: z.boolean().optional(),
+    // 06/12/2026: modello → macro → valore. Si inoltrano al centro e basta: niente salvataggio, niente log.
+    credenziali: z
+      .record(z.string().min(1).max(120), z.record(z.string().regex(/^\{\$[A-Z0-9_.]{1,60}\}$/), z.string().max(1024)))
+      .optional(),
   })
   .strict();
 

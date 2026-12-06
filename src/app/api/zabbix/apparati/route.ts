@@ -44,6 +44,7 @@ export async function GET() {
         versioneCentro: l.famiglie.versione_centro,
         apparati: elencoApparati({ host: l.centro.host, famiglie: l.famiglie.host, problemi: l.centro.problemi.problemi, vecchio: l.centro.vecchio, ipam }),
         modelliAdatti: modelli?.famiglie ?? null,
+        campiModelli: modelli?.campi ?? null,
         proxy: l.centro.cliente.proxy.map((p) => ({ nome: p.nome, inLinea: p.in_linea })),
         scrittura: scrittura ? { possibile: false, motivo: scrittura } : { possibile: true },
       },

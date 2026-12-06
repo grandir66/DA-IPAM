@@ -6,6 +6,10 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-06 — DatIA Mon: credenziali dei modelli e componenti per i database
+
+- **Aggiunto** — In «Aggiungi un modello» e in «Proponi i modelli», un modello che chiede credenziali (SQL Server, MySQL, PostgreSQL, MongoDB, Redis, Proxmox, VMware, Hikvision) mostra i suoi campi; le password restano nascoste. Passano al centro DA-Zabbix con la scrittura: DA-IPAM non le salva né le registra, Zabbix le tiene come macro segrete dell'host. In «Prepara l'agente» la casella «Con i componenti per i database» aggiunge al comando i plugin dell'agente 2. Perché: Riccardo, 06/12, «prevedere in UI l'inserimento delle credenziali dei moduli che lo richiedono», anche per MySQL e PostgreSQL.
+
 ## 2026-12-06 — DATIA MONITORING: prendere in carico, commentare e chiudere i problemi
 
 - **Aggiunto** — Nei «Problemi aperti» della pagina del monitoraggio l'amministratore ha «Prendi in carico», «Commenta» e «Chiudi». L'azione va in Zabbix attraverso il centro DA-Zabbix, firmata «da DA-IPAM» col nome di chi l'ha fatta; «Chiudi» vale solo dove Zabbix lo permette. Chi entra come cliente continua a leggere e basta. Perché: Riccardo, 06/12, «allarmi vecchi che non posso gestire o prendere in carico».

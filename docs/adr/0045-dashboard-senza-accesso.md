@@ -62,6 +62,14 @@ Si apre senza accesso **una sola pagina**, `/vetrina/<chiave>` (Server Component
   all'elenco chiuso di `lib/vetrina/riquadri.ts` con le sue etichette, e la prova `riquadri.test.ts` lo controlla.
 - Un grafico vero (oggi solo numeri) richiede un componente nuovo che riceva serie di numeri, non i componenti interni.
 
+## Aggiornamento del 06/12/2026
+
+La disposizione a riquadri (`lib/vetrina/riquadri.ts`, `riquadri-vetrina.tsx`, la rotta `vetrina/disposizione`, il segno
+`senzaAccesso` della libreria) è tolta: dal 05/12 la pagina è lo schermo fisso della tavola (`lib/vetrina/schermo.ts`,
+`components/vetrina/schermo-ufficio.tsx`). Dove sopra si dice «riquadri.ts» e «riquadri.test.ts», oggi valgono
+`schermo.ts` (freni `soloCifra`/`soloSerie`, etichette scritte nel codice) e `schermo.test.ts`. Chiave, percorso e
+freno restano come sono.
+
 ## Riferimenti
 
 - Piano `docs/superpowers/plans/2026-12-02-dashboard-unica.md`, tappa 3; tavola `docs/superpowers/tavole/2026-12-02-dashboard-unica.html` (oggetti 6-10).

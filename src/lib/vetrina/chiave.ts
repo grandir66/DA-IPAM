@@ -3,7 +3,8 @@
  * autenticazione»). Zona rossa: autenticazione. ADR 0045.
  *
  * - Lo stato sta in `tenant_settings` del cliente: `casa.vetrina.accesa` (assente = spenta),
- *   `casa.vetrina.disposizione` (assente = vuota), `casa.vetrina.chiave_hash`, `casa.vetrina.aperta_il`.
+ *   `casa.vetrina.chiave_hash`, `casa.vetrina.aperta_il`, `casa.vetrina.numeri` (i cinque numeri grandi).
+ *   (`casa.vetrina.disposizione`, della prima disposizione a riquadri, non si legge più dal 06/12/2026.)
  * - La chiave è di 32 byte casuali in base64url (43 caratteri). Nel database sta solo il suo SHA-256: la chiave
  *   intera si vede una volta, quando si crea o si cambia; per riaverla si cambia.
  * - Il confronto è a tempo costante (`timingSafeEqual` sui due SHA-256, sempre lunghi uguali).
@@ -11,12 +12,10 @@
  */
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type Database from "better-sqlite3";
-import { RIQUADRI_CASA, normalizza, type VoceDisposizione } from "@/lib/cliente/casa";
 import { normalizzaNumeri, type IdNumero } from "./schermo";
 
 export const CHIAVI_VETRINA = {
   accesa: "casa.vetrina.accesa",
-  disposizione: "casa.vetrina.disposizione",
   hash: "casa.vetrina.chiave_hash",
   apertaIl: "casa.vetrina.aperta_il",
 } as const;
@@ -90,32 +89,6 @@ export function cambiaChiave(db: Database.Database): string {
 
 export function segnaApertura(db: Database.Database, ora: Date = new Date()): void {
   scrivi(db, CHIAVI_VETRINA.apertaIl, ora.toISOString());
-}
-
-/** I riquadri che possono stare senza accesso: solo quelli fatti di soli numeri (`senzaAccesso`). */
-export const LIBRERIA_VETRINA = RIQUADRI_CASA.filter((r) => r.senzaAccesso === true);
-
-/** Pura. Solo i riquadri ammessi e solo quelli dati: niente si aggiunge da solo (nasce vuota). */
-export function normalizzaVetrina(salvata: unknown): VoceDisposizione[] {
-  if (!Array.isArray(salvata)) return [];
-  const dati = new Set(salvata.map((v) => (v && typeof v === "object" ? (v as { id?: unknown }).id : null)).filter((id): id is string => typeof id === "string"));
-  return normalizza(salvata, LIBRERIA_VETRINA).filter((v) => dati.has(v.id));
-}
-
-export function leggiDisposizioneVetrina(db: Database.Database): VoceDisposizione[] {
-  const v = leggi(db, CHIAVI_VETRINA.disposizione);
-  if (!v) return [];
-  try {
-    return normalizzaVetrina(JSON.parse(v));
-  } catch {
-    return [];
-  }
-}
-
-export function salvaDisposizioneVetrina(db: Database.Database, voci: unknown): VoceDisposizione[] {
-  const pulite = normalizzaVetrina(voci);
-  scrivi(db, CHIAVI_VETRINA.disposizione, JSON.stringify(pulite));
-  return pulite;
 }
 
 export function candidatoDa(db: Database.Database, codice: string): CandidatoVetrina {

@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import Database from "better-sqlite3";
 import {
   CHIAVI_VETRINA, cambiaChiave, candidatoDa, chiaveCorrisponde, formaValida, generaChiave, hashChiave, impostaAccesa,
-  leggiDisposizioneVetrina, leggiStatoVetrina, salvaDisposizioneVetrina, trovaTenant,
+  leggiStatoVetrina, trovaTenant,
 } from "../chiave";
 
 function dbFinto(): Database.Database {
@@ -40,10 +40,9 @@ test("3.1 il confronto: giusta sì, sbagliata o senza hash no", () => {
   assert.equal(chiaveCorrisponde(chiave, "abc"), false);
 });
 
-test("3.1 nasce spenta, vuota e senza chiave", () => {
+test("3.1 nasce spenta e senza chiave", () => {
   const db = dbFinto();
   assert.deepEqual(leggiStatoVetrina(db), { accesa: false, haChiave: false, apertaIl: null });
-  assert.deepEqual(leggiDisposizioneVetrina(db), []);
 });
 
 test("3.1 nel database sta solo l'hash, mai la chiave", () => {
@@ -56,20 +55,12 @@ test("3.1 nel database sta solo l'hash, mai la chiave", () => {
   assert.equal(leggiStatoVetrina(db).haChiave, true);
 });
 
-test("3.1 accendere e spegnere; la disposizione tiene solo riquadri fatti di numeri", () => {
+test("3.1 accendere e spegnere", () => {
   const db = dbFinto();
   impostaAccesa(db, true);
   assert.equal(leggiStatoVetrina(db).accesa, true);
   impostaAccesa(db, false);
   assert.equal(leggiStatoVetrina(db).accesa, false);
-  const salvata = salvaDisposizioneVetrina(db, [
-    { id: "indicatori", l: 12, a: 1, visibile: true },
-    { id: "transizioni", l: 6, a: 4, visibile: true },
-    { id: "accessi-utenti", l: 3, a: 4, visibile: true },
-    { id: "mod-esva", l: 3, a: 2, visibile: true },
-  ]);
-  assert.deepEqual(salvata.map((v) => v.id), ["indicatori", "mod-esva"]);
-  assert.deepEqual(leggiDisposizioneVetrina(db).map((v) => v.id), ["indicatori", "mod-esva"]);
 });
 
 test("3.2 il tenant viene dalla chiave; spenta, sbagliata e vecchia danno lo stesso «non trovata»", () => {

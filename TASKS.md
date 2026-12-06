@@ -129,7 +129,7 @@ Rilievi:
     5. Aggiornamenti, se il modulo è acceso (computer seguiti, senza accesso, installazioni fallite 7 giorni).
     6. Controllo remoto, se il modulo è acceso (agenti collegati su installati).
     Lo stesso vale per i cinque numeri grandi: un numero che non si sa lascia il posto al successivo dei candidati con un valore. Ogni riquadro di riserva passa dagli stessi freni (solo numeri ed etichette fisse) e dalle stesse prove con fonti avvelenate.
-  - [ ] Pulizia dopo: la vecchia disposizione a riquadri della vetrina (`riquadri.ts`, `riquadri-vetrina.tsx`, `/api/vista-cliente/vetrina/disposizione`, `pagina.ts → riquadriVetrina`) non la usa più nessuno; da togliere insieme al segno `senzaAccesso` della libreria.
+  - [x] **Fatta il 06/12** (Riccardo: «Mail Security va bene così, fai la pulizia»; scostamento di Mail Security confermato). Pulizia: la vecchia disposizione a riquadri della vetrina (`riquadri.ts`, `riquadri-vetrina.tsx`, `/api/vista-cliente/vetrina/disposizione`, `pagina.ts → riquadriVetrina`) non la usa più nessuno; da togliere insieme al segno `senzaAccesso` della libreria.
   - [ ] Idea di Riccardo, 05/12: «eventualmente ne creeremo una aggiuntiva con dati di dettaglio che si presenterà in modo alternato». Seconda schermata a rotazione con la prima; non ora.
 - [x] 05/12 — Menu: «la pagina applicativi con le singole voci ora ha poco senso; il controllo remoto è una opzione e va promossa a menù». Fatto in v0.9.1476: «Controllo remoto» di primo livello, «Applicativi» → «Console esterne» con le sole console. Non visto a schermo.
 

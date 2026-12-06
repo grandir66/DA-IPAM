@@ -6,6 +6,10 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-06 — Dashboard senza accesso: tolta la vecchia disposizione a riquadri
+
+- **Tolto** — `lib/vetrina/riquadri.ts`, `components/vetrina/riquadri-vetrina.tsx`, la rotta `PUT /api/vista-cliente/vetrina/disposizione`, `riquadriVetrina`/`anteprimaVetrina` e il segno `senzaAccesso` della libreria della Dashboard. Perché: dal 05/12 la pagina senza accesso è lo schermo fisso della tavola e nessuno li usava più; una rotta che scrive in meno su una zona rossa. La riga `casa.vetrina.disposizione` già salvata resta nel database e non si legge. Riccardo, 06/12: confermati la regola della fascia e Mail Security com'è.
+
 ## 2026-12-06 — DatIA Mon: dopo una scrittura sul centro si rilegge anche lo storico
 
 - **Corretto** — Dopo un «Togli da Zabbix» (o un'altra scrittura sul centro) DA-IPAM svuota anche la memoria dello storico, non solo apparati e problemi. Perché: tolti tre router, la pagina del monitoraggio poteva ancora contarli fino a dieci minuti.

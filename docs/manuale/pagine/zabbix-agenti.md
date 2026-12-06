@@ -18,7 +18,7 @@ tasto destro e scheda di lato funzionano allo stesso modo. Solo per amministrato
 - Le colonne di serie: **Agente**, **Apparato**, **IP**, **Sistema**, **Nome in Zabbix** (quello che l'agente deve
   dichiarare), **Stato**, **Rete · VLAN**, **Proxy**.
 - **Prepara l'agente…** sui selezionati: un comando per macchina, oppure uno solo per tutte che usa il nome della
-  macchina (per GPO o Intune). L'agente lo installa sempre una persona.
+  macchina (per GPO o Intune). L'agente lo installa una persona col comando, oppure DA-IPAM via WinRM dove la macchina ha una credenziale WinRM legata (dal 07/12).
 
 ## Come si usa
 

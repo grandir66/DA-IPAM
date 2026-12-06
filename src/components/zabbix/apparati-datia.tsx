@@ -32,6 +32,7 @@ import {
   nonVisto, spostaColonna, testoRete, valoriFiltro, type Filtri, type Gruppo, type IdColonna, type IdGruppo, type Vista,
 } from "@/lib/zabbix-lettura/vista-apparati";
 import { piuVecchioDelCentro, type ApparatoElenco, type StatoAgente, type StatoApparato } from "@/lib/zabbix-lettura/apparati";
+import type { EsitoInstallazione } from "@/lib/zabbix-lettura/agente-winrm";
 import type { CampoModello, EsitoAgente, EsitoFamiglia, EsitoModelli, EsitoProponi, EsitoRinomina, EsitoScrittura, EsitoStato, EsitoTogli } from "@/lib/zabbix-lettura/scrittura";
 
 interface Risposta {
@@ -413,6 +414,22 @@ function FinestraAgente({ apparati, chiudi }: { apparati: ApparatoElenco[]; chiu
   const [chiediIndirizzo, setChiediIndirizzo] = useState(false);
   // 06/12/2026: i componenti dell'agente 2 per misurare SQL Server, PostgreSQL e MongoDB.
   const [database, setDatabase] = useState(false);
+  // 07/12/2026 (Riccardo: «Sì, falla»): le Windows con credenziale WinRM si installano da qui, una dopo l'altra.
+  const viaWinrm = windows.filter((a) => a.schedaIpam !== null && a.hostTecnico);
+  const [installati, setInstallati] = useState<Map<string, EsitoInstallazione | null> | null>(null);
+
+  async function installa() {
+    setLavoro(true);
+    setErrore(null);
+    const m = new Map<string, EsitoInstallazione | null>(viaWinrm.map((a) => [a.chiave, null]));
+    setInstallati(new Map(m));
+    for (const a of viaWinrm) {
+      const r = await postaConAttesa<EsitoInstallazione>("/api/zabbix/apparati/agente/installa", { ipamId: a.schedaIpam, hostname: a.hostTecnico, ...(database ? { database: true } : {}) });
+      m.set(a.chiave, r.ok ? r.data : { esito: "errore", messaggio: r.message, uscita: "" });
+      setInstallati(new Map(m));
+    }
+    setLavoro(false);
+  }
 
   async function prepara() {
     setLavoro(true);
@@ -446,7 +463,10 @@ function FinestraAgente({ apparati, chiudi }: { apparati: ApparatoElenco[]; chiu
       <DialogContent className={DIALOG_PANEL_WIDE_CLASS}>
         <DialogHeader className="shrink-0 border-b border-border/50 px-4 pt-4 pb-3">
           <DialogTitle className="text-lg">Prepara l&apos;agente · {windows.length} Windows, {linux.length} Linux</DialogTitle>
-          <DialogDescription>L&apos;agente manda i dati al proxy di questo cliente: nessuna porta da aprire. L&apos;installazione la fa sempre una persona.</DialogDescription>
+          <DialogDescription>
+            L&apos;agente manda i dati al proxy di questo cliente: nessuna porta da aprire. «Prepara» dà il comando da lanciare a mano;
+            «Installa via WinRM» lo lancia da qui sulle Windows con una credenziale WinRM legata.
+          </DialogDescription>
         </DialogHeader>
         <DialogScrollableArea className="space-y-3 px-4 py-3">
           <fieldset className="space-y-1.5 text-sm" disabled={lavoro || comandi !== null}>
@@ -492,10 +512,37 @@ function FinestraAgente({ apparati, chiudi }: { apparati: ApparatoElenco[]; chiu
               <Input id="agente-indirizzo" className="h-8 max-w-xs font-mono" placeholder="192.168.4.15" value={indirizzo} onChange={(e) => setIndirizzo(e.target.value)} />
             </div>
           )}
+          {installati && (
+            <ul className="divide-y rounded-md border text-sm">
+              {viaWinrm.map((a) => {
+                const e = installati.get(a.chiave);
+                const segno = !e ? "…" : e.esito === "fatto" ? "✓" : e.esito === "errore" ? "✕" : "?";
+                return (
+                  <li key={a.chiave} className="flex gap-3 px-2 py-1.5">
+                    <span className="w-56 min-w-0 truncate font-medium">{a.nome}</span>
+                    <span className={e?.esito === "fatto" ? "flex-1 font-semibold" : "flex-1"}>
+                      {segno} {e ? e.messaggio : lavoro ? "in corso (può volerci qualche minuto)" : "in attesa"}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
           {comandi?.map((c) => <BloccoComando key={c.titolo} {...c} />)}
         </DialogScrollableArea>
         <DialogFooter className="border-t px-4 py-3">
-          {!comandi && (
+          {!comandi && !installati && viaWinrm.length > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={lavoro}
+              title="Usa la credenziale WinRM legata a ogni macchina: installa e avvia l'agente senza entrare nella macchina"
+              onClick={() => void installa()}
+            >
+              Installa via WinRM ({viaWinrm.length})
+            </Button>
+          )}
+          {!comandi && !installati && (
             <Button type="button" disabled={lavoro || !conAgente.length} onClick={() => void prepara()}>
               {lavoro && <Loader2 className="mr-1 size-4 animate-spin" />}Prepara
             </Button>

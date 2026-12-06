@@ -442,8 +442,13 @@ export async function leggiModelliCentro(d: DipendenzePannello): Promise<Rispost
   }
 }
 
-/** Dopo un cambio di modelli o un apparato aggiunto: la prossima lettura chiede di nuovo al centro. */
+/**
+ * Dopo una scrittura sul centro (modelli, aggiunta, togli, sospendi…): la prossima lettura chiede di nuovo al centro.
+ * Anche lo storico (06/12/2026: tolti tre router, la pagina del monitoraggio poteva tenerli fino a dieci minuti nei
+ * conti dello storico; il centro svuota già tutte e tre le sue memorie a ogni scrittura).
+ */
 export function dimenticaFamiglie(tenant: string): void {
   cacheFamiglie.delete(tenant);
   cacheLetture.delete(tenant);
+  cacheStorico.delete(tenant);
 }

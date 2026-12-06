@@ -6,6 +6,10 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-06 — DatIA Mon: dopo una scrittura sul centro si rilegge anche lo storico
+
+- **Corretto** — Dopo un «Togli da Zabbix» (o un'altra scrittura sul centro) DA-IPAM svuota anche la memoria dello storico, non solo apparati e problemi. Perché: tolti tre router, la pagina del monitoraggio poteva ancora contarli fino a dieci minuti.
+
 ## 2026-12-06 — SIEM: anomalie in cima, VPN senza rumore
 
 Riccardo, 06/12: «nella console siem dovremmo vedere più che altro informazioni significative, le anomalie… sapere quante volte viene instaurato un tunnel ipsec è insignificante».

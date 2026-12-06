@@ -140,9 +140,14 @@ export const LIVELLO_NOTEVOLE = 10;
  * dei notevoli del firewall»). La regola 100441 di DA-Wazuh dà livello 12 a OGNI allarme Stormshield «pri=1»: a Domarc
  * in 7 giorni erano 193.627 notevoli su 562.801 eventi del firewall, quasi tutti questi. Restano fra gli eventi e
  * nell'elenco dell'area; non contano fra i notevoli né fra gli allarmi critici delle anomalie. «Active attack» resta.
+ * Stesso trattamento per i login di servizio sugli apparati di rete (sotto).
  */
 export const ALLARMI_DI_ROUTINE: readonly string[] = [
   "IP address spoofing", "DNS query mismatch", "SSL version mismatch", "ALPN custom protocol", "ALPN denied protocol", "NTP : version denied",
+  // Rete (06/12, Riccardo: «Sì, anche la Rete»): il decoder MikroTik dà livello 12 a ogni login e logout. A Domarc in 7
+  // giorni 21.271 notevoli, quasi tutti l'utente `domarc` dei nostri strumenti (IPAM 192.168.4.8, 192.168.30.8,
+  // 192.168.5.8). Un logout non dice niente; il login di un altro utente resta notevole.
+  "logged out from", "User domarc logged in from",
 ];
 
 /** Il filtro dei notevoli: livello almeno `livello`, senza gli allarmi di routine. */

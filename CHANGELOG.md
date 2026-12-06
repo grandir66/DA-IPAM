@@ -6,6 +6,10 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-07 — SIEM: i notevoli della Rete senza i login di servizio
+
+Riccardo, 06/12: «Sì, anche la Rete». Il decoder MikroTik dà livello 12 a ogni login e logout: a Domarc in 7 giorni 21.271 notevoli, quasi tutti l'utente `domarc` dei nostri strumenti. Non contano più fra i notevoli i logout e i login di `domarc`; il login di un altro utente resta notevole.
+
 ## 2026-12-06 — SIEM: i notevoli del firewall senza gli allarmi di routine
 
 Riccardo, 06/12: «sistema anche la soglia dei notevoli del firewall». A Domarc in 7 giorni erano notevoli 193.627 eventi su 562.801 del firewall: la regola 100441 di DA-Wazuh dà livello 12 a ogni allarme Stormshield «pri=1». In testa c'erano falsificazione d'indirizzo IP (42.192), DNS non corrispondente (26.131), versione SSL (25.557) e protocolli ALPN (13.521). Questi esiti (`ALLARMI_DI_ROUTINE` in `lib/siem/aree.ts`) non contano più fra i notevoli né fra gli allarmi critici delle anomalie, ma restano fra gli eventi. «Active attack» resta notevole.

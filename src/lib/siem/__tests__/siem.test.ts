@@ -129,6 +129,7 @@ it("i notevoli non contano gli allarmi di routine del firewall (06/12)", () => {
   const corpo = JSON.stringify(corpoPanoramica("2026-12-01T00:00:00Z", "day"));
   for (const d of ALLARMI_DI_ROUTINE) assert.ok(corpo.includes(`*${d}*`), d);
   assert.ok(!corpo.includes("Active attack")); // l'attacco in corso resta notevole
+  assert.ok(corpo.includes("*User domarc logged in from*") && !corpo.includes("*logged in from*")); // il login di un altro utente resta notevole
   const f = filtroNotevoli(12) as { bool: { filter: Array<{ range: { "rule.level": { gte: number } } }>; must_not: unknown[] } };
   assert.equal(f.bool.filter[0].range["rule.level"].gte, 12);
   assert.equal(f.bool.must_not.length, ALLARMI_DI_ROUTINE.length);

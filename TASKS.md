@@ -40,6 +40,11 @@ Non controllati in questo giro: Porte di rete (262 libere su 468), Topologia, Do
 
 - [x] Corrette e rilasciate in v0.9.1485 su `dev` (non ancora sull'hub, aggiornamento rimandato): tipi del Log di sicurezza, Health AD senza i rilievi diagnostici. Prove `kpi-dashboard` e `log-sicurezza` verdi; la tabella finta della prova ora ha `rule_id` come lo schema vero.
 - [x] **Domande a Riccardo** (06/12) — Riccardo, 06/12: «sì a tutte e cinque, procedi». Fatte tutte in v0.9.1486 (prove mirate verdi, `tsc` ed `eslint` puliti; non guardate a schermo, l'hub è ancora alla 1483). Indexer non provato dal vivo per occorrenze e blocchi: se non risponde, si torna al conto vecchio.
+- [x] Visto sull'hub 533 alla v0.9.1486, che si è aggiornato da solo alle 16:53 UTC con la salute a posto. Testo della pagina letto alle 17:15 UTC con `prova-claude`:
+  - Dashboard: «Apparati 389 · senza doppi · 175 accesi», «Non controllati 24 h 85», Health AD «3 critici · 11 alti», Accessi falliti 24 h 819, Account bloccati 30g **108** senza la nota «stima».
+  - I 108 coincidono con la somma delle righe 4740 degli agenti negli Allarmi a 30 giorni (20+22+30+14+13+5+4). Le righe dei DC lette direttamente (34) erano il doppio conteggio della stima.
+  - Log di sicurezza: 29.034 occorrenze, 33 tipi, barre per giorno che sommano al totale. Due tipi a 210 su 4 computer: coincidenza, confrontata riga per riga con la colonna Occorrenze degli Allarmi a 7 giorni (206+4+4+4 e 189+16+4+1, finestra di 168 h contro dalla mezzanotte di 6 giorni fa).
+  - ESET: testata «63 macchine, 34 ferme da oltre 30 giorni».
   1. Sulla stessa Dashboard «Host 420 · Offline 90» (indirizzi), «Apparati 389 · 175 accesi» (host senza doppi) e il grafico «Online 197 · Offline 13 · Sconosciuti 84» (sconosciuto = non controllato nelle 24 ore). Rinomino nel grafico «Sconosciuti» in «non controllati 24 h» e «Apparati» in «apparati (senza doppi)», o tieni i conti come sono?
   2. «Avvisi» nel Log di sicurezza contano le righe raggruppate, non le occorrenze. «Troppi accessi Windows falliti: 4 avvisi» sta accanto a «821 accessi falliti in 24 h». Conto le occorrenze nella finestra, come fa ora Allarmi, o resta un avviso per riga?
   3. «Accessi falliti 24h» somma 24 barre orarie: le 23 ore piene più quella in corso, fino a un'ora in meno. Va bene così o le 24 ore piene?

@@ -1,5 +1,14 @@
 # TASKS — DA-IPAM
 
+## 2026-12-07 — Link «Apri in Grafana» dalla pagina del monitoraggio (da DA-Zabbix, tappa T5)
+
+Riccardo, 07/12 (in DA-Zabbix): le dashboard Grafana dei clienti diventano il più possibile simili al Cruscotto di
+IPAM. Per IPAM ha scelto: **tiene il suo Cruscotto e mette solo un link «Apri in Grafana»** alla dashboard del
+cliente; niente pannelli di Grafana incorporati (andrebbe aperto Grafana all'incorporamento). Disegno e tappe nel repo
+DA-Zabbix: `docs/superpowers/specs/2026-12-07-apparati-solo-proxy-design.md`, `TASKS.md` sezione del 07/12.
+- [ ] Link «Apri in Grafana» nella pagina del monitoraggio del cliente, quando la dashboard nuova (DA-Zabbix, T4) è
+  in produzione.
+
 ## 2026-12-08 — Assegnazione degli apparati sotto Apparati
 
 Riccardo: «La pagina Abbinamenti, che adesso è sotto Inventario, in realtà potrebbe finire assolutamente sotto Apparati, perché è un dato importante: abbinare un oggetto a un utente letto da Active Directory o da altre parti… tutto il sistema di assegnazione andrebbe posizionato in quel luogo, e ottimizzato per il mapping».

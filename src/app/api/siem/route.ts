@@ -65,8 +65,11 @@ export async function GET(request: Request) {
     const nostri = [...clausoleNostri(collectSelfIdentity(db)), clausolaPostaAltrui(dominiEsva(db))];
 
     if (vista === "panoramica") {
-      const { riepilogo: agenti } = agentiSiem(db);
-      const cve = riepilogoCve(db);
+      // I due conti sul database (agenti con le loro CVE, riepilogo delle vulnerabilità) leggono tutta `wazuh_vuln`:
+      // 1,7 s a processo fermo sull'hub 533 (07/12/2026). Cambiano solo con la sincronizzazione: si tengono 2 minuti.
+      const cliente = getCurrentTenantCode() ?? "";
+      const { riepilogo: agenti } = await memoriaBreve(`siem-agenti:${cliente}`, 120_000, () => agentiSiem(db));
+      const cve = await memoriaBreve(`siem-cve:${cliente}`, 120_000, () => riepilogoCve(db));
       const base = { periodo: periodo.id, aree: AREE_SIEM.map(({ id, nome, descrizione, fonte, voci }) => ({ id, nome, descrizione, fonte, voci: voci.map(({ id: v, nome: n }) => ({ id: v, nome: n })) })), agenti, cve, allarmiAperti: allarmiAperti(db) };
       if (!indexer) return NextResponse.json({ ...base, eventi: null, erroreEventi: "Indexer di Wazuh non configurato: si mostrano solo agenti e vulnerabilità." });
       // Anomalie (06/12): sempre ultime 24 ore contro i 14 giorni prima, qualunque sia il periodo scelto. Una lettura

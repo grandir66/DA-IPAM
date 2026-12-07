@@ -94,7 +94,7 @@ export function leggiPanoramica(risposta: Agg): RisultatoPanoramica {
 /** Campi letti di ogni evento: solo quelli che la tabella mostra (mai `full_log` intero, che può essere enorme). */
 export const CAMPI_EVENTO = [
   "timestamp", "rule.id", "rule.level", "rule.description", "rule.groups", "rule.mitre.tactic",
-  "agent.id", "agent.name", "agent.ip", "location",
+  "agent.id", "agent.name", "agent.ip", "location", "predecoder.hostname",
   "data.srcip", "data.srcuser", "data.dstuser", "data.dstip", "data.url",
   "data.win.eventdata.targetUserName", "data.win.eventdata.subjectUserName", "data.win.eventdata.ipAddress",
   "data.win.eventdata.shareName", "data.win.eventdata.relativeTargetName", "data.win.eventdata.objectName",
@@ -180,13 +180,16 @@ export function eventoDaDocumento(src: Agg): EventoSiem {
   const location = s("location");
   const cartella = [s("data.win.eventdata.shareName"), s("data.win.eventdata.relativeTargetName")].filter(Boolean).join("\\");
   const tattiche = scendi(src, "rule.mitre.tactic");
+  // Un syslog ricevuto dal manager (agente 000) è dell'apparato che l'ha mandato: si mostra il suo nome
+  // (07/12, Riccardo: «metti esva.domarc.it nella colonna host» al posto di «da-wazuh»).
+  const apparato = s("agent.id") === "000" ? s("predecoder.hostname") : null;
   return {
     quando: s("timestamp") ?? "",
     livello: num(scendi(src, "rule.level")),
     regola: s("rule.id") ?? "",
     descrizione: s("rule.description") ?? "",
-    agenteId: s("agent.id"),
-    agente: s("agent.name"),
+    agenteId: apparato ? null : s("agent.id"),
+    agente: apparato ?? s("agent.name"),
     ip: s("data.srcip") ?? s("data.synology.srcip") ?? s("data.win.eventdata.ipAddress") ?? s("data.office365.ClientIP") ?? (location && IPV4.test(location) && !LOCALE.test(location) ? location : null),
     utente: s("data.srcuser") ?? s("data.dstuser") ?? s("data.synology.user") ?? s("data.win.eventdata.targetUserName") ?? s("data.office365.UserId") ?? s("data.win.eventdata.subjectUserName"),
     oggetto: s("syscheck.path") ?? s("data.synology.path") ?? (cartella || null) ?? s("data.win.eventdata.objectName") ?? s("data.office365.ObjectId") ?? s("data.url"),

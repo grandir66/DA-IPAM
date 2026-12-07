@@ -162,3 +162,15 @@ describe("posta ESVA per dominio", () => {
     assert.deepEqual(vuota.bool.must_not, []);
   });
 });
+
+describe("apparati via syslog", () => {
+  it("un syslog del manager mostra il nome dell'apparato, non da-wazuh", async () => {
+    const { eventoDaDocumento } = await import("../indexer");
+    const e = eventoDaDocumento({ agent: { id: "000", name: "da-wazuh" }, predecoder: { hostname: "esva.domarc.it" }, rule: { id: "3332", level: 5 } });
+    assert.equal(e.agente, "esva.domarc.it");
+    assert.equal(e.agenteId, null);
+    const a = eventoDaDocumento({ agent: { id: "012", name: "pc-01" }, predecoder: { hostname: "pc-01" } });
+    assert.equal(a.agente, "pc-01");
+    assert.equal(a.agenteId, "012");
+  });
+});

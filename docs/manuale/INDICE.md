@@ -23,17 +23,20 @@ un'installazione con più profili cliente.
 
 In cima al menu a sinistra c'è la [Dashboard](pagine/dashboard.md), poi i gruppi. Ognuno risponde a una domanda.
 
-| Gruppo | La domanda | Dove si comincia |
+| Area › gruppo | La domanda | Dove si comincia |
 |---|---|---|
-| **Network** | Cosa c'è nella rete e com'è collegato? | [Apparati](pagine/discovery.md) |
-| **Sicurezza** | Cosa c'è da sistemare e quanto è esposta la rete? | [Findings](pagine/vulnerabilities.md) |
-| **DatIA Mon** | Gli apparati monitorati stanno bene? (Zabbix) | [Apparati monitorati](pagine/zabbix.md) |
-| **Inventario** | Di chi è, dove sta, a cosa serve? | [Asset](pagine/inventory.md) |
-| **Network Services** | DNS e DHCP funzionano? | [Panoramica](pagine/network-services.md) |
-| **Console esterne** | le console dei prodotti collegati, in una scheda nuova (Aggiornamenti e Controllo remoto sono voci a sé) | [Aggiornamenti](pagine/patch-management.md) |
-| **Sistema** | Cosa sta girando, e come è configurata l'installazione? | [Impostazioni](pagine/settings.md) |
+| Rete › **Indirizzi** | Quali subnet e indirizzi ci sono? DNS e DHCP funzionano? | [Subnet](pagine/networks.md) |
+| Rete › **Apparati** | Cosa c'è nella rete e cosa è cambiato? | [Apparati](pagine/discovery.md) |
+| Rete › **Collegamenti** | Com'è collegata, e su quale porta sta ciascun apparato? | [Topologia](pagine/topology.md) |
+| Rete › **Traffico** | Cosa passa in rete? | [Traffico](pagine/traffico.md) |
+| Rete › **Dominio** | Com'è fatto Active Directory e quanto è sicuro? | [Active Directory](pagine/active-directory.md) |
+| Sicurezza › **Sicurezza** | Cosa c'è da sistemare e quanto è esposta la rete? | [Findings](pagine/vulnerabilities.md) |
+| Gestione › **DatIA Mon** | Gli apparati monitorati stanno bene? (Zabbix) | [Apparati monitorati](pagine/zabbix.md) |
+| Gestione › **Inventario** | Di chi è, dove sta, a cosa serve? | [Asset](pagine/inventory.md) |
+| Gestione › **Console esterne** | le console dei prodotti collegati, in una scheda nuova (Aggiornamenti e Controllo remoto sono voci a sé) | [Aggiornamenti](pagine/patch-management.md) |
+| **Sistema** | Cosa sta girando, come è configurata l'installazione e con quali credenziali entra negli apparati? | [Impostazioni](pagine/settings.md) |
 
-I gruppi Inventario, Network Services e Console esterne compaiono, o restano grigi, secondo i moduli accesi.
+Le voci DNS e DHCP e i gruppi Inventario e Console esterne compaiono, o restano grigi, secondo i moduli accesi.
 
 Quello che vale in tutte le pagine (il menu, le schede, la ricerca e i filtri, le colonne, il tasto destro sulle
 righe, la selezione di più righe, i segni e i colori) è spiegato una volta sola nelle

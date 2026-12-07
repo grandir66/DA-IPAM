@@ -106,37 +106,63 @@ const inventorySubItems: readonly SubItem[] = [
   { href: "/services", label: "Servizi NIS2", icon: Workflow },
 ] as const;
 
-// Network (Riccardo, 19/10 sera): «Credenziali» con i controller di rete sotto la sua
-// intestazione; Vulnerabilità e Alert sicurezza nel gruppo «Sicurezza».
-// Dal 12/11/2026 (Riccardo: «troppo ricco di opzioni») nel menu resta la prima pagina di ogni sezione; le altre sono
-// schede in cima alla pagina (`lib/menu/sezioni.ts`): Attribuzione, Cambiamenti, Anomalie e IP esclusi sotto Discovery; Mappa
-// porte e Tabella ARP sotto Topologia; Controller di rete sotto Credenziali; Sorgenti DHCP sotto DHCP.
-const networkSubItems: readonly SubItem[] = [
-  // Tre blocchi (Riccardo, 01/12/2026): le pagine che stavano nascoste nelle schede sono salite a menu («nascondere le
-  // cose in un tab le rende ancora più difficili»), e dieci voci in fila si leggono solo se divise.
-  { href: "/networks", label: "Subnet", icon: Network, divider: "Cosa c'è" },
+// Rete in aree (Riccardo, 07/12/2026: «una parte estremamente troppo ricca per essere collassata su un'unica voce… sono
+// aree che potrebbero essere sezionate in modo più efficace»; tavola docs/proposte/2026-12-07-tavola-menu-aree). Al posto
+// di «Network» e «Network Services», sotto l'intestazione «Rete», cinque gruppi. Gli indirizzi delle pagine non cambiano.
+// Storia di «Network»: 19/10 nasce il gruppo; 12/11 restava la prima pagina di ogni sezione, le altre in schede; 01/12 le
+// pagine nascoste nelle schede salgono a menu («nascondere le cose in un tab le rende ancora più difficili»).
+
+// Indirizzi: le subnet, quale MAC ha quale indirizzo e, col modulo `network_services`, DNS e DHCP (erano il gruppo
+// «Network Services»; la sua Panoramica qui si chiama «Servizi DNS e DHCP»).
+const indirizziSubItems: readonly SubItem[] = [
+  { href: "/networks", label: "Subnet", icon: Network },
+  // Era una scheda di Topologia fino al 01/12/2026: ha un dato suo (quale MAC con quale indirizzo).
+  { href: "/arp-table", label: "Indirizzi e MAC", icon: ListOrdered },
+];
+const networkServicesSubItems: readonly SubItem[] = [
+  { href: "/network-services", label: "Servizi DNS e DHCP", icon: ServerCog },
+  { href: "/dns", label: "DNS", icon: Globe },
+  { href: "/dhcp", label: "DHCP", icon: Wifi },
+];
+
+// Apparati: cosa c'è in rete e come cambia.
+const apparatiSubItems: readonly SubItem[] = [
   // «Apparati» dal 12/11/2026 (Riccardo: «la voce discovery dovrebbe essere apparati o devices»): la pagina è l'elenco
   // degli oggetti, non l'azione di scoprirli. L'indirizzo resta /discovery.
   { href: "/discovery", label: "Apparati", icon: Radar },
   // Prima era la scheda «Attribuzione» di Apparati: gli apparati classificati male, con la correzione proposta.
   { href: "/controllo-classificazione", label: "Classificazione", icon: Tags },
   { href: "/software", label: "Software", icon: Package },
-  { href: "/active-directory", label: "Active Directory", icon: FolderTree },
-  { href: "/topology", label: "Topologia", icon: Workflow, divider: "Com'è collegata" },
-  // Erano schede di Topologia fino al 01/12/2026: hanno un dato loro (quale oggetto su quale porta, quale MAC con quale
-  // indirizzo). «Porte degli switch» e non «Porte»: sotto c'è già «Porte e servizi», che sono le porte TCP.
+  // Prima era una scheda di Apparati: cosa è cambiato in rete nel tempo. Il numero «da vedere» sta qui.
+  { href: "/network-changes", label: "Cambiamenti", icon: History },
+];
+
+// Collegamenti: com'è collegata la rete.
+const collegamentiSubItems: readonly SubItem[] = [
+  { href: "/topology", label: "Topologia", icon: Workflow },
+  // «Porte degli switch» e non «Porte»: sotto Traffico c'è «Porte e servizi», che sono le porte TCP.
   { href: "/port-map", label: "Porte degli switch", icon: EthernetPort },
-  { href: "/arp-table", label: "Indirizzi e MAC", icon: ListOrdered },
-  // Prima era una scheda di Apparati: cosa è cambiato in rete nel tempo. Il numero «da vedere» ora sta qui.
-  { href: "/network-changes", label: "Cambiamenti", icon: History, divider: "Cosa succede" },
-  // Tre voci, una per fonte (Riccardo, 01/12/2026: «riguarda dati di rete», «si potrebbe separare in voci dedicate»):
-  // prima erano la voce «Rete» sotto Sicurezza, con sei schede. Scansioni di IPAM, collector e apparati, sonda sul trunk.
-  { href: "/servizi-rete", label: "Porte e servizi", icon: Plug },
+];
+
+// Traffico: cosa passa in rete. Tre voci, una per fonte (Riccardo, 01/12/2026: «si potrebbe separare in voci dedicate»):
+// scansioni di IPAM, collector e apparati, sonda sul trunk.
+const trafficoSubItems: readonly SubItem[] = [
   { href: "/traffico", label: "Traffico", icon: ArrowLeftRight },
+  { href: "/servizi-rete", label: "Porte e servizi", icon: Plug },
   { href: "/arp-table/trunk", label: "Rete rilevata", icon: Radio },
-  // Riccardo, 01/12/2026: «credenziali e controller di rete possono tornare dentro network perché sono parte di
-  // network». Dal 30/11 Credenziali era una voce di primo livello; i controller erano una sua scheda fino al 01/12.
-  { href: "/credentials", label: "Credenziali", icon: Key, divider: "Con cosa si legge" },
+];
+
+// Dominio (07/12/2026): Active Directory (era in Network) e Sicurezza del dominio (era in Sicurezza) in un gruppo solo.
+// Dall'08/11 la Health di Active Directory è una scheda di «Sicurezza del dominio».
+const dominioSubItems: readonly SubItem[] = [
+  { href: "/active-directory", label: "Active Directory", icon: FolderTree },
+  { href: "/sicurezza-dominio", label: "Sicurezza del dominio", icon: KeyRound },
+];
+
+// Credenziali (Riccardo, 07/12/2026: «servono in generale ai moduli comuni che vanno da ipam ad ad alla security… non deve
+// finire tra i moduli»): sotto Sistema, accanto a Config. Supera il 01/12 («sono parte di network»).
+const credenzialiSubItems: readonly SubItem[] = [
+  { href: "/credentials", label: "Credenziali", icon: Key },
   { href: "/controllers", label: "Controller di rete", icon: Router },
 ];
 
@@ -165,8 +191,9 @@ const sicurezzaSubItems: readonly SubItem[] = [
   // l'installazione e sta in fondo al menu, accanto a Impostazioni e Config.
   { href: "/protezione/tentativi", label: "Honeypot", icon: Footprints },
   // Endpoint (Wazuh): grigia senza il modulo che la alimenta (`condizione`).
+  // Col SIEM acceso esce dal gruppo (07/12/2026): è la stessa pagina di SIEM → Allarmi.
   { href: "/security-alerts", label: "Alert sicurezza", icon: Siren, condizione: "alert_sicurezza" },
-  { href: "/sicurezza-dominio", label: "Sicurezza del dominio", icon: KeyRound },
+  // «Sicurezza del dominio» dal 07/12/2026 sta nel gruppo «Dominio», sotto Rete.
 ];
 
 // ESET (02/12/2026, piano 2026-12-02-eset-esva-in-ipam, Task E4; tavola del 01/12, oggetto 1): un gruppo con cinque
@@ -202,12 +229,6 @@ const vaSubItems: readonly SubItem[] = [
   { href: `${VA_SCANSIONI}?tab=registro`, label: "Registro impianti", icon: ClipboardList },
   { href: VA_CONFIGURAZIONE, label: "Configurazione", icon: SlidersHorizontal },
 ];
-
-const networkServicesSubItems: readonly SubItem[] = [
-  { href: "/network-services", label: "Panoramica", icon: ServerCog },
-  { href: "/dns", label: "DNS", icon: Globe },
-  { href: "/dhcp", label: "DHCP", icon: Wifi },
-] as const;
 
 const ITEM_BASE =
   "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors";
@@ -267,6 +288,17 @@ function NavItem({
   );
 }
 
+/** Intestazione del menu («Dati istanza», «Rete», «Sicurezza», «Gestione», «Sistema»); sparisce a menu compresso. */
+function Intestazione({ testo, collapsed }: { testo: string; collapsed: boolean }) {
+  return (
+    <div className={cn("pt-3 pb-1 px-3", collapsed && "md:hidden")}>
+      <div className="border-t border-sidebar-border pt-2">
+        <p className="text-[10px] uppercase tracking-wider text-sidebar-foreground/40 font-semibold">{testo}</p>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Voce grigia (08/11, Riccardo): manca il modulo che la alimenta. Doppio segnale, testo spento e
  * lucchetto; non si clicca; il motivo nel suggerimento e per i lettori di schermo.
@@ -290,6 +322,15 @@ function GruppoProtezione({ pathname, collapsed, onNavigate }: { pathname: strin
   );
 }
 
+const E_DI_CREDENZIALI = (percorso: string): boolean => credenzialiSubItems.some((v) => percorso.startsWith(v.href));
+
+function GruppoCredenziali({ pathname, collapsed, onNavigate }: { pathname: string; collapsed: boolean; onNavigate: () => void }) {
+  const [aperto, setAperto] = useState(() => E_DI_CREDENZIALI(pathname));
+  return (
+    <NavGroup icon={Key} label="Credenziali" items={credenzialiSubItems} open={aperto || E_DI_CREDENZIALI(pathname)} setOpen={setAperto} collapsed={collapsed} isActive={(href) => pathname.startsWith(href)} onNavigate={onNavigate} />
+  );
+}
+
 interface PropVociImpostazioni { pathname: string; isAdmin: boolean; collapsed: boolean; onNavigate: () => void }
 
 function VociImpostazioni({ tab, pathname, isAdmin, collapsed, onNavigate }: PropVociImpostazioni & { tab: string | null }) {
@@ -302,6 +343,8 @@ function VociImpostazioni({ tab, pathname, isAdmin, collapsed, onNavigate }: Pro
       {isAdmin && (
         <NavItem href="/settings?tab=scansione" icon={ClipboardList} label="Config" active={sezione === "Config"} collapsed={collapsed} onNavigate={onNavigate} />
       )}
+      {/* Credenziali e Controller di rete: qui dal 07/12/2026 (Riccardo), prima in Network. Servono a tutti i moduli. */}
+      <GruppoCredenziali pathname={pathname} collapsed={collapsed} onNavigate={onNavigate} />
       {/* Protezione dell'installazione: qui dal 01/12/2026 (Riccardo), prima era sotto Sicurezza. Solo amministratori. */}
       {isAdmin && <GruppoProtezione pathname={pathname} collapsed={collapsed} onNavigate={onNavigate} />}
     </>
@@ -585,36 +628,39 @@ export function Sidebar() {
     : tenants.find((t) => t.code === tenantCode)?.name ?? tenantCode ?? "";
 
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [networkOpen, setNetworkOpen] = useState(() =>
-    networkSubItems.some((d) => voceAccesaDallaSezione(pathname, d.href) ?? pathname.startsWith(d.href))
-  );
+  // Si apre il gruppo della pagina in cui sei (07/12/2026, come prima per Network).
+  const suPagina = (items: readonly SubItem[]) => items.some((d) =>
+    voceAccesaDallaSezione(pathname, d.href) ?? (d.href === "/arp-table" ? pathname === d.href : pathname.startsWith(d.href)));
+  const [indirizziOpen, setIndirizziOpen] = useState(() => suPagina(indirizziSubItems) || suPagina(networkServicesSubItems));
+  const [apparatiOpen, setApparatiOpen] = useState(() => suPagina(apparatiSubItems));
+  const [collegamentiOpen, setCollegamentiOpen] = useState(() => suPagina(collegamentiSubItems));
+  const [trafficoOpen, setTrafficoOpen] = useState(() => suPagina(trafficoSubItems));
+  const [dominioOpen, setDominioOpen] = useState(() => suPagina(dominioSubItems));
   const [sicurezzaOpen, setSicurezzaOpen] = useState(() =>
-    ["/vulnerabilities", "/security-alerts", "/sicurezza-dominio", "/scans", "/protezione/esche", "/protezione/tentativi", "/esposizione"].some((h) => pathname.startsWith(h))
+    ["/vulnerabilities", "/scans", "/protezione/esche", "/protezione/tentativi", "/esposizione"].some((h) => pathname.startsWith(h))
   );
   const [vaOpen, setVaOpen] = useState(() => pathname.startsWith(VA_SCANSIONI) || pathname === VA_CONFIGURAZIONE);
   const [esetOpen, setEsetOpen] = useState(() => pathname.startsWith("/eset"));
   const [esvaOpen, setEsvaOpen] = useState(() => pathname.startsWith("/esva"));
-  const [siemOpen, setSiemOpen] = useState(() => pathname.startsWith("/siem") || pathname.startsWith("/security-alerts"));
+  const [siemOpen, setSiemOpen] = useState(() => pathname.startsWith("/siem"));
   const [inventoryOpen, setInventoryOpen] = useState(() =>
     inventorySubItems.some((d) => pathname.startsWith(d.href))
-  );
-  const [networkServicesOpen, setNetworkServicesOpen] = useState(() =>
-    networkServicesSubItems.some((d) => pathname.startsWith(d.href))
   );
   const [allarmiRete, setAllarmiRete] = useState(0);
   // Cambiamenti da vedere (14/11/2026): il numero accanto ad «Apparati», al posto di quello della vecchia voce Anomalie.
   const [cambiamenti, setCambiamenti] = useState(0);
-  const networkItems = useMemo<SubItem[]>(
-    () => networkSubItems.map((v) => (
-      v.href === "/network-changes" ? { ...v, badge: cambiamenti, badgeTitolo: "cambiamenti da vedere" }
-        // Gli allarmi della sonda sul trunk: il numero segue la voce, che ora è «Rete rilevata».
-        : v.href === "/arp-table/trunk" ? { ...v, badge: allarmiRete } : v
-    )),
-    [cambiamenti, allarmiRete],
+  const apparatiItems = useMemo<SubItem[]>(
+    () => apparatiSubItems.map((v) => (v.href === "/network-changes" ? { ...v, badge: cambiamenti, badgeTitolo: "cambiamenti da vedere" } : v)),
+    [cambiamenti],
+  );
+  // Gli allarmi della sonda sul trunk: il numero segue la voce «Rete rilevata».
+  const trafficoItems = useMemo<SubItem[]>(
+    () => trafficoSubItems.map((v) => (v.href === "/arp-table/trunk" ? { ...v, badge: allarmiRete } : v)),
+    [allarmiRete],
   );
   // Edge, NIS2 e Wazuh per le voci grigie (08/11); null = non ancora letti: niente grigio.
   const [presenze, setPresenze] = useState<Presenze | null>(null);
-  const sicurezzaItems = useMemo<SubItem[]>(
+  const sicurezzaItemsBase = useMemo<SubItem[]>(
     () => sicurezzaSubItems.map((v) => ({
       ...v,
       ...(v.condizione ? { bloccata: motivoBlocco(v.condizione, presenze) } : {}),
@@ -626,6 +672,15 @@ export function Sidebar() {
   const [enabledModules, setEnabledModules] = useState<Set<string>>(new Set());
   const [moduliMenu, setModuliMenu] = useState<ModuloPerMenu[]>([]);
   const daAttivare = moduliMenu.length > 0;
+  // Col SIEM acceso «Alert sicurezza» esce dal gruppo: la stessa pagina è SIEM → Allarmi (07/12/2026).
+  const sicurezzaItems = useMemo<SubItem[]>(
+    () => (enabledModules.has("wazuh") ? sicurezzaItemsBase.filter((v) => v.href !== "/security-alerts") : sicurezzaItemsBase),
+    [sicurezzaItemsBase, enabledModules],
+  );
+  const indirizziItems = useMemo<SubItem[]>(
+    () => (enabledModules.has("network_services") ? [...indirizziSubItems, ...networkServicesSubItems] : [...indirizziSubItems]),
+    [enabledModules],
+  );
   // Pannello Zabbix (passo 7.4): fuori dal catalogo dei moduli, in menu solo se acquistato, configurato e acceso.
   const [pannelloZabbix, setPannelloZabbix] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -783,8 +838,15 @@ export function Sidebar() {
         {/* Dashboard */}
         <NavItem href="/" icon={LayoutDashboard} label="Dashboard" active={pathname === "/"} collapsed={collapsed} onNavigate={closeMobile} />
 
-        {/* Network */}
-        <NavGroup icon={Network} label="Network" items={networkItems} open={networkOpen} setOpen={setNetworkOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
+        {/* ═══ RETE (07/12/2026): «Network» e «Network Services» divisi in cinque gruppi ═══ */}
+        <Intestazione testo="Rete" collapsed={collapsed} />
+        <NavGroup icon={Network} label="Indirizzi" items={indirizziItems} open={indirizziOpen} setOpen={setIndirizziOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
+        {/* Senza il modulo DNS e DHCP: la voce «da attivare» al posto delle tre voci, come prima. */}
+        {!enabledModules.has("network_services") && daAttivare && <VoceDaAttivare chiave="network_services" icon={ServerCog} active={isActive(hrefDaAttivare("network_services"))} collapsed={collapsed} onNavigate={closeMobile} />}
+        <NavGroup icon={Radar} label="Apparati" items={apparatiItems} open={apparatiOpen} setOpen={setApparatiOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
+        <NavGroup icon={Workflow} label="Collegamenti" items={collegamentiSubItems} open={collegamentiOpen} setOpen={setCollegamentiOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
+        <NavGroup icon={ArrowLeftRight} label="Traffico" items={trafficoItems} open={trafficoOpen} setOpen={setTrafficoOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
+        <NavGroup icon={FolderTree} label="Dominio" items={dominioSubItems} open={dominioOpen} setOpen={setDominioOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
 
         {/*
           Voce "Dispositivi" non in sidebar: l'entrypoint unico per host/device
@@ -793,7 +855,9 @@ export function Sidebar() {
           come gestione dettagliata; verranno sostituite da azioni inline in Fase 3.
         */}
 
-        {/* Sicurezza (Riccardo, 19/10 sera): Vulnerabilità, Alert sicurezza, Health AD */}
+        {/* ═══ SICUREZZA (07/12/2026) ═══ */}
+        <Intestazione testo="Sicurezza" collapsed={collapsed} />
+        {/* Sicurezza (Riccardo, 19/10 sera): Findings, Scansioni, Esposizione, Honeypot, Alert sicurezza */}
         <NavGroup icon={ShieldHalf} label="Sicurezza" items={sicurezzaItems} open={sicurezzaOpen} setOpen={setSicurezzaOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
         {/* VA (Riccardo, 30/11/2026): pacchetto separato, voce a sé allo stesso livello di Network e Sicurezza; grigia senza
             Edge. Tolta per errore il 01/12 spostando Credenziali, rimessa il 02/12. */}
@@ -813,12 +877,14 @@ export function Sidebar() {
         {enabledModules.has("wazuh")
           ? <NavGroup icon={Siren} label="SIEM" items={siemSubItems} open={siemOpen} setOpen={setSiemOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
           : daAttivare && <VoceDaAttivare chiave="wazuh" icon={Siren} active={isActive(hrefDaAttivare("wazuh"))} collapsed={collapsed} onNavigate={closeMobile} />}
+        {/* Edge: con la sonda il prodotto si usa da «VA»; senza, la voce «da attivare». */}
+        {!enabledModules.has("edge") && daAttivare && <VoceDaAttivare chiave="edge" icon={Radar} active={isActive(hrefDaAttivare("edge"))} collapsed={collapsed} onNavigate={closeMobile} />}
+        {/* ═══ GESTIONE (07/12/2026): i moduli ═══ */}
+        <Intestazione testo="Gestione" collapsed={collapsed} />
         {/* DATIA MON: monitoraggio (Zabbix), pagina del cliente, aggiunta apparati e configurazione. */}
         {datiaMonItems.length > 0
           ? <NavGroup icon={Activity} label="DatIA Mon" items={datiaMonItems} open={datiaMonOpen} setOpen={setDatiaMonOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
           : daAttivare && <VoceDaAttivare chiave="zabbix" icon={Activity} active={isActive(hrefDaAttivare("zabbix"))} collapsed={collapsed} onNavigate={closeMobile} />}
-        {/* Edge: con la sonda il prodotto si usa da «VA»; senza, la voce «da attivare». */}
-        {!enabledModules.has("edge") && daAttivare && <VoceDaAttivare chiave="edge" icon={Radar} active={isActive(hrefDaAttivare("edge"))} collapsed={collapsed} onNavigate={closeMobile} />}
         {/* Aggiornamenti: fuori da «Applicativi» dal 02/12/2026 (Riccardo), voce di primo livello col modulo installato. */}
         {enabledModules.has("patch_management")
           ? <NavItem href="/patch-management" icon={PackageCheck} label="Aggiornamenti" active={isActive("/patch-management")} collapsed={collapsed} onNavigate={closeMobile} />
@@ -834,10 +900,7 @@ export function Sidebar() {
         {/* Inventario — la voce "Servizi NIS2" compare solo se il modulo è abilitato */}
         <NavGroup icon={Package} label="Inventario" bloccato={motivoBlocco("inventario", presenze)} items={enabledModules.has("nis2_inventory") ? inventorySubItems : inventorySubItems.filter((i) => i.href !== "/services")} open={inventoryOpen} setOpen={setInventoryOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
 
-        {/* Network Services — DNS / DHCP / bridge (solo se il modulo è abilitato) */}
-        {enabledModules.has("network_services")
-          ? <NavGroup icon={ServerCog} label="Network Services" items={networkServicesSubItems} open={networkServicesOpen} setOpen={setNetworkServicesOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
-          : daAttivare && <VoceDaAttivare chiave="network_services" icon={ServerCog} active={isActive(hrefDaAttivare("network_services"))} collapsed={collapsed} onNavigate={closeMobile} />}
+        {/* Network Services: dal 07/12/2026 DNS e DHCP stanno nel gruppo «Indirizzi», sotto Rete. */}
         {/* Console esterne: era «Applicativi» (19/10); dal 05/12/2026 «Controllo remoto» è di primo livello e qui restano le
             sole console dei prodotti, che si aprono in una scheda nuova. Senza console il gruppo non c'è. */}
         {applicativiItems.length > 0 && <NavGroup icon={LayoutGrid} label="Console esterne" bloccato={motivoBlocco("applicativi", presenze)} items={applicativiItems} open={applicativiOpen} setOpen={setApplicativiOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />}
@@ -845,19 +908,13 @@ export function Sidebar() {
 
         {/* Anomalie: dal 14/11/2026 (Riccardo) è una scheda di Apparati, accanto a Cambiamenti (`lib/menu/sezioni.ts`). */}
 
-        {/* Active Directory: spostato come voce di Network */}
+        {/* Active Directory: dal 07/12/2026 nel gruppo «Dominio», sotto Rete */}
 
         {/* Manuale in-app: viewer markdown dei doc in /docs */}
         <NavItem href="/manual" icon={BookOpen} label="Manuale" active={isActive("/manual")} collapsed={collapsed} onNavigate={closeMobile} />
 
         {/* ═══ SEPARATORE SISTEMA (nascosto se collassato) ═══ */}
-        <div className={cn("pt-3 px-3", collapsed && "md:hidden")}>
-          <div className="border-t border-sidebar-border pt-2">
-            <p className="text-[10px] uppercase tracking-wider text-sidebar-foreground/40 font-semibold">
-              Sistema
-            </p>
-          </div>
-        </div>
+        <Intestazione testo="Sistema" collapsed={collapsed} />
 
         {/* In esecuzione (05/11): la bacheca di quello che sta girando, col numero accanto */}
         <NavItem href="/in-esecuzione" icon={Activity} label="In esecuzione" active={isActive("/in-esecuzione")} collapsed={collapsed} onNavigate={closeMobile} badgeCount={inCorso} />

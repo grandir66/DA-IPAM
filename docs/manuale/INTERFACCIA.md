@@ -24,17 +24,25 @@ In alto a destra c'è sempre il pulsante tondo **?**: apre la guida di quella pa
 2. **Utente**: il tuo nome e il tuo ruolo. Un clic, o `icona:more-horizontal`, apre il [menu dell'utente](#utente). Sotto c'è l'**istanza** su cui
    stai lavorando, cioè il cliente (nome e codice). Chi ha più istanze la cambia da Impostazioni › Istanza.
 3. `icona:dashboard` **Dashboard**: la prima pagina, con il riassunto dello stato della rete.
-4. **I gruppi** (Network, Sicurezza, DatIA Mon, Inventario, Console esterne e, dove il modulo è acceso, Network Services):
-   un clic sul nome apre o chiude il gruppo (`icona:chevron-right` chiuso, `icona:chevron-down` aperto). Il gruppo della pagina in cui sei resta aperto, e la voce accesa è in
+4. **Le aree e i loro gruppi.** Il menu è diviso in tre aree, ognuna col suo titolo in piccolo:
+   - **Rete**: **Indirizzi** (Subnet, Indirizzi e MAC e, col modulo acceso, DNS e DHCP), **Apparati** (Apparati,
+     Classificazione, Software, Cambiamenti), **Collegamenti** (Topologia, Porte degli switch), **Traffico** (Traffico,
+     Porte e servizi, Rete rilevata) e **Dominio** (Active Directory, Sicurezza del dominio).
+   - **Sicurezza**: il gruppo **Sicurezza** (Findings, Scansioni, Esposizione, Honeypot e, se il SIEM non c'è, Alert
+     sicurezza), poi VA, Endpoint Security, Mail Security e SIEM.
+   - **Gestione**: i moduli, cioè DatIA Mon, Aggiornamenti, Controllo remoto, Password manager, Inventario e Console esterne.
+
+   Un clic sul nome di un gruppo lo apre o lo chiude (`icona:chevron-right` chiuso, `icona:chevron-down` aperto). Il gruppo della pagina in cui sei resta aperto, e la voce accesa è in
    azzurro.
 5. `icona:book` **Manuale**: il manuale completo, con la pagina sul prodotto, questa guida e le guide di tutte le pagine.
 6. **Sistema**: **In esecuzione** mostra i lavori in corso (il numero rosso dice quanti) e `icona:settings` **Impostazioni** la
-   configurazione. Gli amministratori vedono anche la configurazione tecnica.
+   configurazione. Gli amministratori vedono anche la configurazione tecnica. Il gruppo **Credenziali** contiene le
+   credenziali e i controller di rete, cioè con cosa il programma entra negli apparati: servono a tutte le aree.
 
 Altre cose da sapere sul menu:
 
-- **Il numero accanto a una voce** dice quante cose aspettano te: accanto ad **Apparati** i cambiamenti da vedere,
-  accanto a **Rete** gli allarmi gravi sentiti sul trunk. «99+» vuol dire cento o più. Passa il mouse sul numero per
+- **Il numero accanto a una voce** dice quante cose aspettano te: accanto a **Cambiamenti** quelli da vedere,
+  accanto a **Rete rilevata** gli allarmi gravi sentiti sul trunk. «99+» vuol dire cento o più. Passa il mouse sul numero per
   leggere che cosa conta.
 - **Una voce grigia**, spesso con `icona:lock`, è una funzione che dipende da un modulo spento o non ancora configurato. Passa il mouse sopra la
   voce per leggere il motivo; il modulo si accende da Impostazioni › Moduli.

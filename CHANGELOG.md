@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-07 — Menu: «Network» diviso in aree
+
+### Cambiato
+- Il menu a sinistra ha tre aree, Rete, Sicurezza e Gestione. «Network» e «Network Services» diventano cinque gruppi: Indirizzi, Apparati, Collegamenti, Traffico, Dominio. Credenziali e Controller di rete stanno in un gruppo sotto Sistema, perché servono a tutti i moduli. Col SIEM acceso «Alert sicurezza» esce dal gruppo Sicurezza: è la stessa pagina di SIEM → Allarmi. Perché: Riccardo, 07/12, la rete era «una parte estremamente troppo ricca per essere collassata su un'unica voce». Gli indirizzi delle pagine non cambiano.
+
 ## 2026-12-07 — IP fidati letti da Wazuh (modulo ip-fidati di DA-Wazuh)
 
 ### Aggiunto

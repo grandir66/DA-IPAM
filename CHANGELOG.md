@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-07 — Zabbix: «Aggiorna l'agente»
+
+### Aggiunto
+- In IPAM · Zabbix, fra le azioni sugli apparati e nella scheda di una macchina, c'è «Aggiorna l'agente». Vale per Windows e Linux già in Zabbix con un agente installato più vecchio del centro (segno ▲). Apre la finestra dell'agente pronta per l'aggiornamento: sulle Windows con credenziale WinRM aggiorna da qui («Aggiorna via WinRM»), per le altre dà il comando. Lo script è quello d'installazione, che aggiorna e tiene la configurazione. I componenti per i database si rimettono da soli se la macchina ha un modello di database dell'agente 2, altrimenti resterebbero della serie vecchia. Perché: Riccardo, 07/12, dopo il passaggio del centro a Zabbix 8.0: «deve esserci un pulsante per poter fare l'upgrade dell'agent», senza passare da Claude.
+
 ## 2026-12-07 — Menu: «Network» diviso in aree
 
 ### Cambiato

@@ -9,7 +9,7 @@ aggiornata: 2026-11-26
 
 È l'elenco delle **persone** a cui si assegnano gli asset: chi usa un PC, chi è responsabile di un server. Le persone
 arrivano da Active Directory oppure si inseriscono a mano. Da qui le si vede tutte, si scopre chi è uscito dall'azienda
-e ha ancora asset assegnati, e si correggono i dati. Si arriva da **Inventario › Assegnatari** nel menu. La pagina non
+e ha ancora asset assegnati, e si correggono i dati. Si arriva da **Apparati › Assegnatari** nel menu (fino all'08/12/2026 stava sotto Inventario). La pagina non
 ha schede in cima.
 
 Tabelle e segni funzionano come in tutte le pagine ([parti comuni dell'interfaccia](../INTERFACCIA.md)); qui c'è

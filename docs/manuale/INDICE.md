@@ -68,6 +68,8 @@ Senza il modulo la voce del menu resta grigia.
   [Attribuzione](pagine/controllo-classificazione.md), che serve a controllare e correggere che cos'è ogni apparato,
   [Cambiamenti](pagine/network-changes.md) e [IP esclusi](pagine/excluded-ips.md). Ogni apparato ha la sua
   [scheda](pagine/objects-id.md).
+- [Abbinamenti](pagine/inventory-abbinamenti.md) e [Assegnatari](pagine/inventory-assignees.md): chi usa quale
+  apparato, con le persone lette da Active Directory. Stanno nel gruppo Apparati dall'08/12/2026.
 - [Topologia](pagine/topology.md): la mappa di come sono collegati gli apparati. Le schede sorelle sono la
   [Tavola di cablaggio](pagine/topology-tavola.md) e i [Dati della mappa](pagine/topology-dati.md).
 - [Porte degli switch](pagine/port-map.md): quale oggetto sta su quale porta, con quanta certezza.
@@ -114,8 +116,7 @@ La [Panoramica](pagine/network-services.md), il [DNS](pagine/dns.md) e il [DHCP]
 
 ## Inventario
 
-- [Asset](pagine/inventory.md), [Assegnatari](pagine/inventory-assignees.md),
-  [Abbinamenti](pagine/inventory-abbinamenti.md), [Ubicazioni](pagine/inventory-locations.md),
+- [Asset](pagine/inventory.md), [Ubicazioni](pagine/inventory-locations.md),
   [Licenze](pagine/inventory-licenses.md) e [Servizi NIS2](pagine/services.md).
 
 ## Sistema

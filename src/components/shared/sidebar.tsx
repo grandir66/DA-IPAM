@@ -99,8 +99,7 @@ const ICONE_APPLICATIVI: Record<IconaVoce, LucideIcon> = {
 
 const inventorySubItems: readonly SubItem[] = [
   { href: "/inventory", label: "Asset", icon: Package },
-  { href: "/inventory/assignees", label: "Assegnatari", icon: User },
-  { href: "/inventory/abbinamenti", label: "Abbinamenti", icon: Link2 },
+  // Assegnatari e Abbinamenti dall'08/12/2026 stanno nel gruppo «Apparati», sotto Rete.
   { href: "/inventory/locations", label: "Ubicazioni", icon: FolderTree },
   { href: "/inventory/licenses", label: "Licenze", icon: FileKey },
   { href: "/services", label: "Servizi NIS2", icon: Workflow },
@@ -135,6 +134,11 @@ const apparatiSubItems: readonly SubItem[] = [
   { href: "/software", label: "Software", icon: Package },
   // Prima era una scheda di Apparati: cosa è cambiato in rete nel tempo. Il numero «da vedere» sta qui.
   { href: "/network-changes", label: "Cambiamenti", icon: History },
+  // Assegnazione degli apparati alle persone (Riccardo, 08/12/2026: «abbinare un oggetto a un utente letto da Active
+  // Directory… fa parte dell'assegnazione degli oggetti, a prescindere che sia anche una parte in NIS2 e Inventario»).
+  // Prima nel gruppo Inventario; gli indirizzi restano /inventory/….
+  { href: "/inventory/abbinamenti", label: "Abbinamenti", icon: Link2 },
+  { href: "/inventory/assignees", label: "Assegnatari", icon: User },
 ];
 
 // Collegamenti: com'è collegata la rete.
@@ -161,6 +165,8 @@ const dominioSubItems: readonly SubItem[] = [
 
 // Credenziali (Riccardo, 07/12/2026: «servono in generale ai moduli comuni che vanno da ipam ad ad alla security… non deve
 // finire tra i moduli»): sotto Sistema, accanto a Config. Supera il 01/12 («sono parte di network»).
+const E_DI_ASSEGNAZIONE = (percorso: string): boolean => ["/inventory/abbinamenti", "/inventory/assignees"].some((h) => percorso.startsWith(h));
+
 const credenzialiSubItems: readonly SubItem[] = [
   { href: "/credentials", label: "Credenziali", icon: Key },
   { href: "/controllers", label: "Controller di rete", icon: Router },
@@ -644,7 +650,7 @@ export function Sidebar() {
   const [esvaOpen, setEsvaOpen] = useState(() => pathname.startsWith("/esva"));
   const [siemOpen, setSiemOpen] = useState(() => pathname.startsWith("/siem"));
   const [inventoryOpen, setInventoryOpen] = useState(() =>
-    inventorySubItems.some((d) => pathname.startsWith(d.href))
+    !E_DI_ASSEGNAZIONE(pathname) && inventorySubItems.some((d) => pathname.startsWith(d.href))
   );
   const [allarmiRete, setAllarmiRete] = useState(0);
   // Cambiamenti da vedere (14/11/2026): il numero accanto ad «Apparati», al posto di quello della vecchia voce Anomalie.
@@ -760,6 +766,8 @@ export function Sidebar() {
     if (href === "/eset") return pathname === "/eset";
     if (href === "/esva") return pathname === "/esva";
     if (href === "/siem") return pathname === "/siem";
+    // Abbinamenti e Assegnatari stanno in «Apparati»: lì non si accende anche «Asset» di Inventario.
+    if (href === "/inventory" && E_DI_ASSEGNAZIONE(pathname)) return false;
     // Su Scansioni VA non si accende anche «Vulnerabilità».
     if (href === "/vulnerabilities" && pathname.startsWith("/vulnerabilities/scansioni")) return false;
     // Sulle Reti dal trunk non si accende anche «Tabella ARP».

@@ -1,5 +1,13 @@
 # TASKS — DA-IPAM
 
+## 2026-12-08 — Assegnazione degli apparati sotto Apparati
+
+Riccardo: «La pagina Abbinamenti, che adesso è sotto Inventario, in realtà potrebbe finire assolutamente sotto Apparati, perché è un dato importante: abbinare un oggetto a un utente letto da Active Directory o da altre parti… tutto il sistema di assegnazione andrebbe posizionato in quel luogo, e ottimizzato per il mapping».
+- [x] Menu: Abbinamenti e Assegnatari nel gruppo «Apparati» (indirizzi `/inventory/…` invariati); Inventario resta con Asset, Ubicazioni, Licenze, Servizi NIS2
+- [x] Manuale: `INTERFACCIA.md`, `INDICE.md`, guide di Abbinamenti e Assegnatari
+- [ ] Proposta per Riccardo: abbinamento comodo dalla parte Apparati (persona visibile e modificabile da elenco e scheda, proposta dall'utente abituale); aspetta il suo sì
+- Nota: dentro Inventario le due voci erano grigie senza Edge né NIS2; in Apparati non lo sono
+
 
 
 ## 2026-12-07 — Rapporto VA: righe apribili e vista per prodotto (Riccardo)

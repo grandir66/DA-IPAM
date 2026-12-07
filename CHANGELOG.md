@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-08 — Abbinamenti e Assegnatari nel gruppo Apparati
+
+### Cambiato
+- Abbinamenti e Assegnatari passano da Inventario al gruppo Apparati, sotto Rete. Perché: Riccardo, 08/12, l'abbinamento di un apparato a una persona letta da Active Directory «fa parte dell'assegnazione degli oggetti, a prescindere che sia anche una parte in NIS2 e Inventario». Gli indirizzi non cambiano. In Apparati le due voci non sono grigie senza Edge o NIS2, come lo erano dentro Inventario.
+
 ## 2026-12-07 — Zabbix: «Aggiorna l'agente»
 
 ### Aggiunto

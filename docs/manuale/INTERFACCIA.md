@@ -26,7 +26,7 @@ In alto a destra c'è sempre il pulsante tondo **?**: apre la guida di quella pa
 3. `icona:dashboard` **Dashboard**: la prima pagina, con il riassunto dello stato della rete.
 4. **Le aree e i loro gruppi.** Il menu è diviso in tre aree, ognuna col suo titolo in piccolo:
    - **Rete**: **Indirizzi** (Subnet, Indirizzi e MAC e, col modulo acceso, DNS e DHCP), **Apparati** (Apparati,
-     Classificazione, Software, Cambiamenti), **Collegamenti** (Topologia, Porte degli switch), **Traffico** (Traffico,
+     Classificazione, Software, Cambiamenti, e chi usa quale apparato: Abbinamenti e Assegnatari), **Collegamenti** (Topologia, Porte degli switch), **Traffico** (Traffico,
      Porte e servizi, Rete rilevata) e **Dominio** (Active Directory, Sicurezza del dominio).
    - **Sicurezza**: il gruppo **Sicurezza** (Findings, Scansioni, Esposizione, Honeypot e, se il SIEM non c'è, Alert
      sicurezza), poi VA, Endpoint Security, Mail Security e SIEM.

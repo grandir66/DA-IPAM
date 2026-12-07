@@ -2,7 +2,10 @@ import { precaricaDaSistemare } from "@/lib/cliente/schede/da-sistemare";
 import { withTenant } from "@/lib/db-tenant";
 import { getActiveTenants } from "@/lib/db-hub";
 import { resolveModules } from "@/lib/modules/registry";
-import { precaricaDatiDashboard, precaricaModuliDashboard } from "./dati";
+import { datiDashboard, precaricaDatiDashboard, precaricaModuliDashboard } from "./dati";
+import { precaricaCasa } from "@/lib/cliente/casa-memoria";
+import { logSicurezzaInMemoria } from "@/lib/cliente/schede/log-sicurezza";
+import { moduloAttivo, type ContestoCliente } from "@/lib/cliente/contesto";
 import { precaricaSchermoVetrina } from "@/lib/vetrina/fonti-schermo";
 
 /**
@@ -27,6 +30,14 @@ export async function precaricaDashboard(): Promise<{ clienti: number; ms: numbe
       await respiro();
       // Il riquadro «Moduli» lo vedono gli amministratori; la Dashboard lo chiede sempre col ruolo "admin".
       await precaricaModuliDashboard(codice, "admin");
+      await respiro();
+      // Grafici, numeri dei moduli e log di sicurezza della Dashboard (07/12/2026): alla prima apertura dopo un
+      // riavvio costavano fino a 10 s. Qui si riempiono come li chiede la pagina di un amministratore.
+      const c: ContestoCliente = { tenantCode: codice, nomeCliente: codice, moduli, ora: new Date(), amministratore: true };
+      const dash = await datiDashboard(codice, moduli);
+      await precaricaCasa(c, dash.sicurezza.cve ?? null);
+      await respiro();
+      if (moduloAttivo(c, "siem")) await logSicurezzaInMemoria(c);
       await respiro();
       // Lo schermo della dashboard senza accesso, anche se è spenta: così il suo storico giornaliero (confronto con
       // ieri, problemi per settimana) si raccoglie da subito e il giorno che la si accende ha già le settimane.

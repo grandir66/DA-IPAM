@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-07 — Pagine lente: la chiave di cifratura si deriva una volta, Dashboard tutta in memoria
+
+### Cambiato
+- **Decifratura**: la chiave derivata da `ENCRYPTION_KEY` (scrypt, 22 ms) si calcola una volta per processo e non più a ogni decifratura. Il profilo del processore sull'hub 533 la dava al 22% del tempo occupato: ogni lettura della configurazione di un modulo (menu, Dashboard, API) decifrava una o più password e fermava tutto il server. Stesso risultato bit per bit; se la variabile cambia si ricalcola (prova `crypto-chiave-derivata.test.ts`).
+- **Dashboard**: grafici, numeri dei riquadri dei moduli e log di sicurezza stanno in memoria breve come gli altri conti e li riempie il preriscaldamento; prima si rifacevano a ogni apertura (da 1 a 6 s, fino a 10 s dopo un riavvio). Il log di sicurezza si contava due volte per apertura.
 ## 2026-12-08 — Abbinamenti e Assegnatari nel gruppo Apparati
 
 ### Cambiato

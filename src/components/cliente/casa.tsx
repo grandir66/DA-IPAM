@@ -18,9 +18,9 @@ import { GrigliaCasa, type ContenutoRiquadro } from "@/components/cliente/grigli
 import { RIGA_PX, RIQUADRI_CASA, leggiDisposizione, disposizionePredefinita, libreriaPer, riquadriSpenti, type VoceDisposizione } from "@/lib/cliente/casa";
 import { daAttivareDaiRiquadri, hrefDaAttivare } from "@/lib/modules/da-attivare";
 import { RiquadroNumeri } from "@/components/cliente/riquadro-numeri";
-import { moduliAccesi, numeriModuli, type NumeriModulo } from "@/lib/dashboard/moduli";
+import { moduliAccesi, type NumeriModulo } from "@/lib/dashboard/moduli";
+import { graficiCasaInMemoria, numeriModuliInMemoria } from "@/lib/cliente/casa-memoria";
 import { nelCliente, type ContestoCliente } from "@/lib/cliente/contesto";
-import { graficiCasa } from "@/lib/cliente/grafici";
 import { ordinaAttenzione, schedeAttive, type RiquadroCliente, type VoceAttenzione } from "@/lib/cliente/registro";
 
 function Apri({ href, testo }: { href: string; testo: string }) {
@@ -165,7 +165,7 @@ export async function Casa({ c, dove, componi }: { c: ContestoCliente; dove: Dov
     segna(`scheda ${scheda.id}`);
   }
   const ordinate = ordinaAttenzione(voci);
-  const g = graficiCasa(c, new Set(schede.map((s) => s.id)));
+  const g = await graficiCasaInMemoria(c, new Set(schede.map((s) => s.id)));
   segna("grafici");
   // Quali riquadri, in che ordine e in che misura lo dice la disposizione del cliente (src/lib/cliente/casa.ts).
   let disposizione: VoceDisposizione[] = disposizionePredefinita();
@@ -200,7 +200,7 @@ export async function Casa({ c, dove, componi }: { c: ContestoCliente; dove: Dov
   const accesi = moduliAccesi(c);
   let numeri: Record<string, NumeriModulo | null> = {};
   try {
-    numeri = await numeriModuli(c, accesi, dash?.sicurezza.cve ?? null);
+    numeri = await numeriModuliInMemoria(c, accesi, dash?.sicurezza.cve ?? null);
   } catch (e) {
     console.error("[casa] riquadri dei moduli:", e instanceof Error ? e.message : String(e));
   }

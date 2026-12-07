@@ -30,7 +30,7 @@ Riccardo: «La pagina Abbinamenti, che adesso è sotto Inventario, in realtà po
 - [x] Per vulnerabilità: la riga si apre sugli apparati (prova: tsc ed eslint puliti).
 - [x] Per apparato: la riga si apre su prodotto, CVE, porte.
 - [x] Vista «Per prodotto» e colonna «Prodotto», ricavato dal nome del controllo di Edge (prova `prodotto-da-nome.test.ts` verde).
-- [ ] Guardare a schermo sull'hub 533 dopo l'aggiornamento.
+- [x] Guardato a schermo sull'hub 533 (v0.9.1508, 07/12): le tre viste si aprono coi dati veri.
 - [ ] Da valutare: gli avvisi «Debian/Ubuntu: Security Advisory» finiscono sotto «Debian»/«Ubuntu», non sotto il pacchetto: Edge non lo dice nel nome.
 
 ## 2026-12-07 — Menu: «Network» diviso in aree (Riccardo: «una parte estremamente troppo ricca per essere collassata su un'unica voce»)

@@ -6,6 +6,8 @@ Riccardo: «La pagina Abbinamenti, che adesso è sotto Inventario, in realtà po
 - [x] Menu: Abbinamenti e Assegnatari nel gruppo «Apparati» (indirizzi `/inventory/…` invariati); Inventario resta con Asset, Ubicazioni, Licenze, Servizi NIS2
 - [x] Manuale: `INTERFACCIA.md`, `INDICE.md`, guide di Abbinamenti e Assegnatari
 - [ ] Proposta per Riccardo: abbinamento comodo dalla parte Apparati (persona visibile e modificabile da elenco e scheda, proposta dall'utente abituale); aspetta il suo sì
+  Stato di oggi (letto il 08/12): in Apparati la colonna «Utente abituale» c'è già (23/11), calcolata da accessi e AD, modificabile a mano; la scheda dell'apparato non mostra la persona; Abbinamenti conferma in blocco e scrive l'assegnazione dell'asset. Sono due posti dove si sceglie la persona: la scelta sull'host vince sull'assegnatario dell'asset.
+  Proposta: (a) riga «Persona» nella scheda dell'apparato, con la stessa cella e «Modifica»; (b) in Apparati, sulla selezione, «Conferma le proposte», la stessa azione di Abbinamenti; (c) una scelta sola: scegliere la persona da Apparati scrive anche l'assegnazione dell'asset, se l'asset c'è.
 - Nota: dentro Inventario le due voci erano grigie senza Edge né NIS2; in Apparati non lo sono
 
 

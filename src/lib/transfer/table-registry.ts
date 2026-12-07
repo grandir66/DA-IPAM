@@ -228,6 +228,9 @@ export const EXCLUDED_TENANT_TABLES: string[] = [
   // Esito dell'ultimo tentativo di accesso Windows (revisione del 04/11/2026): lo riscrive ogni scansione, e un'altra
   // istanza prova dalla sua rete. Le credenziali viaggiano già in `host_credentials`.
   "accesso_windows_esiti",
+  // Storico dei numeri della dashboard senza accesso (05/12/2026): numeri di questa istanza, ricalcolati a ogni
+  // conto e tenuti 70 giorni; altrove si raccoglie da capo.
+  "vetrina_storico",
 ];
 
 /** Tabelle hub install-level: identità/auth/setup, NON viaggiano col tenant. */

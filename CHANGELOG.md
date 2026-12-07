@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-07 — SIEM: «Active attack» fra gli allarmi di routine
+
+### Cambiato
+- «Active attack» (regola 100449 di DA-Wazuh, 5 allarmi IPS dello stesso IP in un minuto) non conta più fra i notevoli né fra gli allarmi critici delle anomalie; resta nell'area Firewall. A Domarc erano ~16.000 a testa in 7 giorni da due citofoni Fanvil (192.168.2.240 e .241) che chiedono l'ora in NTPv1, bloccata dallo Stormshield. Un attacco vero porta i suoi allarmi pri=1, che restano notevoli. Riccardo: «Sì, nell'IPAM».
+
 ## 2026-12-07 — SIEM: la posta dell'ESVA, per dominio
 
 ### Aggiunto

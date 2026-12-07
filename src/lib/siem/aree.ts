@@ -139,7 +139,7 @@ export const LIVELLO_NOTEVOLE = 10;
  * Allarmi di routine che arrivano a livello 10-12 ma non sono notevoli (06/12/2026, Riccardo: «sistema anche la soglia
  * dei notevoli del firewall»). La regola 100441 di DA-Wazuh dà livello 12 a OGNI allarme Stormshield «pri=1»: a Domarc
  * in 7 giorni erano 193.627 notevoli su 562.801 eventi del firewall, quasi tutti questi. Restano fra gli eventi e
- * nell'elenco dell'area; non contano fra i notevoli né fra gli allarmi critici delle anomalie. «Active attack» resta.
+ * nell'elenco dell'area; non contano fra i notevoli né fra gli allarmi critici delle anomalie.
  * Stesso trattamento per i login di servizio sugli apparati di rete (sotto).
  */
 export const ALLARMI_DI_ROUTINE: readonly string[] = [
@@ -148,6 +148,10 @@ export const ALLARMI_DI_ROUTINE: readonly string[] = [
   // giorni 21.271 notevoli, quasi tutti l'utente `domarc` dei nostri strumenti (IPAM 192.168.4.8, 192.168.30.8,
   // 192.168.5.8). Un logout non dice niente; il login di un altro utente resta notevole.
   "logged out from", "User domarc logged in from",
+  // «Active attack» (07/12, Riccardo: «Sì, nell'IPAM»): la regola 100449 di DA-Wazuh scatta a 5 allarmi IPS dello
+  // stesso IP in un minuto. A Domarc erano ~16.000 a testa in 7 giorni da due citofoni Fanvil (192.168.2.240 e .241)
+  // che chiedono l'ora in NTPv1, bloccata dallo Stormshield. Un attacco vero porta i suoi allarmi pri=1, che restano.
+  "Active attack",
 ];
 
 /** Il filtro dei notevoli: livello almeno `livello`, senza gli allarmi di routine. */

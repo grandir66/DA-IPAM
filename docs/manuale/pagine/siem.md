@@ -39,7 +39,7 @@ Accanto, **Accessi sbagliati da sorgenti nuove**: gli IP e gli account con logon
   Il clic apre Alert sicurezza.
 - **Eventi notevoli**: gli eventi di livello 10 o più nel periodo, sul totale degli eventi. Non contano gli allarmi
   di routine del firewall (falsificazione d'indirizzo, DNS non corrispondente, versione SSL, protocolli ALPN, NTP
-  rifiutato), che Wazuh marca critici tutti, né i logout e i login dell'utente di servizio `domarc` sugli apparati di
+  rifiutato, e il riassunto «Active attack» che Wazuh ne ricava), che Wazuh marca critici tutti, né i logout e i login dell'utente di servizio `domarc` sugli apparati di
   rete: restano visibili nelle aree Firewall e Rete.
 - **Agenti attivi**: quanti agenti Wazuh rispondono, su quanti ce ne sono, con l'avviso ✕ se qualcuno è scollegato.
   Il clic apre l'area Agenti.

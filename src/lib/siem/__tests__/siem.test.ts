@@ -171,6 +171,25 @@ describe("area NDR ed EDR", () => {
   });
 });
 
+describe("rilievi importanti e andamento per tipo", () => {
+  it("la query chiede la soglia dell'area e un andamento per voce", () => {
+    const a = areaPerId("ndr")!;
+    const c = corpoEventiArea({ gruppi: a.gruppi, dalle: "2026-12-01T00:00:00Z", voci: a.voci, passo: "day", soglia: a.soglia }) as any;
+    assert.equal(c.aggs.importanti.filter.range["rule.level"].gte, 7);
+    assert.deepEqual(Object.keys(c.aggs.tipi.filters.filters), a.voci.map((v) => v.id));
+    assert.equal(corpoEventiArea({ gruppi: ["x"], dalle: "now-1d" }).aggs && (corpoEventiArea({ gruppi: ["x"], dalle: "now-1d" }) as any).aggs.importanti.filter.range["rule.level"].gte, 10);
+  });
+  it("legge rilievi e andamenti", () => {
+    const r = leggiEventi({ hits: { total: { value: 0 }, hits: [] }, aggregations: {
+      importanti: { doc_count: 2, ultimi: { hits: { hits: [{ _source: { rule: { level: 10, description: "LECS: caso alto" }, data: { lecs: { sonda: "P1-0005", host: "192.168.4.6" } }, agent: { id: "000" } } }] } } },
+      tipi: { buckets: { casi: { doc_count: 3, tempo: { buckets: [{ doc_count: 1 }, { doc_count: 2 }] } } } },
+    } });
+    assert.equal(r.importanti.n, 2);
+    assert.equal(r.importanti.eventi[0].ip, "192.168.4.6");
+    assert.deepEqual(r.tipi, [{ id: "casi", n: 3, andamento: [1, 2] }]);
+  });
+});
+
 describe("apparati via syslog", () => {
   it("un syslog del manager mostra il nome dell'apparato, non da-wazuh", async () => {
     const { eventoDaDocumento } = await import("../indexer");

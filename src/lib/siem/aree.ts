@@ -33,6 +33,8 @@ export interface AreaSiem {
   voci: readonly VoceArea[];
   /** Eventi di rumore nascosti di serie (panoramica e pagina); la pagina li rimostra con una casella. */
   nascosti?: { nome: string; operazioni: readonly string[] };
+  /** Livello da cui un evento è un «rilievo importante» nella pagina dell'area (di serie LIVELLO_NOTEVOLE). */
+  soglia?: number;
   /** Gruppi che tolgono l'evento dall'area intera: in VPN, gli eventi Windows che Wazuh marca «ipsec» (06/12). */
   escludi?: readonly string[];
 }
@@ -54,7 +56,8 @@ export const AREE_SIEM: readonly AreaSiem[] = [
   ]),
   // Riccardo, 07/12: «le info del NDR LECS o altro devono avere una voce, sono dati importanti». Il gruppo «ids» non si usa:
   // a Domarc lo porta anche ogni allarme Stormshield (541.000 eventi in 7 giorni contro 89 di LECS).
-  area("ndr", "NDR ed EDR", "Le sonde di rete LECS e l'antivirus ESET: rilevamenti, casi, anomalie, reti OT, stato delle sonde.", [
+  // Riccardo, 07/12: «per ndr contano i rilievi importanti»: da 7 entrano reputazione, casi medi LECS ed ESET medi.
+  { ...area("ndr", "NDR ed EDR", "Le sonde di rete LECS e l'antivirus ESET: rilevamenti, casi, anomalie, reti OT, stato delle sonde.", [
     { id: "rilevamenti", nome: "Rilevamenti LECS", gruppi: ["lecs_rilevamento"] },
     { id: "casi", nome: "Casi LECS", gruppi: ["lecs_caso"] },
     { id: "anomalie", nome: "Anomalie LECS", gruppi: ["lecs_anomalia"] },
@@ -62,7 +65,7 @@ export const AREE_SIEM: readonly AreaSiem[] = [
     { id: "sonde", nome: "Stato delle sonde", gruppi: ["lecs_stato"] },
     { id: "eset", nome: "ESET", gruppi: ["eset"] },
     { id: "altri", nome: "Altri NDR (Suricata, Zeek)", gruppi: ["suricata", "zeek"] },
-  ], ["lecs", "ndr"]),
+  ], ["lecs", "ndr"]), soglia: 7 },
   area("accessi", "Accessi", "Chi entra, chi sbaglia, chi entra fuori orario.", [
     { id: "riusciti", nome: "Riusciti", gruppi: ["authentication_success", "m365_accesso_ok"] },
     { id: "falliti", nome: "Falliti", gruppi: ["authentication_failed", "authentication_failures", "win_authentication_failed", "invalid_login", "m365_accesso_fallito"] },

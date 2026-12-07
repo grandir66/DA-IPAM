@@ -9,12 +9,16 @@ import Link from "@/components/link";
 import { IntestazionePagina, Pannello, Vuoto } from "@/components/shared/console";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { EventoSiem } from "@/lib/siem/indexer";
-import { Cerca, Livello, PERIODI, Pagine, Scelte, StatoLettura, num, quando, useDatiSiem } from "./pezzi";
+import { Andamento, Cerca, Livello, PERIODI, Pagine, Scelte, StatoLettura, num, quando, useDatiSiem } from "./pezzi";
+
+type EventoConHost = EventoSiem & { host: { hostId: number; nome: string } | null };
 
 interface Dati {
   area: { id: string; nome: string; descrizione: string; voci: Array<{ id: string; nome: string }>; nascosti: string | null };
   totale: number;
-  eventi: Array<EventoSiem & { host: { hostId: number; nome: string } | null }>;
+  eventi: EventoConHost[];
+  importanti: { n: number; soglia: number; eventi: EventoConHost[] };
+  tipi: Array<{ id: string; n: number; andamento: number[] }>;
   agenti: Array<{ nome: string; n: number }>;
   regole: Array<{ nome: string; n: number }>;
   livelli: Array<{ id: string; n: number }>;
@@ -37,6 +41,54 @@ function Classifica({ titolo, voci, onScegli }: { titolo: string; voci: Array<{ 
           ))}
         </ul>
       )}
+    </Pannello>
+  );
+}
+
+/** 07/12, Riccardo: «per ndr contano i rilievi importanti». Gli ultimi eventi dalla soglia dell'area in su. */
+function RilieviImportanti({ dati, onTutti }: { dati: Dati["importanti"]; onTutti: () => void }) {
+  return (
+    <Pannello titolo="Rilievi importanti" conteggio={num(dati.n)} sottotitolo={`Livello ${dati.soglia} e oltre, i più recenti.`}
+      azioni={dati.n > 0 ? <button type="button" onClick={onTutti} className="text-[13px] text-cian-testo underline underline-offset-2">Vedi tutti</button> : undefined} corpoClassName="p-2">
+      {dati.eventi.length === 0 ? <p className="p-1.5 text-[13px] text-muted-foreground">Nessun rilievo importante nel periodo.</p> : (
+        <ul className="space-y-1">
+          {dati.eventi.map((e, i) => (
+            <li key={`${e.quando}-${i}`} className="rounded-md px-1.5 py-1 hover:bg-muted">
+              <div className="flex items-start gap-2">
+                <Livello livello={e.livello} />
+                <span className="line-clamp-2 text-[13.5px]" title={e.descrizione}>{e.descrizione}</span>
+              </div>
+              <div className="mt-0.5 flex justify-between gap-2 pl-1 font-mono text-[13px] text-muted-foreground">
+                <span className="truncate">{e.host ? <Link href={`/hosts/${e.host.hostId}`} className="text-cian-testo underline underline-offset-2">{e.host.nome}</Link> : (e.ip ?? e.agente ?? "—")}</span>
+                <span className="shrink-0">{quando(e.quando)}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Pannello>
+  );
+}
+
+/** 07/12, Riccardo: «l'andamento nel tempo dei vari tipi». Una riga per voce dell'area: andamento e totale. */
+function AndamentoPerTipo({ voci, tipi, onScegli }: { voci: Dati["area"]["voci"]; tipi: Dati["tipi"]; onScegli: (id: string) => void }) {
+  const perId = new Map(tipi.map((t) => [t.id, t]));
+  return (
+    <Pannello titolo="Andamento per tipo" corpoClassName="p-2">
+      <ul className="space-y-0.5">
+        {voci.map((v) => {
+          const t = perId.get(v.id);
+          return (
+            <li key={v.id}>
+              <button type="button" onClick={() => onScegli(v.id)} className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-[13.5px] hover:bg-muted" title="Mostra solo questo tipo">
+                <span className="min-w-0 flex-1 truncate">{v.nome}</span>
+                {t && t.n > 0 ? <Andamento punti={t.andamento} className="h-5 w-20" /> : <span className="w-20" />}
+                <span className="w-12 shrink-0 text-right font-mono text-[13px] tabular-nums">{num(t?.n ?? 0)}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </Pannello>
   );
 }
@@ -117,6 +169,8 @@ export function AreaEventiSiem({ id }: { id: string }) {
           </Pannello>
         </div>
         <div className="space-y-4 lg:col-span-3">
+          <RilieviImportanti dati={dati.importanti} onTutti={() => reimposta(setLivello)(String(dati.importanti.soglia) as "7" | "10" | "12")} />
+          {area.voci.length > 1 && <AndamentoPerTipo voci={area.voci} tipi={dati.tipi} onScegli={reimposta(setVoce)} />}
           <Classifica titolo="Agenti con più eventi" voci={dati.agenti} onScegli={reimposta(setCerca)} />
           <Classifica titolo="Regole più frequenti" voci={dati.regole} onScegli={(n) => { setCerca(`"${n}"`); setPagina(0); }} />
         </div>

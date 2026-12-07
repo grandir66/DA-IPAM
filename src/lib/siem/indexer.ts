@@ -5,7 +5,7 @@
  * Panoramica: una sola aggregazione (size 0) con un filtro per area; nessun documento scaricato.
  * Area: gli eventi più recenti dell'area (o di una sua voce), con filtro di livello e ricerca, più i primi agenti.
  */
-import { AREE_EVENTI, filtroNotevoli, type AreaSiem } from "./aree";
+import { AREE_EVENTI, LIVELLO_NOTEVOLE, filtroNotevoli, type AreaSiem, type VoceArea } from "./aree";
 
 type Agg = Record<string, unknown>;
 interface Bucket { key: string | number; key_as_string?: string; doc_count: number; [k: string]: unknown }
@@ -19,15 +19,17 @@ export function clausolaNascosti(area: Pick<AreaSiem, "nascosti">): unknown | nu
   return { bool: { should: [{ terms: { "data.office365.Operation": [...op] } }, ...op.map((o) => ({ wildcard: { "rule.description": { value: `*${o}*` } } }))], minimum_should_match: 1 } };
 }
 
+function filtroVoce(v: VoceArea): unknown {
+  const t = { terms: { "rule.groups": [...v.gruppi] } };
+  return v.escludi?.length ? { bool: { filter: [t], must_not: [{ terms: { "rule.groups": [...v.escludi] } }] } } : t;
+}
+
 /** `nostri`: le clausole di `clausoleNostri`, gli eventi dei nostri sistemi da non contare. */
 export function corpoPanoramica(dalle: string, passo: "hour" | "day", nostri: readonly unknown[] = []): Agg {
   const aree: Agg = {};
   for (const a of AREE_EVENTI) {
     const voci: Agg = {};
-    for (const v of a.voci) {
-      const t = { terms: { "rule.groups": [...v.gruppi] } };
-      voci[v.id] = v.escludi?.length ? { bool: { filter: [t], must_not: [{ terms: { "rule.groups": [...v.escludi] } }] } } : t;
-    }
+    for (const v of a.voci) voci[v.id] = filtroVoce(v);
     const via = clausolaNascosti(a);
     const fuori = [...(via ? [via] : []), ...(a.escludi?.length ? [{ terms: { "rule.groups": [...a.escludi] } }] : [])];
     aree[a.id] = {
@@ -121,6 +123,11 @@ export function corpoEventiArea(args: {
   escludiGruppi?: readonly string[];
   /** Gli eventi dei nostri sistemi (`clausoleNostri`): non si mostrano mai. */
   nostri?: readonly unknown[];
+  /** Le voci dell'area: per ognuna l'andamento nel tempo (07/12, Riccardo: «l'andamento nel tempo dei vari tipi»). */
+  voci?: readonly VoceArea[];
+  passo?: "hour" | "day";
+  /** Livello dei «rilievi importanti» (di serie LIVELLO_NOTEVOLE). */
+  soglia?: number;
 }): Agg {
   const filtri: unknown[] = [intervallo(args.dalle), { terms: { "rule.groups": [...args.gruppi] } }];
   if (args.livelloMin && args.livelloMin > 0) filtri.push({ range: { "rule.level": { gte: args.livelloMin } } });
@@ -145,6 +152,10 @@ export function corpoEventiArea(args: {
     aggs: {
       // Il manager (agente 000) raccoglie anche il syslog degli apparati (ESVA…): lì si conta per apparato.
       agenti: { terms: { field: "agent.name", size: 10 }, aggs: { id: { terms: { field: "agent.id", size: 1 } } } },
+      importanti: { filter: { range: { "rule.level": { gte: args.soglia ?? LIVELLO_NOTEVOLE } } }, aggs: { ultimi: { top_hits: { size: 8, sort: [{ timestamp: { order: "desc" } }], _source: CAMPI_EVENTO } } } },
+      ...(args.voci?.length ? { tipi: { filters: { filters: Object.fromEntries(args.voci.map((v) => [v.id, filtroVoce(v)])) }, aggs: {
+        tempo: { date_histogram: { field: "timestamp", fixed_interval: args.passo === "hour" ? "1h" : "1d", min_doc_count: 0, extended_bounds: { min: args.dalle, max: "now" } } },
+      } } } : {}),
       apparati: { filter: { term: { "agent.id": "000" } }, aggs: {
         nomi: { terms: { field: "predecoder.hostname", size: 10 } },
         sonde: { terms: { field: "data.lecs.sonda", size: 10 } },
@@ -216,6 +227,10 @@ export interface RisultatoEventi {
   agenti: Array<{ nome: string; n: number }>;
   regole: Array<{ nome: string; n: number }>;
   livelli: Array<{ id: string; n: number }>;
+  /** Eventi dalla soglia dell'area in su: quanti e gli ultimi 8. */
+  importanti: { n: number; eventi: EventoSiem[] };
+  /** Per voce dell'area: totale e andamento nel tempo. */
+  tipi: Array<{ id: string; n: number; andamento: number[] }>;
 }
 
 export function leggiEventi(risposta: Agg): RisultatoEventi {
@@ -227,6 +242,13 @@ export function leggiEventi(risposta: Agg): RisultatoEventi {
     agenti: agentiEApparati(ag),
     regole: secchi(ag.regole).map((b) => ({ nome: String(b.key), n: b.doc_count })),
     livelli: secchi(ag.livelli).map((b) => ({ id: String(b.key), n: b.doc_count })),
+    importanti: {
+      n: num((ag.importanti as Agg | undefined)?.doc_count),
+      eventi: ((((ag.importanti as Agg | undefined)?.ultimi as Agg | undefined)?.hits as { hits?: Array<{ _source?: Agg }> } | undefined)?.hits ?? []).map((h) => eventoDaDocumento(h._source ?? {})),
+    },
+    tipi: Object.entries((((ag.tipi as Agg | undefined)?.buckets) ?? {}) as Record<string, Agg>).map(([id, b]) => ({
+      id, n: num(b.doc_count), andamento: secchi(b.tempo).map((x) => x.doc_count),
+    })),
   };
 }
 

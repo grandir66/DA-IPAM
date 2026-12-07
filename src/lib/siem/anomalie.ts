@@ -61,7 +61,7 @@ export function finestre(ora: Date): Array<{ key: string; from: string; to: stri
 /** Campi di chi sbaglia: IP e account, nelle forme di Windows, Linux e Microsoft 365. */
 const CAMPI_SORGENTE = { ip: ["data.win.eventdata.ipAddress", "data.srcip", "data.office365.ClientIP"], account: ["data.win.eventdata.targetUserName", "data.dstuser", "data.srcuser", "data.office365.UserId"] } as const;
 
-export function corpoAnomalie(ora: Date): Agg {
+export function corpoAnomalie(ora: Date, nostri: readonly unknown[] = []): Agg {
   const f = finestre(ora);
   const inizio = f[f.length - 1].from;
   const ultime = f[0].from;
@@ -84,7 +84,7 @@ export function corpoAnomalie(ora: Date): Agg {
     }
   }
   aggs.sorgenti = { filter: MISURE_ANOMALIE[0].filtro, aggs: sorgenti };
-  return { size: 0, track_total_hits: false, query: { bool: { filter: [{ range: { timestamp: { gte: inizio, lt: ora.toISOString() } } }] } }, aggs };
+  return { size: 0, track_total_hits: false, query: { bool: { filter: [{ range: { timestamp: { gte: inizio, lt: ora.toISOString() } } }], must_not: [...nostri] } }, aggs };
 }
 
 export function mediana(valori: number[]): number {

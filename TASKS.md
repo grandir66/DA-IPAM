@@ -2,6 +2,11 @@
 
 
 
+## 2026-12-07 — SIEM: fuori gli eventi dei nostri sistemi (Riccardo: «andrebbero comunque evitati … gli ip del sistema stesso, dell'edge in generale»)
+
+- [x] `lib/siem/nostri.ts` da `collectSelfIdentity`: panoramica, anomalie, aree (prova in `siem.test.ts`)
+- [ ] Misura sull'IPAM di Domarc dopo il rilascio
+
 ## 2026-12-06 — SIEM: notevoli del firewall senza la routine (Riccardo: «sistema anche la soglia dei notevoli del firewall»)
 
 - [x] `ALLARMI_DI_ROUTINE` fuori dai notevoli e dagli allarmi critici delle anomalie (prove `siem.test.ts` verdi), rilascio 0.9.1490

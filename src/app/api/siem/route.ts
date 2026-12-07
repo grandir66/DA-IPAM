@@ -7,6 +7,8 @@
  * `agenti`, `cve` (`modo` = programmi | cve, `gravita` = Critical,High…, `cerca`, `agente`, `cvss`, `pagina`).
  * Wazuh spento o senza indexer → 404 con il motivo (la pagina lo dice, non mostra zeri finti).
  */
+import { collectSelfIdentity } from "@/lib/integrations/self-identity";
+import { clausoleNostri } from "@/lib/siem/nostri";
 import { NextResponse } from "next/server";
 import { requireAuth, isAuthError } from "@/lib/api-auth";
 import { withTenantFromSession } from "@/lib/api-tenant";
@@ -55,6 +57,8 @@ export async function GET(request: Request) {
 
     const periodo = periodoPerId(q.get("periodo"));
     const dalle = sinceOre(periodo.ore);
+    // Gli eventi che partono da IPAM e dall'Edge non si mostrano (07/12/2026): stessa identità delle sonde di Sicurezza.
+    const nostri = clausoleNostri(collectSelfIdentity(db));
 
     if (vista === "panoramica") {
       const { riepilogo: agenti } = agentiSiem(db);
@@ -64,7 +68,7 @@ export async function GET(request: Request) {
       // Anomalie (06/12): sempre ultime 24 ore contro i 14 giorni prima, qualunque sia il periodo scelto. Una lettura
       // fallita non toglie il resto della pagina.
       const ora = new Date();
-      const [pan, ano] = await Promise.allSettled([indexer.aggregaAlert(corpoPanoramica(dalle, periodo.intervallo)), indexer.aggregaAlert(corpoAnomalie(ora))]);
+      const [pan, ano] = await Promise.allSettled([indexer.aggregaAlert(corpoPanoramica(dalle, periodo.intervallo, nostri)), indexer.aggregaAlert(corpoAnomalie(ora, nostri))]);
       const motivo = (r: PromiseRejectedResult) => `Indexer di Wazuh non letto: ${r.reason instanceof Error ? r.reason.message : "errore"}`;
       const anomalie = ano.status === "fulfilled" ? leggiAnomalie(ano.value, ora) : null;
       const erroreAnomalie = ano.status === "rejected" ? motivo(ano) : undefined;
@@ -79,7 +83,7 @@ export async function GET(request: Request) {
       const voce = q.get("voce");
       const livello = Math.max(0, Math.min(16, Number(q.get("livello") ?? "0") || 0));
       try {
-        const r = leggiEventi(await indexer.aggregaAlert(corpoEventiArea({ gruppi: gruppiDi(area, voce), escludiGruppi: esclusiDi(area, voce), dalle, livelloMin: livello, cerca: (q.get("cerca") ?? "").slice(0, 200), pagina: Number(q.get("pagina") ?? "0") || 0, nascondi: q.get("tutti") === "1" ? null : clausolaNascosti(area) })));
+        const r = leggiEventi(await indexer.aggregaAlert(corpoEventiArea({ gruppi: gruppiDi(area, voce), escludiGruppi: esclusiDi(area, voce), dalle, livelloMin: livello, cerca: (q.get("cerca") ?? "").slice(0, 200), pagina: Number(q.get("pagina") ?? "0") || 0, nascondi: q.get("tutti") === "1" ? null : clausolaNascosti(area), nostri })));
         const perAgente = hostPerAgente(db);
         const perIp = hostPerIp(db, r.eventi.map((e) => e.ip).filter((x): x is string => !!x));
         const eventi = r.eventi.map((e) => ({ ...e, host: (e.ip ? perIp.get(e.ip) : undefined) ?? (e.agenteId ? perAgente.get(e.agenteId) : undefined) ?? null }));

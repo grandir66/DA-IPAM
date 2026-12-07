@@ -7,6 +7,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { ALLARMI_DI_ROUTINE, AREE_EVENTI, AREE_SIEM, areaPerId, filtroNotevoli, gruppiDi } from "../aree";
 import { corpoEventiArea, corpoPanoramica, eventoDaDocumento, leggiEventi, leggiPanoramica } from "../indexer";
+import { clausoleNostri } from "../nostri";
 import { cveFiltrate, riepilogoCve, versioneVecchia } from "../dati";
 
 describe("aree del SIEM", () => {
@@ -133,4 +134,18 @@ it("i notevoli non contano gli allarmi di routine del firewall (06/12)", () => {
   const f = filtroNotevoli(12) as { bool: { filter: Array<{ range: { "rule.level": { gte: number } } }>; must_not: unknown[] } };
   assert.equal(f.bool.filter[0].range["rule.level"].gte, 12);
   assert.equal(f.bool.must_not.length, ALLARMI_DI_ROUTINE.length);
+});
+
+it("gli eventi dei nostri sistemi non si contano né si mostrano (07/12)", () => {
+  const nostri = clausoleNostri({ ips: ["192.168.4.8", "10.0.0.0/30"], accounts: ["svc-ipam"] });
+  const testo = JSON.stringify(nostri);
+  assert.ok(testo.includes('"data.srcip":["192.168.4.8"') || testo.includes("192.168.4.8"));
+  assert.ok(testo.includes("*from 192.168.4.8 *")); // MikroTik: l'IP sta solo nel testo
+  assert.ok(!testo.includes("*from 10.0.0.0/30 *")); // una rete non si cerca nel testo
+  assert.ok(testo.includes("svc-ipam"));
+  const pan = corpoPanoramica("2026-12-01T00:00:00Z", "day", nostri) as { query: { bool: { must_not: unknown[] } } };
+  assert.equal(pan.query.bool.must_not.length, nostri.length);
+  const area = corpoEventiArea({ gruppi: ["mikrotik"], dalle: "2026-12-01T00:00:00Z", nostri }) as { query: { bool: { must_not: unknown[] } } };
+  assert.equal(area.query.bool.must_not.length, nostri.length);
+  assert.deepEqual(clausoleNostri({ ips: [], accounts: [] }), []);
 });

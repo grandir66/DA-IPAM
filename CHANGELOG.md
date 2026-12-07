@@ -6,6 +6,10 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-07 — SIEM: fuori gli eventi dei nostri sistemi
+
+Riccardo, 07/12: «andrebbero comunque evitati come visualizzazione i dati degli ip del sistema stesso, dell'edge in generale». Panoramica, anomalie e pagine delle aree non contano e non mostrano gli eventi che partono dagli indirizzi dell'appliance IPAM, dello Scanner-Edge e dai loro account di servizio (`collectSelfIdentity`, la stessa identità che Sicurezza usa per le sonde). Per i decoder che mettono l'IP solo nel testo (MikroTik) si cerca anche «from <ip> » nella descrizione. Clausole in `lib/siem/nostri.ts`.
+
 ## 2026-12-07 — SIEM: i notevoli della Rete senza i login di servizio
 
 Riccardo, 06/12: «Sì, anche la Rete». Il decoder MikroTik dà livello 12 a ogni login e logout: a Domarc in 7 giorni 21.271 notevoli, quasi tutti l'utente `domarc` dei nostri strumenti. Non contano più fra i notevoli i logout e i login di `domarc`; il login di un altro utente resta notevole.

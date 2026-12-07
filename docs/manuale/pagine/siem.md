@@ -11,6 +11,10 @@ aggiornata: 2026-12-06
 backup, rete. Gli eventi sono divisi per **area** e legati agli host di IPAM. È **sola lettura**: regole, agenti e
 risposte automatiche si gestiscono su Wazuh.
 
+**Gli eventi dei nostri sistemi non ci sono**: quelli che partono dall'appliance IPAM, dallo Scanner-Edge o dai loro
+account di servizio (gli stessi che Sicurezza riconosce come nostri; se ne aggiungono a mano nelle impostazioni di
+Sicurezza). Non si contano nei numeri, nelle anomalie e nelle aree, e non compaiono negli elenchi.
+
 Gli allarmi da prendere in carico, uno per uno, stanno in [Alert sicurezza](pagine/security-alerts.md). Qui si guarda
 l'insieme: cosa è normale e cosa no.
 

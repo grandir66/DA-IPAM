@@ -100,7 +100,7 @@ export function PanoramicaSiem() {
   const nomePeriodo = PERIODI.find(([k]) => k === periodo)?.[1] ?? "";
   return (
     <div className="space-y-4">
-      <IntestazionePagina titolo="SIEM" sottotitolo="Gli eventi di Wazuh per area, legati agli host di IPAM." azioni={azioni} />
+      <IntestazionePagina titolo="SIEM" sottotitolo="Gli eventi di Wazuh per area, legati agli host di IPAM. Non ci sono quelli che partono da IPAM e dall'Edge." azioni={azioni} />
       {dati.erroreEventi && <Vuoto titolo="Eventi non letti" testo={dati.erroreEventi} />}
       <AnomalieSiem anomalie={dati.anomalie} errore={dati.erroreAnomalie} />
 

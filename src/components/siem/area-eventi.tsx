@@ -78,7 +78,7 @@ export function AreaEventiSiem({ id }: { id: string }) {
           <Pannello
             titolo="Eventi"
             conteggio={num(dati.totale)}
-            sottotitolo={carica ? "Lettura in corso…" : "I più recenti in cima; host e utente già legati a IPAM dove si trovano."}
+            sottotitolo={carica ? "Lettura in corso…" : "I più recenti in cima; host e utente già legati a IPAM dove si trovano. Senza gli eventi che partono da IPAM e dall'Edge."}
             azioni={<Pagine pagina={pagina} perPagina={100} totale={Math.min(dati.totale, 5000)} onPagina={setPagina} />}
             corpoClassName="p-0 max-h-[72vh] overflow-auto"
           >

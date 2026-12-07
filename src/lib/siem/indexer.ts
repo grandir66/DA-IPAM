@@ -19,7 +19,8 @@ export function clausolaNascosti(area: Pick<AreaSiem, "nascosti">): unknown | nu
   return { bool: { should: [{ terms: { "data.office365.Operation": [...op] } }, ...op.map((o) => ({ wildcard: { "rule.description": { value: `*${o}*` } } }))], minimum_should_match: 1 } };
 }
 
-export function corpoPanoramica(dalle: string, passo: "hour" | "day"): Agg {
+/** `nostri`: le clausole di `clausoleNostri`, gli eventi dei nostri sistemi da non contare. */
+export function corpoPanoramica(dalle: string, passo: "hour" | "day", nostri: readonly unknown[] = []): Agg {
   const aree: Agg = {};
   for (const a of AREE_EVENTI) {
     const voci: Agg = {};
@@ -42,7 +43,7 @@ export function corpoPanoramica(dalle: string, passo: "hour" | "day"): Agg {
   return {
     size: 0,
     track_total_hits: true,
-    query: { bool: { filter: [intervallo(dalle)] } },
+    query: { bool: { filter: [intervallo(dalle)], must_not: [...nostri] } },
     aggs: {
       notevoli: { filter: filtroNotevoli() },
       agenti: { cardinality: { field: "agent.id" } },
@@ -115,6 +116,8 @@ export function corpoEventiArea(args: {
   nascondi?: unknown | null;
   /** Gruppi da togliere (voce «Altre VPN»). */
   escludiGruppi?: readonly string[];
+  /** Gli eventi dei nostri sistemi (`clausoleNostri`): non si mostrano mai. */
+  nostri?: readonly unknown[];
 }): Agg {
   const filtri: unknown[] = [intervallo(args.dalle), { terms: { "rule.groups": [...args.gruppi] } }];
   if (args.livelloMin && args.livelloMin > 0) filtri.push({ range: { "rule.level": { gte: args.livelloMin } } });
@@ -134,6 +137,7 @@ export function corpoEventiArea(args: {
     query: { bool: { filter: filtri, must, must_not: [
       ...(args.nascondi ? [args.nascondi] : []),
       ...(args.escludiGruppi?.length ? [{ terms: { "rule.groups": [...args.escludiGruppi] } }] : []),
+      ...(args.nostri ?? []),
     ] } },
     aggs: {
       agenti: { terms: { field: "agent.name", size: 10 } },

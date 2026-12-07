@@ -40,8 +40,14 @@ export async function memoriaBreve<T>(chiave: string, durataMs: number, calcola:
   return valore;
 }
 
-/** Calcola adesso e mette in memoria (preriscaldamento: chi apre la pagina trova il valore pronto). */
+/**
+ * Calcola e mette in memoria (preriscaldamento: chi apre la pagina trova il valore pronto), ma solo se il valore
+ * manca o è scaduto. Dal 07/12/2026: prima rifaceva il conto a ogni giro, e i conti pesanti (da 2 a 3 s l'uno)
+ * fermavano il server per 7-10 s ogni 3 minuti, a chiunque stesse aprendo una pagina.
+ */
 export async function rinfresca<T>(chiave: string, durataMs: number, calcola: () => T | Promise<T>): Promise<void> {
+  const fresca = voci.get(chiave);
+  if (fresca && (fresca.scade > Date.now() || fresca.inCorso)) return;
   const valore = await calcola();
   const voce = voci.get(chiave) as Voce<T> | undefined;
   if (voce) {

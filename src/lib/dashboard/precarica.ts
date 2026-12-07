@@ -52,7 +52,9 @@ export async function precaricaDashboard(): Promise<{ clienti: number; ms: numbe
   return { clienti: clienti.length, ms: Date.now() - inizio, errori };
 }
 
-/** Un giro del ciclo degli eventi: le pagine chieste nel frattempo passano davanti. */
+/** Una pausa fra un conto e l'altro: le pagine chieste nel frattempo passano davanti. */
 function respiro(): Promise<void> {
-  return new Promise((r) => setImmediate(r));
+  // Mezzo secondo e non un solo giro (07/12/2026): le richieste in coda dietro un conto pesante devono uscire tutte
+  // prima che parta il successivo.
+  return new Promise((r) => setTimeout(r, 500));
 }

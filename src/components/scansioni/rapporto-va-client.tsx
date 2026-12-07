@@ -21,7 +21,14 @@ import { fetchJson } from "@/lib/fetch-json";
 import { dataOra } from "@/lib/hosts/pulizia-testi";
 import { cn } from "@/lib/utils";
 import type { AggregatedVuln, AggregatedVulnHostRef, ScansioneVaConRilievi, VulnDiHost, VulnHostRow } from "@/lib/db-tenant";
-import { prodottoDaNome } from "@/lib/vuln/prodotto-da-nome";
+import { prodottoDiRilievo } from "@/lib/vuln/prodotto-da-nome";
+
+/** Il prodotto a schermo: tutti i pacchetti dell'avviso (i primi tre, poi «+N»), o quello ricavato dal nome. */
+function nomeProdotto(r: { package_label: string | null; pacchetti?: string[] }): string {
+  const p = r.pacchetti ?? [];
+  if (p.length === 0) return prodottoDiRilievo(r);
+  return p.length > 3 ? `${p.slice(0, 3).join(", ")} +${p.length - 3}` : p.join(", ");
+}
 import { Stato } from "./stato-va";
 import type { QuadroScansioni } from "@/lib/vuln/scansioni-va-regole";
 
@@ -53,7 +60,7 @@ interface GruppoProdotto {
 function raggruppaPerProdotto(righe: AggregatedVuln[]): GruppoProdotto[] {
   const gruppi = new Map<string, { g: GruppoProdotto; host: Set<string> }>();
   for (const v of righe) {
-    const nome = prodottoDaNome(v.package_label);
+    const nome = prodottoDiRilievo(v);
     let x = gruppi.get(nome);
     if (!x) gruppi.set(nome, (x = { g: { prodotto: nome, piuGrave: "Low", conta: { Critical: 0, High: 0, Medium: 0, Low: 0 }, apparati: 0, conExploit: 0, vulns: [] }, host: new Set() }));
     x.g.vulns.push(v);
@@ -409,7 +416,7 @@ export function RapportoVaClient() {
       <Pannello
         titolo={vista === "vulnerabilita" ? "Vulnerabilità trovate dal VA" : vista === "prodotto" ? "Prodotti con vulnerabilità trovate dal VA" : "Apparati con vulnerabilità trovate dal VA"}
         conteggio={dati?.total}
-        sottotitolo={vista === "prodotto" ? "Il prodotto è ricavato dal nome del controllo di Edge. Clic su una riga: le sue vulnerabilità e gli apparati." : vista === "apparato" ? "Dell'ultima scansione di ogni rete. Clic su una riga: i prodotti e le CVE di quell'apparato." : "Dell'ultima scansione di ogni rete, con la gravità che dà Edge. Clic su una riga: gli apparati che ce l'hanno."}
+        sottotitolo={vista === "prodotto" ? "Il prodotto è il pacchetto che dice l'avviso, o è ricavato dal nome del controllo di Edge. Clic su una riga: le sue vulnerabilità e gli apparati." : vista === "apparato" ? "Dell'ultima scansione di ogni rete. Clic su una riga: i prodotti e le CVE di quell'apparato." : "Dell'ultima scansione di ogni rete, con la gravità che dà Edge. Clic su una riga: gli apparati che ce l'hanno."}
         azioni={
           <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex" role="group" aria-label="Come raggruppare">
@@ -576,7 +583,7 @@ export function RapportoVaClient() {
                                     <tr key={v.key} className="border-t">
                                       <td className={CELLA_DENTRO}><BadgeGravita gravita={v.severity} /></td>
                                       <td className={cn(CELLA_DENTRO, "font-mono")}>{v.cvss_score != null ? v.cvss_score.toFixed(1) : "—"}</td>
-                                      <td className={cn(CELLA_DENTRO, "font-semibold")}>{prodottoDaNome(v.package_label)}</td>
+                                      <td className={cn(CELLA_DENTRO, "font-semibold")} title={v.pacchetti?.join(", ")}>{nomeProdotto(v)}</td>
                                       <td className={cn(CELLA_DENTRO, "font-mono")}>{v.cve_id ?? "senza CVE"}</td>
                                       <td className={cn(CELLA_DENTRO, "max-w-[34rem] truncate")} title={v.package_label ?? undefined}>{v.package_label ?? "—"}</td>
                                       <td className={cn(CELLA_DENTRO, "font-mono")}>{v.ports.length > 0 ? v.ports.join(", ") : "—"}</td>
@@ -620,7 +627,7 @@ export function RapportoVaClient() {
                       <td className="whitespace-nowrap px-3 py-2" onContextMenu={punta("gravita", v.severity, NOME_GRAVITA[v.severity])}><Apri aperta={aperte.has(v.key)} cosa="gli apparati" /><BadgeGravita gravita={v.severity} /></td>
                       <td className="px-3 py-2 font-mono" onContextMenu={punta(null, null, v.cvss_score != null ? v.cvss_score.toFixed(1) : "")}>{v.cvss_score != null ? v.cvss_score.toFixed(1) : "—"}</td>
                       <td className="px-3 py-2 font-mono" onContextMenu={punta("cerca", v.cve_id, v.cve_id)}>{v.cve_id ?? "senza CVE"}</td>
-                      <td className="px-3 py-2 font-semibold" onContextMenu={punta("cerca", prodottoDaNome(v.package_label), prodottoDaNome(v.package_label))}>{prodottoDaNome(v.package_label)}</td>
+                      <td className="px-3 py-2 font-semibold" title={v.pacchetti?.join(", ")} onContextMenu={punta("cerca", prodottoDiRilievo(v), prodottoDiRilievo(v))}>{nomeProdotto(v)}</td>
                       <td className="max-w-[32rem] truncate px-3 py-2" title={v.package_label ?? undefined} onContextMenu={punta("cerca", v.package_label, v.package_label)}>{v.package_label ?? "—"}</td>
                       <td className="px-3 py-2 text-right font-mono" onContextMenu={punta(null, null, v.host_count)}>{v.host_count}</td>
                       <td className="px-3 py-2" onContextMenu={punta(null, null, v.exploit ? "sì" : "no")}>{v.exploit ? "sì" : "—"}</td>

@@ -10299,6 +10299,7 @@ export function getLatestOkSoftwareScanForDevice(
 // Le vuln_findings (Edge) NON sono una fonte di software (sono vulnerabilità).
 // ═══════════════════════════════════════════════════════════════════════════
 
+import { pacchettiDaAvviso } from "./vuln/prodotto-da-nome";
 import { SEVERITY_RANK, fonteEdgeSql, maxSeverity, normalizeSeverity, type Severity } from "./severity-style";
 import { rangoExploit, type ExploitInfo } from "./vuln/exploit-feed/archivio";
 
@@ -10326,6 +10327,8 @@ export interface AggregatedVuln {
   package_label: string | null;
   /** Tutte le etichette «nome versione» viste per la CVE sui vari host (le prime 24). */
   package_labels?: string[];
+  /** I pacchetti che un avviso di Greenbone dice vulnerabili (dal testo del rilievo; i primi 12). */
+  pacchetti?: string[];
   sources: AggregatedVulnSourceLabel[];
   host_count: number;
   orphan_count: number;
@@ -10440,6 +10443,15 @@ export interface AggregatedVulnOpts {
 
 /** Gli avvisi di pacchetto di Greenbone (Local Security Checks): un test per avviso, non per CVE. */
 const OID_AVVISO_PACCHETTO = "1.3.6.1.4.1.25623.1.1.";
+
+/** Aggiunge ai pacchetti già visti quelli nominati in un avviso, senza doppi e fino a 12. */
+function aggiungiPacchetti(gia: string[] | undefined, avviso: string): string[] | undefined {
+  const nuovi = pacchettiDaAvviso(avviso);
+  if (nuovi.length === 0) return gia;
+  const out = gia ?? [];
+  for (const n of nuovi) if (out.length < 12 && !out.includes(n)) out.push(n);
+  return out;
+}
 
 /** La gravità che corrisponde a un punteggio CVSS (soglie CVSS v3). */
 export function gravitaDaCvss(cvss: number): Severity {
@@ -10570,6 +10582,8 @@ interface RawVulnRow {
   source: string;
   /** La scansione di Edge che ha trovato il rilievo (`vuln_scan_runs.id`); assente per le altre fonti. */
   scan_run_id?: number | null;
+  /** Il testo del rilievo, solo per gli avvisi di pacchetto di Greenbone: lì dentro c'è il nome del pacchetto. */
+  avviso?: string | null;
 }
 
 /**
@@ -10656,7 +10670,8 @@ function leggiRigheVuln(osFamilies?: OsFamily[], precedenti = false, soloRecenti
       f.scanned_at,
       ${fonteEdgeSql("f")} AS source,
       NULL AS kernel_avviato,
-      f.scan_run_id AS scan_run_id
+      f.scan_run_id AS scan_run_id,
+      CASE WHEN f.nvt_oid LIKE '${OID_AVVISO_PACCHETTO}%' THEN f.description END AS avviso
     FROM vuln_findings f
     ${edgeOsJoin}
     WHERE f.severity IN ('Critical','High','Medium','Low')
@@ -10680,7 +10695,8 @@ function leggiRigheVuln(osFamilies?: OsFamily[], precedenti = false, soloRecenti
       COALESCE(v.detection_time, v.synced_at) AS scanned_at,
       'Wazuh' AS source,
       wo.release AS kernel_avviato,
-      NULL AS scan_run_id
+      NULL AS scan_run_id,
+      NULL AS avviso
     FROM wazuh_vuln v
     JOIN wazuh_agent a ON a.agent_id = v.agent_id
     LEFT JOIN wazuh_os wo ON wo.agent_id = v.agent_id
@@ -10872,6 +10888,7 @@ export function getAggregatedVulnerabilities(opts: AggregatedVulnOpts): Aggregat
       entry.cvss_score = r.cvss_score;
     }
     if (!entry.package_label && r.package_label) entry.package_label = r.package_label;
+    if (r.avviso) entry.pacchetti = aggiungiPacchetti(entry.pacchetti, r.avviso);
     if (r.scanned_at > entry.latest_scanned_at) entry.latest_scanned_at = r.scanned_at;
     if (!entry.sources.includes(r.source)) entry.sources.push(r.source);
     if (!entry.cve_id && r.cve_id) entry.cve_id = r.cve_id;
@@ -11164,6 +11181,8 @@ export interface VulnDiHost {
   severity: Severity;
   cvss_score: number | null;
   package_label: string | null;
+  /** I pacchetti che l'avviso di Greenbone dice vulnerabili su questo host. */
+  pacchetti?: string[];
   /** Porte distinte dove è stata trovata (vuoto per Wazuh). */
   ports: string[];
   sources: string[];
@@ -11199,6 +11218,7 @@ function vulnDistinte(rows: RawVulnRow[], info: Map<string, ExploitInfo>): VulnD
     v.severity = maxSeverity(v.severity, sev) as Severity;
     if (r.cvss_score != null && (v.cvss_score == null || r.cvss_score > v.cvss_score)) v.cvss_score = r.cvss_score;
     if (!v.package_label && r.package_label) v.package_label = r.package_label;
+    if (r.avviso) v.pacchetti = aggiungiPacchetti(v.pacchetti, r.avviso);
     if (r.port && !v.ports.includes(r.port)) v.ports.push(r.port);
     if (!v.sources.includes(r.source)) v.sources.push(r.source);
     if (r.scanned_at > v.scanned_at) v.scanned_at = r.scanned_at;

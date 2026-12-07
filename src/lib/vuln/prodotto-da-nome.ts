@@ -28,3 +28,21 @@ export function prodottoDaNome(nome: string | null | undefined): string {
   const p = prima.slice(0, fine).trim().replace(/[\s,;:-]+$/, "");
   return p || t;
 }
+
+/**
+ * I pacchetti che un avviso di Greenbone («Ubuntu: Security Advisory (USN-…)») dice vulnerabili. Il nome dell'avviso
+ * non li porta: stanno nel testo del rilievo, una riga «Vulnerable package:   nome» per pacchetto.
+ */
+export function pacchettiDaAvviso(testo: string | null | undefined): string[] {
+  const out: string[] = [];
+  for (const m of (testo ?? "").matchAll(/^\s*Vulnerable package:\s*(\S+)/gim)) {
+    const nome = m[1]!;
+    if (!out.includes(nome)) out.push(nome);
+  }
+  return out;
+}
+
+/** Il prodotto di un rilievo: i pacchetti dell'avviso se ci sono, altrimenti quello ricavato dal nome. */
+export function prodottoDiRilievo(r: { package_label: string | null; pacchetti?: string[] }): string {
+  return r.pacchetti?.[0] ?? prodottoDaNome(r.package_label);
+}

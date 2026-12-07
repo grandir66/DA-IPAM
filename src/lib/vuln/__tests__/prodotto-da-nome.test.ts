@@ -1,7 +1,7 @@
 /** Il prodotto dal nome del test di Greenbone (07/12/2026): i nomi veri visti nel rapporto VA di Domarc. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PRODOTTO_NON_NOTO, prodottoDaNome } from "../prodotto-da-nome";
+import { PRODOTTO_NON_NOTO, pacchettiDaAvviso, prodottoDaNome, prodottoDiRilievo } from "../prodotto-da-nome";
 
 test("dal nome del test resta il prodotto", () => {
   const casi: Array<[string, string]> = [
@@ -23,4 +23,12 @@ test("senza nome lo dice, e un nome che non si riconosce resta intero", () => {
   assert.equal(prodottoDaNome(null), PRODOTTO_NON_NOTO);
   assert.equal(prodottoDaNome("  "), PRODOTTO_NON_NOTO);
   assert.equal(prodottoDaNome("SSL/TLS"), "SSL/TLS");
+});
+
+test("dal testo di un avviso escono i pacchetti, una volta ciascuno", () => {
+  const testo = "Vulnerable package:   libmagickcore-6.q16-7-extra\nInstalled version:    libmagickcore-6.q16-7-extra-8:6.9\nFixed version:      >=x\n\nVulnerable package:   libmagickwand-6.q16-7t64\nInstalled version: y\n\nVulnerable package:   libmagickwand-6.q16-7t64\n";
+  assert.deepEqual(pacchettiDaAvviso(testo), ["libmagickcore-6.q16-7-extra", "libmagickwand-6.q16-7t64"]);
+  assert.deepEqual(pacchettiDaAvviso("nessun pacchetto qui"), []);
+  assert.equal(prodottoDiRilievo({ package_label: "Ubuntu: Security Advisory (USN-7728-1)", pacchetti: ["openssl"] }), "openssl");
+  assert.equal(prodottoDiRilievo({ package_label: "Ubuntu: Security Advisory (USN-7728-1)" }), "Ubuntu");
 });

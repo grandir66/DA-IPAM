@@ -125,7 +125,7 @@ export function corpoEventiArea(args: {
   const testo = (args.cerca ?? "").trim();
   if (testo) {
     // simple_query_string non dà errore sulla sintassi sbagliata: una ricerca con un apice non rompe la pagina.
-    must.push({ simple_query_string: { query: testo, default_operator: "and", lenient: true, fields: ["rule.description", "agent.name", "data.srcip", "data.srcuser", "data.dstuser", "data.win.eventdata.targetUserName", "data.office365.UserId", "syscheck.path", "location", "data.synology.user", "data.synology.path", "data.synology.srcip"] } });
+    must.push({ simple_query_string: { query: testo, default_operator: "and", lenient: true, fields: ["rule.description", "agent.name", "predecoder.hostname", "data.srcip", "data.srcuser", "data.dstuser", "data.win.eventdata.targetUserName", "data.office365.UserId", "syscheck.path", "location", "data.synology.user", "data.synology.path", "data.synology.srcip"] } });
   }
   const pagina = Math.max(0, Math.min(args.pagina ?? 0, 49));
   return {
@@ -140,7 +140,9 @@ export function corpoEventiArea(args: {
       ...(args.nostri ?? []),
     ] } },
     aggs: {
-      agenti: { terms: { field: "agent.name", size: 10 } },
+      // Il manager (agente 000) raccoglie anche il syslog degli apparati (ESVA…): lì si conta per apparato.
+      agenti: { terms: { field: "agent.name", size: 10 }, aggs: { id: { terms: { field: "agent.id", size: 1 } } } },
+      apparati: { filter: { term: { "agent.id": "000" } }, aggs: { nomi: { terms: { field: "predecoder.hostname", size: 10 } } } },
       regole: { terms: { field: "rule.description", size: 10 } },
       livelli: { range: { field: "rule.level", ranges: [{ key: "basso", to: 7 }, { key: "medio", from: 7, to: 10 }, { key: "alto", from: 10, to: 12 }, { key: "grave", from: 12 }] } },
     },
@@ -211,10 +213,26 @@ export function leggiEventi(risposta: Agg): RisultatoEventi {
   return {
     totale: typeof hits.total === "number" ? hits.total : num(hits.total?.value),
     eventi: (hits.hits ?? []).map((h) => eventoDaDocumento(h._source ?? {})),
-    agenti: secchi(ag.agenti).map((b) => ({ nome: String(b.key), n: b.doc_count })),
+    agenti: agentiEApparati(ag),
     regole: secchi(ag.regole).map((b) => ({ nome: String(b.key), n: b.doc_count })),
     livelli: secchi(ag.livelli).map((b) => ({ id: String(b.key), n: b.doc_count })),
   };
+}
+
+/** Agenti con più eventi; al posto del manager (000) gli apparati che gli mandano il syslog, il resto al manager. */
+function agentiEApparati(ag: Agg): Array<{ nome: string; n: number }> {
+  const voci: Array<{ nome: string; n: number }> = [];
+  const apparati = secchi(((ag.apparati ?? {}) as Agg).nomi).map((b) => ({ nome: String(b.key), n: b.doc_count }));
+  for (const b of secchi(ag.agenti)) {
+    const nome = String(b.key);
+    const manager = secchi((b as unknown as Agg).id).some((x) => String(x.key) === "000");
+    if (!manager || !apparati.length) { voci.push({ nome, n: b.doc_count }); continue; }
+    const altrove = apparati.filter((a) => a.nome !== nome);
+    const resto = b.doc_count - altrove.reduce((t, a) => t + a.n, 0);
+    voci.push(...altrove);
+    if (resto > 0) voci.push({ nome, n: resto });
+  }
+  return voci.sort((a, b) => b.n - a.n).slice(0, 10);
 }
 
 export function areaHaDati(r: RiepilogoArea | undefined): boolean {

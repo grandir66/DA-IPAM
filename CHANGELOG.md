@@ -17,6 +17,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 - L'ESVA ora manda il syslog a DA-WAZUH e il modulo `esva` di DA-Wazuh porta in Wazuh spam, phishing, spam forte e messaggi rifiutati (gruppo `esva`, area Posta → Gateway antispam). L'ESVA filtra la posta di tutti i clienti: il SIEM mostra a ogni cliente solo gli eventi dei suoi domini ESVA (`esva_dominio`), dal campo `data.esva.dominio` o dalla riga dello spam (« to <dominio> is »). Senza domini non si vede nessun evento dell'ESVA. Riccardo: «Sì, per dominio».
 
 ### Corretto
+- Riquadro «Agenti con più eventi»: gli eventi syslog arrivati al manager (agente 000) si contano per apparato (es. `esva.domarc.it`), non tutti sotto `da-wazuh`; il clic sul nome cerca anche per apparato.
 - Nella colonna «Host» degli eventi SIEM i syslog ricevuti dal manager (agente 000) mostravano «da-wazuh»: ora mostrano l'apparato che li ha mandati (`predecoder.hostname`, per esempio `esva.domarc.it`). Vale anche per firewall e router via syslog. Riccardo, 07/12.
 
 ## 2026-12-07 — SIEM: fuori gli eventi dei nostri sistemi

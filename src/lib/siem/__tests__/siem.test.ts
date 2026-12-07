@@ -173,4 +173,11 @@ describe("apparati via syslog", () => {
     assert.equal(a.agente, "pc-01");
     assert.equal(a.agenteId, "012");
   });
+  it("il riquadro agenti conta il manager per apparato", () => {
+    const r = leggiEventi({ hits: { total: { value: 3000 }, hits: [] }, aggregations: {
+      agenti: { buckets: [{ key: "da-wazuh", doc_count: 2993, id: { buckets: [{ key: "000", doc_count: 2993 }] } }, { key: "pc-01", doc_count: 7, id: { buckets: [{ key: "012", doc_count: 7 }] } }] },
+      apparati: { nomi: { buckets: [{ key: "esva.domarc.it", doc_count: 2900 }, { key: "da-wazuh", doc_count: 93 }] } },
+    } });
+    assert.deepEqual(r.agenti, [{ nome: "esva.domarc.it", n: 2900 }, { nome: "da-wazuh", n: 93 }, { nome: "pc-01", n: 7 }]);
+  });
 });

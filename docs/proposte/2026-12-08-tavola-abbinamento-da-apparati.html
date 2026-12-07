@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Tavola — Abbinamento apparato-persona dalla parte Apparati (08/12/2026, da approvare)</title>
+<link href="https://fonts.googleapis.com/css2?family=Signika:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#0D2537; --cian:#00A7E7; --cianT:#006C96; --gold:#FFD400; --ok:#1F7A4D; --err:#8E1B20; --mut:#5B6B78; --bord:#D5DCE1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Signika, sans-serif; background:#EDEDED; color:var(--navy); width:1920px; padding:24px 28px; }
+  h1 { margin:0 0 4px; font-size:26px; } .sott { margin:0 0 18px; font-size:15px; color:var(--mut); }
+  .riga { display:grid; grid-template-columns:1fr 560px; gap:24px; margin-bottom:22px; align-items:start; }
+  .pan { position:relative; background:#fff; border:1px solid var(--bord); border-radius:12px; padding:16px 18px; }
+  .pan h2 { margin:0 0 12px; font-size:15px; text-transform:uppercase; letter-spacing:.06em; }
+  .n { position:absolute; width:30px; height:30px; border-radius:50%; background:var(--gold); color:var(--navy); border:2px solid var(--navy); font-weight:700; font-size:15px; display:flex; align-items:center; justify-content:center; z-index:5; }
+  .note { font-size:15px; line-height:1.45; }
+  .note p { margin:0 0 8px; }
+  .past { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--navy); border-radius:999px; padding:2px 10px; font-size:13.5px; white-space:nowrap; }
+  .past.nav { background:var(--navy); color:#fff; }
+  .past.att { background:var(--gold); border-color:#C9A800; }
+  .past.nuova { outline:3px solid var(--gold); outline-offset:3px; font-weight:600; }
+  .auto { border:1px solid var(--mut); border-radius:4px; font-size:12.5px; padding:0 4px; color:var(--mut); }
+  .testata { display:flex; align-items:center; gap:10px; padding:10px 6px; border-bottom:1px solid var(--bord); }
+  .testata h3 { margin:0; font-size:21px; } .mono { font-family:ui-monospace,Menlo,monospace; font-size:14px; color:var(--mut); }
+  .btn { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--bord); border-radius:8px; padding:5px 11px; font-size:14px; background:#fff; white-space:nowrap; }
+  .btn.pri { background:var(--cian); border-color:var(--cian); color:var(--navy); font-weight:600; }
+  .btn.nuovo { outline:3px solid var(--gold); outline-offset:2px; }
+  .tab { margin-top:6px; display:flex; gap:22px; font-size:14px; color:var(--mut); padding:8px 6px; }
+  .tab b { color:var(--navy); border-bottom:3px solid var(--cian); padding-bottom:4px; }
+  .fin { margin:14px 0 0 auto; width:520px; border:1px solid var(--bord); border-radius:10px; box-shadow:0 8px 24px rgba(13,37,55,.15); padding:14px 16px; font-size:14px; }
+  .fin h4 { margin:0 0 8px; font-size:16px; }
+  .opz { border:1px solid var(--bord); border-radius:8px; padding:7px 10px; margin:5px 0; display:flex; gap:8px; align-items:center; }
+  .opz.sel { border:2px solid var(--navy); font-weight:600; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th { text-align:left; font-weight:600; color:var(--mut); border-bottom:1px solid var(--bord); padding:6px 8px; }
+  td { border-bottom:1px solid #EEF1F3; padding:7px 8px; }
+  .sel td { background:#E8F6FD; }
+  .barra { display:flex; gap:10px; align-items:center; background:#F2FAFE; border:1px solid var(--bord); border-radius:8px; padding:8px 12px; margin-bottom:6px; font-size:14px; }
+  .flusso { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  .scat { border:1px solid var(--bord); border-radius:10px; padding:12px 14px; font-size:14.5px; }
+  .scat h4 { margin:0 0 8px; font-size:15px; }
+  .box { border:2px solid var(--navy); border-radius:8px; padding:6px 10px; display:inline-block; margin:3px 0; background:#fff; }
+  .box.tr { border-style:dashed; }
+  .fr { color:var(--cianT); font-weight:700; padding:0 6px; }
+  .dom { background:#FFF8CC; border-color:#C9A800; }
+  .dom ol { margin:6px 0 0; padding-left:22px; font-size:15px; } .dom li { margin:7px 0; }
+</style>
+</head>
+<body>
+<h1>Abbinamento apparato-persona dalla parte Apparati</h1>
+<p class="sott">08/12/2026 · da approvare · Riccardo: «tutto il sistema di assegnazione andrebbe posizionato in quel luogo, e ottimizzato per il mapping» · la colonna «Utente abituale» dell'elenco resta com'è</p>
+
+<!-- ============ 1 SCHEDA ============ -->
+<div class="riga">
+  <div class="pan"><span class="n" style="left:-14px;top:-14px">1</span>
+    <h2>Scheda dell'apparato · la testata</h2>
+    <div class="testata">
+      <span>←</span><h3>NB-GIOVANNI</h3><span class="mono">192.168.3.118</span>
+      <span class="past nav">PC</span>
+      <span class="past att">▲ transient · 3g fa</span>
+      <span class="past nuova">🔒 Giovanni Bianchi ▸</span>
+      <span style="flex:1;color:var(--mut);font-size:14px">Intel Corporate</span>
+      <span class="past att">▲ senza cred. provata</span>
+      <span class="btn">Aggiorna</span><span class="btn">⋯</span>
+    </div>
+    <div class="tab"><b>Panoramica</b><span>Rete</span><span>Software</span><span>Accessi</span><span>Asset</span></div>
+    <div style="display:flex;gap:22px;align-items:flex-start;margin-top:10px">
+      <div style="font-size:14px;line-height:2">
+        <div><b>Le forme della pastiglia</b>, come nella colonna:</div>
+        <div><span class="past"><span class="auto">auto</span> Massimo Rossi ▸</span> calcolata dagli accessi o da AD</div>
+        <div><span class="past">🔒 Giovanni Bianchi ▸</span> scelta a mano o assegnatario dell'asset</div>
+        <div><span class="past">🔒 Luca Agnelli <b>▲</b> ▸</span> a mano, ma il calcolo dice un'altra persona</div>
+        <div><span class="past">● condiviso ▸</span> postazione di più persone</div>
+        <div><span class="past" style="border-style:dashed;color:var(--mut)">nessuna persona ▸</span> niente accessi né AD</div>
+      </div>
+      <div class="fin">
+        <h4>Utente abituale di NB-GIOVANNI</h4>
+        <div style="color:var(--mut);margin-bottom:6px">Il calcolo dice: Giovanni Bianchi, 41 accessi su 44, ultimi 30 giorni, alla tastiera</div>
+        <div class="opz sel">● Giovanni Bianchi <span style="color:var(--mut);font-weight:400">g.bianchi · AD</span></div>
+        <div class="opz">○ Cerca fra gli utenti di AD…</div>
+        <div class="opz">○ Postazione condivisa</div>
+        <div class="opz">↺ Torna al calcolo</div>
+        <div style="text-align:right;margin-top:8px"><span class="btn">Annulla</span> <span class="btn pri">Salva</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="pan note"><h2>Oggetto 1</h2>
+    <p>Nella testata della scheda, accanto al tipo e allo stato, una <b>pastiglia con la persona</b>. Oggi la scheda non la mostra: per saperlo si torna all'elenco.</p>
+    <p>Stesse forme della colonna di Apparati: il riquadro «auto», il lucchetto, il triangolo, il tratteggio. Non serve il colore per distinguerle.</p>
+    <p>Un clic apre <b>la stessa finestra</b> della colonna, solo per gli amministratori. Per gli altri è un'etichetta che non si clicca.</p>
+    <p>Non aggiungo una scheda nuova e non ripeto la persona nella scheda «Asset».</p>
+  </div>
+</div>
+
+<!-- ============ 2 ELENCO ============ -->
+<div class="riga">
+  <div class="pan"><span class="n" style="left:-14px;top:-14px">2</span>
+    <h2>Elenco Apparati · la barra della selezione</h2>
+    <div class="barra">
+      <b>12 host selezionati</b>
+      <span class="btn pri">✎ Modifica multipla</span>
+      <span class="btn">🔒 Utente abituale…</span>
+      <span class="btn nuovo">✓ Conferma le proposte (9)</span>
+      <span class="btn">Rendi apparato</span>
+      <span class="btn">Stesso apparato</span>
+    </div>
+    <table>
+      <tr><th>☐</th><th>IP</th><th>Nome</th><th>Classificazione</th><th>Utente abituale</th><th>Con la conferma</th></tr>
+      <tr class="sel"><td>☑</td><td class="mono">192.168.5.130</td><td>PC-SORAGNI</td><td>PC</td><td><span class="auto">auto</span> Anna Soragni</td><td>✓ diventa scelta, assegnata all'asset</td></tr>
+      <tr class="sel"><td>☑</td><td class="mono">192.168.5.127</td><td>PC-BEVINI</td><td>PC</td><td><span class="auto">auto</span> Paolo Bevini</td><td>✓ diventa scelta, asset creato</td></tr>
+      <tr class="sel"><td>☑</td><td class="mono">192.168.5.138</td><td>PC-MIARI</td><td>PC</td><td><span class="auto">auto</span> Sara Miari</td><td>✓ diventa scelta, assegnata all'asset</td></tr>
+      <tr class="sel"><td>☑</td><td class="mono">192.168.3.118</td><td>NB-GIOVANNI</td><td>PC</td><td>🔒 Giovanni Bianchi</td><td style="color:var(--mut)">– già scelta, non si tocca</td></tr>
+      <tr class="sel"><td>☑</td><td class="mono">192.168.4.21</td><td>DA-RDH</td><td>Server</td><td>● condiviso</td><td style="color:var(--mut)">– nessuna persona da confermare</td></tr>
+    </table>
+  </div>
+  <div class="pan note"><h2>Oggetto 2</h2>
+    <p>Sulla selezione, accanto a «Utente abituale…», un pulsante nuovo: <b>Conferma le proposte</b>. Tra parentesi c'è quante righe hanno una persona calcolata.</p>
+    <p>È la conferma in blocco di Abbinamenti, fatta senza cambiare pagina: ogni riga riceve la <b>sua</b> persona calcolata. «Utente abituale…» invece dà la stessa persona a tutte.</p>
+    <p>Le righe già scelte a mano e quelle condivise restano come sono. Prima di scrivere, una finestra dice quante persone si confermano, quanti asset si creano e quante persone si importano da AD, come fa oggi Abbinamenti.</p>
+    <p>La pagina Abbinamenti resta: serve per i PC che hanno ancora più di una persona candidata, o un asset omonimo da collegare.</p>
+  </div>
+</div>
+
+<!-- ============ 3 UNA SCELTA SOLA ============ -->
+<div class="riga">
+  <div class="pan"><span class="n" style="left:-14px;top:-14px">3</span>
+    <h2>Una scelta sola · dove finisce la persona</h2>
+    <div class="flusso">
+      <div class="scat"><h4>Oggi: due posti</h4>
+        <div><span class="box">Apparati › Utente abituale</span><span class="fr">→</span><span class="box">solo sull'host</span></div>
+        <div><span class="box">Abbinamenti › Conferma</span><span class="fr">→</span><span class="box">assegnazione dell'asset</span></div>
+        <p style="margin:8px 0 0">Se le due scelte non coincidono vince quella sull'host, e Inventario mostra un'altra persona. Nessuno se ne accorge.</p>
+      </div>
+      <div class="scat"><h4>Proposta: una scelta, due posti scritti insieme</h4>
+        <div><span class="box">Apparati, scheda o Abbinamenti</span><span class="fr">→</span><span class="box">host</span> + <span class="box">assegnazione dell'asset</span></div>
+        <div><span class="box tr">asset mancante, Inventario attivo</span><span class="fr">→</span><span class="box">l'asset si crea, come in Abbinamenti</span></div>
+        <div><span class="box tr">asset mancante, Inventario non attivo</span><span class="fr">→</span><span class="box">solo sull'host</span></div>
+        <p style="margin:8px 0 0">La persona importata da AD finisce fra gli Assegnatari, come oggi. «Torna al calcolo» toglie la scelta dall'host e l'assegnazione dall'asset.</p>
+      </div>
+    </div>
+  </div>
+  <div class="pan dom"><h2>Da decidere</h2>
+    <ol>
+      <li><b>Asset mancante</b>: con Inventario attivo, la scelta da Apparati crea l'asset come Abbinamenti? <i>Proposta: sì; senza Inventario, solo sull'host.</i></li>
+      <li><b>«Torna al calcolo»</b> toglie anche l'assegnazione dall'asset? <i>Proposta: sì, altrimenti restano due persone.</i></li>
+      <li><b>Nome della colonna</b>: resta «Utente abituale», il nome del 23/11? <i>Proposta: sì.</i></li>
+    </ol>
+  </div>
+</div>
+</body>
+</html>

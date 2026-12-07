@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { BottoneCopia } from "@/components/shared/copia";
 import type { HostDetail } from "@/types";
 import type { DeviceFull } from "./dati";
+import { PersonaScheda } from "./persona-scheda";
 
 export const ETICHETTA_TIPO: Record<TipoScheda, string> = {
   switch: "Switch",
@@ -74,6 +75,7 @@ export function IntestazioneScheda({
   vmSu,
   apparatoCluster,
   scansioneAutomatica,
+  isAdmin = false,
 }: {
   host: HostDetail;
   device: DeviceFull | null;
@@ -85,6 +87,8 @@ export function IntestazioneScheda({
   apparatoCluster?: HostDetail["apparato_cluster"];
   /** J4: pastiglia «↻ in scansione automatica · ogni 4 ore» che apre il job; null = l'apparato non è in nessun job. */
   scansioneAutomatica?: ScansioneAutomatica | null;
+  /** Chi può cambiare la persona dalla pastiglia (08/12/2026). */
+  isAdmin?: boolean;
 }) {
   const router = useRouter();
   const nome = host.custom_name || host.hostname || host.dns_reverse || host.ip;
@@ -118,6 +122,8 @@ export function IntestazioneScheda({
           {stato.segno} {testoStato}
           {host.last_response_time_ms != null && host.status === "online" ? ` · ${host.last_response_time_ms} ms` : ""}
         </span>
+        {/* Persona (08/12/2026): chi usa l'apparato; un clic la cambia, e cambia anche sull'asset. */}
+        <PersonaScheda hostId={host.id} etichetta={nome} isAdmin={isAdmin} classe={cn(PASTIGLIA, "shrink-0 border-[#0D2537] bg-white text-[#0D2537] dark:border-[#E6EEF4] dark:bg-transparent dark:text-[#E6EEF4]")} />
         {vmSu ? (
           // Il testo secondario si accorcia per primo: il nome dell'apparato resta leggibile a 1440.
           <span className={cn("min-w-0 flex-1 truncate whitespace-nowrap text-sm text-muted-foreground", enScansione && "hidden 2xl:block")} title={`VM ${vmSu.vmid} su ${vmSu.nodo}`}>

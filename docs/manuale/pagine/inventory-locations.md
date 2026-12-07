@@ -10,7 +10,7 @@ aggiornata: 2026-11-26
 Elenca i **luoghi fisici** dove stanno gli asset: sedi, edifici, piani, sale server, rack. Un'ubicazione può stare
 dentro un'altra (il rack dentro la sala, la sala dentro la sede), così si costruisce un albero. Le ubicazioni si
 scelgono poi nella [scheda dell'asset](pagine/inventory-id.md), campo **Ubicazione**. Per le sedi si dice anche quale
-apparato fa da testa e quali reti ne fanno parte. Si arriva da **Inventario › Ubicazioni** nel menu. La pagina non ha
+apparato fa da testa e quali reti ne fanno parte. Si arriva da **Assegnazione › Ubicazioni** nel menu. La pagina non ha
 schede in cima, filtri né ricerca.
 
 Le parti che si ripetono in tutte le pagine sono nelle [parti comuni dell'interfaccia](../INTERFACCIA.md).

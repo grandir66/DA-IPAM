@@ -1154,6 +1154,10 @@ export const COLONNE_ASSEGNATARI_AD: ReadonlyArray<readonly [tabella: string, co
   ["hosts", "utente_abituale_modo", "TEXT"],
   ["hosts", "utente_abituale_integrazione", "INTEGER"],
   ["hosts", "utente_abituale_guid", "TEXT"],
+  // «Non è un asset» (08/12/2026, Riccardo: un asset tolto a mano resta tolto): la regola apparato → asset
+  // (`inventory/regola-asset.ts`) salta le righe segnate. Lo mette la cancellazione dell'asset, lo toglie «Crea asset».
+  ["hosts", "asset_escluso", "INTEGER NOT NULL DEFAULT 0"],
+  ["network_devices", "asset_escluso", "INTEGER NOT NULL DEFAULT 0"],
 ];
 export const DDL_ASSEGNATARI_AD: ReadonlyArray<readonly [string, string]> = [
   ["host_accessi_utente", `CREATE TABLE host_accessi_utente (

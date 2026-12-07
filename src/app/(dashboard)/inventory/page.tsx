@@ -5,7 +5,8 @@ import { parseDbDate } from "@/lib/db-date";
 import { fetchJson } from "@/lib/fetch-json";
 import { LoadError } from "@/components/shared/load-error";
 
-import { useEffect, useState, useCallback } from "react";
+import { Suspense, useEffect, useState, useCallback } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "@/components/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -44,6 +45,7 @@ import { toast } from "sonner";
 import type { InventoryAsset } from "@/types";
 import { InventoryViewToggle } from "@/components/inventory/inventory-view-toggle";
 import { useInventoryViewMode } from "@/lib/inventory/inventory-view-mode";
+import { RegolaAssetRiquadro } from "@/components/inventory/regola-asset-riquadro";
 
 const CATEGORIE: (InventoryAsset["categoria"])[] = [
   "Desktop", "Laptop", "Server", "Switch", "Firewall", "NAS", "Stampante",
@@ -97,9 +99,25 @@ const INVENTORY_LIMIT_GAPS = 1000;
 
 type InventoryRow = InventoryAsset & { network_device_name?: string; host_ip?: string; assignee_name?: string };
 
+// useSearchParams vuole un Suspense attorno: la vista arriva dal menu (`?vista=nis2` | `?vista=completa`, 08/12/2026).
 export default function InventoryPage() {
+  return (
+    <Suspense fallback={null}>
+      <InventoryPageContenuto />
+    </Suspense>
+  );
+}
+
+function InventoryPageContenuto() {
   const eAdmin = useEAdmin();
-  const { viewMode, setViewMode, isNis2View, hydrated } = useInventoryViewMode();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { viewMode, setViewMode: ricordaVista, isNis2View, hydrated } = useInventoryViewMode(searchParams.get("vista"));
+  // Cambiando vista col selettore cambia anche l'indirizzo, così si accende la voce giusta del menu.
+  const setViewMode = (m: typeof viewMode) => {
+    ricordaVista(m);
+    router.replace(`/inventory?vista=${m === "nis2" ? "nis2" : "completa"}`);
+  };
   const [assets, setAssets] = useState<InventoryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -330,7 +348,7 @@ export default function InventoryPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Inventario asset</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{isNis2View ? "Inventario NIS2" : "Asset"}</h1>
           <p className="text-muted-foreground mt-1">
             {isNis2View
               ? "Vista NIS2: solo i campi rilevanti per compliance e audit."
@@ -341,6 +359,8 @@ export default function InventoryPage() {
           <InventoryViewToggle viewMode={viewMode} onViewModeChange={setViewMode} />
         )}
       </div>
+
+      {hydrated && !isNis2View && <RegolaAssetRiquadro eAdmin={eAdmin} onCreati={() => fetchAssets()} />}
 
       {isNis2View && gapSummary && gapSummary.total_in_scope > 0 && (
         <div className={`rounded-md border p-3 ${gapSummary.total_with_gaps > 0 ? "bg-amber-500/10 border-amber-500/40" : "bg-emerald-500/10 border-emerald-500/40"}`}>

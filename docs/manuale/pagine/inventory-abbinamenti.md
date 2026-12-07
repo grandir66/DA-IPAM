@@ -10,8 +10,8 @@ aggiornata: 2026-11-26
 Propone **a chi assegnare ogni PC**, guardando chi ci si è collegato negli ultimi 30 giorni e, dove gli accessi non
 bastano, l'ultimo utente che Active Directory ha scritto nella descrizione del computer. Con un clic si confermano
 molti abbinamenti insieme: DA-IPAM crea l'asset se manca, importa la persona da Active Directory se non è ancora fra gli
-[Assegnatari](pagine/inventory-assignees.md) e scrive l'assegnazione. Si arriva da **Apparati › Abbinamenti** nel
-menu (fino all'08/12/2026 stava sotto Inventario), o dal collegamento **Abbinamenti ›** nella pagina degli Assegnatari. La pagina non ha schede in cima.
+[Assegnatari](pagine/inventory-assignees.md) e scrive l'assegnazione. Si arriva da **Assegnazione › Abbinamenti** nel
+menu, o dal collegamento **Abbinamenti ›** nella pagina degli Assegnatari. La pagina non ha schede in cima.
 
 In alto a destra **Giro degli accessi ›** apre, in [Opzioni](pagine/settings-opzioni.md), l'automatismo che legge gli
 accessi ai PC.

@@ -6,6 +6,20 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-08 — Apparati e asset insieme, Assegnazione, capitolo NIS2
+
+Riccardo: «tra apparati e asset c'è una grandissima sovrapposizione… si potrebbe aggiungere automaticamente una voce all'altra se presente. Così andremo a ridurre anche le voci da manutenere»; «quello che adesso è l'inventario deve diventare un capitolo NIS2». Tavola `docs/proposte/2026-12-08-tavola-apparati-asset-nis2.html`, approvata.
+
+### Aggiunto
+- **Regola apparato → asset** (`lib/inventory/regola-asset.ts`): ogni apparato hardware fisico visto negli ultimi 30 giorni ha il suo asset; VM, telefoni e IoT no; gli asset senza apparato si collegano per MAC, poi IP, poi seriale, solo a riscontro unico, e dall'asset non nasce mai un host. Un asset cancellato a mano non si ricrea (`asset_escluso`, colonna nuova additiva su `hosts` e `network_devices`). Prova a vuoto e «Crea e collega» nel riquadro «Apparati senza asset» della pagina Asset; giro orario con la levetta «Asset dagli apparati» in Opzioni, **spenta di serie** perché va guardata la prova a vuoto di ogni cliente prima.
+- **Scheda apparato**: pastiglia «persona» in testata (un clic la cambia, su host e asset insieme) e riquadro «Asset» con ubicazione, acquisto, fornitore, garanzia, supporto e centro di costo.
+- **Apparati**: «Conferma le proposte» sulla selezione; solo le proposte chiare, le altre restano in Abbinamenti.
+
+### Cambiato
+- **Menu**: «Asset» nel gruppo Apparati; gruppo nuovo «Assegnazione» (Abbinamenti, Assegnatari, Ubicazioni); il gruppo «Inventario» diventa «NIS2» (Inventario NIS2, Servizi NIS2, Licenze). Asset e Inventario NIS2 sono la stessa pagina: la vista sta nell'indirizzo (`?vista=`).
+- **Un valore solo** per seriale, ubicazione e persona fra apparato e asset (`lib/inventory/un-valore.ts`): prima i due posti potevano dire cose diverse, e la scelta a mano sull'host vinceva in silenzio sull'assegnatario dell'asset.
+- **Assegnatari** mostra anche gli utenti attivi di Active Directory non ancora importati: si importano al primo abbinamento.
+
 ## 2026-12-07 — Pagine lente: la chiave di cifratura si deriva una volta, Dashboard tutta in memoria
 
 ### Cambiato

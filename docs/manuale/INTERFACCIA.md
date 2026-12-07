@@ -26,11 +26,13 @@ In alto a destra c'è sempre il pulsante tondo **?**: apre la guida di quella pa
 3. `icona:dashboard` **Dashboard**: la prima pagina, con il riassunto dello stato della rete.
 4. **Le aree e i loro gruppi.** Il menu è diviso in tre aree, ognuna col suo titolo in piccolo:
    - **Rete**: **Indirizzi** (Subnet, Indirizzi e MAC e, col modulo acceso, DNS e DHCP), **Apparati** (Apparati,
-     Classificazione, Software, Cambiamenti, e chi usa quale apparato: Abbinamenti e Assegnatari), **Collegamenti** (Topologia, Porte degli switch), **Traffico** (Traffico,
+     Asset, Classificazione, Software, Cambiamenti), **Assegnazione** (Abbinamenti, Assegnatari, Ubicazioni: chi usa
+     un apparato e dove sta), **Collegamenti** (Topologia, Porte degli switch), **Traffico** (Traffico,
      Porte e servizi, Rete rilevata) e **Dominio** (Active Directory, Sicurezza del dominio).
    - **Sicurezza**: il gruppo **Sicurezza** (Findings, Scansioni, Esposizione, Honeypot e, se il SIEM non c'è, Alert
      sicurezza), poi VA, Endpoint Security, Mail Security e SIEM.
-   - **Gestione**: i moduli, cioè DatIA Mon, Aggiornamenti, Controllo remoto, Password manager, Inventario e Console esterne.
+   - **Gestione**: i moduli, cioè DatIA Mon, Aggiornamenti, Controllo remoto, Password manager, **NIS2** (Inventario NIS2, Servizi NIS2,
+     Licenze) e Console esterne.
 
    Un clic sul nome di un gruppo lo apre o lo chiude (`icona:chevron-right` chiuso, `icona:chevron-down` aperto). Il gruppo della pagina in cui sei resta aperto, e la voce accesa è in
    azzurro.
@@ -169,7 +171,7 @@ Appena c'è una riga selezionata, sopra la tabella compare la **barra della sele
 ![La barra della selezione](/manuale/interfaccia/selezione.png)
 
 La barra dice quante righe hai selezionato e propone le azioni su tutte insieme (in Apparati: modifica multipla,
-rendi apparato, stesso device fisico, aggiorna, crea asset NIS2). `icona:x` **Deseleziona** toglie la selezione.
+utente abituale, conferma le proposte di chi usa l'apparato, rendi apparato, stesso device fisico, aggiorna, crea asset NIS2). `icona:x` **Deseleziona** toglie la selezione.
 
 ## Segni e colori {#segni}
 

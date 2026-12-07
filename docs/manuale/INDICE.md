@@ -26,17 +26,18 @@ In cima al menu a sinistra c'è la [Dashboard](pagine/dashboard.md), poi i grupp
 | Area › gruppo | La domanda | Dove si comincia |
 |---|---|---|
 | Rete › **Indirizzi** | Quali subnet e indirizzi ci sono? DNS e DHCP funzionano? | [Subnet](pagine/networks.md) |
-| Rete › **Apparati** | Cosa c'è nella rete e cosa è cambiato? | [Apparati](pagine/discovery.md) |
+| Rete › **Apparati** | Cosa c'è nella rete, di che asset si tratta e cosa è cambiato? | [Apparati](pagine/discovery.md) |
+| Rete › **Assegnazione** | Chi usa un apparato e dove sta? | [Abbinamenti](pagine/inventory-abbinamenti.md) |
 | Rete › **Collegamenti** | Com'è collegata, e su quale porta sta ciascun apparato? | [Topologia](pagine/topology.md) |
 | Rete › **Traffico** | Cosa passa in rete? | [Traffico](pagine/traffico.md) |
 | Rete › **Dominio** | Com'è fatto Active Directory e quanto è sicuro? | [Active Directory](pagine/active-directory.md) |
 | Sicurezza › **Sicurezza** | Cosa c'è da sistemare e quanto è esposta la rete? | [Findings](pagine/vulnerabilities.md) |
 | Gestione › **DatIA Mon** | Gli apparati monitorati stanno bene? (Zabbix) | [Apparati monitorati](pagine/zabbix.md) |
-| Gestione › **Inventario** | Di chi è, dove sta, a cosa serve? | [Asset](pagine/inventory.md) |
+| Gestione › **NIS2** | Cosa chiede la norma: registro degli asset, servizi critici, licenze | [Inventario NIS2](pagine/inventory.md) |
 | Gestione › **Console esterne** | le console dei prodotti collegati, in una scheda nuova (Aggiornamenti e Controllo remoto sono voci a sé) | [Aggiornamenti](pagine/patch-management.md) |
 | **Sistema** | Cosa sta girando, come è configurata l'installazione e con quali credenziali entra negli apparati? | [Impostazioni](pagine/settings.md) |
 
-Le voci DNS e DHCP e i gruppi Inventario e Console esterne compaiono, o restano grigi, secondo i moduli accesi.
+Le voci DNS e DHCP e i gruppi NIS2 e Console esterne compaiono, o restano grigi, secondo i moduli accesi.
 
 Quello che vale in tutte le pagine (il menu, le schede, la ricerca e i filtri, le colonne, il tasto destro sulle
 righe, la selezione di più righe, i segni e i colori) è spiegato una volta sola nelle
@@ -68,8 +69,9 @@ Senza il modulo la voce del menu resta grigia.
   [Attribuzione](pagine/controllo-classificazione.md), che serve a controllare e correggere che cos'è ogni apparato,
   [Cambiamenti](pagine/network-changes.md) e [IP esclusi](pagine/excluded-ips.md). Ogni apparato ha la sua
   [scheda](pagine/objects-id.md).
-- [Abbinamenti](pagine/inventory-abbinamenti.md) e [Assegnatari](pagine/inventory-assignees.md): chi usa quale
-  apparato, con le persone lette da Active Directory. Stanno nel gruppo Apparati dall'08/12/2026.
+- [Asset](pagine/inventory.md): ogni apparato hardware col suo asset (garanzia, fornitore, ubicazione, persona).
+- Assegnazione: [Abbinamenti](pagine/inventory-abbinamenti.md) e [Assegnatari](pagine/inventory-assignees.md), chi
+  usa quale apparato con le persone lette da Active Directory, e [Ubicazioni](pagine/inventory-locations.md).
 - [Topologia](pagine/topology.md): la mappa di come sono collegati gli apparati. Le schede sorelle sono la
   [Tavola di cablaggio](pagine/topology-tavola.md) e i [Dati della mappa](pagine/topology-dati.md).
 - [Porte degli switch](pagine/port-map.md): quale oggetto sta su quale porta, con quanta certezza.
@@ -114,10 +116,10 @@ La [Panoramica](pagine/network-services.md), il [DNS](pagine/dns.md) e il [DHCP]
 - [Controllo remoto](pagine/rmm.md): i computer raggiungibili con MeshCentral.
 - Le console dei prodotti collegati (LibreNMS, Graylog, Wazuh e gli altri) si aprono in una scheda nuova del browser.
 
-## Inventario
+## NIS2
 
-- [Asset](pagine/inventory.md), [Ubicazioni](pagine/inventory-locations.md),
-  [Licenze](pagine/inventory-licenses.md) e [Servizi NIS2](pagine/services.md).
+- [Inventario NIS2](pagine/inventory.md) (la pagina degli asset nella vista NIS2), [Servizi NIS2](pagine/services.md)
+  e [Licenze](pagine/inventory-licenses.md).
 
 ## Sistema
 

@@ -9,7 +9,7 @@ aggiornata: 2026-11-26
 
 Tiene il registro delle **licenze software** (Office, antivirus, sistemi operativi, gestionali) con quanti posti hanno,
 quanti ne sono usati e quando scadono. Ogni posto si assegna a un asset dalla [scheda dell'asset](pagine/inventory-id.md).
-Si arriva da **Inventario › Licenze** nel menu. La pagina non ha schede in cima, filtri né ricerca.
+Si arriva da **NIS2 › Licenze** nel menu. La pagina non ha schede in cima, filtri né ricerca.
 
 Le parti che si ripetono in tutte le pagine sono nelle [parti comuni dell'interfaccia](../INTERFACCIA.md).
 

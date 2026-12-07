@@ -25,7 +25,7 @@ export const NOMI_ICONE = [
   "microscope", "minus", "monitor-smartphone", "move-horizontal", "move-vertical", "pause", "phone", "pin", "play",
   "plug", "plus", "power", "printer", "radar", "radio", "radio-tower", "rocket", "rotate-ccw", "rotate-cw", "save",
   "scan", "send", "server", "server-cog", "settings-2", "shield-question", "smartphone", "sparkles",
-  "square-chevron-right", "tag", "tags", "terminal-square", "test-tube", "triangle-alert", "upload", "user-check",
+  "square-chevron-right", "tag", "tags", "terminal-square", "test-tube", "triangle-alert", "upload", "user", "user-check",
   "user-x", "users", "wand", "wifi", "zap",
 ] as const;
 

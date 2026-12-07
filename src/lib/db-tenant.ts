@@ -8310,7 +8310,7 @@ export function getDeviceIdsWithInventoryAsset(): Set<number> {
   return new Set(rows.map((r) => r.network_device_id));
 }
 
-function mapClassificationToInventoryCategoria(classification: string | null, deviceType: string, vendor?: string | null): import("@/types").InventoryAssetCategoria | null {
+export function mapClassificationToInventoryCategoria(classification: string | null, deviceType: string, vendor?: string | null): import("@/types").InventoryAssetCategoria | null {
   const cGrezzo = (classification ?? "").toLowerCase().trim();
   const c = cGrezzo ? canonicalizza(cGrezzo).classificazione : ""; // catalogo canonico (21/10)
   const dt = (deviceType ?? "").toLowerCase().trim();
@@ -12673,6 +12673,8 @@ export function setDeviceLocation(deviceId: number, locationId: number | null, a
   }
   d.prepare("UPDATE network_devices SET location_id = ?, location_set_by = ?, location_set_at = datetime('now') WHERE id = ?")
     .run(locationId, author, deviceId);
+  // Un valore solo (08/12/2026): l'asset dell'apparato prende la stessa ubicazione.
+  d.prepare("UPDATE inventory_assets SET location_id = ?, updated_at = datetime('now') WHERE network_device_id = ?").run(locationId, deviceId);
   return { ok: true };
 }
 

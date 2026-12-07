@@ -12,6 +12,7 @@
 import cron from "node-cron";
 import { getActiveTenants } from "@/lib/db-hub";
 import { getTenantDb, schemaAssegnatariAdPresente } from "@/lib/db-tenant";
+import { giroRegolaAsset } from "@/lib/inventory/regola-asset";
 import { getWazuhConfig } from "@/lib/integrations/wazuh-config";
 import { createWazuhIndexerClient } from "@/lib/integrations/wazuh-indexer-api";
 import { CHIAVE_ULTIMO_GIRO, giroAccessiAcceso, pulisciAccessi, scriviImpostazione, soglieDelCliente } from "./db";
@@ -101,6 +102,15 @@ function clientiAccesi(): string[] {
 
 export async function giroTutti(): Promise<void> {
   for (const code of clientiAccesi()) await giroAccessiAdesso(code);
+  // Regola apparato → asset (08/12/2026): stessa ora, levetta sua (Opzioni → «Asset dagli apparati»).
+  for (const t of getActiveTenants()) {
+    try {
+      const db = getTenantDb(t.codice_cliente);
+      if (schemaAssegnatariAdPresente(db)) giroRegolaAsset(db, t.codice_cliente);
+    } catch (e) {
+      console.error(`[inventario] ${t.codice_cliente}: cliente non leggibile, salto la regola degli asset:`, e);
+    }
+  }
 }
 
 /** Avvia il cron orario e il primo giro; un secondo avvio (riavvio a caldo) non crea altri timer. */

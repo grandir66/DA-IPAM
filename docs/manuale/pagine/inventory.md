@@ -10,12 +10,18 @@ aggiornata: 2026-11-26
 È l'**inventario degli asset**: server, PC, switch, firewall, NAS, stampanti, macchine virtuali, licenze. Ogni riga è
 un oggetto con il suo numero di inventario (asset tag), il prodotto, la categoria e lo stato; nella vista NIS2 anche chi
 ne è responsabile e quanto sono delicati i dati che tratta. Serve per il registro degli asset che la normativa NIS2
-chiede e per l'inventario tecnico ed economico (garanzie, fornitori, prezzi). Si arriva da **Inventario › Asset** nel
-menu.
+chiede e per l'inventario tecnico ed economico (garanzie, fornitori, prezzi). Si arriva da **Apparati › Asset** nel
+menu (vista completa) o da **NIS2 › Inventario NIS2** (vista NIS2): è la stessa pagina, l'indirizzo dice quale vista.
 
-Nello stesso gruppo del menu ci sono [Assegnatari](pagine/inventory-assignees.md),
-[Abbinamenti](pagine/inventory-abbinamenti.md), [Ubicazioni](pagine/inventory-locations.md),
-[Licenze](pagine/inventory-licenses.md) e, se il modulo NIS2 è acceso, [Servizi NIS2](pagine/services.md). La pagina
+Dall'08/12/2026 ogni apparato hardware (PC, notebook, server, NAS, apparati di rete, stampanti, telecamere, VoIP) può
+avere il suo asset da solo: in cima alla vista completa il riquadro **Apparati senza asset** conta quelli che ancora
+mancano e gli asset da collegare a un apparato (per MAC, poi IP, poi seriale), con i nomi. **Crea e collega** li crea
+subito; la levetta **Asset dagli apparati** in [Opzioni](settings-opzioni.md) lo fa ogni ora. VM e telefoni restano
+fuori, e un asset cancellato a mano non si ricrea.
+
+Chi usa un apparato e dove sta si gestisce in **Assegnazione** ([Abbinamenti](pagine/inventory-abbinamenti.md),
+[Assegnatari](pagine/inventory-assignees.md), [Ubicazioni](pagine/inventory-locations.md)); nel gruppo **NIS2** ci
+sono anche [Licenze](pagine/inventory-licenses.md) e, se il modulo NIS2 è acceso, [Servizi NIS2](pagine/services.md). La pagina
 non ha schede in cima.
 
 Tabelle, selezione e segni funzionano come in tutte le pagine: sono spiegati nelle

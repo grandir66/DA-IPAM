@@ -30,6 +30,7 @@ import {
   Users,
   User,
   Link2,
+  MapPin,
   FileKey,
   FolderTree,
   Building2,
@@ -97,12 +98,15 @@ const ICONE_APPLICATIVI: Record<IconaVoce, LucideIcon> = {
   Settings: IconaImpostazioni, LayoutDashboard, PlusCircle,
 };
 
-const inventorySubItems: readonly SubItem[] = [
-  { href: "/inventory", label: "Asset", icon: Package },
-  // Assegnatari e Abbinamenti dall'08/12/2026 stanno nel gruppo «Apparati», sotto Rete.
-  { href: "/inventory/locations", label: "Ubicazioni", icon: FolderTree },
-  { href: "/inventory/licenses", label: "Licenze", icon: FileKey },
+// NIS2 (08/12/2026, Riccardo: «quello che adesso è l'inventario deve diventare un capitolo NIS2»; tavola
+// docs/proposte/2026-12-08-tavola-apparati-asset-nis2): al posto del gruppo «Inventario». Asset è sotto Apparati,
+// Ubicazioni sotto Assegnazione. «Inventario NIS2» è la stessa pagina degli asset nella vista NIS2.
+const VISTA_NIS2 = "/inventory?vista=nis2";
+const VISTA_ASSET = "/inventory?vista=completa";
+const nis2SubItems: readonly SubItem[] = [
+  { href: VISTA_NIS2, label: "Inventario NIS2", icon: ShieldCheck },
   { href: "/services", label: "Servizi NIS2", icon: Workflow },
+  { href: "/inventory/licenses", label: "Licenze", icon: FileKey },
 ] as const;
 
 // Rete in aree (Riccardo, 07/12/2026: «una parte estremamente troppo ricca per essere collassata su un'unica voce… sono
@@ -129,16 +133,22 @@ const apparatiSubItems: readonly SubItem[] = [
   // «Apparati» dal 12/11/2026 (Riccardo: «la voce discovery dovrebbe essere apparati o devices»): la pagina è l'elenco
   // degli oggetti, non l'azione di scoprirli. L'indirizzo resta /discovery.
   { href: "/discovery", label: "Apparati", icon: Radar },
+  // Asset (08/12/2026): ogni apparato hardware ha il suo asset, si gestiscono insieme. Era la prima voce di «Inventario».
+  { href: VISTA_ASSET, label: "Asset", icon: Package },
   // Prima era la scheda «Attribuzione» di Apparati: gli apparati classificati male, con la correzione proposta.
   { href: "/controllo-classificazione", label: "Classificazione", icon: Tags },
   { href: "/software", label: "Software", icon: Package },
   // Prima era una scheda di Apparati: cosa è cambiato in rete nel tempo. Il numero «da vedere» sta qui.
   { href: "/network-changes", label: "Cambiamenti", icon: History },
-  // Assegnazione degli apparati alle persone (Riccardo, 08/12/2026: «abbinare un oggetto a un utente letto da Active
-  // Directory… fa parte dell'assegnazione degli oggetti, a prescindere che sia anche una parte in NIS2 e Inventario»).
-  // Prima nel gruppo Inventario; gli indirizzi restano /inventory/….
+];
+
+// Assegnazione (08/12/2026): chi usa un apparato e dove sta (Riccardo: «abbinare un oggetto a un utente letto da Active
+// Directory… fa parte dell'assegnazione degli oggetti»; «anche la parte di ubicazioni ha a che vedere con gli apparati»).
+// Abbinamenti e Assegnatari erano in Inventario, poi per un giorno in Apparati; gli indirizzi restano /inventory/….
+const assegnazioneSubItems: readonly SubItem[] = [
   { href: "/inventory/abbinamenti", label: "Abbinamenti", icon: Link2 },
   { href: "/inventory/assignees", label: "Assegnatari", icon: User },
+  { href: "/inventory/locations", label: "Ubicazioni", icon: MapPin },
 ];
 
 // Collegamenti: com'è collegata la rete.
@@ -165,7 +175,8 @@ const dominioSubItems: readonly SubItem[] = [
 
 // Credenziali (Riccardo, 07/12/2026: «servono in generale ai moduli comuni che vanno da ipam ad ad alla security… non deve
 // finire tra i moduli»): sotto Sistema, accanto a Config. Supera il 01/12 («sono parte di network»).
-const E_DI_ASSEGNAZIONE = (percorso: string): boolean => ["/inventory/abbinamenti", "/inventory/assignees"].some((h) => percorso.startsWith(h));
+/** Le pagine sotto /inventory che non sono la pagina degli asset (né la scheda di un asset). */
+const ALTRE_DI_INVENTORY = ["/inventory/abbinamenti", "/inventory/assignees", "/inventory/locations", "/inventory/licenses"];
 
 const credenzialiSubItems: readonly SubItem[] = [
   { href: "/credentials", label: "Credenziali", icon: Key },
@@ -649,9 +660,9 @@ export function Sidebar() {
   const [esetOpen, setEsetOpen] = useState(() => pathname.startsWith("/eset"));
   const [esvaOpen, setEsvaOpen] = useState(() => pathname.startsWith("/esva"));
   const [siemOpen, setSiemOpen] = useState(() => pathname.startsWith("/siem"));
-  const [inventoryOpen, setInventoryOpen] = useState(() =>
-    !E_DI_ASSEGNAZIONE(pathname) && inventorySubItems.some((d) => pathname.startsWith(d.href))
-  );
+  const [assegnazioneOpen, setAssegnazioneOpen] = useState(() => assegnazioneSubItems.some((d) => pathname.startsWith(d.href)));
+  const [nis2Open, setNis2Open] = useState(() =>
+    pathname.startsWith("/services") || pathname.startsWith("/inventory/licenses") || (pathname === "/inventory" && searchParams.get("vista") === "nis2"));
   const [allarmiRete, setAllarmiRete] = useState(0);
   // Cambiamenti da vedere (14/11/2026): il numero accanto ad «Apparati», al posto di quello della vecchia voce Anomalie.
   const [cambiamenti, setCambiamenti] = useState(0);
@@ -758,6 +769,12 @@ export function Sidebar() {
       return voce === (aperta === "piano" || aperta === "registro" ? aperta : "device");
     }
     if (href === VA_CONFIGURAZIONE) return pathname === VA_CONFIGURAZIONE;
+    // Asset e Inventario NIS2 sono la stessa pagina: decide `?vista=`; la scheda di un asset accende «Asset».
+    if (href === VISTA_NIS2) return pathname === "/inventory" && searchParams.get("vista") === "nis2";
+    if (href === VISTA_ASSET) {
+      if (!pathname.startsWith("/inventory") || ALTRE_DI_INVENTORY.some((h) => pathname.startsWith(h))) return false;
+      return pathname !== "/inventory" || searchParams.get("vista") !== "nis2";
+    }
     if (href.includes("?")) return attivaConQuery(href);
     // Dentro una sezione (lib/menu/sezioni.ts) si accende solo la sua prima pagina: su «Tabella ARP», Topologia.
     const dallaSezione = voceAccesaDallaSezione(pathname, href);
@@ -766,8 +783,6 @@ export function Sidebar() {
     if (href === "/eset") return pathname === "/eset";
     if (href === "/esva") return pathname === "/esva";
     if (href === "/siem") return pathname === "/siem";
-    // Abbinamenti e Assegnatari stanno in «Apparati»: lì non si accende anche «Asset» di Inventario.
-    if (href === "/inventory" && E_DI_ASSEGNAZIONE(pathname)) return false;
     // Su Scansioni VA non si accende anche «Vulnerabilità».
     if (href === "/vulnerabilities" && pathname.startsWith("/vulnerabilities/scansioni")) return false;
     // Sulle Reti dal trunk non si accende anche «Tabella ARP».
@@ -852,6 +867,7 @@ export function Sidebar() {
         {/* Senza il modulo DNS e DHCP: la voce «da attivare» al posto delle tre voci, come prima. */}
         {!enabledModules.has("network_services") && daAttivare && <VoceDaAttivare chiave="network_services" icon={ServerCog} active={isActive(hrefDaAttivare("network_services"))} collapsed={collapsed} onNavigate={closeMobile} />}
         <NavGroup icon={Radar} label="Apparati" items={apparatiItems} open={apparatiOpen} setOpen={setApparatiOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
+        <NavGroup icon={Link2} label="Assegnazione" items={assegnazioneSubItems} open={assegnazioneOpen} setOpen={setAssegnazioneOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
         <NavGroup icon={Workflow} label="Collegamenti" items={collegamentiSubItems} open={collegamentiOpen} setOpen={setCollegamentiOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
         <NavGroup icon={ArrowLeftRight} label="Traffico" items={trafficoItems} open={trafficoOpen} setOpen={setTrafficoOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
         <NavGroup icon={FolderTree} label="Dominio" items={dominioSubItems} open={dominioOpen} setOpen={setDominioOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
@@ -905,8 +921,8 @@ export function Sidebar() {
         {(moduliMenu.length === 0 || enabledModules.has("password_manager"))
           ? <NavItem href="/archivio" icon={LockKeyhole} label="Password manager" active={isActive("/archivio")} collapsed={collapsed} onNavigate={closeMobile} />
           : <VoceDaAttivare chiave="password_manager" icon={LockKeyhole} active={isActive(hrefDaAttivare("password_manager"))} collapsed={collapsed} onNavigate={closeMobile} />}
-        {/* Inventario — la voce "Servizi NIS2" compare solo se il modulo è abilitato */}
-        <NavGroup icon={Package} label="Inventario" bloccato={motivoBlocco("inventario", presenze)} items={enabledModules.has("nis2_inventory") ? inventorySubItems : inventorySubItems.filter((i) => i.href !== "/services")} open={inventoryOpen} setOpen={setInventoryOpen} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
+        {/* NIS2 (08/12/2026, era «Inventario») — la voce "Servizi NIS2" compare solo se il modulo è abilitato */}
+        <NavGroup icon={ShieldCheck} label="NIS2" bloccato={motivoBlocco("inventario", presenze)} items={enabledModules.has("nis2_inventory") ? nis2SubItems : nis2SubItems.filter((i) => i.href !== "/services")} open={nis2Open} setOpen={setNis2Open} collapsed={collapsed} isActive={isActive} onNavigate={closeMobile} />
 
         {/* Network Services: dal 07/12/2026 DNS e DHCP stanno nel gruppo «Indirizzi», sotto Rete. */}
         {/* Console esterne: era «Applicativi» (19/10); dal 05/12/2026 «Controllo remoto» è di primo livello e qui restano le

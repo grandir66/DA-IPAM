@@ -68,7 +68,7 @@ import {
   Wrench, Package, Boxes, Router as RouterIcon, Cable, Shield, ShieldAlert, HardDrive, Monitor,
   Terminal as TerminalIcon, Globe,
   Phone, Printer, Camera, Cpu, Database, Smartphone, Link2,
-  Lock, KeyRound, Trash2, ShieldCheck, MoreVertical, Wifi,
+  Lock, KeyRound, Trash2, ShieldCheck, MoreVertical, Wifi, UserCheck,
   BatteryCharging, Network, ArrowUp, ArrowDown, Merge, Split, Filter, EyeOff, Copy,
   Check,
 } from "lucide-react";
@@ -809,6 +809,26 @@ export default function DiscoveryPage() {
     if (t === "windows") return "5985";
     if (t === "snmp" || t === "snmp_v3") return "161";
     return "";
+  }
+
+  const [confermando, setConfermando] = useState(false);
+  async function confermaProposte() {
+    setConfermando(true);
+    try {
+      const r = await fetch("/api/assegnatari/abbinamenti", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ daApparati: Array.from(selectedIds) }),
+      });
+      const d = (await r.json().catch(() => ({}))) as { assegnati?: number; daVedere?: number; saltati?: unknown[]; error?: string };
+      if (!r.ok) { toast.error(`Errore: ${d.error ?? "conferma non riuscita"}`); return; }
+      const resto = (d.daVedere ?? 0) + (d.saltati?.length ?? 0);
+      if ((d.assegnati ?? 0) === 0 && resto === 0) toast.info("Nessuna proposta fra le righe scelte");
+      else toast.success(`${d.assegnati ?? 0} confermate${resto > 0 ? ` · ${resto} da vedere in Abbinamenti` : ""}`);
+      void fetchData();
+    } finally {
+      setConfermando(false);
+    }
   }
 
   async function handleDeleteHost() {
@@ -2694,6 +2714,14 @@ export default function DiscoveryPage() {
                   onClick={() => setBersaglioAbituale({ hostIds: Array.from(selectedIds), etichetta: `${selectedIds.size} host selezionat${selectedIds.size === 1 ? "o" : "i"}`, attuale: null })}>
                   <Lock className="h-3.5 w-3.5" />
                   Utente abituale…
+                </Button>
+              )}
+              {admin && (
+                // Conferma le proposte (08/12/2026): delle righe scelte, le persone proposte dagli accessi diventano
+                // assegnatarie di host e asset insieme; i casi dubbi restano in Assegnazione › Abbinamenti.
+                <Button size="sm" variant="outline" className="gap-1.5" disabled={confermando} onClick={() => void confermaProposte()}>
+                  <UserCheck className="h-3.5 w-3.5" />
+                  Conferma le proposte
                 </Button>
               )}
               <Button size="sm" variant="outline" className="gap-1.5" onClick={openAddDevices}>

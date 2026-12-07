@@ -46,7 +46,8 @@ Riccardo: «La pagina Abbinamenti, che adesso è sotto Inventario, in realtà po
   - [x] Apparati: «Conferma le proposte» sulla selezione (solo le chiare, le altre restano in Abbinamenti); la conferma toglie anche la scelta a mano vecchia sull'host
   - [x] Assegnatari: anche gli utenti attivi di AD non importati («Attivo · senza apparati»); sull'hub 533: 51 righe = 19 + 32
   - [x] Hub 533 (Riccardo: «Sì, creali», 08/12): backup `/opt/da-invent/data/backups/70791-pre-asset-da-apparati-20261208.db`, poi «Crea e collega» con l'utenza di scrittura: 101 da host + 14 da apparati gestiti, 0 collegati; asset da 72 a 187 (Server 27, Desktop 19, Router 9, Switch 9, Laptop 5, Access Point 4, Stampante 4, NAS 2, Other 36 = telecamere, VoIP, controller); prova a vuoto dopo = 0. Levetta del giro orario ancora spenta
-  - [ ] Da fare con Riccardo: prova a vuoto su DTS e sugli altri clienti prima di accendere la levetta (DTS non misurato); giro orario sull'hub 533 acceso l'08/12 (Riccardo: «Yes, turn it on»), primo giro alle 20:18 ora italiana: niente da fare
+  - [x] Prova a vuoto su DTS (08/12, su una copia del DB fatta con `backup` e poi cancellata, versione 0.9.1513, levetta spenta): 67 asset oggi; ne nascerebbero 233, cioè 158 da host (workstation 51, VoIP 48, stampanti 20, server 13, NAS 9, router 6, telecamere 6, AP 2, hypervisor 2, controller 1) e 75 da apparati gestiti (gli switch «DTS 1…5 …»); 0 collegamenti. Da guardare prima del sì: i 48 telefoni SIP-T23G diventerebbero asset, e fra i «server» ci sono nomi come srv-wazuh, SRV-3CX, SRV-MNGMT che potrebbero essere VM classificate server.
+  - [ ] Da fare con Riccardo: decidere su DTS (crea / accendi la levetta) e prova a vuoto sugli altri clienti; giro orario sull'hub 533 acceso l'08/12 (Riccardo: «Yes, turn it on»), primo giro alle 20:18 ora italiana: niente da fare
   - [ ] Non verificato a schermo: il riquadro «Asset» della scheda e la pastiglia persona (solo tipi, lint, prove)
 
 

@@ -119,6 +119,11 @@ Misurato sull'hub 533 con `prova-claude`, browser senza testa (script nello scra
 - [x] v0.9.1475-1477 (Riccardo: «dovresti fare qualcosa per precaricare dei dati»): preriscaldamento all'avvio (+20 s) e ogni 3 min via `/api/interno/precarica` (chiave del processo, senza chiave 404, verificato); dentro anche la salute dei moduli degli amministratori (1,9-4,7 s sulle sue aperture); «monitoring» arriva dopo il resto. Misura da amministratore (`prova-claude-admin`) alle 02:02 UTC: documento 1,3 s, pagina completa ~4 s, lato server ~1 s.
 - [ ] Resta: grafici 0,6 s e numeri dei moduli 0,3 s a ogni apertura; i ~2,7 s dopo il documento sono le chiamate dei grafici nel browser. Non visto a schermo da Riccardo.
 
+## 2026-12-07 — IP fidati (sonde VA, monitoraggio) esclusi dalle analisi (con DA-Wazuh)
+
+Riccardo: «in wazuh e in ipam dovrebbe essere possibile avere degli ip da mettere in white list per evitare che errori di logon o traffico generato riempiano i log (sonde va e sistemi di controllo)»; servono UI e gestione.
+- [ ] Piano proposto in DA-Wazuh `TASKS.md` (stessa data); qui si parte da `wazuh_alerts_self_ips` (`src/lib/integrations/self-identity.ts`).
+
 ## 2026-12-03 — UI Redesign, punto per punto (Riccardo)
 
 Riccardo, 03/12: «apri una sezione per la UI Redesign che la affronteremo punto a punto. Io guarderò manualmente le pagine e ti dirò cosa non mi piace, o se possibile potremo trovare un sistema interattivo per fare le analisi». Fronte «UI REDESIGN» (tabella qui sotto); lo stato del lavoro già fatto sta nella Ripartenza del 03/12 in `CONTEXT.md` e nelle sezioni «revisione del menu».

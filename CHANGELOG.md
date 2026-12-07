@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-07 — SIEM: la posta dell'ESVA, per dominio
+
+### Aggiunto
+- L'ESVA ora manda il syslog a DA-WAZUH e il modulo `esva` di DA-Wazuh porta in Wazuh spam, phishing, spam forte e messaggi rifiutati (gruppo `esva`, area Posta → Gateway antispam). L'ESVA filtra la posta di tutti i clienti: il SIEM mostra a ogni cliente solo gli eventi dei suoi domini ESVA (`esva_dominio`), dal campo `data.esva.dominio` o dalla riga dello spam (« to <dominio> is »). Senza domini non si vede nessun evento dell'ESVA. Riccardo: «Sì, per dominio».
+
 ## 2026-12-07 — SIEM: fuori gli eventi dei nostri sistemi
 
 Riccardo, 07/12: «andrebbero comunque evitati come visualizzazione i dati degli ip del sistema stesso, dell'edge in generale». Panoramica, anomalie e pagine delle aree non contano e non mostrano gli eventi che partono dagli indirizzi dell'appliance IPAM, dello Scanner-Edge e dai loro account di servizio (`collectSelfIdentity`, la stessa identità che Sicurezza usa per le sonde). Per i decoder che mettono l'IP solo nel testo (MikroTik) si cerca anche «from <ip> » nella descrizione. Clausole in `lib/siem/nostri.ts`.

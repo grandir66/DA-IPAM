@@ -149,3 +149,16 @@ it("gli eventi dei nostri sistemi non si contano né si mostrano (07/12)", () =>
   assert.equal(area.query.bool.must_not.length, nostri.length);
   assert.deepEqual(clausoleNostri({ ips: [], accounts: [] }), []);
 });
+
+describe("posta ESVA per dominio", () => {
+  it("toglie gli eventi esva che non sono dei domini del cliente, e tutti se non ne ha", async () => {
+    const { clausolaPostaAltrui } = await import("../posta");
+    const c = clausolaPostaAltrui(["Domarc.it", "datia.it", "non valido!"]) as { bool: { filter: unknown[]; must_not: unknown[] } };
+    assert.deepEqual(c.bool.filter, [{ terms: { "rule.groups": ["esva"] } }]);
+    assert.deepEqual(c.bool.must_not[0], { terms: { "data.esva.dominio": ["domarc.it", "datia.it"] } });
+    assert.deepEqual(c.bool.must_not[1], { match_phrase: { full_log: " to domarc.it is " } });
+    assert.equal(c.bool.must_not.length, 3);
+    const vuota = clausolaPostaAltrui([]) as { bool: { must_not: unknown[] } };
+    assert.deepEqual(vuota.bool.must_not, []);
+  });
+});

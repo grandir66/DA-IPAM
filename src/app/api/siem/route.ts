@@ -9,6 +9,7 @@
  */
 import { collectSelfIdentity } from "@/lib/integrations/self-identity";
 import { clausoleNostri } from "@/lib/siem/nostri";
+import { clausolaPostaAltrui, dominiEsva } from "@/lib/siem/posta";
 import { NextResponse } from "next/server";
 import { requireAuth, isAuthError } from "@/lib/api-auth";
 import { withTenantFromSession } from "@/lib/api-tenant";
@@ -58,7 +59,8 @@ export async function GET(request: Request) {
     const periodo = periodoPerId(q.get("periodo"));
     const dalle = sinceOre(periodo.ore);
     // Gli eventi che partono da IPAM e dall'Edge non si mostrano (07/12/2026): stessa identità delle sonde di Sicurezza.
-    const nostri = clausoleNostri(collectSelfIdentity(db));
+    // Fuori anche la posta ESVA degli altri clienti (07/12: «Sì, per dominio»).
+    const nostri = [...clausoleNostri(collectSelfIdentity(db)), clausolaPostaAltrui(dominiEsva(db))];
 
     if (vista === "panoramica") {
       const { riepilogo: agenti } = agentiSiem(db);

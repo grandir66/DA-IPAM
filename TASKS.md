@@ -1,5 +1,19 @@
 # TASKS — DA-IPAM
 
+## 2026-12-07 — Tempi di apertura di ogni pagina, dal Chrome di Riccardo («è diventato parecchio lento nell'apertura di molte pagine»)
+
+Misura: 39 pagine aperte una per una dal Chrome di Riccardo (utenza sua, hub 533), più il profilo del processore del server per 150 s.
+- [x] Causa 1: ogni decifratura rifaceva scrypt (22 ms, blocca il processo): 22% del tempo di processore. Ora una volta per processo (v0.9.1507, `crypto.ts`, prova `crypto-chiave-derivata.test.ts`). `/api/health` da 0,8 s a 0,02 s.
+- [x] Causa 2: il preriscaldamento rifaceva tutti i conti ogni 3 minuti e fermava il server 7-10 s. Ora solo se scaduti, con pausa (v0.9.1508).
+- [x] Causa 3: grafici, numeri dei moduli e log di sicurezza della Dashboard rifatti a ogni apertura. Ora in memoria breve (v0.9.1507).
+- [x] Causa 4: ultima scansione per rete senza indice adatto (2,7 M righe). Indice `idx_scan_history_network_ts` (v0.9.1508).
+- Esito misurato sulla 0.9.1508 (prima → dopo, tempo fino all'ultima chiamata): Dashboard 5,0 → 0,8 s; Reti 5,1 → 0,8; Topologia 4,1 → 0,4; Traffico 2,9 → 1,3; Rete rilevata 1,8 → 0,3; Controller 2,4 → 0,2; Scansioni VA 5,7 → 0,2; Protezione 6,6 → 0,4; Network Services 3,2 → 0,25. Processore occupato dal 31% al 19%.
+- [ ] Restano sopra 1 s: SIEM Panoramica (`/api/siem` 1,9 s), Allarmi (`integrations/wazuh/health` e `alerts` 1,9 s: chiamate a Wazuh), Apparati (2,8 s, 37 chiamate; `hosts/discovery` 0,7 s), Traffico (1,3 s).
+- [ ] Blocchi rimasti: il job `cve-locali` (`conteggiArchivio`, 1,6 s) e i conti di «da sistemare» (0,9-3 s) girano nel processo e fermano le pagine mentre girano.
+- [ ] `/api/cambiamenti` e `/api/scans/progress` partono a ogni pagina (0,3-1 s quando il server è occupato): da alleggerire o unire.
+- [ ] Il servizio si riavvia a ogni rilascio su dev (più sessioni = un riavvio ogni 5-10 minuti, e ogni riavvio svuota le memorie): da valutare un intervallo minimo fra gli aggiornamenti dell'hub.
+- Nota: la modifica a `crypto.ts` è zona rossa (cifratura). Stesso risultato bit per bit, provato; da confermare con Riccardo prima della promozione su main.
+
 ## 2026-12-07 — Link «Apri in Grafana» dalla pagina del monitoraggio (da DA-Zabbix, tappa T5)
 
 Riccardo, 07/12 (in DA-Zabbix): le dashboard Grafana dei clienti diventano il più possibile simili al Cruscotto di

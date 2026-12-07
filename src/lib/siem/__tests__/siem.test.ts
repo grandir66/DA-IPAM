@@ -14,7 +14,7 @@ describe("aree del SIEM", () => {
   it("le aree chieste da Riccardo ci sono, con id unici", () => {
     const ids = AREE_SIEM.map((a) => a.id);
     assert.equal(new Set(ids).size, ids.length);
-    for (const id of ["agenti", "vulnerabilita", "sicurezza", "accessi", "vpn", "file-server", "microsoft365", "posta", "backup", "applicativi", "firewall", "rete"]) assert.ok(ids.includes(id), id);
+    for (const id of ["agenti", "vulnerabilita", "sicurezza", "ndr", "accessi", "vpn", "file-server", "microsoft365", "posta", "backup", "applicativi", "firewall", "rete"]) assert.ok(ids.includes(id), id);
   });
   it("ogni area di eventi contiene i gruppi di tutte le sue voci", () => {
     for (const a of AREE_EVENTI) {
@@ -160,6 +160,14 @@ describe("posta ESVA per dominio", () => {
     assert.equal(c.bool.must_not.length, 3);
     const vuota = clausolaPostaAltrui([]) as { bool: { must_not: unknown[] } };
     assert.deepEqual(vuota.bool.must_not, []);
+  });
+});
+
+describe("area NDR ed EDR", () => {
+  it("prende LECS ed ESET ma non il gruppo «ids» degli allarmi Stormshield", () => {
+    const a = areaPerId("ndr")!;
+    for (const g of ["lecs", "lecs_rilevamento", "lecs_caso", "lecs_anomalia", "lecs_antlia", "lecs_stato", "eset"]) assert.ok(a.gruppi.includes(g), g);
+    assert.ok(!a.gruppi.includes("ids"));
   });
 });
 

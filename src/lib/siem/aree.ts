@@ -52,6 +52,17 @@ export const AREE_SIEM: readonly AreaSiem[] = [
     { id: "rootcheck", nome: "Rootkit e anomalie", gruppi: ["rootcheck"] },
     { id: "malware", nome: "Malware", gruppi: ["virustotal", "yara", "malware"] },
   ]),
+  // Riccardo, 07/12: «le info del NDR LECS o altro devono avere una voce, sono dati importanti». Il gruppo «ids» non si usa:
+  // a Domarc lo porta anche ogni allarme Stormshield (541.000 eventi in 7 giorni contro 89 di LECS).
+  area("ndr", "NDR ed EDR", "Le sonde di rete LECS e l'antivirus ESET: rilevamenti, casi, anomalie, reti OT, stato delle sonde.", [
+    { id: "rilevamenti", nome: "Rilevamenti LECS", gruppi: ["lecs_rilevamento"] },
+    { id: "casi", nome: "Casi LECS", gruppi: ["lecs_caso"] },
+    { id: "anomalie", nome: "Anomalie LECS", gruppi: ["lecs_anomalia"] },
+    { id: "ot", nome: "Reti OT (LECS)", gruppi: ["lecs_antlia"] },
+    { id: "sonde", nome: "Stato delle sonde", gruppi: ["lecs_stato"] },
+    { id: "eset", nome: "ESET", gruppi: ["eset"] },
+    { id: "altri", nome: "Altri NDR (Suricata, Zeek)", gruppi: ["suricata", "zeek"] },
+  ], ["lecs", "ndr"]),
   area("accessi", "Accessi", "Chi entra, chi sbaglia, chi entra fuori orario.", [
     { id: "riusciti", nome: "Riusciti", gruppi: ["authentication_success", "m365_accesso_ok"] },
     { id: "falliti", nome: "Falliti", gruppi: ["authentication_failed", "authentication_failures", "win_authentication_failed", "invalid_login", "m365_accesso_fallito"] },

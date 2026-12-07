@@ -14,6 +14,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 ## 2026-12-07 — SIEM: la posta dell'ESVA, per dominio
 
 ### Aggiunto
+- Area **NDR ed EDR** nel SIEM (menu, panoramica, pagina): rilevamenti, casi, anomalie, reti OT e stato delle sonde LECS, eventi ESET, Suricata/Zeek. Riccardo: «sono dati importanti». Il gruppo `ids` resta fuori perché lo porta ogni allarme Stormshield.
 - L'ESVA ora manda il syslog a DA-WAZUH e il modulo `esva` di DA-Wazuh porta in Wazuh spam, phishing, spam forte e messaggi rifiutati (gruppo `esva`, area Posta → Gateway antispam). L'ESVA filtra la posta di tutti i clienti: il SIEM mostra a ogni cliente solo gli eventi dei suoi domini ESVA (`esva_dominio`), dal campo `data.esva.dominio` o dalla riga dello spam (« to <dominio> is »). Senza domini non si vede nessun evento dell'ESVA. Riccardo: «Sì, per dominio».
 
 ### Corretto

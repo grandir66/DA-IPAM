@@ -582,7 +582,7 @@ function FinestraAgente({ apparati, chiudi, aggiorna = false, versioneCentro = n
               {lavoro && <Loader2 className="mr-1 size-4 animate-spin" />}Prepara
             </Button>
           )}
-          <Button type="button" variant="ghost" disabled={lavoro} onClick={chiudi}>{comandi ? "Chiudi" : "Annulla"}</Button>
+          <Button type="button" variant="ghost" disabled={lavoro} onClick={chiudi}>{comandi || (installati && !lavoro) ? "Chiudi" : "Annulla"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -21,7 +21,7 @@ import { fetchJson } from "@/lib/fetch-json";
 import { dataOra } from "@/lib/hosts/pulizia-testi";
 import { cn } from "@/lib/utils";
 import type { AggregatedVuln, AggregatedVulnHostRef, ScansioneVaConRilievi, VulnDiHost, VulnHostRow } from "@/lib/db-tenant";
-import { prodottoDiRilievo } from "@/lib/vuln/prodotto-da-nome";
+import { prodottoDiRilievo, programmiDeiPacchetti } from "@/lib/vuln/prodotto-da-nome";
 
 /** Il prodotto a schermo: tutti i pacchetti dell'avviso (i primi tre, poi «+N»), o quello ricavato dal nome. */
 function nomeProdotto(r: { package_label: string | null; pacchetti?: string[] }): string {
@@ -59,8 +59,10 @@ interface GruppoProdotto {
 
 function raggruppaPerProdotto(righe: AggregatedVuln[]): GruppoProdotto[] {
   const gruppi = new Map<string, { g: GruppoProdotto; host: Set<string> }>();
+  // I pacchetti dello stesso programma sotto un nome solo: due avvisi con un pacchetto in comune sono lo stesso programma.
+  const programma = programmiDeiPacchetti(righe.map((v) => v.pacchetti ?? []));
   for (const v of righe) {
-    const nome = prodottoDiRilievo(v);
+    const nome = (v.pacchetti?.[0] != null ? programma.get(v.pacchetti[0]) : undefined) ?? prodottoDiRilievo(v);
     let x = gruppi.get(nome);
     if (!x) gruppi.set(nome, (x = { g: { prodotto: nome, piuGrave: "Low", conta: { Critical: 0, High: 0, Medium: 0, Low: 0 }, apparati: 0, conExploit: 0, vulns: [] }, host: new Set() }));
     x.g.vulns.push(v);
@@ -416,7 +418,7 @@ export function RapportoVaClient() {
       <Pannello
         titolo={vista === "vulnerabilita" ? "Vulnerabilità trovate dal VA" : vista === "prodotto" ? "Prodotti con vulnerabilità trovate dal VA" : "Apparati con vulnerabilità trovate dal VA"}
         conteggio={dati?.total}
-        sottotitolo={vista === "prodotto" ? "Il prodotto è il pacchetto che dice l'avviso, o è ricavato dal nome del controllo di Edge. Clic su una riga: le sue vulnerabilità e gli apparati." : vista === "apparato" ? "Dell'ultima scansione di ogni rete. Clic su una riga: i prodotti e le CVE di quell'apparato." : "Dell'ultima scansione di ogni rete, con la gravità che dà Edge. Clic su una riga: gli apparati che ce l'hanno."}
+        sottotitolo={vista === "prodotto" ? "Il prodotto è il programma dei pacchetti che dice l'avviso, o è ricavato dal nome del controllo di Edge. Clic su una riga: le sue vulnerabilità e gli apparati." : vista === "apparato" ? "Dell'ultima scansione di ogni rete. Clic su una riga: i prodotti e le CVE di quell'apparato." : "Dell'ultima scansione di ogni rete, con la gravità che dà Edge. Clic su una riga: gli apparati che ce l'hanno."}
         azioni={
           <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex" role="group" aria-label="Come raggruppare">
@@ -503,7 +505,7 @@ export function RapportoVaClient() {
                         <tr className="border-b bg-muted/40">
                           <td colSpan={9} className="py-2 pl-10 pr-3">
                             <table className="w-full text-[13px]">
-                              <thead className="text-left text-muted-foreground"><tr><th className={cn(CELLA_DENTRO, "font-medium")}>Gravità</th><th className={cn(CELLA_DENTRO, "font-medium")}>CVSS</th><th className={cn(CELLA_DENTRO, "font-medium")}>Vulnerabilità</th><th className={cn(CELLA_DENTRO, "font-medium")}>Cosa riguarda</th><th className={cn(CELLA_DENTRO, "text-right font-medium")}>Apparati</th><th className={cn(CELLA_DENTRO, "font-medium")}>Exploit noto</th></tr></thead>
+                              <thead className="text-left text-muted-foreground"><tr><th className={cn(CELLA_DENTRO, "font-medium")}>Gravità</th><th className={cn(CELLA_DENTRO, "font-medium")}>CVSS</th><th className={cn(CELLA_DENTRO, "font-medium")}>Vulnerabilità</th><th className={cn(CELLA_DENTRO, "font-medium")}>Pacchetti</th><th className={cn(CELLA_DENTRO, "font-medium")}>Cosa riguarda</th><th className={cn(CELLA_DENTRO, "text-right font-medium")}>Apparati</th><th className={cn(CELLA_DENTRO, "font-medium")}>Exploit noto</th></tr></thead>
                               <tbody>
                                 {g.vulns.map((v) => {
                                   const kv = `${kp}|${v.key}`;
@@ -513,11 +515,12 @@ export function RapportoVaClient() {
                                         <td className={cn(CELLA_DENTRO, "whitespace-nowrap")}><Apri aperta={aperte.has(kv)} cosa="gli apparati" /><BadgeGravita gravita={v.severity} /></td>
                                         <td className={cn(CELLA_DENTRO, "font-mono")}>{v.cvss_score != null ? v.cvss_score.toFixed(1) : "—"}</td>
                                         <td className={cn(CELLA_DENTRO, "font-mono")}>{v.cve_id ?? "senza CVE"}</td>
-                                        <td className={cn(CELLA_DENTRO, "max-w-[36rem] truncate")} title={v.package_label ?? undefined}>{v.package_label ?? "—"}</td>
+                                        <td className={cn(CELLA_DENTRO, "max-w-[30rem] truncate")} title={v.pacchetti?.join(", ")}>{v.pacchetti?.length ? nomeProdotto(v) : "—"}</td>
+                                        <td className={cn(CELLA_DENTRO, "max-w-[30rem] truncate")} title={v.package_label ?? undefined}>{v.package_label ?? "—"}</td>
                                         <td className={cn(CELLA_DENTRO, "text-right font-mono")}>{v.host_count}</td>
                                         <td className={CELLA_DENTRO}>{v.exploit ? "sì" : "—"}</td>
                                       </tr>
-                                      {aperte.has(kv) && rigaApparati(v, kv, 6)}
+                                      {aperte.has(kv) && rigaApparati(v, kv, 7)}
                                     </Fragment>
                                   );
                                 })}

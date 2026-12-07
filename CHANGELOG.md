@@ -43,7 +43,7 @@ Riccardo: «tra apparati e asset c'è una grandissima sovrapposizione… si potr
 
 ### Cambiato
 - Rapporto VA (Riccardo: «deve essere possibile vedere quali sono le macchine… senza cliccare e entrare in altri menu»): un clic sulla riga la apre. Sotto una vulnerabilità ci sono gli apparati che ce l'hanno; sotto un apparato ci sono prodotto, CVE e porte. Prima si vedeva solo un numero e bisognava andare in Findings.
-- Negli avvisi di pacchetto di Greenbone («Ubuntu: Security Advisory (USN-…)») il prodotto è il pacchetto vero, letto dal testo del rilievo («Vulnerable package:»): prima finivano tutti sotto «Ubuntu» o «Debian».
+- Negli avvisi di pacchetto di Greenbone («Ubuntu: Security Advisory (USN-…)») il prodotto è il pacchetto vero, letto dal testo del rilievo («Vulnerable package:»): prima finivano tutti sotto «Ubuntu» o «Debian». Nella vista per prodotto i pacchetti dello stesso programma stanno sotto un nome solo (`imagemagick` e le sue librerie): due avvisi con un pacchetto in comune sono lo stesso programma.
 - Vista nuova **Per prodotto** e colonna **Prodotto**: il programma si ricava dal nome del controllo di Edge (`lib/vuln/prodotto-da-nome.ts`), perché Edge non lo dice a parte.
 
 ## 2026-12-07 — Menu: «Network» diviso in aree

@@ -1,7 +1,7 @@
 /** Il prodotto dal nome del test di Greenbone (07/12/2026): i nomi veri visti nel rapporto VA di Domarc. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PRODOTTO_NON_NOTO, pacchettiDaAvviso, prodottoDaNome, prodottoDiRilievo } from "../prodotto-da-nome";
+import { PRODOTTO_NON_NOTO, pacchettiDaAvviso, prodottoDaNome, prodottoDiRilievo, programmiDeiPacchetti } from "../prodotto-da-nome";
 
 test("dal nome del test resta il prodotto", () => {
   const casi: Array<[string, string]> = [
@@ -31,4 +31,18 @@ test("dal testo di un avviso escono i pacchetti, una volta ciascuno", () => {
   assert.deepEqual(pacchettiDaAvviso("nessun pacchetto qui"), []);
   assert.equal(prodottoDiRilievo({ package_label: "Ubuntu: Security Advisory (USN-7728-1)", pacchetti: ["openssl"] }), "openssl");
   assert.equal(prodottoDiRilievo({ package_label: "Ubuntu: Security Advisory (USN-7728-1)" }), "Ubuntu");
+});
+
+test("avvisi con un pacchetto in comune sono lo stesso programma, col nome più corto che non è una libreria", () => {
+  // I tre avvisi veri di ImageMagick su da-observe (hub 533), più uno che non c'entra.
+  const m = programmiDeiPacchetti([
+    ["imagemagick-6.q16", "libmagickcore-6.q16-7-extra", "libmagickcore-6.q16-7t64"],
+    ["imagemagick", "imagemagick-6-common", "imagemagick-6.q16"],
+    ["libmagickcore-6.q16-7-extra", "libmagickwand-6.q16-7t64"],
+    ["subversion"],
+    ["libexpat1", "libexpat1-dev"],
+  ]);
+  for (const p of ["imagemagick-6.q16", "imagemagick", "libmagickwand-6.q16-7t64", "libmagickcore-6.q16-7t64"]) assert.equal(m.get(p), "imagemagick", p);
+  assert.equal(m.get("subversion"), "subversion");
+  assert.equal(m.get("libexpat1-dev"), "libexpat1");
 });

@@ -39,7 +39,7 @@ contiene, senza cambiare pagina; un altro clic la richiude.
 - **Per vulnerabilità**: una riga per vulnerabilità, con gravità, punteggio CVSS, codice CVE, prodotto, cosa riguarda,
   quanti apparati tocca, se esiste un exploit noto e quando è stata vista. Aperta, elenca gli apparati che ce l'hanno.
 - **Per prodotto**: una riga per programma, con quante vulnerabilità ha e su quanti apparati. Aperta, elenca le sue
-  vulnerabilità; ognuna si apre a sua volta sugli apparati. Per gli avvisi di pacchetto (Ubuntu, Debian) il prodotto è il pacchetto che l'avviso dice vulnerabile; per gli altri è ricavato dal nome del controllo di Edge:
+  vulnerabilità; ognuna si apre a sua volta sugli apparati. Per gli avvisi di pacchetto (Ubuntu, Debian) il prodotto è il pacchetto che l'avviso dice vulnerabile (nella vista per prodotto i pacchetti dello stesso programma stanno sotto un nome solo); per gli altri è ricavato dal nome del controllo di Edge:
   quando non si riconosce resta il nome intero.
 - **Per apparato**: una riga per apparato, con la gravità più alta e il conto per gravità. Aperta, elenca prodotto,
   CVE e porte di ogni vulnerabilità. Il nome porta alla scheda dell'apparato; **non in inventario** vuol dire che

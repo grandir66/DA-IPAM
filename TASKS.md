@@ -59,7 +59,8 @@ Riccardo: «La pagina Abbinamenti, che adesso è sotto Inventario, in realtà po
 - [x] Guardato a schermo sull'hub 533 (v0.9.1508, 07/12): le tre viste si aprono coi dati veri.
 - [x] Avvisi «Debian/Ubuntu: Security Advisory»: il pacchetto si legge dal testo del rilievo (`vuln_findings.description`, righe «Vulnerable package:»); prove `prodotto-da-nome` e le cinque dei rilievi verdi.
 - [x] Guardati a schermo i pacchetti sull'hub 533 (v0.9.1513, 07/12): 177 prodotti, da-observe mostra i pacchetti veri.
-- [ ] Da decidere: lo stesso programma compare sotto più nomi (`imagemagick`, `imagemagick-6.q16`, `libmagickcore-…`), perché il gruppo prende il primo pacchetto dell'avviso. Servirebbe il pacchetto sorgente.
+- [x] Riccardo: «Sì, uniscili». I pacchetti dello stesso programma sotto un nome solo: avvisi con un pacchetto in comune = stesso programma (`programmiDeiPacchetti`, prova verde).
+- [ ] Guardare l'unione sull'hub 533.
 - [ ] Da guardare: la riga di stato in cima dice «Edge stato non letto» anche a pagina caricata.
 
 ## 2026-12-07 — Menu: «Network» diviso in aree (Riccardo: «una parte estremamente troppo ricca per essere collassata su un'unica voce»)

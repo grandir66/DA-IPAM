@@ -46,3 +46,35 @@ export function pacchettiDaAvviso(testo: string | null | undefined): string[] {
 export function prodottoDiRilievo(r: { package_label: string | null; pacchetti?: string[] }): string {
   return r.pacchetti?.[0] ?? prodottoDaNome(r.package_label);
 }
+
+/**
+ * A quale programma appartiene ogni pacchetto (Riccardo, 07/12/2026: «Sì, uniscili»): ImageMagick usciva come
+ * `imagemagick`, `imagemagick-6.q16` e `libmagickcore-…`. Niente regole sui nomi: un avviso elenca i pacchetti dello
+ * stesso programma, quindi due avvisi con un pacchetto in comune parlano dello stesso programma. Il nome del gruppo è
+ * il pacchetto più corto che non sia una libreria (`lib…`); se sono tutte librerie, la più corta.
+ */
+export function programmiDeiPacchetti(avvisi: ReadonlyArray<readonly string[]>): Map<string, string> {
+  const capo = new Map<string, string>();
+  const trova = (x: string): string => {
+    let r = x;
+    while (capo.get(r) !== r) r = capo.get(r)!;
+    capo.set(x, r);
+    return r;
+  };
+  for (const pacchetti of avvisi) {
+    for (const p of pacchetti) if (!capo.has(p)) capo.set(p, p);
+    for (let i = 1; i < pacchetti.length; i++) capo.set(trova(pacchetti[i]!), trova(pacchetti[0]!));
+  }
+  const membri = new Map<string, string[]>();
+  for (const p of capo.keys()) {
+    const r = trova(p);
+    membri.set(r, [...(membri.get(r) ?? []), p]);
+  }
+  const libreria = (n: string) => (n.startsWith("lib") ? 1 : 0);
+  const out = new Map<string, string>();
+  for (const gruppo of membri.values()) {
+    const nome = [...gruppo].sort((a, b) => libreria(a) - libreria(b) || a.length - b.length || a.localeCompare(b))[0]!;
+    for (const p of gruppo) out.set(p, nome);
+  }
+  return out;
+}

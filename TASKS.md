@@ -2,6 +2,18 @@
 
 
 
+## 2026-12-07 — Menu: «Network» diviso in aree (Riccardo: «una parte estremamente troppo ricca per essere collassata su un'unica voce»)
+
+Proposta, da confermare con una tavola prima del codice:
+- [ ] Intestazioni nel menu, come già «Dati istanza» e «Sistema»: **Rete**, **Sicurezza**, **Gestione**.
+- [ ] Sotto «Rete», quattro gruppi al posto di «Network» e «Network Services»:
+  **Indirizzi** (Subnet, Indirizzi e MAC, DNS, DHCP) · **Apparati** (Apparati, Classificazione, Software, Cambiamenti) ·
+  **Collegamenti** (Topologia, Porte degli switch, Controller di rete, Credenziali) ·
+  **Traffico** (Traffico, Porte e servizi, Rete rilevata).
+- [ ] **Dominio**: Active Directory + Sicurezza del dominio in un gruppo solo (oggi uno in Network, l'altro in Sicurezza).
+- [ ] Sicurezza: «Alert sicurezza» porta a `/security-alerts`, la stessa pagina di SIEM → Allarmi: col SIEM acceso esce dal gruppo.
+- [ ] Da confermare: Credenziali e Controller restano nella rete (decisione di Riccardo del 01/12), qui sotto «Collegamenti».
+
 ## 2026-12-07 — SIEM: fuori gli eventi dei nostri sistemi (Riccardo: «andrebbero comunque evitati … gli ip del sistema stesso, dell'edge in generale»)
 
 - [x] `lib/siem/nostri.ts` da `collectSelfIdentity`: panoramica, anomalie, aree (prova in `siem.test.ts`)

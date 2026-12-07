@@ -11,6 +11,12 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 ### Aggiunto
 - In IPAM · Zabbix, fra le azioni sugli apparati e nella scheda di una macchina, c'è «Aggiorna l'agente». Vale per Windows e Linux già in Zabbix con un agente installato più vecchio del centro (segno ▲). Apre la finestra dell'agente pronta per l'aggiornamento: sulle Windows con credenziale WinRM aggiorna da qui («Aggiorna via WinRM»), per le altre dà il comando. Lo script è quello d'installazione, che aggiorna e tiene la configurazione. I componenti per i database si rimettono da soli se la macchina ha un modello di database dell'agente 2, altrimenti resterebbero della serie vecchia. Perché: Riccardo, 07/12, dopo il passaggio del centro a Zabbix 8.0: «deve esserci un pulsante per poter fare l'upgrade dell'agent», senza passare da Claude.
 
+## 2026-12-07 — VA: righe apribili e vista per prodotto
+
+### Cambiato
+- Rapporto VA (Riccardo: «deve essere possibile vedere quali sono le macchine… senza cliccare e entrare in altri menu»): un clic sulla riga la apre. Sotto una vulnerabilità ci sono gli apparati che ce l'hanno; sotto un apparato ci sono prodotto, CVE e porte. Prima si vedeva solo un numero e bisognava andare in Findings.
+- Vista nuova **Per prodotto** e colonna **Prodotto**: il programma si ricava dal nome del controllo di Edge (`lib/vuln/prodotto-da-nome.ts`), perché Edge non lo dice a parte.
+
 ## 2026-12-07 — Menu: «Network» diviso in aree
 
 ### Cambiato

@@ -33,12 +33,17 @@ vulnerabilità trovata dal VA.
 
 ## L'elenco
 
-Due modi di leggerlo, coi pulsanti in testa al pannello:
+Tre modi di leggerlo, coi pulsanti in testa al pannello. In tutti e tre un clic sulla riga la apre e mostra cosa
+contiene, senza cambiare pagina; un altro clic la richiude.
 
-- **Per vulnerabilità**: una riga per vulnerabilità, con gravità, punteggio CVSS, codice CVE, cosa riguarda, quanti
-  apparati tocca, se esiste un exploit noto e quando è stata vista.
-- **Per apparato**: una riga per apparato, con la gravità più alta e il conto per gravità. Il nome porta alla scheda
-  dell'apparato; **non in inventario** vuol dire che l'indirizzo non corrisponde a un apparato censito.
+- **Per vulnerabilità**: una riga per vulnerabilità, con gravità, punteggio CVSS, codice CVE, prodotto, cosa riguarda,
+  quanti apparati tocca, se esiste un exploit noto e quando è stata vista. Aperta, elenca gli apparati che ce l'hanno.
+- **Per prodotto**: una riga per programma, con quante vulnerabilità ha e su quanti apparati. Aperta, elenca le sue
+  vulnerabilità; ognuna si apre a sua volta sugli apparati. Il prodotto è ricavato dal nome del controllo di Edge:
+  quando non si riconosce resta il nome intero.
+- **Per apparato**: una riga per apparato, con la gravità più alta e il conto per gravità. Aperta, elenca prodotto,
+  CVE e porte di ogni vulnerabilità. Il nome porta alla scheda dell'apparato; **non in inventario** vuol dire che
+  l'indirizzo non corrisponde a un apparato censito.
 
 La casella di ricerca cerca per CVE, nome o indirizzo. In fondo, **Apri in Findings ›** apre Findings già sul motore
 **Edge (VA)**: lì ci sono il dettaglio di ogni vulnerabilità e le azioni.

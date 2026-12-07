@@ -122,7 +122,8 @@ Misurato sull'hub 533 con `prova-claude`, browser senza testa (script nello scra
 ## 2026-12-07 — IP fidati (sonde VA, monitoraggio) esclusi dalle analisi (con DA-Wazuh)
 
 Riccardo: «in wazuh e in ipam dovrebbe essere possibile avere degli ip da mettere in white list per evitare che errori di logon o traffico generato riempiano i log (sonde va e sistemi di controllo)»; servono UI e gestione.
-- [ ] Piano proposto in DA-Wazuh `TASKS.md` (stessa data); qui si parte da `wazuh_alerts_self_ips` (`src/lib/integrations/self-identity.ts`).
+- [x] Lettura degli IP fidati dall'API di Wazuh a ogni sincronizzazione (`src/lib/integrations/ip-fidati.ts`), uniti ai «nostri IP», mostrati in Impostazioni › Alert sicurezza. Su `dev` il 07/12.
+- [ ] Non verificato: la lettura vera dal server (l'utente `da-ipam` ha la policy da DA-WAZUH dal 07/12 alle 16:33 UTC). Da guardare dopo il prossimo giro di sincronizzazione sull'hub che usa DA-WAZUH; poi il rilascio su `main` con la conferma di Riccardo.
 
 ## 2026-12-03 — UI Redesign, punto per punto (Riccardo)
 

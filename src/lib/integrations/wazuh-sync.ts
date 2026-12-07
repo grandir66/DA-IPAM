@@ -12,6 +12,7 @@
  * Da chiamare dentro `withTenant(code, () => syncWazuhForTenant())`.
  */
 
+import { aggiornaIpFidati } from "./ip-fidati";
 import { getCurrentTenantCode, getAllHostsFlat, getHostByIp, getHostByMac } from "../db-tenant";
 import { normalizeMac } from "../utils";
 import { getWazuhConfig } from "./wazuh-config";
@@ -250,6 +251,10 @@ export async function syncWazuhForTenant(): Promise<WazuhSyncResult> {
     return finalize(result, startedAt);
   }
   result.totalAgents = agents.length;
+
+  // IP fidati del modulo ip-fidati di DA-Wazuh (07/12/2026): un errore si dice, non ferma il giro
+  const erroreFidati = await aggiornaIpFidati((nome) => client.getRuleFileRaw(nome));
+  if (erroreFidati) result.errors.push(erroreFidati);
 
   const hostnameIndex = buildHostnameIndex();
   const activeAgentIds: string[] = [];

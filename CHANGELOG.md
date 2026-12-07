@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-07 — IP fidati letti da Wazuh (modulo ip-fidati di DA-Wazuh)
+
+### Aggiunto
+- A ogni sincronizzazione Wazuh, DA-IPAM legge dall'API di Wazuh gli IP fidati del modulo `ip-fidati` di DA-Wazuh (sonde VA, sistemi di controllo) e li unisce ai «nostri IP» che la pagina Alert e la dashboard tolgono dalle analisi. Perché: Riccardo, 07/12, una lista sola invece di due da allineare a mano. In Impostazioni › Alert sicurezza si vedono in sola lettura, con l'ora dell'ultima lettura. Serve la policy `daipam_rules_read`, che crea «Ripara» del collegamento DA-IPAM in DA-Wazuh (su DA-WAZUH fatto il 07/12); senza, la sincronizzazione lo dice fra gli errori e tiene l'ultima lista.
+
 ## 2026-12-07 — SIEM: «Active attack» fra gli allarmi di routine
 
 ### Cambiato

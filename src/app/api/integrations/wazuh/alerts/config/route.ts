@@ -12,6 +12,7 @@ import {
   getDeclaredSelfIdentity,
   setDeclaredSelfIdentity,
 } from "@/lib/integrations/self-identity";
+import { getIpFidati } from "@/lib/integrations/ip-fidati";
 import { getWazuhConfig, setWazuhConfig } from "@/lib/integrations/wazuh-config";
 import {
   getNotificationConfig,
@@ -39,6 +40,7 @@ export async function GET() {
   return NextResponse.json({
     selfIps: self.ips,
     selfAccounts: self.accounts,
+    ipFidati: getIpFidati(),
     deviceRuleIds: getWazuhConfig().deviceRuleIds,
     retentionDays: getNotificationConfig().retentionDays,
   });
@@ -75,6 +77,7 @@ export async function POST(req: Request) {
   return NextResponse.json({
     selfIps: self.ips,
     selfAccounts: self.accounts,
+    ipFidati: getIpFidati(),
     deviceRuleIds: getWazuhConfig().deviceRuleIds,
     retentionDays: getNotificationConfig().retentionDays,
   });

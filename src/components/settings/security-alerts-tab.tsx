@@ -17,6 +17,8 @@ import { Siren } from "lucide-react";
 interface AlertsConfigDto {
   selfIps: string[];
   selfAccounts: string[];
+  /** IP fidati del modulo ip-fidati di DA-Wazuh, in sola lettura (07/12/2026). */
+  ipFidati?: { ips: string[]; letti: string | null };
   deviceRuleIds: string[];
   retentionDays: number;
 }
@@ -33,6 +35,10 @@ export function SecurityAlertsTab() {
   const [selfIps, setSelfIps] = useState("");
   const [selfAccounts, setSelfAccounts] = useState("");
   const [deviceRuleIds, setDeviceRuleIds] = useState("");
+  const [ipFidati, setIpFidati] = useState<{ ips: string[]; letti: string | null }>({
+    ips: [],
+    letti: null,
+  });
 
   useEffect(() => {
     void (async () => {
@@ -41,6 +47,7 @@ export function SecurityAlertsTab() {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const d = (await res.json()) as AlertsConfigDto;
         setSelfIps(d.selfIps.join(", "));
+        if (d.ipFidati) setIpFidati(d.ipFidati);
         setSelfAccounts(d.selfAccounts.join(", "));
         setDeviceRuleIds(d.deviceRuleIds.join(", "));
       } catch (e) {
@@ -114,6 +121,19 @@ export function SecurityAlertsTab() {
               Indirizzi singoli o reti in notazione CIDR, separati da virgola. Una
               rete scritta a partire da un host viene normalizzata: 51.89.15.25/29
               vale .24–.31. Reti più ampie di 1024 indirizzi vengono ignorate.
+            </p>
+          </div>
+          <div>
+            <Label>IP fidati da Wazuh</Label>
+            <p className="mt-1 text-sm">
+              {ipFidati.ips.length > 0 ? ipFidati.ips.join(", ") : "Nessuno."}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Sonde VA e sistemi di controllo esclusi dalle analisi. Si gestiscono in DA-Wazuh,
+              modulo «IP fidati», e qui arrivano a ogni sincronizzazione con Wazuh
+              {ipFidati.letti
+                ? ` (ultima lettura ${new Date(ipFidati.letti).toLocaleString("it-IT")}).`
+                : " (mai letti: serve «Ripara» nel collegamento DA-IPAM di DA-Wazuh)."}
             </p>
           </div>
           <div>

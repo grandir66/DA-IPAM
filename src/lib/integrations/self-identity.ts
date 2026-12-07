@@ -15,6 +15,7 @@ import type { Database } from "better-sqlite3";
 import { getSetting, setSetting } from "../db-hub";
 import { safeDecrypt } from "../crypto";
 import { credenzialeLdapDb, type CredenzialeLdap, type RigaAccountLdap } from "../ad/credenziale-ldap";
+import { getIpFidati } from "./ip-fidati";
 import { normalizeAccount, normalizeIp, type SelfIdentity } from "./wazuh-alerts";
 
 const KEY_EXTRA_IPS = "wazuh_alerts_self_ips";
@@ -146,7 +147,8 @@ export function collectSelfIdentity(db: Database): SelfIdentity {
     localIps: localIps(),
     dbIps,
     dbAccounts,
-    extraIps: splitList(getSetting(KEY_EXTRA_IPS)),
+    // più gli IP fidati letti da Wazuh (modulo ip-fidati di DA-Wazuh, 07/12/2026)
+    extraIps: [...splitList(getSetting(KEY_EXTRA_IPS)), ...getIpFidati().ips],
     extraAccounts: splitList(getSetting(KEY_EXTRA_ACCOUNTS)),
   });
 }

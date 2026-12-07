@@ -334,6 +334,26 @@ export class WazuhClient {
     };
   }
 
+  /**
+   * Il testo di un file di regole (GET /rules/files/{nome}?raw=true); null se non esiste (404).
+   * Serve la policy `rules:read` su quel file (`daipam_rules_read`, modulo ip-fidati di DA-Wazuh).
+   */
+  async getRuleFileRaw(nome: string): Promise<string | null> {
+    const path = `/rules/files/${encodeURIComponent(nome)}?raw=true`;
+    await this.ensureAuth();
+    let res = await this.rawRequest("GET", path, { rawText: true });
+    if (res.status === 401) {
+      this.jwt = null;
+      await this.login();
+      res = await this.rawRequest("GET", path, { rawText: true });
+    }
+    if (res.status === 404) return null;
+    if (res.status < 200 || res.status >= 300) {
+      throw new Error(`Wazuh API ${path} → HTTP ${res.status}: ${res.body.slice(0, 200)}`);
+    }
+    return res.body;
+  }
+
   /** Lista TUTTI gli agent (paginazione automatica). Esclude agent "000" (manager). */
   async listAgents(includeManager = false): Promise<WazuhAgent[]> {
     const all = await this.getPaged<WazuhAgent>("/agents");

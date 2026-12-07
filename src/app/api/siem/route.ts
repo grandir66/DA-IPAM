@@ -11,6 +11,8 @@ import { collectSelfIdentity } from "@/lib/integrations/self-identity";
 import { clausoleNostri } from "@/lib/siem/nostri";
 import { clausolaPostaAltrui, dominiEsva } from "@/lib/siem/posta";
 import { NextResponse } from "next/server";
+import { dimenticaMemoriaBreve, memoriaBreve } from "@/lib/memoria-breve";
+import { getCurrentTenantCode } from "@/lib/db-tenant";
 import { requireAuth, isAuthError } from "@/lib/api-auth";
 import { withTenantFromSession } from "@/lib/api-tenant";
 import { getWazuhConfig } from "@/lib/integrations/wazuh-config";
@@ -69,8 +71,16 @@ export async function GET(request: Request) {
       if (!indexer) return NextResponse.json({ ...base, eventi: null, erroreEventi: "Indexer di Wazuh non configurato: si mostrano solo agenti e vulnerabilità." });
       // Anomalie (06/12): sempre ultime 24 ore contro i 14 giorni prima, qualunque sia il periodo scelto. Una lettura
       // fallita non toglie il resto della pagina.
-      const ora = new Date();
-      const [pan, ano] = await Promise.allSettled([indexer.aggregaAlert(corpoPanoramica(dalle, periodo.intervallo, nostri)), indexer.aggregaAlert(corpoAnomalie(ora, nostri))]);
+      // Le due letture dell'indexer (1,9 s sull'hub 533) si tengono un minuto per cliente e periodo (07/12/2026): chi
+      // riapre la pagina la trova subito, e si rileggono a risposta mandata. Un errore non si tiene.
+      const chiavePanoramica = `siem-panoramica:${getCurrentTenantCode() ?? ""}:${periodo.id}`;
+      const { ora, pan, ano } = await memoriaBreve(chiavePanoramica, 60_000, async () => {
+        const ora = new Date();
+        const da = sinceOre(periodo.ore);
+        const [pan, ano] = await Promise.allSettled([indexer.aggregaAlert(corpoPanoramica(da, periodo.intervallo, nostri)), indexer.aggregaAlert(corpoAnomalie(ora, nostri))]);
+        if (pan.status === "rejected" || ano.status === "rejected") setTimeout(() => dimenticaMemoriaBreve(chiavePanoramica), 0);
+        return { ora, pan, ano };
+      });
       const motivo = (r: PromiseRejectedResult) => `Indexer di Wazuh non letto: ${r.reason instanceof Error ? r.reason.message : "errore"}`;
       const anomalie = ano.status === "fulfilled" ? leggiAnomalie(ano.value, ora) : null;
       const erroreAnomalie = ano.status === "rejected" ? motivo(ano) : undefined;

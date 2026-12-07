@@ -13,6 +13,8 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 - **Dashboard**: grafici, numeri dei riquadri dei moduli e log di sicurezza stanno in memoria breve come gli altri conti e li riempie il preriscaldamento; prima si rifacevano a ogni apertura (da 1 a 6 s, fino a 10 s dopo un riavvio). Il log di sicurezza si contava due volte per apertura.
 - **Preriscaldamento**: rifà un conto solo se è scaduto, con mezzo secondo di pausa fra uno e l'altro. Prima li rifaceva tutti ogni 3 minuti e il server restava fermo 7-10 s per chiunque (misurato: blocchi alle 18:13, 18:16, 18:19). «Da sistemare» si tiene 15 minuti.
 - **Elenco delle reti**: nuovo indice `idx_scan_history_network_ts` per l'ultima scansione di ogni rete (0,4-0,8 s a ogni lettura con 2,7 milioni di righe; lo usano Reti, Indirizzi e MAC, Scansioni, Dashboard). Al primo avvio la creazione dell'indice costa qualche secondo.
+- **SIEM → Panoramica**: le due letture dell'indexer di Wazuh (1,9 s a ogni apertura) si tengono un minuto per cliente e periodo; un errore non si tiene.
+- **Archivio CVE**: il conto di CVE e regole (1,6 s a processo fermo, chiesto ogni ora dal ricalcolo e dallo stato dei moduli) si rifà solo dopo una scrittura sull'archivio.
 ## 2026-12-08 — Abbinamenti e Assegnatari nel gruppo Apparati
 
 ### Cambiato

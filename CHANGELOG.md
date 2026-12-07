@@ -6,6 +6,13 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-07 — Monitoraggio: «Apri in Grafana»
+
+Riccardo, 07/12 (in DA-Zabbix): IPAM tiene il suo Cruscotto e porta alla dashboard Grafana del cliente con un link,
+senza pannelli incorporati. La pagina del monitoraggio del cliente e il pannello Zabbix mostrano «Apri in Grafana ↗»
+quando il centro dà l'indirizzo (`grafana` in `/api/lettura/v1/cliente`); l'uid della dashboard lo decide DA-Zabbix,
+qui non si ricopia. Solo indirizzi https: un valore storto non diventa un link.
+
 ## 2026-12-07 — Zabbix: l'agente si aggiorna via SSH sui Linux
 
 Riccardo: «fai l'aggiornamento via SSH per i Linux». La finestra «Aggiorna l'agente» (e «Prepara l'agente») lancia lo script del centro anche sui Linux con una credenziale SSH legata, non solo sulle Windows via WinRM: pulsante «Aggiorna via WinRM e SSH». La password non va mai sulla riga di comando: arriva nello stdin a `sudo -S -k` (o si scarta se l'utenza è root) e il resto dello stdin è lo script. Esito dai segni `AGENTE-ATTIVO`/`AGENTE-NON-PARTITO` e dal codice d'uscita; `execConTempo` accetta uno stdin.

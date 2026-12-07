@@ -319,6 +319,17 @@ export function ZabbixPanel() {
             DATIA MONITORING
           </Button>
         )}
+        {/* La dashboard Grafana del cliente (07/12/2026): si apre a parte, IPAM tiene il suo Cruscotto. */}
+        {pannello?.stato === "ok" && pannello.grafana && (
+          <Button
+            variant="outline"
+            size="sm"
+            nativeButton={false}
+            render={<a href={pannello.grafana} target="_blank" rel="noopener noreferrer" />}
+          >
+            Apri in Grafana ↗
+          </Button>
+        )}
         {/* «Aggiungi a Zabbix» (13/11/2026): la pagina dice da sé se manca la chiave di scrittura. */}
         {isAdmin && pannello?.stato === "ok" && (
           <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/zabbix/apparati" />}>

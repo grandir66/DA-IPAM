@@ -331,6 +331,7 @@ export async function leggiPannello(d: DipendenzePannello, r: RichiestaPannello 
     etaS: l.etaS,
     vecchio: l.vecchio,
     proxyCentro,
+    grafana: l.cliente.grafana ?? null,
     riepilogo: riepiloga(l.host, proxyCentro, problemiTotali, { vecchio: l.vecchio, etaS: l.etaS }),
     problemi: l.problemi.problemi.slice(0, 500).map((pr) => ({ ...pr, nomeHost: nomePerHost.get(pr.hostid) ?? pr.hostid })),
     problemiTroncati: l.problemi.troncati + Math.max(0, l.problemi.problemi.length - 500),

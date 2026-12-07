@@ -116,6 +116,8 @@ export type PannelloZabbix =
       etaS: number;
       vecchio: boolean;
       proxyCentro: ProxyMostrato[];
+      /** La dashboard Grafana del cliente, se il centro la dà (07/12/2026). */
+      grafana: string | null;
       riepilogo: Riepilogo;
       problemi: Array<ProblemaDelCentro & { nomeHost: string }>;
       problemiTroncati: number;

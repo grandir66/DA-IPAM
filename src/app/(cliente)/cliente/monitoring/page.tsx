@@ -259,7 +259,18 @@ export default async function PaginaMonitoring({ searchParams }: { searchParams:
   ];
   const uscita = "/cliente/monitoring";
   return (
-    <PaginaModulo titolo={TITOLO_MONITORING} contesto={`${tutti} apparati sotto controllo · ultima lettura ${oraItaliana(m.lettoAlle)}, ${eta(m.etaS)}`}>
+    <PaginaModulo
+      titolo={TITOLO_MONITORING}
+      contesto={`${tutti} apparati sotto controllo · ultima lettura ${oraItaliana(m.lettoAlle)}, ${eta(m.etaS)}`}
+      azioni={
+        // Riccardo, 07/12/2026: IPAM tiene il suo Cruscotto e porta alla dashboard Grafana del cliente con un link.
+        m.grafana ? (
+          <a href={m.grafana} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-cian-testo hover:underline">
+            Apri in Grafana ↗
+          </a>
+        ) : null
+      }
+    >
       <GrigliaCasa
         key={inModifica ? "modifica" : "vista"}
         iniziale={disposizione}

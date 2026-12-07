@@ -23,8 +23,11 @@ Riccardo, 07/12 (in DA-Zabbix): le dashboard Grafana dei clienti diventano il pi
 IPAM. Per IPAM ha scelto: **tiene il suo Cruscotto e mette solo un link «Apri in Grafana»** alla dashboard del
 cliente; niente pannelli di Grafana incorporati (andrebbe aperto Grafana all'incorporamento). Disegno e tappe nel repo
 DA-Zabbix: `docs/superpowers/specs/2026-12-07-apparati-solo-proxy-design.md`, `TASKS.md` sezione del 07/12.
-- [ ] Link «Apri in Grafana» nella pagina del monitoraggio del cliente, quando la dashboard nuova (DA-Zabbix, T4) è
-  in produzione.
+- [x] Link «Apri in Grafana» nella pagina del monitoraggio del cliente (`/cliente/monitoring`, in alto a destra) e nel
+  pannello Zabbix, accanto a «DATIA MONITORING». L'indirizzo lo dà DA-Zabbix in `/api/lettura/v1/cliente` (campo
+  `grafana`, sul `.15` dal 07/12 con `b4b3eaa`): IPAM non ricopia la regola dell'uid. Solo https, altrimenti niente
+  link. Prove: `indirizzo-grafana.test.ts` + `servizio.test.ts` (21 verdi), eslint sui file toccati, `tsc` 0 errori.
+  Non verificato: `npm run build` e la pagina resa (REGOLA #3).
 
 ## 2026-12-08 — Assegnazione degli apparati sotto Apparati
 

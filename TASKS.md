@@ -10,7 +10,7 @@ Tavola `docs/proposte/2026-12-07-tavola-menu-aree.html` approvata da Riccardo il
 - [x] «Alert sicurezza» esce dal gruppo Sicurezza col SIEM acceso
 - [x] Credenziali e Controller di rete: gruppo «Credenziali» sotto **Sistema**, dopo Config (Riccardo: «servono in generale ai moduli comuni… non deve finire tra i moduli»; supera il 01/12)
 - [x] Manuale: `INTERFACCIA.md` e `INDICE.md`; prove `src/lib/menu` e `src/lib/manuale` verdi
-- [ ] La figura `/manuale/interfaccia/menu.png` mostra ancora il menu vecchio: da rifare con l'app aperta
+- [x] Figura `/manuale/interfaccia/menu.png` rifatta sull'hub 533 (v0.9.1501, utente di sola lettura)
 
 ## 2026-12-07 — SIEM: fuori gli eventi dei nostri sistemi (Riccardo: «andrebbero comunque evitati … gli ip del sistema stesso, dell'edge in generale»)
 

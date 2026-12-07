@@ -62,7 +62,8 @@ Riccardo: «La pagina Abbinamenti, che adesso è sotto Inventario, in realtà po
 - [x] Guardati a schermo i pacchetti sull'hub 533 (v0.9.1513, 07/12): 177 prodotti, da-observe mostra i pacchetti veri.
 - [x] Riccardo: «Sì, uniscili». I pacchetti dello stesso programma sotto un nome solo: avvisi con un pacchetto in comune = stesso programma (`programmiDeiPacchetti`, prova verde).
 - [ ] Guardare l'unione sull'hub 533.
-- [ ] Da guardare: la riga di stato in cima dice «Edge stato non letto» anche a pagina caricata.
+- [x] «Edge stato non letto»: non era un guasto, la lettura dello stato dura 5 s (misura sull'hub 533, risposta 200 «acceso») e intanto la scritta diceva «non letto». Ora «lettura in corso…» e ultimo stato tenuto in memoria dal server (`?memoria=1`), poi quello fresco (tsc ed eslint puliti).
+- [ ] Guardare la riga di stato sull'hub 533.
 
 ## 2026-12-07 — Menu: «Network» diviso in aree (Riccardo: «una parte estremamente troppo ricca per essere collassata su un'unica voce»)
 

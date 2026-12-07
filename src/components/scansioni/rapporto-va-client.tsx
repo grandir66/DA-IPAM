@@ -127,6 +127,7 @@ export function RapportoVaClient() {
   const [errore, setErrore] = useState<string | null>(null);
   const [caricamento, setCaricamento] = useState(true);
   const [edge, setEdge] = useState<QuadroScansioni | null>(null);
+  const [edgeLetto, setEdgeLetto] = useState(false);
   const [gravita, setGravita] = useState<Gravita | null>(null);
   const [cerca, setCerca] = useState("");
   const [pagina, setPagina] = useState(1);
@@ -301,8 +302,21 @@ export function RapportoVaClient() {
   }, [leggi]);
 
   // Lo stato di Edge e l'ultima scansione: una lettura sola; se non riesce la riga di stato lo dice, il rapporto resta.
+  // Edge risponde in secondi (chiede rete per rete): prima l'ultimo quadro tenuto dal server, poi quello fresco.
   useEffect(() => {
-    void fetchJson<QuadroScansioni>("/api/vulnerabilities/scansioni").then((r) => setEdge(r.ok ? r.data : null));
+    let vivo = true;
+    void (async () => {
+      const r = await fetchJson<QuadroScansioni & { _memoria?: boolean }>("/api/vulnerabilities/scansioni?memoria=1");
+      if (!vivo) return;
+      setEdge(r.ok ? r.data : null);
+      if (!r.ok) { setEdgeLetto(true); return; }
+      if (r.data._memoria) {
+        const f = await fetchJson<QuadroScansioni>("/api/vulnerabilities/scansioni");
+        if (vivo && f.ok) setEdge(f.data);
+      }
+      if (vivo) setEdgeLetto(true);
+    })();
+    return () => { vivo = false; };
   }, []);
 
   const ultima = edge?.reti.map((r) => r.ultimaVa).filter((d): d is string => !!d).sort().at(-1) ?? null;
@@ -362,7 +376,7 @@ export function RapportoVaClient() {
       <BarraStato
         acceso={statoEdge === "acceso"}
         titolo="Edge"
-        stato={statoEdge === "acceso" ? "collegato" : statoEdge === "non_risponde" ? "non risponde" : statoEdge === "spento" ? "spento" : "stato non letto"}
+        stato={statoEdge === "acceso" ? "collegato" : statoEdge === "non_risponde" ? "non risponde" : statoEdge === "spento" ? "spento" : edgeLetto ? "stato non letto" : "lettura in corso…"}
         dettagli={[edge?.edge.nome ?? null, ultima ? `ultima scansione ${dataOra(ultima)}` : edge ? "nessuna scansione fatta" : null].filter((d): d is string => !!d)}
         azioni={
           <>

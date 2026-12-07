@@ -181,11 +181,23 @@ describe("apparati via syslog", () => {
     assert.equal(a.agente, "pc-01");
     assert.equal(a.agenteId, "012");
   });
+  it("LECS ed ESET: la sonda o ESET come host, IP e destinazione dai loro campi", () => {
+    const l = eventoDaDocumento({ agent: { id: "000", name: "da-wazuh" }, location: "127.0.0.1", data: { lecs: { sonda: "P1-0005", src_ip: "192.168.30.10", dest_ip: "192.168.4.2", dest_port: "3389", dest_hostname: "DA-DC02.domarc.it" } } });
+    assert.equal(l.agente, "LECS P1-0005");
+    assert.equal(l.ip, "192.168.30.10");
+    assert.equal(l.oggetto, "DA-DC02.domarc.it:3389");
+    const c = eventoDaDocumento({ agent: { id: "000", name: "da-wazuh" }, data: { lecs: { sonda: "P1-0005", host: "192.168.4.6" } } });
+    assert.equal(c.ip, "192.168.4.6");
+    const e = eventoDaDocumento({ agent: { id: "000", name: "da-wazuh" }, data: { eset: { deviceDisplayName: null, objectName: "192.168.4.8->192.168.4.1:5985", networkCommunication: { remoteIpAddress: "192.168.4.8" } } } });
+    assert.equal(e.agente, "ESET");
+    assert.equal(e.ip, "192.168.4.8");
+    assert.equal(e.oggetto, "192.168.4.8->192.168.4.1:5985");
+  });
   it("il riquadro agenti conta il manager per apparato", () => {
     const r = leggiEventi({ hits: { total: { value: 3000 }, hits: [] }, aggregations: {
       agenti: { buckets: [{ key: "da-wazuh", doc_count: 2993, id: { buckets: [{ key: "000", doc_count: 2993 }] } }, { key: "pc-01", doc_count: 7, id: { buckets: [{ key: "012", doc_count: 7 }] } }] },
-      apparati: { nomi: { buckets: [{ key: "esva.domarc.it", doc_count: 2900 }, { key: "da-wazuh", doc_count: 93 }] } },
+      apparati: { nomi: { buckets: [{ key: "esva.domarc.it", doc_count: 2700 }, { key: "da-wazuh", doc_count: 93 }] }, sonde: { buckets: [{ key: "P1-0005", doc_count: 150 }] }, eset: { doc_count: 50 } },
     } });
-    assert.deepEqual(r.agenti, [{ nome: "esva.domarc.it", n: 2900 }, { nome: "da-wazuh", n: 93 }, { nome: "pc-01", n: 7 }]);
+    assert.deepEqual(r.agenti, [{ nome: "esva.domarc.it", n: 2700 }, { nome: "LECS P1-0005", n: 150 }, { nome: "da-wazuh", n: 93 }, { nome: "ESET", n: 50 }, { nome: "pc-01", n: 7 }]);
   });
 });

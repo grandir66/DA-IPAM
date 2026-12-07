@@ -100,6 +100,9 @@ export const CAMPI_EVENTO = [
   "data.win.eventdata.shareName", "data.win.eventdata.relativeTargetName", "data.win.eventdata.objectName",
   "data.office365.UserId", "data.office365.ClientIP", "data.office365.ObjectId", "data.office365.Operation",
   "syscheck.path", "syscheck.event",
+  // NDR ed EDR (07/12): LECS ed ESET arrivano dal manager con i loro campi; sonda, IP e oggetto stanno lì.
+  "data.lecs.sonda", "data.lecs.src_ip", "data.lecs.dest_ip", "data.lecs.dest_port", "data.lecs.dest_hostname", "data.lecs.host",
+  "data.eset.deviceDisplayName", "data.eset.networkCommunication.remoteIpAddress", "data.eset.objectName", "data.eset.displayName",
   // File server Synology (DTS, 05/12): utente, IP e percorso stanno sotto data.synology.
   "data.synology.user", "data.synology.srcip", "data.synology.path", "data.synology.action",
 ];
@@ -125,7 +128,7 @@ export function corpoEventiArea(args: {
   const testo = (args.cerca ?? "").trim();
   if (testo) {
     // simple_query_string non dà errore sulla sintassi sbagliata: una ricerca con un apice non rompe la pagina.
-    must.push({ simple_query_string: { query: testo, default_operator: "and", lenient: true, fields: ["rule.description", "agent.name", "predecoder.hostname", "data.srcip", "data.srcuser", "data.dstuser", "data.win.eventdata.targetUserName", "data.office365.UserId", "syscheck.path", "location", "data.synology.user", "data.synology.path", "data.synology.srcip"] } });
+    must.push({ simple_query_string: { query: testo, default_operator: "and", lenient: true, fields: ["rule.description", "agent.name", "predecoder.hostname", "data.lecs.sonda", "data.lecs.src_ip", "data.lecs.dest_ip", "data.srcip", "data.srcuser", "data.dstuser", "data.win.eventdata.targetUserName", "data.office365.UserId", "syscheck.path", "location", "data.synology.user", "data.synology.path", "data.synology.srcip"] } });
   }
   const pagina = Math.max(0, Math.min(args.pagina ?? 0, 49));
   return {
@@ -142,7 +145,11 @@ export function corpoEventiArea(args: {
     aggs: {
       // Il manager (agente 000) raccoglie anche il syslog degli apparati (ESVA…): lì si conta per apparato.
       agenti: { terms: { field: "agent.name", size: 10 }, aggs: { id: { terms: { field: "agent.id", size: 1 } } } },
-      apparati: { filter: { term: { "agent.id": "000" } }, aggs: { nomi: { terms: { field: "predecoder.hostname", size: 10 } } } },
+      apparati: { filter: { term: { "agent.id": "000" } }, aggs: {
+        nomi: { terms: { field: "predecoder.hostname", size: 10 } },
+        sonde: { terms: { field: "data.lecs.sonda", size: 10 } },
+        eset: { filter: { exists: { field: "data.eset.providerName" } } },
+      } },
       regole: { terms: { field: "rule.description", size: 10 } },
       livelli: { range: { field: "rule.level", ranges: [{ key: "basso", to: 7 }, { key: "medio", from: 7, to: 10 }, { key: "alto", from: 10, to: 12 }, { key: "grave", from: 12 }] } },
     },
@@ -184,7 +191,11 @@ export function eventoDaDocumento(src: Agg): EventoSiem {
   const tattiche = scendi(src, "rule.mitre.tactic");
   // Un syslog ricevuto dal manager (agente 000) è dell'apparato che l'ha mandato: si mostra il suo nome
   // (07/12, Riccardo: «metti esva.domarc.it nella colonna host» al posto di «da-wazuh»).
-  const apparato = s("agent.id") === "000" ? s("predecoder.hostname") : null;
+  // LECS ed ESET non hanno un hostname syslog: l'apparato è la sonda LECS o il dispositivo ESET (07/12).
+  const sonda = s("data.lecs.sonda");
+  const eset = scendi(src, "data.eset") ? (s("data.eset.deviceDisplayName") ?? "ESET") : null;
+  const apparato = s("agent.id") === "000" ? (sonda ? `LECS ${sonda}` : eset ?? s("predecoder.hostname")) : null;
+  const destinazione = s("data.lecs.dest_ip") ? [s("data.lecs.dest_hostname") ?? s("data.lecs.dest_ip"), s("data.lecs.dest_port")].filter(Boolean).join(":") : null;
   return {
     quando: s("timestamp") ?? "",
     livello: num(scendi(src, "rule.level")),
@@ -192,9 +203,9 @@ export function eventoDaDocumento(src: Agg): EventoSiem {
     descrizione: s("rule.description") ?? "",
     agenteId: apparato ? null : s("agent.id"),
     agente: apparato ?? s("agent.name"),
-    ip: s("data.srcip") ?? s("data.synology.srcip") ?? s("data.win.eventdata.ipAddress") ?? s("data.office365.ClientIP") ?? (location && IPV4.test(location) && !LOCALE.test(location) ? location : null),
+    ip: s("data.srcip") ?? s("data.lecs.src_ip") ?? s("data.lecs.host") ?? s("data.eset.networkCommunication.remoteIpAddress") ?? s("data.synology.srcip") ?? s("data.win.eventdata.ipAddress") ?? s("data.office365.ClientIP") ?? (location && IPV4.test(location) && !LOCALE.test(location) ? location : null),
     utente: s("data.srcuser") ?? s("data.dstuser") ?? s("data.synology.user") ?? s("data.win.eventdata.targetUserName") ?? s("data.office365.UserId") ?? s("data.win.eventdata.subjectUserName"),
-    oggetto: s("syscheck.path") ?? s("data.synology.path") ?? (cartella || null) ?? s("data.win.eventdata.objectName") ?? s("data.office365.ObjectId") ?? s("data.url"),
+    oggetto: destinazione ?? s("data.eset.objectName") ?? s("data.eset.displayName") ?? s("syscheck.path") ?? s("data.synology.path") ?? (cartella || null) ?? s("data.win.eventdata.objectName") ?? s("data.office365.ObjectId") ?? s("data.url"),
     tattiche: Array.isArray(tattiche) ? tattiche.filter((t): t is string => typeof t === "string") : [],
   };
 }
@@ -222,7 +233,13 @@ export function leggiEventi(risposta: Agg): RisultatoEventi {
 /** Agenti con più eventi; al posto del manager (000) gli apparati che gli mandano il syslog, il resto al manager. */
 function agentiEApparati(ag: Agg): Array<{ nome: string; n: number }> {
   const voci: Array<{ nome: string; n: number }> = [];
-  const apparati = secchi(((ag.apparati ?? {}) as Agg).nomi).map((b) => ({ nome: String(b.key), n: b.doc_count }));
+  const app = (ag.apparati ?? {}) as Agg;
+  const nEset = num((app.eset as Agg | undefined)?.doc_count);
+  const apparati = [
+    ...secchi(app.nomi).map((b) => ({ nome: String(b.key), n: b.doc_count })),
+    ...secchi(app.sonde).map((b) => ({ nome: `LECS ${String(b.key)}`, n: b.doc_count })),
+    ...(nEset ? [{ nome: "ESET", n: nEset }] : []),
+  ];
   for (const b of secchi(ag.agenti)) {
     const nome = String(b.key);
     const manager = secchi((b as unknown as Agg).id).some((x) => String(x.key) === "000");

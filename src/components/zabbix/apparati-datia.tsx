@@ -424,7 +424,20 @@ function FinestraAgente({ apparati, chiudi }: { apparati: ApparatoElenco[]; chiu
     const m = new Map<string, EsitoInstallazione | null>(viaWinrm.map((a) => [a.chiave, null]));
     setInstallati(new Map(m));
     for (const a of viaWinrm) {
-      const r = await postaConAttesa<EsitoInstallazione>("/api/zabbix/apparati/agente/installa", { ipamId: a.schedaIpam, hostname: a.hostTecnico, ...(database ? { database: true } : {}) });
+      const r = await postaConAttesa<EsitoInstallazione>("/api/zabbix/apparati/agente/installa", {
+        ipamId: a.schedaIpam,
+        hostname: a.hostTecnico,
+        serverActive: indirizzo.trim() || null,
+        ...(database ? { database: true } : {}),
+      });
+      // Il centro non sa dove mandare i dati: si chiede l'indirizzo e si riparte da capo, come per «Prepara».
+      if (!r.ok && /indirizzo/.test(r.message)) {
+        setChiediIndirizzo(true);
+        setErrore(r.message);
+        setInstallati(null);
+        setLavoro(false);
+        return;
+      }
       m.set(a.chiave, r.ok ? r.data : { esito: "errore", messaggio: r.message, uscita: "" });
       setInstallati(new Map(m));
     }
@@ -502,7 +515,7 @@ function FinestraAgente({ apparati, chiudi }: { apparati: ApparatoElenco[]; chiu
             </p>
           )}
           {errore && <p className="text-sm text-[#8E1B20] dark:text-[#E8625A]">{errore}</p>}
-          {chiediIndirizzo && !comandi && (
+          {chiediIndirizzo && !comandi && !installati && (
             <div className="space-y-1 rounded-md border p-2">
               <label htmlFor="agente-indirizzo" className="text-sm font-semibold">A quale indirizzo l&apos;agente manda i dati</label>
               <p className="text-[13px] text-muted-foreground">

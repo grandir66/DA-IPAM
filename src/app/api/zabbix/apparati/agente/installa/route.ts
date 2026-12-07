@@ -11,7 +11,7 @@ import { runWinrmCommand } from "@/lib/devices/winrm-run";
 import { opzioneAcquistata } from "@/lib/modules/offerta";
 import { loadWinrmCredentialsForHost } from "@/lib/patch/credentials";
 import { installaViaWinrm, TETTO_MS } from "@/lib/zabbix-lettura/agente-winrm";
-import { comandoAgenteApparato, serverActiveSalvato } from "@/lib/zabbix-lettura/inserimento";
+import { comandoAgenteApparato, salvaServerActive, serverActiveSalvato } from "@/lib/zabbix-lettura/inserimento";
 import { dipendenzeReali } from "@/lib/zabbix-lettura/reale";
 import { trasportoTlsPost } from "@/lib/zabbix-lettura/trasporto";
 
@@ -22,6 +22,8 @@ const Corpo = z
     ipamId: z.number().int().positive(),
     hostname: z.string().min(1).max(128),
     database: z.boolean().optional(),
+    // Come «Prepara»: l'indirizzo scritto ora vince su quello salvato (07/12: per Domarc non ce n'era, 409).
+    serverActive: z.string().regex(/^(?:\d{1,3}\.){3}\d{1,3}$/).nullable().optional(),
   })
   .strict();
 
@@ -40,9 +42,15 @@ export async function POST(req: Request) {
     const d = dipendenzeReali();
     const comando = await comandoAgenteApparato(
       { db: d.db, acquistato: () => opzioneAcquistata("zabbix"), trasportoPost: (base, chiave, impronta) => trasportoTlsPost({ base, chiave, impronta }) },
-      { sistema: "windows", hostname: p.data.hostname, serverActive: serverActiveSalvato(d.db), database: p.data.database },
+      { sistema: "windows", hostname: p.data.hostname, serverActive: p.data.serverActive ?? serverActiveSalvato(d.db), database: p.data.database },
     );
-    if (!comando.ok) return NextResponse.json({ error: comando.errore }, { status: comando.status, headers: { "Cache-Control": "no-store" } });
+    if (!comando.ok) {
+      return NextResponse.json(
+        { error: comando.errore, chiediIndirizzo: comando.status === 409 && /indirizzo/.test(comando.errore) },
+        { status: comando.status, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    if (p.data.serverActive) salvaServerActive(d.db, p.data.serverActive);
     const r = await installaViaWinrm(
       {
         credenziali: (id) => loadWinrmCredentialsForHost(d.db, id),

@@ -8,7 +8,10 @@ Misura: 39 pagine aperte una per una dal Chrome di Riccardo (utenza sua, hub 533
 - [x] Causa 3: grafici, numeri dei moduli e log di sicurezza della Dashboard rifatti a ogni apertura. Ora in memoria breve (v0.9.1507).
 - [x] Causa 4: ultima scansione per rete senza indice adatto (2,7 M righe). Indice `idx_scan_history_network_ts` (v0.9.1508).
 - Esito misurato sulla 0.9.1508 (prima → dopo, tempo fino all'ultima chiamata): Dashboard 5,0 → 0,8 s; Reti 5,1 → 0,8; Topologia 4,1 → 0,4; Traffico 2,9 → 1,3; Rete rilevata 1,8 → 0,3; Controller 2,4 → 0,2; Scansioni VA 5,7 → 0,2; Protezione 6,6 → 0,4; Network Services 3,2 → 0,25. Processore occupato dal 31% al 19%.
-- [ ] Restano sopra 1 s: SIEM Panoramica (`/api/siem` 1,9 s), Allarmi (`integrations/wazuh/health` e `alerts` 1,9 s: chiamate a Wazuh), Apparati (2,8 s, 37 chiamate; `hosts/discovery` 0,7 s), Traffico (1,3 s).
+- [x] SIEM Panoramica: `/api/siem` da 1,9-2,2 s a 0,17 s dalla seconda apertura (letture dell'indexer tenute 1 minuto, conti su agenti e CVE 2 minuti; v0.9.1510 e v0.9.1512). La prima apertura dopo un riavvio resta a 2 s.
+- [x] Archivio CVE: il conto da 1,6 s non si rifà più ogni ora né a ogni lettura dello stato dei moduli (v0.9.1510).
+- [ ] Restano sopra 1 s: Apparati (1,2-1,8 s: 2 MB di dati e 37 chiamate), Traffico (1,3-1,7 s). Allarmi è a 0,5-0,7 s.
+- [ ] Misure del secondo giro poco affidabili: l'hub si è riavviato più volte in un'ora per i rilasci delle altre sessioni, e dopo ogni riavvio le prime aperture costano 2-6 s.
 - [ ] Blocchi rimasti: il job `cve-locali` (`conteggiArchivio`, 1,6 s) e i conti di «da sistemare» (0,9-3 s) girano nel processo e fermano le pagine mentre girano.
 - [ ] `/api/cambiamenti` e `/api/scans/progress` partono a ogni pagina (0,3-1 s quando il server è occupato): da alleggerire o unire.
 - [ ] Il servizio si riavvia a ogni rilascio su dev (più sessioni = un riavvio ogni 5-10 minuti, e ogni riavvio svuota le memorie): da valutare un intervallo minimo fra gli aggiornamenti dell'hub.

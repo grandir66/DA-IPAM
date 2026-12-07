@@ -423,16 +423,21 @@ function FinestraAgente({ apparati, chiudi, aggiorna = false, versioneCentro = n
   const [database, setDatabase] = useState(() => aggiorna && apparati.some(haModelloDatabase));
   // 07/12/2026 (Riccardo: «Sì, falla»): le Windows con credenziale WinRM si installano da qui, una dopo l'altra.
   const viaWinrm = windows.filter((a) => a.schedaIpam !== null && a.hostTecnico);
+  // 07/12/2026 (Riccardo: «fai l'aggiornamento via SSH per i Linux»): i Linux con la credenziale SSH legata, via SSH.
+  const viaSsh = linux.filter((a) => a.schedaIpam !== null && a.hostTecnico);
+  const daQui = [...viaWinrm, ...viaSsh];
+  const via = viaWinrm.length && viaSsh.length ? "WinRM e SSH" : viaSsh.length ? "SSH" : "WinRM";
   const [installati, setInstallati] = useState<Map<string, EsitoInstallazione | null> | null>(null);
 
   async function installa() {
     setLavoro(true);
     setErrore(null);
-    const m = new Map<string, EsitoInstallazione | null>(viaWinrm.map((a) => [a.chiave, null]));
+    const m = new Map<string, EsitoInstallazione | null>(daQui.map((a) => [a.chiave, null]));
     setInstallati(new Map(m));
-    for (const a of viaWinrm) {
+    for (const a of daQui) {
       const r = await postaConAttesa<EsitoInstallazione>("/api/zabbix/apparati/agente/installa", {
         ipamId: a.schedaIpam,
+        sistema: a.sistema,
         hostname: a.hostTecnico,
         serverActive: indirizzo.trim() || null,
         ...(database ? { database: true } : {}),
@@ -485,8 +490,8 @@ function FinestraAgente({ apparati, chiudi, aggiorna = false, versioneCentro = n
           <DialogTitle className="text-lg">{aggiorna ? "Aggiorna l'agente" : "Prepara l'agente"} · {windows.length} Windows, {linux.length} Linux</DialogTitle>
           <DialogDescription>
             {aggiorna
-              ? <>L&apos;agente installato è più vecchio del centro{versioneCentro ? ` (${versioneCentro})` : ""}: lo stesso script lo aggiorna e tiene la configurazione. «Aggiorna via WinRM» lo lancia da qui sulle Windows con una credenziale WinRM legata; «Prepara» dà il comando per le altre.</>
-              : <>L&apos;agente manda i dati al proxy di questo cliente: nessuna porta da aprire. «Prepara» dà il comando da lanciare a mano; «Installa via WinRM» lo lancia da qui sulle Windows con una credenziale WinRM legata.</>}
+              ? <>L&apos;agente installato è più vecchio del centro{versioneCentro ? ` (${versioneCentro})` : ""}: lo stesso script lo aggiorna e tiene la configurazione. «Aggiorna via WinRM/SSH» lo lancia da qui sulle Windows con una credenziale WinRM legata e sui Linux con una credenziale SSH legata (root, o un utente con sudo); «Prepara» dà il comando per le altre.</>
+              : <>L&apos;agente manda i dati al proxy di questo cliente: nessuna porta da aprire. «Prepara» dà il comando da lanciare a mano; «Installa via WinRM/SSH» lo lancia da qui sulle Windows con una credenziale WinRM legata e sui Linux con una credenziale SSH legata.</>}
           </DialogDescription>
         </DialogHeader>
         <DialogScrollableArea className="space-y-3 px-4 py-3">
@@ -518,7 +523,7 @@ function FinestraAgente({ apparati, chiudi, aggiorna = false, versioneCentro = n
                   <span className="w-56 min-w-0 truncate font-medium">{a.nome}</span>
                   <span className="font-mono text-[13px]">{a.agenteVersione} → {versioneCentro}</span>
                   <span className="flex-1 text-right text-[13px] text-muted-foreground">
-                    {a.sistema === "windows" ? (viaWinrm.includes(a) ? "via WinRM" : "senza credenziale WinRM: comando") : "Linux: comando"}
+                    {a.sistema === "windows" ? (viaWinrm.includes(a) ? "via WinRM" : "senza credenziale WinRM: comando") : viaSsh.includes(a) ? "via SSH" : "senza scheda in DA-IPAM: comando"}
                     {haModelloDatabase(a) ? " · con i componenti per i database" : ""}
                   </span>
                 </li>
@@ -549,7 +554,7 @@ function FinestraAgente({ apparati, chiudi, aggiorna = false, versioneCentro = n
           )}
           {installati && (
             <ul className="divide-y rounded-md border text-sm">
-              {viaWinrm.map((a) => {
+              {daQui.map((a) => {
                 const e = installati.get(a.chiave);
                 const segno = !e ? "…" : e.esito === "fatto" ? "✓" : e.esito === "errore" ? "✕" : "?";
                 return (
@@ -566,15 +571,15 @@ function FinestraAgente({ apparati, chiudi, aggiorna = false, versioneCentro = n
           {comandi?.map((c) => <BloccoComando key={c.titolo} {...c} />)}
         </DialogScrollableArea>
         <DialogFooter className="border-t px-4 py-3">
-          {!comandi && !installati && viaWinrm.length > 0 && (
+          {!comandi && !installati && daQui.length > 0 && (
             <Button
               type="button"
               variant="outline"
               disabled={lavoro}
-              title={aggiorna ? "Usa la credenziale WinRM legata a ogni macchina: aggiorna e riavvia l'agente senza entrare nella macchina" : "Usa la credenziale WinRM legata a ogni macchina: installa e avvia l'agente senza entrare nella macchina"}
+              title={`Usa la credenziale ${via} legata a ogni macchina: ${aggiorna ? "aggiorna" : "installa"} e riavvia l'agente senza entrare nella macchina`}
               onClick={() => void installa()}
             >
-              {aggiorna ? "Aggiorna" : "Installa"} via WinRM ({viaWinrm.length})
+              {aggiorna ? "Aggiorna" : "Installa"} via {via} ({daQui.length})
             </Button>
           )}
           {!comandi && !installati && (

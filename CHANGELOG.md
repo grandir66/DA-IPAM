@@ -6,6 +6,10 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-07 — Zabbix: l'agente si aggiorna via SSH sui Linux
+
+Riccardo: «fai l'aggiornamento via SSH per i Linux». La finestra «Aggiorna l'agente» (e «Prepara l'agente») lancia lo script del centro anche sui Linux con una credenziale SSH legata, non solo sulle Windows via WinRM: pulsante «Aggiorna via WinRM e SSH». La password non va mai sulla riga di comando: arriva nello stdin a `sudo -S -k` (o si scarta se l'utenza è root) e il resto dello stdin è lo script. Esito dai segni `AGENTE-ATTIVO`/`AGENTE-NON-PARTITO` e dal codice d'uscita; `execConTempo` accetta uno stdin.
+
 ## 2026-12-08 — Apparati e asset insieme, Assegnazione, capitolo NIS2
 
 Riccardo: «tra apparati e asset c'è una grandissima sovrapposizione… si potrebbe aggiungere automaticamente una voce all'altra se presente. Così andremo a ridurre anche le voci da manutenere»; «quello che adesso è l'inventario deve diventare un capitolo NIS2». Tavola `docs/proposte/2026-12-08-tavola-apparati-asset-nis2.html`, approvata.

@@ -549,6 +549,74 @@ Cosa dice:
 giorno, avvisi per firma, anomalie di flusso. **Poi si toglie**: `/root/suricata-prova-copia.sh togli` sul nodo,
 `qm stop 117 && qm destroy 117`, il file dell'immagine Debian 13 in `/var/lib/vz/template/iso/` può restare.
 
+## 7 ter. Indicazioni di Riccardo dopo i primi numeri (08/12/2026)
+
+### Suricata di serie nella sonda
+
+Riccardo: «Nell'analisi che avevamo fatto sembrava veramente molto più pesante, tanto da non prevedere il suo
+utilizzo […]. Se effettivamente il carico di lavoro non è così elevato, andrebbe forse pensato in default dentro la
+nostra sonda.»
+
+- **Cosa dicono i numeri finora** (fase B, primi 10 minuti, 11:17-11:28 UTC): 1,63 milioni di pacchetti, circa
+  8 Mbit/s di media, **Suricata al 2,4% di una vCPU**, 690 MB di RAM, 196 pacchetti persi (0,012%), 15 MB di
+  registri. È poco traffico: il carico vero si legge sull'ora di punta delle 24 ore.
+- **Proposta, se le 24 ore confermano**: niente terzo profilo. Suricata entra nel profilo **avanzato** (quello di
+  serie) accanto a Zeek, e il collector passa da 2 vCPU e 2 GB a **2 vCPU e 4 GB** (da confermare con la fase C: i
+  due insieme sulla stessa VM). Il leggero resta com'è per le macchine piccole.
+- Il «molto più pesante» della prima analisi veniva dalle stime di Security Onion, che contano anche Elasticsearch e
+  la cattura integrale dei pacchetti (16 GB e più). Qui c'è solo il motore.
+- Da decidere coi numeri: l'insieme di regole di serie (tutto ET Open o senza le categorie rumorose).
+
+### Registrare anche i valori riservati
+
+Riccardo: «anche l'acquisizione delle informazioni riservate, come password [e] community SNMP, andrebbe
+probabilmente abilitata, perché, se passano delle informazioni riservate, devono essere registrate, eventualmente
+visualizzate solo con una richiesta esplicita e una registrazione della richiesta per una questione di compliance.»
+
+**Questo cambia una regola scritta**: finora «del contenuto si salva il fatto e mai il valore» (spec del collector,
+20/11) e «mai su disco un segreto» (spec di Zeek, 23/11, regola 1). La regola la decide Riccardo; §3.6 qui sopra
+descrive la regola vecchia e va riletto così. **Zona rossa**: si progetta e si prova col livello completo. Nella
+prova in corso i valori restano spenti.
+
+Come si farebbe:
+
+- **Cosa**: comunità SNMP, password in chiaro (FTP, Telnet, POP3, IMAP, SMTP, HTTP Basic, LDAP semplice), e gli
+  utenti (NTLM, Kerberos, cookie RDP) che oggi sono la «tappa 5» spenta.
+- **Dove**: cifrati sull'appliance e nel database del cliente in IPAM, con la stessa cifratura delle credenziali
+  di IPAM. Mai nei registri, negli elenchi, nelle esportazioni, nelle risposte dell'API di lettura normale.
+- **Come si vedono**: l'elenco mostra il fatto («password FTP in chiaro da A a B, valore registrato»). Il pulsante
+  «Mostra» chiede il motivo, è riservato a un ruolo, e scrive nel registro di audit chi, quando, quale valore e
+  perché. Il registro delle richieste non si cancella dall'interfaccia.
+- **Senza mostrarlo**: accanto al valore si tiene un'impronta, così IPAM può dire «la stessa password è passata su
+  12 host» o «è la comunità di serie `public`» senza che nessuno la legga.
+- **Durata**: i valori si cancellano dopo un numero di giorni; il fatto resta.
+- **Acceso per cliente**: spento di serie, lo accende chi amministra, e l'accensione stessa va nel registro.
+- **Attenzione, da far valutare a chi segue la privacy del cliente** (non è un parere legale): in mezzo ci sono le
+  password personali dei dipendenti. Il cliente deve averlo scritto nella sua informativa e nelle sue regole
+  sull'uso degli strumenti; noi gli diamo il testo e l'interruttore.
+- **Il repo è pubblico**: nel repo non entra nessun valore; i rilievi di sicurezza su questo pezzo si scrivono fuori.
+
+### Il router di core e la copia di porta
+
+- Il CCR2004-1G-12S+2XS non la fa (§5.1). **La fanno**: RB5009 (chip 88E6393X), RB4011 (RTL8367), le porte in rame
+  del CCR2004-16G-2S+ (88E6191X) [MT-SW]; tutta la serie CRS3xx e CRS5xx, il **CCR2116-12G-4S+** e il
+  **CCR2216-1G-12XS-2XQ** [MT-CRS].
+- **CCR2216** (proposto da Riccardo): sì. Da RouterOS 7.15 copia **più porte sorgente** insieme, scegliendo entrata,
+  uscita o tutti e due; con le regole del chip copia anche **per VLAN, per MAC o per indirizzo** (solo in entrata)
+  [MT-CRS]. La porta di destinazione deve stare sullo stesso chip. Si può quindi copiare solo le VLAN che servono
+  (server, client) e lasciare fuori lo storage.
+- **Limiti**: la porta di destinazione riceve la somma delle sorgenti; l'host di Suricata deve avere una porta SFP+
+  o SFP28 libera; a quel punto il traffico è quello di tutta la sede, quindi **fascia alta di §4.2** (PC o server
+  dedicato), non la VM piccola.
+- **Senza cambiare router**: dietro `bond1` del core c'è lo switch di aggregazione Ubiquiti (USW Pro Aggregation).
+  La copia di porta si può fare lì (da verificare sulla sua interfaccia). E sui nodi c'è già la copia con `tc`.
+
+### Cosa ha già mostrato la copia vera
+
+Nei primi 10 minuti, 374 firme diverse. **Tutti i 3.749 avvisi di gravità 1 vengono da un solo indirizzo interno:
+l'hub di IPAM**, coi suoi controlli sulle vulnerabilità (percorsi di Grafana, Log4j). Conferma che le sonde note
+(`sonde.ts`) devono valere anche per le firme, o la pagina degli avvisi si riempie di noi stessi.
+
 ## 8. Aperto
 
 - **Debian 13 e Zeek**: il repository di Zeek LTS va verificato su Debian 13; se non c'è, il profilo «firme» parte
@@ -587,4 +655,5 @@ giorno, avvisi per firma, anomalie di flusso. **Poi si toglie**: `/root/suricata
 - [DEB] Versioni di Suricata in Debian: <https://sources.debian.org/src/suricata/>
 - [SO-HW] Security Onion 2.4, Hardware Requirements: <https://docs.securityonion.net/en/2.4/hardware.html>
 - [MT-SW] MikroTik, Switch Chip Features: <https://help.mikrotik.com/docs/spaces/ROS/pages/15302988/Switch+Chip+Features>
+- [MT-CRS] MikroTik, CRS3xx, CRS5xx, CCR2116, CCR2216 switch chip features (Mirroring): <https://help.mikrotik.com/docs/spaces/ROS/pages/30474317/CRS3xx+CRS5xx+CCR2116+CCR2216+switch+chip+features>
 - [NG] Netgate, Hardware Sizing Guidance: <https://docs.netgate.com/pfsense/en/latest/hardware/size.html>

@@ -96,6 +96,29 @@ async function leggiReteSullaSonda(scanner: ScannerAttivo, cidr: string): Promis
   }
 }
 
+/**
+ * Tutte le reti in una chiamata (`/networks/stato`, sonda dalla 0.8.314): ogni chiamata alla sonda paga il controllo
+ * del gettone, 0,19 s sull'hub 533 (08/12/2026), e la sonda le serve una alla volta. `null` = la sonda non ha la
+ * rotta o non ha risposto: si torna a leggere rete per rete, che dice anche quale rete è in errore.
+ */
+async function leggiRetiInsieme(scanner: ScannerAttivo, cidr: readonly string[]): Promise<Map<string, ReteLetta> | null> {
+  if (cidr.length === 0) return new Map();
+  try {
+    const q = cidr.map((c) => `cidr=${encodeURIComponent(c)}`).join("&");
+    const r = await edgeApiGet<{ reti?: Record<string, LookupRete> }>(scanner, `/api/v1/networks/stato?${q}`);
+    if (!r.reti || typeof r.reti !== "object") return null;
+    const lette = new Map<string, ReteLetta>();
+    for (const c of cidr) {
+      const l = r.reti[c];
+      if (!l || typeof l.found !== "boolean") return null;
+      lette.set(c, reteDaLookup(l));
+    }
+    return lette;
+  } catch {
+    return null;
+  }
+}
+
 function pianoDa(s: EdgeScheduleConfig | undefined): PianoRete | null {
   if (!s) return null;
   if (s.modo === "finestra") {
@@ -225,8 +248,9 @@ export async function leggiQuadroScansioni(): Promise<QuadroScansioni> {
     (e: unknown) => { catalogoErrore = messaggio(e); },
   );
 
+  const insieme = await leggiRetiInsieme(scanner, base.map((r) => r.cidr));
   const lette = await aGruppi(base, LETTURE_INSIEME, async (r): Promise<ReteScansione> => {
-    const { sonda, ultima, consenso, consensoFuturo, consensoNoto, blocco } = await leggiReteSullaSonda(scanner, r.cidr);
+    const { sonda, ultima, consenso, consensoFuturo, consensoNoto, blocco } = insieme?.get(r.cidr) ?? (await leggiReteSullaSonda(scanner, r.cidr));
     return {
       ...r,
       sonda,

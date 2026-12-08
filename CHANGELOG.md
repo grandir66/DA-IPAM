@@ -19,6 +19,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 ## 2026-12-08 — Rapporto VA: si apre in meno di un secondo
 
 ### Corretto
+- Lo stato di tutte le reti si chiede alla sonda in una chiamata sola (`/networks/stato`, sonda dalla 0.8.314): ogni chiamata paga il controllo del gettone, 0,19 s, e 15 reti una per una erano 1,8 s. Con una sonda più vecchia si legge rete per rete come prima.
 - Lo stato di Edge letto dal vivo durava 5-6 secondi: per ogni rete la sonda chiedeva a Greenbone i nomi delle credenziali (0,65 s l'una, 15 reti), che la pagina non mostra. DA-IPAM ora chiede lo stato con `credenziali=0`; il guadagno arriva quando la sonda ha la versione che conosce il parametro (DA-Vul-can, ramo `lookup-veloce`), una sonda vecchia risponde come prima. Profili e reti si leggono insieme.
 - Il rapporto VA ci metteva 6-7 secondi ad aprirsi sull'hub 533: l'elenco delle scansioni per il filtro «Scansione» rileggeva tutti i rilievi per ogni giro e intanto teneva ferme le altre letture della pagina. Aggiunto l'indice dei rilievi per scansione (`idx_vuln_findings_run`): su una copia dei dati dell'hub la lettura passa da 870 ms a 15 ms.
 

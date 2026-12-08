@@ -300,8 +300,8 @@ Stessa regola di Zeek, più stretta perché il formato è uno solo:
 | 10 Gbit e oltre: decine di thread fissati sui core, attenzione a NUMA, scheda scelta apposta | Suricata [SUR-HP] |
 | **Ufficio Domarc, DA-PX-03, un'ora**: media 23 Mbit/s, picco circa 100, 95 connessioni al secondo; Zeek al 4,4% di una vCPU, 379 MB, nessun pacchetto perso, 6 GB di registri al giorno | misura nostra del 23/11, `collector-traffico/README.md` |
 
-La RAM di Suricata dipende soprattutto da **quante regole** sono caricate: non ho trovato una fonte primaria che dia
-un numero per ET Open intero. **È il primo numero che la prova deve dare.**
+La RAM di Suricata dipende soprattutto da **quante regole** sono caricate: nessuna fonte primaria dà un numero per
+ET Open intero. **Misurato l'08/12 (§7 bis): circa 510 MB a regime con 64.754 regole, 760 MB durante la ricarica.**
 
 ### 4.2 Fasce (Suricata più Zeek nella stessa VM)
 
@@ -342,6 +342,7 @@ pacchetti e non si possono spegnere gli alleggerimenti). **Stima nostra**: si co
 |---|---|---|---|
 | **Porta SPAN/mirror di uno switch** | lo switch copia una porta o una VLAN su un'altra | c'è su quasi tutti gli switch gestiti, nessun costo | sotto carico lo switch **scarta prima la copia**; non copia i pacchetti con errori; una porta da 1 Gbit non regge la copia di più porte piene |
 | **Mirror di un router** | porta mirror del chip di commutazione | utile dove il router è l'unico apparato | sui router piccoli carica la CPU. Lo «sniffer in streaming» di MikroTik incapsula in TZSP, che Suricata **non legge** da solo (da verificare al banco): serve la copia di porta |
+| **Il MikroTik di core dell'ufficio** (verificato l'08/12) | CCR2004-1G-12S+2XS, chip 98PX1012 | — | **non fa la copia di porta**: nella tabella di MikroTik il 98PX1012 ha «Port Mirroring: no» [MT-SW], anche se RouterOS mostra i campi `mirror-source` e `mirror-target`. Resta solo lo sniffer in TZSP, che passa dalla CPU del router di core: sconsigliato |
 | **TAP** | scatola passiva sul cavo | copia tutto, anche gli errori; non pesa su nessun apparato | un TAP semplice dà due uscite (un verso ciascuna): servono due porte di cattura, oppure un TAP aggregatore. Va comprato e montato fermando il collegamento |
 | **Scheda fisica passata alla VM** | PCI passthrough su Proxmox | prestazioni da macchina fisica, per SPAN e TAP | la scheda è di quella VM sola; niente migrazione a caldo |
 | **Copia su Proxmox con `tc`** | quello che fa già `collector-mirror.sh` | **già pronta su sei nodi**; niente hardware | vedi §5.2 |
@@ -493,6 +494,61 @@ Prima di creare la VM: snapshot non serve (è nuova); a fine prova la VM e il fi
 resoconto. **Fatto quando**: la tabella di §4.2 ha numeri misurati al posto delle stime e c'è l'elenco delle regole
 da spegnere di serie.
 
+## 7 bis. Registro della prova (08/12/2026)
+
+**VM**: 117 `suricata-prova` su DA-PX-03, Debian 13 (immagine cloud, impronta verificata), 4 vCPU, 4 GB, 20 GB su
+`zfs`, `net0` di gestione sulla VLAN 4 in DHCP (l'08/12: 192.168.4.197), `onboot` spento. Suricata **8.0.8** dal
+pacchetto `trixie-backports`, con Hyperscan, JA4, AF_XDP, DPDK e Landlock compilati.
+
+### Fase A — fatta
+
+| Misura | Valore |
+|---|---|
+| Regole dopo `suricata-update` (ET Open + le due liste di abuse.ch) | 80.735 in tutto, **64.754 accese**, 0 fallite; file di 50 MB |
+| Regole con azione `drop` o `reject` | 1: conferma che la riscrittura in `alert` serve (§2.2) |
+| `suricata -T` (prova dell'insieme) | 22 secondi, 562 MB al picco |
+| **RAM a regime**, regole intere, 4 thread | **circa 510 MB** |
+| Ricarica a caldo delle regole | 16,5 secondi senza fermare l'ascolto; RAM a 763 MB durante e dopo (due motori insieme) |
+| 968 catture di `suricata-verify` (1,7 milioni di pacchetti, 524 MB) | lette in 22 secondi, avvio compreso; 768 MB al picco |
+| Avviso dal vivo | la regola 2008983 scatta su una richiesta con lo User-Agent di prova |
+
+Cosa dice:
+
+- **La RAM non è il vincolo**: mezzo gigabyte con tutte le regole. I 4 GB della prima fascia di §4.2 bastano anche
+  con Zeek (380 MB misurati il 23/11) e la ricarica.
+- **La ricarica dura 16 secondi**: l'interfaccia deve dire «in applicazione» e poi rileggere lo stato, non darla
+  per fatta al clic.
+- **Il rumore è nelle regole dei decodificatori**: su 362.129 avvisi delle catture, 361.797 sono «Generic Protocol
+  Command Decode» (eventi di pacchetto e di flusso, non attacchi). Vanno spente di serie o contate come anomalie.
+- **I valori sensibili ci sono davvero, di serie**: nelle stesse catture `eve.json` ha scritto la comunità SNMP
+  (39 righe), la password FTP nel comando `PASS` (27), l'utente NTLM (28), l'utente Kerberos (10), il cookie RDP (2)
+  e 10.459 URL; e agli avvisi allega di serie URL e User-Agent. `payload` e `packet` invece sono spenti di serie.
+  La regola di §3.6 (tipi spenti, niente campi di protocollo negli avvisi, elenco dei campi ammessi) è necessaria.
+- La riga di prova della guida rapida (`testmynids.org`) **non funziona più**: il sito risponde con un'altra pagina.
+- Suricata, quando legge una cartella di catture, salta i collegamenti simbolici: servono file veri.
+
+### Fase B — in corso dalle 11:17 UTC (12:17 ora italiana) dell'08/12, per 24 ore
+
+- Seconda scheda della 117 (`net1` su `vmbr10GB`, staccata dal bridge, senza indirizzo, ARP e IPv6 spenti).
+- **Seconda copia**: sul nodo, `/root/suricata-prova-copia.sh metti|togli|stato`. Non tocca i filtri di `bond10`:
+  ricopia ciò che esce verso il collector (`tap114i1`) sulla scheda della 117, quindi con le stesse esclusioni
+  (VLAN 16). Motivo: un filtro `matchall` di `tc` non si può sostituire (errore «File exists»), e togliere e
+  rimettere quello del collector avrebbe aperto un buco nella sua copia. **Se la VM 114 riparte, la copia verso la
+  117 si ferma** e va rimessa con `metti`.
+- Suricata gira come unità `suricata-prova-b`, con `/etc/suricata/prova-b.yaml`: scrive **solo** avvisi (senza
+  campi di protocollo), anomalie, `tls` (con `ja4`), `quic`, `ssh`, `dhcp` e contatori. Registri in
+  `/var/log/suricata-b/`; ogni 5 minuti `/root/faseB/campione.sh` scrive CPU, RAM e megabyte in
+  `/root/faseB/carico.log` e **ferma Suricata se il disco passa il 70%**.
+- Primi 100 secondi: 327.540 pacchetti, **0 persi**, 6.520 sessioni TCP, nessun buco di ricomposizione, nessun
+  pacchetto non valido. **Pacchetto più grande 33.554 byte: il GRO c'è** (§5.4) ma finora non rompe niente; Suricata
+  spegne da solo gli alleggerimenti sulla sua scheda. Il verdetto vero è sulle 24 ore.
+- Avvisi dei primi 100 secondi: tutti informativi o di decodifica (tipo di trama sconosciuto, STUN, controlli di
+  salute); è il rumore da spegnere.
+
+**Da leggere il 09/12 dopo le 12:17**: pacchetti persi, CPU e RAM nell'ora di punta, megabyte di registri al
+giorno, avvisi per firma, anomalie di flusso. **Poi si toglie**: `/root/suricata-prova-copia.sh togli` sul nodo,
+`qm stop 117 && qm destroy 117`, il file dell'immagine Debian 13 in `/var/lib/vz/template/iso/` può restare.
+
 ## 8. Aperto
 
 - **Debian 13 e Zeek**: il repository di Zeek LTS va verificato su Debian 13; se non c'è, il profilo «firme» parte
@@ -530,4 +586,5 @@ da spegnere di serie.
 - [DOCKER] Immagine Docker di Suricata: <https://github.com/jasonish/docker-suricata>
 - [DEB] Versioni di Suricata in Debian: <https://sources.debian.org/src/suricata/>
 - [SO-HW] Security Onion 2.4, Hardware Requirements: <https://docs.securityonion.net/en/2.4/hardware.html>
+- [MT-SW] MikroTik, Switch Chip Features: <https://help.mikrotik.com/docs/spaces/ROS/pages/15302988/Switch+Chip+Features>
 - [NG] Netgate, Hardware Sizing Guidance: <https://docs.netgate.com/pfsense/en/latest/hardware/size.html>

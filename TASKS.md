@@ -1,5 +1,21 @@
 # TASKS — DA-IPAM
 
+## 2026-12-08 — Appliance Suricata
+
+Riccardo, 08/12: «un appliance da collegare a da-IPAM, perché da-IPAM gestisca a livello di interfaccia utente, di gestione delle regole e di analisi dei dati. In questa VM, in questo Docker che andremo a montare, sarà installato Suricata per l'analisi di pacchetti e l'analisi passiva delle anomalie e della sicurezza». Analisi e progetto in [`docs/superpowers/specs/2026-12-08-appliance-suricata.md`](docs/superpowers/specs/2026-12-08-appliance-suricata.md) (bozza, da approvare; fonti lette l'08/12). Nessun codice, nessuna VM creata, niente installato.
+
+Proposta da confermare: Suricata è un **profilo in più del collector di traffico** (stessa VM, stessa copia, stesso canale), accanto a Zeek, e fa solo le firme e i protocolli che Zeek non legge; la decisione del 20/11 (un punto di ascolto, una sonda) non cambia.
+
+- [x] 1. Ricerca sul modo migliore di mettere in opera Suricata e sui dati che dà (spec §2 e §3; versione 8.0.8 del 29/10/2026).
+- [x] 2. Cosa si ottiene dal pacchetto nella versione più aggiornata (spec §3: tipi di evento EVE, cosa ne fa IPAM, cosa è doppione di Zeek, cosa è dato sensibile).
+- [~] 3. Dimensionamento della VM o del device (spec §4): fasce con le fonti; la RAM con ET Open intero **non ha una fonte**, la dà la prova.
+- [x] 4. Come portare il traffico (spec §5): SPAN, TAP, scheda dedicata, la copia con `tc` che c'è già. Trappola trovata: sui nodi il GRO è acceso e la copia parte dopo la fusione dei pacchetti, che a Suricata rompe il tracciamento TCP (§5.4): da misurare.
+- [ ] 5. Prova in ambiente virtuale (spec §7, quattro fasi): **aspetta il sì di Riccardo**. VM nuova su DA-PX-03, mai la 423 né DA-PX-01.
+- [ ] 6. Eventuale PC fisico (spec §4.3: quando serve e com'è fatto): si decide coi numeri della prova.
+- [ ] Riccardo risponde alle otto domande in testa alla spec (profilo del collector; solo ascolto; Debian 13 o Docker; IPAM scrive sul collector; fonti gratuite; uscita su internet per le regole; VM di prova; catture pubbliche).
+- [ ] Da coordinare con la sessione del SIEM: gli avvisi della nostra appliance entrano da una strada sola (collector, non Wazuh), l'area «Altri NDR (Suricata, Zeek)» resta per le sonde degli altri.
+- [ ] Dopo l'approvazione: piano in `docs/superpowers/plans/`, tavola grafica delle pagine oggetto per oggetto.
+
 ## 2026-12-08 — Report esportabili dalle liste
 
 Riccardo, 08/12: «per tutte le pagine che hanno delle liste, la possibilità di creare un report specifico esportabile in PDF o eventualmente anche in CSV […] per gli apparati presenti, per gli utenti, per le vulnerabilità, per i flussi di traffico, per i dati delle subnet, per tutto quello dove ritieni che possa esserci un'esportabilità».

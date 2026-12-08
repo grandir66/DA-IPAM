@@ -136,6 +136,7 @@ prodotti. Chi scrive per primo un tipo nuovo, lo scrive anche per l'altro profil
 
 - **Suricata o un altro motore a firme**: terzo profilo o aggiunta all'avanzato, stesso schema (i suoi avvisi in
   `eve.json` diventano fatti col nome della firma e la gravità). Si decide quando si vede cosa Zeek lascia scoperto.
+  **08/12/2026**: analisi e progetto in `2026-12-08-appliance-suricata.md` (bozza).
 
 ## Aperto (decide Riccardo)
 

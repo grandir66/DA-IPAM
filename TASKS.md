@@ -14,7 +14,19 @@ Come è fatto: un meccanismo solo. Il pulsante «Esporta» (`src/components/shar
 - [x] Vulnerabilità: «Tabella completa» (`tabella-completa.tsx`), al posto di «Scarica in CSV»; riusa la lettura CSV di `/api/rilievi`.
 - [x] Traffico: «Chi parla con chi» (tre viste), «Verso l'esterno» (quattro viste), anomalie, «Cosa non va» (tre elenchi). Le due letture grosse hanno `tutte=1` (`insieme.ts`, `esterno.ts`, fino a 20.000 righe): una lettura sola, invece di rifare il conto a ogni pagina.
 - [x] Utenti dell'applicazione (`settings/page.tsx`, scheda Utenti), Software, Indirizzi e MAC (`arp-table`), Allarmi di sicurezza.
-- [ ] Le altre pagine con elenco (vedi sotto).
+- [x] Servizi di rete (`servizi-rete-client.tsx`): l'elenco piatto delle porte coi filtri attivi, qualunque sia il raggruppamento a schermo.
+- [ ] Ancora senza «Esporta» (stesso mattone, mezz'ora circa a pagina; non fatte in questo giro per tempo, nessun ostacolo tecnico):
+  - Discovery e Inventario: hanno già un loro CSV (colonne visibili; ITAM/NIS2), manca solo il PDF. Da decidere se sostituire il loro pulsante con «Esporta» o affiancarlo.
+  - Patch management (panoramica, CVE, software, storico) e CVE potenziali.
+  - ESET (macchine, vulnerabilità, patch, incidenti), ESVA (domini, fermati, quarantena), aree del SIEM.
+  - Scansioni e scansioni VA (il rapporto VA ha già la sua stampa).
+  - Mappa porte, switch, router, controller; sorgenti DHCP, DNS di Active Directory.
+  - Monitoraggio Zabbix (apparati, agenti); Protezione (tentativi, sistemi, porte, utenti, accessi).
+  - Traffico: reti viste e non censite, accessi con nome utente, traduzioni NAT, apprendimento.
+  - Archivio, cambiamenti di rete, host conosciuti, IP esclusi, segmentazione, esposizione, sicurezza del dominio, assegnatari, licenze, sedi.
+- Fuori per scelta: Credenziali e Vault (segreti: non si esportano), tabelle di configurazione in Impostazioni (profili SNMP, classificazioni, schedulazioni: non sono dati del cliente da consegnare), Clienti (registro dell'hub, solo superadmin), Topologia (è una mappa e ha già la sua stampa).
+- Limiti noti: Indirizzi e MAC e Allarmi esportano le righe caricate dalla pagina (tetto della pagina, scritto fra i filtri del report quando scatta); i due elenchi grossi del traffico arrivano a 20.000 righe; il PDF a 5.000.
+- Da decidere con Riccardo: (1) l'esportazione resta solo per amministratori, come le altre? (2) nel dettaglio di una rete «Esporta» ha sostituito il vecchio «CSV» di tutti gli host: va bene o rivuole anche quello?
 
 ## 2026-12-07 — Tempi di apertura di ogni pagina, dal Chrome di Riccardo («è diventato parecchio lento nell'apertura di molte pagine»)
 

@@ -10,7 +10,8 @@ import { SCHEDA_ACCESA, SCHEDA_BASE, SCHEDA_SPENTA } from "@/components/shared/f
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EsportaElenco, dataOraReport } from "@/components/shared/esporta-elenco";
+import { Card, CardContent, CardHeader, CardTitle, CardAction } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -517,6 +518,34 @@ export function SecurityAlertsClient() {
                 </span>
               )}
             </CardTitle>
+            <CardAction>
+              <EsportaElenco
+                titolo={daDc ? "Allarmi di sicurezza dai domain controller" : "Allarmi di sicurezza"}
+                nomeFile="allarmi-sicurezza"
+                righe={events}
+                colonne={[
+                  { titolo: "Livello", allinea: "dx", valore: (e) => e.rule_level },
+                  { titolo: "Regola", valore: (e) => e.rule_description },
+                  { titolo: "Categoria", valore: (e) => `${categories.find((c) => c.id === e.category)?.labelIt ?? e.category}${e.diagnostic ? " (diagnostica)" : ""}` },
+                  { titolo: daDc ? "DC" : "Agent", valore: (e) => e.agent_name },
+                  { titolo: "Event ID", mono: true, valore: (e) => e.event_id },
+                  { titolo: "Utente", valore: (e) => e.target_user },
+                  { titolo: "IP di origine", mono: true, valore: (e) => e.source_ip },
+                  { titolo: "Occorrenze", allinea: "dx", valore: (e) => e.occurrence_count },
+                  { titolo: "Prima volta", valore: (e) => dataOraReport(e.first_seen_at) },
+                  { titolo: "Ultima volta", valore: (e) => dataOraReport(e.last_seen_at) },
+                  { titolo: "Presa in carico", valore: (e) => (e.acknowledged ? `Sì${e.acknowledged_by ? `, da ${e.acknowledged_by}` : ""}` : "No") },
+                ]}
+                filtri={[
+                  `Periodo: ${windowLabel}`,
+                  systemLabel && `Sistema: ${systemLabel}`,
+                  category && `Categoria: ${categories.find((c) => c.id === category)?.labelIt ?? category}`,
+                  onlyOpen && "Solo aperti",
+                  truncated && `Elenco fermo ai ${ALERTS_LIMIT} più recenti: scegli una categoria per gli altri`,
+                ]}
+                ordinamento="I più recenti in alto"
+              />
+            </CardAction>
           </CardHeader>
           <CardContent className="lg:flex-1 lg:min-h-0">
             {!loading && loadError && !data ? (

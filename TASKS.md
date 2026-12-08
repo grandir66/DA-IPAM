@@ -13,7 +13,8 @@ Come è fatto: un meccanismo solo. Il pulsante «Esporta» (`src/components/shar
 - [x] Utenti: Active Directory, le quattro schede (computer, utenti, gruppi, lease DHCP), lette a pagine al clic.
 - [x] Vulnerabilità: «Tabella completa» (`tabella-completa.tsx`), al posto di «Scarica in CSV»; riusa la lettura CSV di `/api/rilievi`.
 - [x] Traffico: «Chi parla con chi» (tre viste), «Verso l'esterno» (quattro viste), anomalie, «Cosa non va» (tre elenchi). Le due letture grosse hanno `tutte=1` (`insieme.ts`, `esterno.ts`, fino a 20.000 righe): una lettura sola, invece di rifare il conto a ogni pagina.
-- [ ] Le altre pagine con elenco.
+- [x] Utenti dell'applicazione (`settings/page.tsx`, scheda Utenti), Software, Indirizzi e MAC (`arp-table`), Allarmi di sicurezza.
+- [ ] Le altre pagine con elenco (vedi sotto).
 
 ## 2026-12-07 — Tempi di apertura di ogni pagina, dal Chrome di Riccardo («è diventato parecchio lento nell'apertura di molte pagine»)
 

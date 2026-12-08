@@ -62,7 +62,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ArrowLeft, Scan, Download, LayoutGrid, List, Pencil, RefreshCw, CheckCircle2, ExternalLink, X, Plus, Trash2, UserCheck, UserX, Key, Loader2, Radar, Tags, ChevronDown, Microscope, Filter, EyeOff, Copy, Tag } from "lucide-react";
+import { ArrowLeft, Scan, LayoutGrid, List, Pencil, RefreshCw, CheckCircle2, ExternalLink, X, Plus, Trash2, UserCheck, UserX, Key, Loader2, Radar, Tags, ChevronDown, Microscope, Filter, EyeOff, Copy, Tag } from "lucide-react";
 import { toast } from "sonner";
 import { ConfermaCorrezioni, type Anteprima } from "@/app/(dashboard)/active-directory/correzioni-dns";
 import { SegnoDns, anteprimaDnsHost } from "@/components/shared/dns-di-host";
@@ -87,6 +87,7 @@ import { HostCredentialsDialog } from "@/components/shared/host-credentials-dial
 import { ipAssignmentShortLabel } from "@/lib/ip-assignment";
 import { SortableTableHead } from "@/components/shared/sortable-table-head";
 import { compareUnknown, type SortDirection } from "@/lib/table-sort";
+import { EsportaElenco, dataOraReport, type ColonnaEsporta } from "@/components/shared/esporta-elenco";
 import { CassettoHost } from "@/components/hosts/cassetto-host";
 
 type HostWithDevice = Host & {
@@ -173,6 +174,38 @@ interface NetworkDetailClientProps {
   initialAvailableSources: Array<{ id: number; name: string; cidr: string; credential_count: number }>;
   initialHostValidatedProtocols: Record<number, string[]>;
 }
+
+const STATO_HOST_REPORT: Record<string, string> = { online: "In linea", offline: "Non risponde", unknown: "Sconosciuto" };
+const ASSEGNAZIONE_REPORT: Record<string, string> = { dynamic: "DHCP", static: "Statico", reserved: "Riservato", unknown: "" };
+const ORDINE_REPORT_HOST: Record<string, string> = { ip: "IP", status: "Stato", name: "Nome", classification: "Classificazione", vendor: "Produttore" };
+
+function porteReport(json: string | null): string {
+  if (!json) return "";
+  try {
+    const porte = JSON.parse(json) as Array<{ port: number; protocol?: string }>;
+    return Array.isArray(porte) ? porte.map((p) => `${p.port}${p.protocol && p.protocol !== "tcp" ? `/${p.protocol}` : ""}`).join(" ") : "";
+  } catch {
+    return "";
+  }
+}
+
+/** Colonne del report degli host di una rete, scelte una per una. */
+const COLONNE_REPORT_HOST: ColonnaEsporta<HostWithDevice>[] = [
+  { titolo: "IP", mono: true, valore: (h) => h.ip },
+  { titolo: "Stato", valore: (h) => STATO_HOST_REPORT[h.status] ?? h.status },
+  { titolo: "Nome", valore: (h) => h.custom_name || h.hostname },
+  { titolo: "Classificazione", valore: (h) => (h.classification ? getClassificationLabel(h.classification) : null) },
+  { titolo: "MAC", mono: true, valore: (h) => h.mac },
+  { titolo: "Produttore", valore: (h) => h.device_manufacturer || h.vendor },
+  { titolo: "Modello", valore: (h) => h.model },
+  { titolo: "Sistema", valore: (h) => h.os_info },
+  { titolo: "Conosciuto", valore: (h) => (h.known_host ? "Sì" : "No") },
+  { titolo: "Indirizzo", valore: (h) => ASSEGNAZIONE_REPORT[h.ip_assignment] ?? "" },
+  { titolo: "In AD", valore: (h) => (h.ad_dns_host_name ? "Sì" : "") },
+  { titolo: "Porte aperte", mono: true, valore: (h) => porteReport(h.open_ports) },
+  { titolo: "Visto l'ultima volta", valore: (h) => dataOraReport(h.last_seen) },
+  { titolo: "Note", valore: (h) => h.notes },
+];
 
 export function NetworkDetailClient({
   network: initialNetwork,
@@ -1297,16 +1330,16 @@ export function NetworkDetailClient({
             >
               Network Changes
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => { window.location.href = `/api/export?network_id=${network.id}`; }}
-              disabled={!eAdmin}
-              title={eAdmin ? undefined : "Le esportazioni le scarica solo un amministratore"}
-            >
-              <Download className="h-4 w-4 mr-2" />
-              CSV
-            </Button>
+            {/* 08/12/2026: al posto del vecchio «CSV» (tutti gli host, senza filtri). L'esportazione completa di
+                ogni campo resta in Reti → selezione → «Esporta CSV host». */}
+            <EsportaElenco
+              titolo={`Host della rete ${network.name} (${network.cidr})`}
+              nomeFile={`host-rete-${network.cidr.replace(/[^0-9]+/g, "-")}`}
+              colonne={COLONNE_REPORT_HOST}
+              righe={displayHosts}
+              filtri={filtriAttivi.map((f) => f.testo)}
+              ordinamento={listSortColumn ? `${ORDINE_REPORT_HOST[listSortColumn] ?? listSortColumn}, ${listSortDir === "asc" ? "crescente" : "decrescente"}` : null}
+            />
             <Dialog open={editOpen} onOpenChange={(open) => { setEditOpen(open); if (open) void refreshCredentialsList(); }}>
               {eAdmin && (
                 <DialogTrigger render={<Button variant="outline" size="sm" />}>

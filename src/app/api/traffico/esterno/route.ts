@@ -42,7 +42,7 @@ export async function GET(req: Request) {
         solo.dentro = (ip) => reteDi(ip) === rete;
       }
       return NextResponse.json(
-        esternoTraffico({ giorni, per: per as Per, pagina: Number.isFinite(pagina) ? pagina : 1, cerca: (q.get("cerca") ?? "").slice(0, 80), segnate: (segnate ?? undefined) as Segnate | undefined, solo: Object.keys(solo).length > 0 ? solo : undefined }),
+        esternoTraffico({ giorni, per: per as Per, pagina: Number.isFinite(pagina) ? pagina : 1, tutte: q.get("tutte") === "1", cerca: (q.get("cerca") ?? "").slice(0, 80), segnate: (segnate ?? undefined) as Segnate | undefined, solo: Object.keys(solo).length > 0 ? solo : undefined }),
         { headers: NO_STORE },
       );
     } catch (e) {

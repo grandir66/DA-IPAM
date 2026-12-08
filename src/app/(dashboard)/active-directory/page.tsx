@@ -37,6 +37,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { ScorrimentoTabella } from "@/components/ui/table";
 import { Pagination } from "@/components/shared/pagination";
+import { EsportaElenco, dataOraReport, leggiTuttePagine, type ColonnaEsporta } from "@/components/shared/esporta-elenco";
 import { SchedaDnsAd } from "./scheda-dns";
 import { SkeletonTable } from "@/components/shared/skeleton-table";
 import { ADSetupGuideDialog } from "@/components/shared/ad-setup-guide-dialog";
@@ -122,6 +123,44 @@ interface AdDhcpLease {
   lease_expires: string | null;
   address_state: string | null;
 }
+
+/** Colonne dei report di Active Directory, scelte una per una. */
+const COLONNE_REPORT_COMPUTER: ColonnaEsporta<AdComputer>[] = [
+  { titolo: "Nome", valore: (c) => c.sam_account_name },
+  { titolo: "Nome DNS", valore: (c) => c.dns_host_name },
+  { titolo: "IP", mono: true, valore: (c) => c.ip_address },
+  { titolo: "Sistema operativo", valore: (c) => [c.operating_system, c.operating_system_version].filter(Boolean).join(" ") },
+  { titolo: "OU", valore: (c) => c.ou },
+  { titolo: "Ultimo accesso", valore: (c) => dataOraReport(c.last_logon_at) },
+  { titolo: "Stato", valore: (c) => (c.enabled ? "Abilitato" : "Disabilitato") },
+  { titolo: "Collegato a un host", valore: (c) => (c.host_id ? "Sì" : "No") },
+];
+const COLONNE_REPORT_UTENTI_AD: ColonnaEsporta<AdUser>[] = [
+  { titolo: "Account", valore: (u) => u.sam_account_name },
+  { titolo: "Nome", valore: (u) => u.display_name },
+  { titolo: "UPN", valore: (u) => u.user_principal_name },
+  { titolo: "Email", valore: (u) => u.email },
+  { titolo: "Reparto", valore: (u) => u.department },
+  { titolo: "Qualifica", valore: (u) => u.title },
+  { titolo: "Telefono", valore: (u) => u.phone },
+  { titolo: "OU", valore: (u) => u.ou },
+  { titolo: "Ultimo accesso", valore: (u) => dataOraReport(u.last_logon_at) },
+  { titolo: "Stato", valore: (u) => (u.enabled ? "Abilitato" : "Disabilitato") },
+];
+const COLONNE_REPORT_GRUPPI_AD: ColonnaEsporta<AdGroup>[] = [
+  { titolo: "Gruppo", valore: (g) => g.sam_account_name },
+  { titolo: "Nome", valore: (g) => g.display_name },
+  { titolo: "Descrizione", valore: (g) => g.description },
+];
+const COLONNE_REPORT_LEASE_AD: ColonnaEsporta<AdDhcpLease>[] = [
+  { titolo: "IP", mono: true, valore: (l) => l.ip_address },
+  { titolo: "MAC", mono: true, valore: (l) => l.mac_address },
+  { titolo: "Nome", valore: (l) => l.hostname },
+  { titolo: "Ambito", valore: (l) => [l.scope_name, l.scope_id].filter(Boolean).join(" · ") },
+  { titolo: "Stato", valore: (l) => l.address_state },
+  { titolo: "Scadenza", valore: (l) => dataOraReport(l.lease_expires) },
+];
+
 
 type VociArchivio = VoceArchivio[] | null;
 
@@ -974,7 +1013,17 @@ function PaginaActiveDirectory() {
                       <span className="text-xs text-muted-foreground">Solo logon negli ultimi 90 giorni: {computersTotal} di {selectedIntegration.computers_count}</span>
                     )}
                     {/* Paginazione in cima, accanto alla ricerca (Riccardo, 20/10). */}
-                    <div className="ml-auto">
+                    <div className="ml-auto flex items-center gap-2">
+                      <EsportaElenco<AdComputer>
+                        titolo={`Computer di Active Directory — ${selectedIntegration.name}`}
+                        nomeFile="ad-computer"
+                        colonne={COLONNE_REPORT_COMPUTER}
+                        righe={() => leggiTuttePagine<AdComputer>(
+                          (pagina) => `/api/ad/${selectedIntegration.id}/computers?${new URLSearchParams({ page: String(pagina), pageSize: "500", ...(computersQuery ? { search: computersQuery } : {}), ...(computersActiveOnly ? { activeDays: "90" } : {}), })}`,
+                          (json) => { const d = json as { rows: AdComputer[]; total: number }; return { righe: d.rows, totale: d.total }; },
+                        )}
+                        filtri={[computersQuery && `Ricerca: «${computersQuery}»`, computersActiveOnly && "Solo con accesso negli ultimi 90 giorni"]}
+                      />
                       <Pagination inTesta page={computersPage} totalPages={Math.ceil(computersTotal / pageSize)} onPageChange={setComputersPage} pageSize={pageSize} total={computersTotal} />
                     </div>
                   </div>
@@ -1055,7 +1104,17 @@ function PaginaActiveDirectory() {
                       <span className="text-xs text-muted-foreground">Solo logon negli ultimi 90 giorni: {usersTotal} di {selectedIntegration.users_count}</span>
                     )}
                     {/* Paginazione in cima, accanto alla ricerca (Riccardo, 20/10). */}
-                    <div className="ml-auto">
+                    <div className="ml-auto flex items-center gap-2">
+                      <EsportaElenco<AdUser>
+                        titolo={`Utenti di Active Directory — ${selectedIntegration.name}`}
+                        nomeFile="ad-utenti"
+                        colonne={COLONNE_REPORT_UTENTI_AD}
+                        righe={() => leggiTuttePagine<AdUser>(
+                          (pagina) => `/api/ad/${selectedIntegration.id}/users?${new URLSearchParams({ page: String(pagina), pageSize: "500", ...(usersQuery ? { search: usersQuery } : {}), ...(usersActiveOnly ? { activeDays: "90" } : {}), })}`,
+                          (json) => { const d = json as { rows: AdUser[]; total: number }; return { righe: d.rows, totale: d.total }; },
+                        )}
+                        filtri={[usersQuery && `Ricerca: «${usersQuery}»`, usersActiveOnly && "Solo con accesso negli ultimi 90 giorni"]}
+                      />
                       <Pagination inTesta page={usersPage} totalPages={Math.ceil(usersTotal / pageSize)} onPageChange={setUsersPage} pageSize={pageSize} total={usersTotal} />
                     </div>
                   </div>
@@ -1120,7 +1179,17 @@ function PaginaActiveDirectory() {
                       className="max-w-sm"
                     />
                     {/* Paginazione in cima, accanto alla ricerca (Riccardo, 20/10). */}
-                    <div className="ml-auto">
+                    <div className="ml-auto flex items-center gap-2">
+                      <EsportaElenco<AdGroup>
+                        titolo={`Gruppi di Active Directory — ${selectedIntegration.name}`}
+                        nomeFile="ad-gruppi"
+                        colonne={COLONNE_REPORT_GRUPPI_AD}
+                        righe={() => leggiTuttePagine<AdGroup>(
+                          (pagina) => `/api/ad/${selectedIntegration.id}/groups?${new URLSearchParams({ page: String(pagina), pageSize: "500", ...(groupsQuery ? { search: groupsQuery } : {}), })}`,
+                          (json) => { const d = json as { rows: AdGroup[]; total: number }; return { righe: d.rows, totale: d.total }; },
+                        )}
+                        filtri={[groupsQuery && `Ricerca: «${groupsQuery}»`]}
+                      />
                       <Pagination inTesta page={groupsPage} totalPages={Math.ceil(groupsTotal / pageSize)} onPageChange={setGroupsPage} pageSize={pageSize} total={groupsTotal} />
                     </div>
                   </div>
@@ -1184,7 +1253,17 @@ function PaginaActiveDirectory() {
                           className="max-w-sm"
                         />
                         {/* Paginazione in cima, accanto alla ricerca (Riccardo, 20/10). */}
-                        <div className="ml-auto">
+                        <div className="ml-auto flex items-center gap-2">
+                      <EsportaElenco<AdDhcpLease>
+                        titolo={`Lease DHCP di Active Directory — ${selectedIntegration.name}`}
+                        nomeFile="ad-dhcp"
+                        colonne={COLONNE_REPORT_LEASE_AD}
+                        righe={() => leggiTuttePagine<AdDhcpLease>(
+                          (pagina) => `/api/ad/${selectedIntegration.id}/dhcp-leases?${new URLSearchParams({ page: String(pagina), pageSize: "100", ...(dhcpQuery ? { search: dhcpQuery } : {}), })}`,
+                          (json) => { const d = json as { rows: AdDhcpLease[]; total: number }; return { righe: d.rows, totale: d.total }; },
+                        )}
+                        filtri={[dhcpQuery && `Ricerca: «${dhcpQuery}»`]}
+                      />
                           <Pagination inTesta page={dhcpPage} totalPages={Math.ceil(dhcpTotal / pageSize)} onPageChange={setDhcpPage} pageSize={pageSize} total={dhcpTotal} />
                         </div>
                       </div>

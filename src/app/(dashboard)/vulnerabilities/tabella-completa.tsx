@@ -12,16 +12,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "@/components/link";
 import { toast } from "sonner";
-import { Copy, Download, EyeOff, Filter, Search, X } from "lucide-react";
+import { Copy, EyeOff, Filter, Search, X } from "lucide-react";
 import { fetchJson } from "@/lib/fetch-json";
 import type { ElencoRilievi } from "@/lib/rilievi/tipi";
 import type { ColonnaTabella, FiltroTabella, OrdineTabella, RigaTabella } from "@/lib/rilievi/tabella";
 import { LoadError } from "@/components/shared/load-error";
 import { Pagination } from "@/components/shared/pagination";
 import { Pannello, TempoRelativo, Vuoto } from "@/components/shared/console";
+import { EsportaElenco, type ColonnaEsporta } from "@/components/shared/esporta-elenco";
 import { BadgeTriage, TRIAGE_UI } from "@/components/shared/triage-riga";
 import { SortableTableHead, type SortDirection } from "@/components/shared/sortable-table-head";
-import { Button } from "@/components/ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -49,6 +49,21 @@ interface Bersaglio {
   valore: string;
   mostrato: string;
 }
+
+/** Le righe del CSV di `/api/rilievi` (ogni cella fra virgolette, `;`, CRLF); l'apostrofo anti-formula si toglie. */
+function righeDaCsv(testo: string): string[][] {
+  const righe: string[][] = [];
+  for (const riga of testo.replace(/^\uFEFF/, "").split("\r\n")) {
+    if (!riga) continue;
+    const celle = riga.slice(1, -1).split('";"').map((c) => c.replace(/""/g, '"').replace(/^'(?=[=+\-@])/, ""));
+    righe.push(celle);
+  }
+  return righe;
+}
+
+const COLONNE_REPORT: ColonnaEsporta<string[]>[] = [
+  "Programma", "Versione", "Macchina", "IP", "Rete", "CVE o rilievo", "Gravità", "Sfruttata", "Vista da", "A che punto", "Vista",
+].map((titolo, i) => ({ titolo, mono: titolo === "IP", valore: (r: string[]) => r[i] ?? null }));
 
 export function TabellaCompleta({
   potenziali,
@@ -145,10 +160,22 @@ export function TabellaCompleta({
             <Search className="absolute top-2 left-2 h-4 w-4 text-muted-foreground" />
             <Input value={scritto} onChange={(e) => setScritto(e.target.value)} placeholder="Cerca un valore qualunque: programma, macchina, IP, CVE…" aria-label="Cerca" className="h-8 w-96 pl-8" />
           </div>
-          <Button variant="outline" size="sm" nativeButton={false} render={<a href={`/api/rilievi?${parametri()}&formato=csv`} download="findings.csv" />} title="Scarica le righe filtrate, tutte le pagine">
-            <Download className="mr-1.5 h-4 w-4" />
-            Scarica in CSV
-          </Button>
+          <EsportaElenco<string[]>
+            titolo={potenziali ? "Vulnerabilità, con le CVE potenziali" : "Vulnerabilità"}
+            nomeFile="vulnerabilita"
+            colonne={COLONNE_REPORT}
+            righe={async () => {
+              // La rotta ha già la lettura di tutte le righe filtrate, con gli stati a parole: si riusa quella.
+              const res = await fetch(`/api/rilievi?${parametri()}&formato=csv`, { cache: "no-store" });
+              if (!res.ok) throw new Error(`lettura dell'elenco non riuscita (${res.status})`);
+              return righeDaCsv(await res.text()).slice(1);
+            }}
+            filtri={[
+              cerca.trim() && `Ricerca: «${cerca.trim()}»`,
+              ...filtri.map((f) => `${NOME_COLONNA[f.colonna]}${f.escludi ? " diverso da" : ":"} ${aParole(f.colonna, f.valore)}`),
+            ]}
+            ordinamento={ordina ? `${NOME_COLONNA[ordina as keyof typeof NOME_COLONNA] ?? ordina}, ${verso === "asc" ? "crescente" : "decrescente"}` : null}
+          />
         </div>
       }
     >

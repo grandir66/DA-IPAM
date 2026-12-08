@@ -23,6 +23,8 @@ export const PERIODI = [0, 1, 7, 30] as const;
 /** Le ore dell'andamento. */
 export const ORE_ANDAMENTO = 24;
 export const PER_PAGINA = 50;
+/** «Esporta» (08/12/2026) chiede l'elenco intero in una lettura sola, non una pagina alla volta: ogni pagina rifarebbe tutto il conto. */
+export const MASSIMO_REPORT = 20_000;
 /** Oltre questo numero di coppie si lavora sulle più grosse e la pagina lo dice. */
 export const MASSIMO_COPPIE = 50000;
 
@@ -50,6 +52,8 @@ export interface RigaHost {
 export interface FiltroInsieme {
   vista: Vista;
   pagina?: number;
+  /** Tutte le righe invece della pagina (fino a `MASSIMO_REPORT`): per il report. */
+  tutte?: boolean;
   /** Una rete, da una parte o dall'altra. */
   rete?: string;
   /** Rete di chi apre il collegamento e rete di chi risponde (il dettaglio di una riga «fra reti»). */
@@ -150,7 +154,7 @@ export function calcolaInsieme(
     if (r.client === ESTERNO || r.server === ESTERNO) byteEsterno += r.byte;
   }
   const pagina = Math.max(1, Math.trunc(filtro.pagina ?? 1));
-  const taglio = <T,>(tutte: T[]): T[] => tutte.slice((pagina - 1) * PER_PAGINA, pagina * PER_PAGINA);
+  const taglio = <T,>(tutte: T[]): T[] => (filtro.tutte ? tutte.slice(0, MASSIMO_REPORT) : tutte.slice((pagina - 1) * PER_PAGINA, pagina * PER_PAGINA));
   const esito: Insieme = {
     tessere: { host: host.size, coppie: coppie.size, byte, byte_esterno: byteEsterno, pacchetti, flussi },
     tipi: sommaPerTipo(senzaTipo),
@@ -299,7 +303,7 @@ export function insiemeTraffico(filtro: FiltroInsieme & { giorni?: number }): In
   const nomiChiesti = d.prepare(`
     SELECT tipo, nome, SUM(conteggio) AS conteggio, COUNT(DISTINCT client) AS host FROM traffico_nomi
     WHERE tipo IN ('dns', 'sni') AND giorno >= date('now', ?) AND ultima_vista >= ? GROUP BY tipo, nome ORDER BY conteggio DESC LIMIT 15`).all(da, dalle ?? "") as NomeChiesto[];
-  return { ...esito, giorni, dalle, reti_censite: reti, nomi: nomiDegliIp(ipDellaPagina), nomi_chiesti: nomiChiesti, raccoglitori: raccoglitori(), destinazioni: riassuntoDestinazioni(esito.coppie, giorni), troncato };
+  return { ...esito, giorni, dalle, reti_censite: reti, nomi: nomiDegliIp(ipDellaPagina), nomi_chiesti: nomiChiesti, raccoglitori: raccoglitori(), destinazioni: filtro.tutte ? {} : riassuntoDestinazioni(esito.coppie, giorni), troncato };
 }
 
 /** Le destinazioni vere dietro «fuori dalla rete», per le coppie della pagina (05/12/2026, Riccardo: «fuori dalla rete

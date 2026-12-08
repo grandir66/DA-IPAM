@@ -39,6 +39,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { CredentialAssignmentFields } from "@/components/shared/credential-assignment-fields";
 import { NetworkCredentialsTable } from "@/components/shared/network-credentials-table";
 import { Pagination } from "@/components/shared/pagination";
+import { EsportaElenco, dataOraReport, type ColonnaEsporta } from "@/components/shared/esporta-elenco";
+import { compareUnknown } from "@/lib/table-sort";
 import { SortableTableHead } from "@/components/shared/sortable-table-head";
 import type { SortDirection } from "@/lib/table-sort";
 import { Plus, Trash2, Network, Key, Scan, X, Search, Router, Download } from "lucide-react";
@@ -105,6 +107,23 @@ const ROUTER_PROTOCOL_OPTIONS = [
   { value: "snmp_v3", label: "SNMP v3" },
   { value: "api", label: "API REST" },
 ] as const;
+
+/** Colonne del report delle reti: mai la community SNMP, che sta nella stessa riga del database. */
+const COLONNE_REPORT_RETI: ColonnaEsporta<NetworkWithStats>[] = [
+  { titolo: "Nome", valore: (n) => n.name },
+  { titolo: "CIDR", mono: true, valore: (n) => n.cidr },
+  { titolo: "VLAN", allinea: "dx", valore: (n) => n.vlan_id },
+  { titolo: "Posizione", valore: (n) => n.location },
+  { titolo: "Gateway", mono: true, valore: (n) => n.gateway },
+  { titolo: "DNS", mono: true, valore: (n) => n.dns_server },
+  { titolo: "Host", allinea: "dx", valore: (n) => n.total_hosts },
+  { titolo: "In linea", allinea: "dx", valore: (n) => n.online_count },
+  { titolo: "Non rispondono", allinea: "dx", valore: (n) => n.offline_count },
+  { titolo: "Sconosciuti", allinea: "dx", valore: (n) => n.unknown_count },
+  { titolo: "Ultima scansione", valore: (n) => dataOraReport(n.last_scan) },
+  { titolo: "Descrizione", valore: (n) => n.description },
+];
+const ORDINE_REPORT_RETI: Record<string, string> = { name: "Nome", cidr: "CIDR", vlan_id: "VLAN", location: "Posizione", total_hosts: "Host", online_count: "In linea", offline_count: "Non rispondono", last_scan: "Ultima scansione" };
 
 export function NetworksListClient({ initialNetworks, routers: initialRouters, hostMappa, proposte }: NetworksListClientProps) {
   const eAdmin = useEAdmin();
@@ -706,6 +725,25 @@ export function NetworksListClient({ initialNetworks, routers: initialRouters, h
           <Pagination inTesta page={page} totalPages={totalPages} onPageChange={handlePageChange} />
         )}
         <span className="flex-1" />
+        <EsportaElenco
+          titolo="Reti"
+          nomeFile="reti"
+          colonne={COLONNE_REPORT_RETI}
+          righe={() => {
+            if (vista === "mappa") return retiMappa;
+            const trovate = initialNetworks.filter((n) => reteTrovata(n, search, hostMappa));
+            if (!sortColumn) return trovate;
+            const campo = sortColumn as keyof NetworkWithStats;
+            return [...trovate].sort((x, y) => compareUnknown(x[campo], y[campo], sortDirection));
+          }}
+          filtri={[
+            (vista === "mappa" ? searchInput : search).trim() && `Ricerca: «${(vista === "mappa" ? searchInput : search).trim()}»`,
+            vista === "mappa" && soloOffline && "Solo reti con host che non rispondono",
+          ]}
+          ordinamento={vista === "mappa"
+            ? ORDINI.find((o) => o.valore === ordineMappa)?.testo
+            : sortColumn ? `${ORDINE_REPORT_RETI[sortColumn] ?? sortColumn}, ${sortDirection === "asc" ? "crescente" : "decrescente"}` : null}
+        />
         {proposte.length > 0 && (
           <Button variant="outline" aria-expanded={proposteAperte} onClick={() => setProposteAperte((v) => !v)}
             className="border-[#C9A800] bg-[#FFD400] text-[#0D2537] hover:bg-[#FFD400]/85 hover:text-[#0D2537]"

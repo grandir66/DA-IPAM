@@ -9,7 +9,10 @@ Come è fatto: un meccanismo solo. Il pulsante «Esporta» (`src/components/shar
 - [x] Meccanismo comune: CSV (`;`, BOM, CRLF) e PDF (A4 orizzontale, cliente, titolo, data e ora italiane, filtri, ordinamento, numero di righe, testata ripetuta, pagina x di y). Prova `src/lib/report/__tests__/report.test.ts`.
 - [x] Apparati (`devices/page.tsx`).
 - [ ] Tavola del pulsante e PDF d'esempio a Riccardo.
-- [ ] Utenti, vulnerabilità, traffico, subnet.
+- [x] Subnet: elenco Reti (`networks-list-client.tsx`, vista Elenco e Mappa) e host di una rete (`network-detail-client.tsx`). Qui «Esporta» prende il posto del vecchio pulsante «CSV» (tutti gli host, senza filtri): l'esportazione completa di ogni campo resta in Reti → selezione → «Esporta CSV host».
+- [x] Utenti: Active Directory, le quattro schede (computer, utenti, gruppi, lease DHCP), lette a pagine al clic.
+- [x] Vulnerabilità: «Tabella completa» (`tabella-completa.tsx`), al posto di «Scarica in CSV»; riusa la lettura CSV di `/api/rilievi`.
+- [x] Traffico: «Chi parla con chi» (tre viste), «Verso l'esterno» (quattro viste), anomalie, «Cosa non va» (tre elenchi). Le due letture grosse hanno `tutte=1` (`insieme.ts`, `esterno.ts`, fino a 20.000 righe): una lettura sola, invece di rifare il conto a ogni pagina.
 - [ ] Le altre pagine con elenco.
 
 ## 2026-12-07 — Tempi di apertura di ogni pagina, dal Chrome di Riccardo («è diventato parecchio lento nell'apertura di molte pagine»)

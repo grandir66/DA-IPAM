@@ -135,3 +135,32 @@ export function dataOraReport(v: string | number | Date | null | undefined): str
   if (Number.isNaN(d.getTime())) return typeof v === "string" ? v : "";
   return new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(d).replace(",", "");
 }
+
+/**
+ * Tutte le righe di un elenco che il server dà a pagine: le legge una pagina dopo l'altra, al clic su «Esporta».
+ * A pagine e non in un colpo solo perché ogni lettura tiene fermo il processo (SQLite è sincrono): fra una pagina
+ * e l'altra il server serve anche gli altri.
+ */
+export async function leggiTuttePagine<T>(
+  urlPagina: (pagina: number) => string,
+  estrai: (json: unknown) => { righe: T[]; totale: number },
+  maxPagine = 500,
+): Promise<T[]> {
+  const tutte: T[] = [];
+  for (let pagina = 1; pagina <= maxPagine; pagina++) {
+    const res = await fetch(urlPagina(pagina));
+    if (!res.ok) throw new Error(`lettura dell'elenco non riuscita (${res.status})`);
+    const { righe, totale } = estrai(await res.json());
+    tutte.push(...righe);
+    if (righe.length === 0 || tutte.length >= totale) break;
+  }
+  return tutte;
+}
+
+/** Una riga già fatta di celle, per gli elenchi che cambiano colonne secondo la vista. */
+export type CelleElenco = Array<string | number | null>;
+
+/** Colonna che legge la cella `i` di una riga `CelleElenco`. */
+export function colonnaCella(titolo: string, i: number, opz?: { dx?: boolean; mono?: boolean }): ColonnaEsporta<CelleElenco> {
+  return { titolo, valore: (r) => r[i] ?? null, allinea: opz?.dx ? "dx" : undefined, mono: opz?.mono };
+}

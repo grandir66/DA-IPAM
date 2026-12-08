@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { LoadError } from "@/components/shared/load-error";
 import { Pagination } from "@/components/shared/pagination";
+import { EsportaElenco, colonnaCella, dataOraReport, type CelleElenco, type ColonnaEsporta } from "@/components/shared/esporta-elenco";
 import { Etichetta, Pannello, TempoRelativo, TesseraNumero, Vuoto } from "@/components/shared/console";
 import { fetchJson } from "@/lib/fetch-json";
 import { formattaByte, protoPorta } from "@/lib/traffico/frasi";
@@ -45,6 +46,17 @@ function Servizi({ servizi }: { servizi: Servizio[] }) {
   );
 }
 
+const col = colonnaCella;
+/** Colonne del report per ogni vista: il volume a parole e, accanto, i byte per chi ordina in Excel. */
+const COLONNE_REPORT: Record<Vista, ColonnaEsporta<CelleElenco>[]> = {
+  reti: [col("Da", 0), col("Verso", 1), col("Host", 2, { dx: true }), col("Coppie", 3, { dx: true }), col("Volume", 4, { dx: true }), col("Byte", 5, { dx: true }),
+    col("Pacchetti", 6, { dx: true }), col("Connessioni", 7, { dx: true }), col("Tipo più grosso", 8)],
+  host: [col("Host", 0), col("IP", 1, { mono: true }), col("Ne contatta", 2, { dx: true }), col("Lo contattano", 3, { dx: true }), col("Volume aperto da lui", 4, { dx: true }),
+    col("Volume verso di lui", 5, { dx: true }), col("Pacchetti", 6, { dx: true }), col("Connessioni", 7, { dx: true }), col("Esterni (almeno)", 8, { dx: true }), col("Servizi che offre", 9, { mono: true })],
+  coppie: [col("Chi", 0), col("Verso chi", 1), col("Servizio", 2, { mono: true }), col("Tipo", 3), col("Volume", 4, { dx: true }), col("Byte", 5, { dx: true }),
+    col("Pacchetti", 6, { dx: true }), col("Connessioni", 7, { dx: true }), col("Ultima volta", 8)],
+};
+
 /** Il traffico sulla rete intera: fra reti, per host, per coppia. */
 export function Insieme({ conCollector, reteIniziale, admin = false }: { conCollector: boolean; reteIniziale?: string; admin?: boolean }) {
   const [dati, setDati] = useState<InsiemeTraffico | null>(null);
@@ -79,6 +91,28 @@ export function Insieme({ conCollector, reteIniziale, admin = false }: { conColl
   }, [giorni, vista, rete, verso, cerca, pagina, tipo, fonte, raccolto]);
 
   useEffect(() => { void carica(); }, [carica]);
+
+  /** Report: tutte le righe della vista coi filtri attivi, in una lettura sola (`tutte=1`), al clic. */
+  const righeReport = async (): Promise<CelleElenco[]> => {
+    const q = new URLSearchParams({ giorni: String(giorni), vista, tutte: "1" });
+    if (rete !== TUTTE) q.set("rete", rete);
+    if (verso) { q.set("da", verso.da); q.set("a", verso.a); }
+    if (cerca) q.set("cerca", cerca);
+    if (tipo) q.set("tipo", tipo);
+    if (fonte) q.set("fonte", fonte);
+    if (raccolto) q.set("raccolto", raccolto);
+    const r = await fetchJson<InsiemeTraffico>(`/api/traffico/insieme?${q.toString()}`, { cache: "no-store" });
+    if (!r.ok) throw new Error(r.message);
+    const d = r.data;
+    const reteDi = (chiave: string): string => {
+      const x = d.reti_censite.find((y) => y.chiave === chiave);
+      return x ? `${x.nome} (${x.cidr})` : PAROLE_RETE[chiave] ?? "Rete tolta dal censimento";
+    };
+    const capo = (ip: string): string => (ip === "esterno" ? "fuori dalla rete" : ip === "diffusione" || ip === "" ? "a tutti (diffusione)" : d.nomi[ip]?.nome ? `${d.nomi[ip].nome} (${ip})` : ip);
+    if (vista === "reti") return d.reti.map((x) => [reteDi(x.da), reteDi(x.a), x.host, x.coppie, formattaByte(x.byte), x.byte, x.pacchetti, x.flussi, x.tipi[0] ? tipoTraffico(x.tipi[0].tipo).nome : null]);
+    if (vista === "host") return d.host.map((h) => [d.nomi[h.ip]?.nome ?? null, h.ip, h.contatta, h.contattato_da, formattaByte(h.byte_client), formattaByte(h.byte_server), h.pacchetti, h.flussi, h.esterni || null, h.servizi.map((x) => protoPorta(x.proto, x.porta)).join(" ")]);
+    return d.coppie.map((c) => [capo(c.client), capo(c.server), protoPorta(c.proto, c.porta), tipoTraffico(c.tipo ?? tipoDi(c.proto, c.porta)).nome, formattaByte(c.byte), c.byte, c.pacchetti, c.flussi, dataOraReport(c.ultima_vista)]);
+  };
 
   const nomeRete = (chiave: string): { nome: string; cidr: string } => {
     const r = dati?.reti_censite.find((x) => x.chiave === chiave);
@@ -223,6 +257,21 @@ export function Insieme({ conCollector, reteIniziale, admin = false }: { conColl
               <Button type="submit" size="sm" variant="outline">Cerca</Button>
             </form>
             <Pagination inTesta page={pagina} totalPages={pagine} onPageChange={setPagina} total={dati?.totale ?? 0} />
+            <EsportaElenco<CelleElenco>
+              titolo={`Traffico: chi parla con chi, ${NOME_VISTA[vista].toLowerCase()}`}
+              nomeFile={`traffico-${vista}`}
+              colonne={COLONNE_REPORT[vista]}
+              righe={righeReport}
+              filtri={[
+                `Periodo: ${PERIODI.find((p) => p.giorni === giorni)?.testo ?? ""}`,
+                rete !== TUTTE && `Rete: ${nomeRete(rete).nome}`,
+                verso && `Da ${nomeRete(verso.da).nome} verso ${nomeRete(verso.a).nome}`,
+                tipo && `Tipo: ${tipoTraffico(tipo).nome}`,
+                (raccolto || fonte) && `Raccolto da: ${raccolto ? nomiRaccoglitori.get(raccolto) ?? raccolto : fonte === "copia" ? "copia del traffico" : "flussi dagli apparati"}`,
+                cerca && `Ricerca: «${cerca}»`,
+              ]}
+              ordinamento="Volume, decrescente"
+            />
           </>
         }
         piede={dati?.troncato ? "Le coppie del periodo sono moltissime: i numeri sono calcolati sulle 50.000 più pesanti." : undefined}

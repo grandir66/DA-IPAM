@@ -578,7 +578,12 @@ visualizzate solo con una richiesta esplicita e una registrazione della richiest
 descrive la regola vecchia e va riletto così. **Zona rossa**: si progetta e si prova col livello completo. Nella
 prova in corso i valori restano spenti.
 
-Come si farebbe:
+**Deciso da Riccardo l'08/12 («Sì a tutte»)**: (1) vale per tutta la sonda, anche Zeek e il profilo leggero;
+(2) spento di serie, acceso cliente per cliente, con l'accensione nel registro; (3) anche le password delle persone,
+non solo i segreti degli apparati; (4) i valori si cancellano dopo 30 giorni, il fatto resta. **Finché il pezzo non
+è scritto e provato vale la regola vecchia**: nessun valore su disco.
+
+Come si fa:
 
 - **Cosa**: comunità SNMP, password in chiaro (FTP, Telnet, POP3, IMAP, SMTP, HTTP Basic, LDAP semplice), e gli
   utenti (NTLM, Kerberos, cookie RDP) che oggi sono la «tappa 5» spenta.

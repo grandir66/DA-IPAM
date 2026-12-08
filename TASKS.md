@@ -260,7 +260,7 @@ Misurato sull'hub 533 con `prova-claude`, browser senza testa (script nello scra
 
 Riccardo: «in wazuh e in ipam dovrebbe essere possibile avere degli ip da mettere in white list per evitare che errori di logon o traffico generato riempiano i log (sonde va e sistemi di controllo)»; servono UI e gestione.
 - [x] Lettura degli IP fidati dall'API di Wazuh a ogni sincronizzazione (`src/lib/integrations/ip-fidati.ts`), uniti ai «nostri IP», mostrati in Impostazioni › Alert sicurezza. Su `dev` il 07/12.
-- [ ] Non verificato: la lettura vera dal server (l'utente `da-ipam` ha la policy da DA-WAZUH dal 07/12 alle 16:33 UTC). Da guardare dopo il prossimo giro di sincronizzazione sull'hub che usa DA-WAZUH; poi il rilascio su `main` con la conferma di Riccardo.
+- [x] 08/12: lettura vera dal server verificata. DA-WAZUH ha `ip-fidati` con 192.168.4.173 (sonda VA CSB-DOMARC) e l'hub 192.168.4.8 l'ha letto in `wazuh_ip_fidati:70791` al giro successivo. Studio della sonda: DA-Vul-can `docs/analisi/va-sonda-csb-4-173-2026-12-07.md`. Da fare: correggere la classificazione di 4.173 (oggi `rete_ot`).
 - [x] 07/12 (Riccardo: «rilascia DA-IPAM su main»): `main` = `b97a517e` (v0.9.1500), dopo il cancello su una copia pulita di `origin/dev` (lint senza errori, 8866 prove verdi + `vetrina_storico` classificata, build ok). 70151 alle 17:4x UTC: viva (health 200), ancora a 0.9.1466 finché non si aggiorna dal canale.
 
 ## 2026-12-03 — UI Redesign, punto per punto (Riccardo)

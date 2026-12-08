@@ -6,6 +6,10 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-08 — Dopo un riavvio i conti partono subito
+
+- Il preriscaldamento parte 2 secondi dopo l'avvio e non più dopo 20: l'hub si riavvia a ogni rilascio su dev e in quei 20 secondi chi apriva una pagina pagava lui i conti (2-6 s). Ora riempie anche i due conti della pagina SIEM (agenti e riepilogo delle vulnerabilità) e il conto dell'archivio delle CVE.
+
 ## 2026-12-07 — Monitoraggio: «Apri in Grafana»
 
 Riccardo, 07/12 (in DA-Zabbix): IPAM tiene il suo Cruscotto e porta alla dashboard Grafana del cliente con un link,

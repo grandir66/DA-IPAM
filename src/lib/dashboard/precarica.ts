@@ -7,6 +7,11 @@ import { precaricaCasa } from "@/lib/cliente/casa-memoria";
 import { logSicurezzaInMemoria } from "@/lib/cliente/schede/log-sicurezza";
 import { moduloAttivo, type ContestoCliente } from "@/lib/cliente/contesto";
 import { precaricaSchermoVetrina } from "@/lib/vetrina/fonti-schermo";
+import { rinfresca } from "@/lib/memoria-breve";
+import { tenantDb } from "@/lib/integrations/wazuh-alerts-db";
+import { getWazuhConfig } from "@/lib/integrations/wazuh-config";
+import { agentiSiem, riepilogoCve } from "@/lib/siem/dati";
+import { archivioCve, conteggiArchivio } from "@/lib/vuln/cve-locali/archivio";
 
 /**
  * Preriscaldamento della Dashboard (Riccardo, 05/12/2026: «la dashboard è ancora terribilmente lenta, dovresti
@@ -39,6 +44,16 @@ export async function precaricaDashboard(): Promise<{ clienti: number; ms: numbe
       await respiro();
       if (moduloAttivo(c, "siem")) await logSicurezzaInMemoria(c);
       await respiro();
+      // I due conti della pagina SIEM che leggono tutta `wazuh_vuln` (1,7 s a memoria vuota): stesse chiavi e stessa
+      // durata della rotta `/api/siem`, che così dopo un riavvio li trova pronti (08/12/2026).
+      await withTenant(codice, async () => {
+        if (!getWazuhConfig().enabled) return;
+        const db = tenantDb();
+        await rinfresca(`siem-agenti:${codice}`, 120_000, () => agentiSiem(db));
+        await respiro();
+        await rinfresca(`siem-cve:${codice}`, 120_000, () => riepilogoCve(db));
+      });
+      await respiro();
       // Lo schermo della dashboard senza accesso, anche se è spenta: così il suo storico giornaliero (confronto con
       // ieri, problemi per settimana) si raccoglie da subito e il giorno che la si accende ha già le settimane.
       await precaricaSchermoVetrina(codice);
@@ -48,6 +63,13 @@ export async function precaricaDashboard(): Promise<{ clienti: number; ms: numbe
       errori.push(msg);
       console.error("[precarica]", msg);
     }
+  }
+  // Il conto dell'archivio delle CVE (1,6 s la prima volta, poi tenuto finché nessuno ci scrive): lo chiedono lo stato
+  // dei moduli e la pagina dei rilievi potenziali.
+  try {
+    conteggiArchivio(archivioCve());
+  } catch (e) {
+    errori.push(`archivio CVE: ${e instanceof Error ? e.message : String(e)}`);
   }
   return { clienti: clienti.length, ms: Date.now() - inizio, errori };
 }

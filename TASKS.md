@@ -4265,3 +4265,11 @@ Misura sulla 72729 dell'11/11 (sola lettura): rilievi del trunk aperti 52 (35 `n
 ## 2026-11-17 — idea: «rete OT» (solo ping)
 - [ ] Riccardo 17/11 (GAO 70151, rete 172.20.8.0/24 con MDR): una rete marcata OT riceve solo ping; niente fast_scan, credenziali, vuln, giro servizi, segmentazione. Oggi giro servizi e segmentazione sono per cliente: su 70151-ipam-2 spenti per intero. Dettaglio in ~/Progetti-Clienti/GAO-DEBUG/TASKS.md
 - [ ] Wazuh con gestione e ricezione separate (GAO 70151, 17/11): lo script agente prende il manager da `new URL(cfg.url).hostname` (API); serve un campo «indirizzo per gli agenti» (es. wazuhagent.gaoperations.it) in Integrazioni > Wazuh
+
+## 2026-12-08 — Riavvii dell'hub: i conti partono subito
+
+Riccardo, 08/12: «1 ok» alla proposta 1 (riscaldare prima di servire). La 2 (riavvii solo fuori orario, interruttore sull'hub) e la 3 (aspettare la calma di dev) non sono state chieste: restano proposte.
+
+- [x] Preriscaldamento 2 s dopo l'avvio invece di 20 (`src/lib/precarica-avvio.ts`). L'aggiornatore (`scripts/update.sh`) non è stato toccato.
+- [x] Nel giro anche i conti SIEM (`siem-agenti`, `siem-cve`) e il conto dell'archivio CVE (`src/lib/dashboard/precarica.ts`).
+- [ ] Subnet, Apparati e Traffico non hanno niente in memoria da riscaldare: leggono il database a ogni apertura. Metterli in memoria vuol dire decidere quanto può essere vecchio un elenco appena modificato: da chiedere a Riccardo.

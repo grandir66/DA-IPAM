@@ -55,6 +55,14 @@ Come è fatto: un meccanismo solo. Il pulsante «Esporta» (`src/components/shar
 - [x] Provato sull'hub 192.168.4.8 il 08/12 (v0.9.1523, utenza prova-claude-admin): PDF e CSV veri da Apparati (76 righe), Reti (15), Active Directory computer (34), Traffico fra reti (120), Vulnerabilità con filtro. Senza filtri le vulnerabilità sono 57.597 righe e il CSV veniva rifiutato (413, corpo troppo grosso): ora il CSV si compone nel browser, senza passare dal server.
 - Limiti noti: Indirizzi e MAC e Allarmi esportano le righe caricate dalla pagina (tetto della pagina, scritto fra i filtri del report quando scatta); i due elenchi grossi del traffico arrivano a 20.000 righe; il PDF a 5.000.
 - Da decidere con Riccardo: (1) l'esportazione resta solo per amministratori, come le altre? (2) nel dettaglio di una rete «Esporta» ha sostituito il vecchio «CSV» di tutti gli host: va bene o rivuole anche quello?
+## 2026-12-08 — Honeypot: valutare OpenCanary al posto di esche nostre in più
+
+Riccardo, 08/12: «Valutiamo se usare questo progetto come honeypot per i nostri sistemi, per evitare di sviluppare una soluzione separata» (https://github.com/thinkst/opencanary, BSD-3, vivo: ultimo commit 07/12/2026, v0.9.10).
+
+- [x] Prima valutazione (sessione lentezza, 08/12): adatto come **motore delle esche** (una ventina di servizi finti pronti, registro JSON, Docker o pacchetto Python); resta nostro tutto il resto (pagine Honeypot, Tentativi e blocchi, `da-ipam-accessi.sh`). Non sostituisce la sezione Protezione.
+- [ ] Decisione di Riccardo: provarlo su una VM di prova accanto alle esche attuali?
+- [ ] Se sì, da verificare sul banco: registra utente **e password** provati (la nostra regola, ADR 0041 punto 7, dice mai la password: va scartata alla lettura); il suo modulo «portscan» usa iptables e noi nftables (si lascia spento, i tentativi li vediamo già noi); gira come servizio a sé senza privilegi; chi legge il suo registro (file JSON o webhook verso `/api/…`).
+- Da coordinare con la sessione della sicurezza, che segue `src/lib/protezione/`.
 
 ## 2026-12-07 — Tempi di apertura di ogni pagina, dal Chrome di Riccardo («è diventato parecchio lento nell'apertura di molte pagine»)
 

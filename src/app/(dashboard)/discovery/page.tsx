@@ -1,5 +1,5 @@
 "use client";
-import { joinCsvRow } from "@/lib/csv-utils";
+import { EsportaElenco, type ColonnaEsporta } from "@/components/shared/esporta-elenco";
 import { parseDbDate } from "@/lib/db-date";
 
 import { Fragment, useEffect, useState, useCallback, useMemo, useRef, type ReactElement, type ReactNode } from "react";
@@ -63,7 +63,7 @@ import { FORMA_IGNOTA, FORME, passaFiltroForma } from "@/lib/classification/form
 import { gruppiFunzioni } from "@/lib/classification/funzioni";
 import { parseDetectedDeviceFromDetectionJson } from "@/lib/device-fingerprint-classification";
 import {
-  Search, RefreshCw, Columns3, Download, ExternalLink,
+  Search, RefreshCw, Columns3, ExternalLink,
   Pencil, X, Loader2, Save, PlusCircle, Sparkles, Activity, PackagePlus, Server,
   Wrench, Package, Boxes, Router as RouterIcon, Cable, Shield, ShieldAlert, HardDrive, Monitor,
   Terminal as TerminalIcon, Globe,
@@ -199,6 +199,9 @@ interface ColumnDef {
 // le 19 colonne dati visibili di default seguono la sequenza concordata.
 // Nota: `device_name` e `librenms_id` non sono più colonne a sé — confluiscono nelle
 // icone cliccabili della cella "Profilo".
+/** Le colonne del PDF di «Esporta»: quelle che stanno in una pagina A4 orizzontale. Il CSV le porta tutte. */
+const COLONNE_PDF_APPARATI = ["ip", "hostname", "status", "device_manufacturer", "classification", "os_info", "mac", "network_name", "utente_abituale", "vuln_counts", "last_seen"];
+
 const COLUMNS: ColumnDef[] = [
   // 3-21 — visibili di default, nell'ordine richiesto
   { id: "profilo",             label: "Profilo",         defaultVisible: true,  group: "base" },
@@ -1607,19 +1610,17 @@ export default function DiscoveryPage() {
   // Filtri rapidi a zero: da parte, dietro «Altre categorie».
   const [mostraVuote, setMostraVuote] = useState(false);
 
-  // ---------- CSV export ----------
-  const exportCsv = () => {
-    const visibleDefs = colonneMostrate;
-    // «Altri IP» in fondo (l'ordine delle colonne è di Riccardo): gli IP accorpati non hanno riga propria.
-    const header = joinCsvRow([...visibleDefs.map((c) => c.label), "Altri IP"]);
-    const rows = sortedRows.map((h) => joinCsvRow([...visibleDefs.map((c) => getCellText(h, c.id)), altriIpCsv(h.cluster)]));
-    const csv = [header, ...rows].join("\n");
-    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = "discovery.csv"; a.click();
-    URL.revokeObjectURL(url);
-  };
+  // ---------- Esporta (Riccardo, 08/12/2026: «tutti i device presenti nella scheda apparati, non solo quelli promossi») ----------
+  // Il PDF porta le colonne che stanno in una pagina; il CSV le porta tutte, anche quelle nascoste a schermo.
+  // «Altri IP» in fondo: gli IP accorpati non hanno riga propria.
+  const colonnaReport = (id: string): ColonnaEsporta<EnrichedHost> => ({
+    titolo: COLUMNS.find((c) => c.id === id)?.label ?? id,
+    mono: id === "ip" || id === "mac",
+    valore: (h) => getCellText(h, id),
+  });
+  const altriIpReport: ColonnaEsporta<EnrichedHost> = { titolo: "Altri IP", valore: (h) => altriIpCsv(h.cluster) };
+  const colonneReportPdf = COLONNE_PDF_APPARATI.map(colonnaReport);
+  const colonneReportCsv = [...COLUMNS.map((c) => colonnaReport(c.id)), altriIpReport];
 
   // ---------- render helpers ----------
   // Testo della cella per CSV, ordinamento e filtri del tasto destro: «Profilo» dipende dalle
@@ -2464,9 +2465,18 @@ export default function DiscoveryPage() {
               </Button>
 
               {/* Export CSV */}
-              <Button variant="outline" size="icon" onClick={exportCsv} title="Esporta CSV">
-                <Download className="h-4 w-4" />
-              </Button>
+              <EsportaElenco<EnrichedHost>
+                compatto
+                titolo="Apparati"
+                nomeFile="apparati"
+                colonne={colonneReportPdf}
+                colonneCsv={colonneReportCsv}
+                righe={sortedRows}
+                filtri={[
+                  qDebounced.trim() && `Ricerca: «${qDebounced.trim()}»`,
+                  sortedRows.length !== hostVisibili.length && `Filtri accesi: ${sortedRows.length.toLocaleString("it-IT")} apparati su ${hostVisibili.length.toLocaleString("it-IT")}`,
+                ]}
+              />
 
               {/* Refresh */}
               <Button variant="outline" size="icon" onClick={fetchData} disabled={loading} title="Aggiorna">

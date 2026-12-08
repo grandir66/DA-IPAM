@@ -9,6 +9,7 @@ import { getClassificationLabel } from "@/lib/device-classifications";
 import { aggiungiFiltroValore, togliFiltroValore, valoreLeggibile, type FiltroValore } from "@/lib/discovery/filtri-valore";
 import { DatoDettaglio, Pannello, SchedaDettaglio, Vuoto } from "@/components/shared/console";
 import { COLLEGAMENTO_TESTATA, RiquadroTestata, SEGNO_ATTENZIONE, SEGNO_OK, conta } from "@/components/shared/riquadro-testata";
+import { EsportaElenco, dataOraReport, type ColonnaEsporta } from "@/components/shared/esporta-elenco";
 import { LoadError } from "@/components/shared/load-error";
 import { SkeletonTable } from "@/components/shared/skeleton-table";
 import { STILE_STATO } from "@/components/shared/stile-stato-modulo";
@@ -305,6 +306,31 @@ function VoceElenco({ s, scelto, onScegli }: { s: VoceSwitch; scelto: boolean; o
   );
 }
 
+/** Una porta nel report d'uso: lo switch accanto, perché il report le porta tutte in fila. */
+type PortaReport = PortaSwitch & { apparato: string };
+const STATO_PORTA: Record<string, string> = { up: "Su", down: "Giù", disabled: "Disabilitata" };
+const COLONNE_REPORT_PORTE: ColonnaEsporta<PortaReport>[] = [
+  { titolo: "Switch", valore: (p) => p.apparato },
+  { titolo: "Porta", valore: (p) => p.nome },
+  { titolo: "Stato", valore: (p) => (p.stato ? STATO_PORTA[p.stato] ?? p.stato : null) },
+  { titolo: "Velocità", valore: (p) => p.velocita },
+  { titolo: "Uso", valore: (p) => TIPI_PORTA[p.tipo] },
+  { titolo: "VLAN", allinea: "dx", valore: (p) => p.pvid },
+  { titolo: "Trunk", valore: (p) => (p.trunk ? "Sì" : "No") },
+  { titolo: "Attaccati", allinea: "dx", valore: (p) => p.totale },
+  { titolo: "Chi c'è", valore: (p) => p.attaccati.map((a) => a.nome ?? a.ip ?? a.mac ?? "?").join(" · ") + (p.totale > p.attaccati.length ? ` · altri ${p.totale - p.attaccati.length}` : "") },
+  { titolo: "All'altro capo", valore: (p) => p.vicino },
+  { titolo: "Ultimo visto", valore: (p) => (p.totale === 0 && p.ultimo ? [p.ultimo.nome ?? p.ultimo.ip, dataOraReport(p.ultimo.visto)].filter(Boolean).join(", ") : null) },
+];
+/** Nel CSV anche indirizzi e MAC di chi è attaccato, e le porte fisiche di un aggregato. */
+const COLONNE_REPORT_PORTE_CSV: ColonnaEsporta<PortaReport>[] = [
+  ...COLONNE_REPORT_PORTE,
+  { titolo: "IP attaccati", valore: (p) => p.attaccati.map((a) => a.ip).filter(Boolean).join(" · ") },
+  { titolo: "MAC attaccati", valore: (p) => p.attaccati.map((a) => a.mac).filter(Boolean).join(" · ") },
+  { titolo: "Porte dell'aggregato", valore: (p) => p.membri.join(" · ") },
+  { titolo: "Oggetti di passaggio", allinea: "dx", valore: (p) => p.passano },
+];
+
 function VistaSwitch({ elenco, scelto, onScegli, onDettaglio }: { elenco: VoceSwitch[]; scelto: number | null; onScegli: (id: number) => void; onDettaglio: (chiave: string) => void }) {
   const [dati, setDati] = useState<{ id: number; nome: string | null; porte: PortaSwitch[] } | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
@@ -335,7 +361,30 @@ function VistaSwitch({ elenco, scelto, onScegli, onDettaglio }: { elenco: VoceSw
   return (
     <div className="grid items-start gap-3 xl:grid-cols-[330px_1fr]">
       <div className="space-y-3">
-        <Pannello titolo="Switch e access point" conteggio={switchVeri.length} corpoClassName="p-0">
+        <Pannello
+          titolo="Switch e access point"
+          conteggio={switchVeri.length}
+          corpoClassName="p-0"
+          azioni={
+            <EsportaElenco<PortaReport>
+              titolo="Uso delle porte degli switch"
+              nomeFile="porte-switch"
+              colonne={COLONNE_REPORT_PORTE}
+              colonneCsv={COLONNE_REPORT_PORTE_CSV}
+              righe={async () => {
+                // Tutti gli apparati con porte ancora letti, uno dopo l'altro: si legge al clic, non all'apertura.
+                const tutte: PortaReport[] = [];
+                for (const s of [...switchVeri, ...altri]) {
+                  const r = await fetchJson<{ id: number; nome: string | null; porte: PortaSwitch[] }>(`/api/port-map?vista=switch&apparato=${s.id}`);
+                  if (!r.ok) throw new Error(`${s.nome}: ${r.message}`);
+                  for (const p of r.data.porte) tutte.push({ ...p, apparato: s.nome });
+                }
+                return tutte;
+              }}
+              filtri={["Tutte le porte, anche le vuote", tolti.length > 0 && `Esclusi ${tolti.length} apparati non più letti`]}
+            />
+          }
+        >
           {switchVeri.length === 0 ? <p className="p-3 text-[13px] text-muted-foreground">Nessuno switch letto.</p> : switchVeri.map((s) => <VoceElenco key={s.id} s={s} scelto={s.id === scelto} onScegli={onScegli} />)}
         </Pannello>
         {altri.length > 0 && (

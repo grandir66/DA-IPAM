@@ -32,6 +32,8 @@ export interface EsportaElencoProps<T> {
   /** Base del nome del file: minuscole, cifre e trattini. */
   nomeFile: string;
   colonne: ColonnaEsporta<T>[];
+  /** Colonne del CSV, se più di quelle del PDF: il foglio non ha il limite di larghezza della pagina (Riccardo, 08/12/2026: «il CSV deve essere il più completo possibile»). */
+  colonneCsv?: ColonnaEsporta<T>[];
   /** Le righe filtrate e ordinate, o la funzione che le legge al clic. */
   righe: T[] | (() => T[] | Promise<T[]>);
   /** Filtri attivi, come si leggono: «Stato: in linea». I vuoti si scartano. */
@@ -50,7 +52,7 @@ function nomeDaRisposta(res: Response, ripiego: string): string {
   return m?.[1] ?? ripiego;
 }
 
-export function EsportaElenco<T>({ titolo, nomeFile, colonne, righe, filtri, ordinamento, compatto, className }: EsportaElencoProps<T>) {
+export function EsportaElenco<T>({ titolo, nomeFile, colonne: colonnePdf, colonneCsv, righe, filtri, ordinamento, compatto, className }: EsportaElencoProps<T>) {
   const eAdmin = useEAdmin();
   const [inCorso, setInCorso] = useState<"csv" | "pdf" | null>(null);
 
@@ -63,6 +65,7 @@ export function EsportaElenco<T>({ titolo, nomeFile, colonne, righe, filtri, ord
         toast.error(`Il PDF arriva a ${MAX_PDF.toLocaleString("it-IT")} righe, qui sono ${dati.length.toLocaleString("it-IT")}: restringi i filtri o scarica il CSV.`);
         return;
       }
+      const colonne = formato === "csv" && colonneCsv ? colonneCsv : colonnePdf;
       const celle = dati.map((r) => colonne.map((c) => {
         const v = c.valore(r);
         if (v === null || v === undefined || v === "") return null;

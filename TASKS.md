@@ -52,6 +52,7 @@ Come è fatto: un meccanismo solo. Il pulsante «Esporta» (`src/components/shar
   - Traffico: reti viste e non censite, accessi con nome utente, traduzioni NAT, apprendimento.
   - Archivio, cambiamenti di rete, host conosciuti, IP esclusi, segmentazione, esposizione, sicurezza del dominio, assegnatari, licenze, sedi.
 - Fuori per scelta: Credenziali e Vault (segreti: non si esportano), tabelle di configurazione in Impostazioni (profili SNMP, classificazioni, schedulazioni: non sono dati del cliente da consegnare), Clienti (registro dell'hub, solo superadmin), Topologia (è una mappa e ha già la sua stampa).
+- [x] Provato sull'hub 192.168.4.8 il 08/12 (v0.9.1523, utenza prova-claude-admin): PDF e CSV veri da Apparati (76 righe), Reti (15), Active Directory computer (34), Traffico fra reti (120), Vulnerabilità con filtro. Senza filtri le vulnerabilità sono 57.597 righe e il CSV veniva rifiutato (413, corpo troppo grosso): ora il CSV si compone nel browser, senza passare dal server.
 - Limiti noti: Indirizzi e MAC e Allarmi esportano le righe caricate dalla pagina (tetto della pagina, scritto fra i filtri del report quando scatta); i due elenchi grossi del traffico arrivano a 20.000 righe; il PDF a 5.000.
 - Da decidere con Riccardo: (1) l'esportazione resta solo per amministratori, come le altre? (2) nel dettaglio di una rete «Esporta» ha sostituito il vecchio «CSV» di tutti gli host: va bene o rivuole anche quello?
 

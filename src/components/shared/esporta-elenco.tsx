@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useEAdmin } from "@/hooks/use-e-admin";
 import { parseDbDate } from "@/lib/db-date";
+import { csvReport } from "@/lib/report/csv";
+import { giornoPerFile } from "@/lib/report/tipi";
 
 export interface ColonnaEsporta<T> {
   titolo: string;
@@ -61,33 +63,44 @@ export function EsportaElenco<T>({ titolo, nomeFile, colonne, righe, filtri, ord
         toast.error(`Il PDF arriva a ${MAX_PDF.toLocaleString("it-IT")} righe, qui sono ${dati.length.toLocaleString("it-IT")}: restringi i filtri o scarica il CSV.`);
         return;
       }
-      const res = await fetch("/api/report/esporta", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          formato,
-          titolo,
-          nomeFile,
-          filtri: (filtri ?? []).filter((f): f is string => typeof f === "string" && f.trim() !== ""),
-          ordinamento: ordinamento || undefined,
-          colonne: colonne.map((c) => ({ titolo: c.titolo, allinea: c.allinea, mono: c.mono })),
-          righe: dati.map((r) => colonne.map((c) => {
-            const v = c.valore(r);
-            if (v === null || v === undefined || v === "") return null;
-            return typeof v === "number" ? (Number.isFinite(v) ? v : null) : String(v).slice(0, 4000);
-          })),
-        }),
-      });
-      if (!res.ok) {
-        const errore = (await res.json().catch(() => null)) as { error?: string } | null;
-        toast.error(errore?.error ?? `Esportazione non riuscita (${res.status})`);
-        return;
+      const celle = dati.map((r) => colonne.map((c) => {
+        const v = c.valore(r);
+        if (v === null || v === undefined || v === "") return null;
+        return typeof v === "number" ? (Number.isFinite(v) ? v : null) : String(v).slice(0, 4000);
+      }));
+      let blob: Blob;
+      let nome: string;
+      if (formato === "csv") {
+        // Il CSV si compone qui: è solo testo, e un elenco di decine di migliaia di righe spedito al
+        // server per farselo rimandare veniva rifiutato perché troppo grosso (413, 08/12/2026).
+        blob = new Blob([csvReport(colonne.map((c) => ({ titolo: c.titolo })), celle)], { type: "text/csv;charset=utf-8" });
+        nome = `${nomeFile}-${giornoPerFile(new Date())}.csv`;
+      } else {
+        const res = await fetch("/api/report/esporta", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            formato,
+            titolo,
+            nomeFile,
+            filtri: (filtri ?? []).filter((f): f is string => typeof f === "string" && f.trim() !== ""),
+            ordinamento: ordinamento || undefined,
+            colonne: colonne.map((c) => ({ titolo: c.titolo, allinea: c.allinea, mono: c.mono })),
+            righe: celle,
+          }),
+        });
+        if (!res.ok) {
+          const errore = (await res.json().catch(() => null)) as { error?: string } | null;
+          toast.error(errore?.error ?? `Esportazione non riuscita (${res.status})`);
+          return;
+        }
+        blob = await res.blob();
+        nome = nomeDaRisposta(res, `${nomeFile}.pdf`);
       }
-      const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = nomeDaRisposta(res, `${nomeFile}.${formato}`);
+      a.download = nome;
       document.body.appendChild(a);
       a.click();
       a.remove();

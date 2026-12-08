@@ -254,7 +254,8 @@ Che cosa considerare un attacco e che cosa no. L'invio degli allarmi si regola i
 1. **Reti e account nostri**: quello che parte da noi non è un attacco. Gli indirizzi dell'appliance e gli
    account delle credenziali configurate sono riconosciuti da soli; qui si aggiunge ciò che il sistema non può
    sapere. **IP e reti nostri**: indirizzi singoli o reti (per esempio 10.0.0.0/28), separati da virgola; le reti
-   più grandi di 1024 indirizzi vengono ignorate. **Account di servizio nostri**: i nomi degli account usati dai
+   più grandi di 1024 indirizzi vengono ignorate. **IP fidati da Wazuh** (sola lettura): sonde VA e sistemi di controllo, gestiti nel modulo «IP fidati»
+   di DA-Wazuh; arrivano a ogni sincronizzazione, con l'ora dell'ultima lettura. **Account di servizio nostri**: i nomi degli account usati dai
    nostri strumenti; «DOMINIO\utente» e «utente@dominio» valgono come «utente». Senza queste righe le nostre sonde
    e le nostre sedi compaiono fra gli attaccanti.
 2. **Regole degli apparati di rete**: alcuni apparati (MikroTik, firewall, VPN) mandano a Wazuh i tentativi di

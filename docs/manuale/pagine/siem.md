@@ -1,8 +1,8 @@
 ---
 percorso: /siem
 titolo: SIEM — gli eventi di Wazuh per area, legati agli host di IPAM
-versione: 0.9.1489
-aggiornata: 2026-12-06
+versione: 0.9.1532
+aggiornata: 2026-12-08
 ---
 
 ## A cosa serve
@@ -52,5 +52,5 @@ Una tessera per area, con le sue voci e i conti del periodo. **Apri l'area →**
 [SIEM, un'area](pagine/siem-area.md)). Un'area senza eventi mostra **Cosa serve per collegarla →**: o il sistema non
 manda log a Wazuh, o non è collegato.
 
-Le aree: Agenti, Vulnerabilità, Sicurezza, Accessi, VPN, File server, Microsoft 365, Posta, Backup, Applicativi,
+Le aree: Agenti, Vulnerabilità, Sicurezza, NDR ed EDR, Accessi, VPN, File server, Microsoft 365, Posta, Backup, Applicativi,
 Firewall, Rete.

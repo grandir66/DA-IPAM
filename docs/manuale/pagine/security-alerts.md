@@ -98,7 +98,8 @@ salute della raccolta restano fuori dal grafico e sono elencate sotto («Fuori d
 - **Dove avviene**: gli host su cui il tentativo fallito viene registrato.
 - **Da dove parte**: l'origine della richiesta, indirizzi pubblici o interni e postazioni.
 
-L'attività delle reti e degli account dichiarati come nostri (sonde, account di servizio) è esclusa.
+L'attività delle reti e degli account dichiarati come nostri (sonde, account di servizio) è esclusa. Valgono come nostri
+anche gli **IP fidati** gestiti in DA-Wazuh (vedi [Impostazioni](pagine/settings.md#alert-sicurezza)).
 
 ## Come si fa
 

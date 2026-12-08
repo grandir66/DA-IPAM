@@ -1,8 +1,8 @@
 ---
 percorso: /siem/[area]
 titolo: SIEM, un'area — gli eventi di un tipo, con filtri ed elenco
-versione: 0.9.1489
-aggiornata: 2026-12-06
+versione: 0.9.1532
+aggiornata: 2026-12-08
 ---
 
 ## A cosa serve
@@ -17,8 +17,22 @@ Valgono per tutte le aree tranne Agenti e Vulnerabilità.
 - In alto si sceglie il periodo: **24 ore**, **7 giorni** (di serie) o **30 giorni**.
 - **Tutta l'area** o una delle **voci** (per esempio in Accessi: Riusciti, Falliti, Fuori orario, Fine settimana, Amministratori)
   filtrano l'elenco. Con la ricerca e il livello minimo (7, 10 o 12) si restringe ancora.
-- **Regole più frequenti** e **Agenti con più eventi** dicono da dove viene il grosso degli eventi.
 - **Eventi**: l'elenco, dal più recente, a pagine da 100: quando, livello, evento, host di IPAM, IP, utente e oggetto.
+  Non ci sono gli eventi che partono da IPAM e dall'Edge. Dove l'evento non si lega a un host, la colonna Host dice chi
+  l'ha mandato (l'apparato per i syslog, la sonda LECS, ESET).
+
+Di fianco all'elenco:
+
+- **Rilievi importanti**: gli ultimi eventi dalla soglia dell'area in su, col numero totale. **Vedi tutti** filtra
+  l'elenco su quel livello.
+- **Andamento per tipo**: una riga per voce dell'area, con l'andamento e il totale. Un clic mostra solo quel tipo.
+- **Agenti con più eventi** e **Regole più frequenti** dicono da dove viene il grosso degli eventi; un clic cerca quello.
+
+Nell'area **NDR ed EDR** (sonde di rete LECS e antivirus ESET) le voci sono rilevamenti, casi, anomalie, reti OT, stato
+delle sonde, ESET e altri NDR; i rilievi importanti partono dal livello 7.
+
+Nell'area **Posta** il gateway antispam ESVA filtra la posta di più clienti: si vedono solo gli eventi dei domini ESVA
+di questo cliente, e senza domini non se ne vede nessuno.
 
 Alcune aree nascondono di serie gli eventi di routine. In VPN, per esempio, le rinegoziazioni dei tunnel IPsec sono
 nascoste e restano visibili le cadute e i fallimenti. La casella **Mostra anche le …** li fa ricomparire.

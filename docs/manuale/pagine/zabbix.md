@@ -1,8 +1,8 @@
 ---
 percorso: /zabbix
 titolo: Zabbix — cosa sa il centro di monitoraggio
-versione: 0.9.1367
-aggiornata: 2026-11-26
+versione: 0.9.1532
+aggiornata: 2026-12-08
 ---
 
 ## A cosa serve
@@ -26,6 +26,9 @@ Menu, tabelle e segni funzionano come nelle [parti comuni dell'interfaccia](../I
 2. **DATIA MONITORING** (solo col pannello attivo): apre la pagina che vede il cliente,
    [DATIA MONITORING](pagine/cliente-monitoring.md).
 3. `tasto:refresh` **Aggiorna**: rilegge i dati dal centro.
+
+Quando il centro ne dà l'indirizzo c'è anche **Apri in Grafana ↗**, che apre la dashboard Grafana del cliente. Per
+prendere in carico, commentare o chiudere un problema si va in [DATIA MONITORING](pagine/cliente-monitoring.md#azioni).
 
 Un amministratore vede in più **Aggiungi apparati**, che apre [Apparati](pagine/zabbix-apparati.md) di DatIA Mon, e
 `tasto:settings` **Configura**, che apre la configurazione del modulo Zabbix nella scheda Moduli di

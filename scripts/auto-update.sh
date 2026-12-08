@@ -74,7 +74,14 @@ if [ -z "$AVVIATO" ]; then
 fi
 
 # Fetch sempre, così abbiamo origin/<branch> disponibile per checkout
-git fetch --quiet origin "$BRANCH" || {
+# Tre tentativi: l'08/12/2026 «Aggiorna ora» è fallito due volte perché un altro `git fetch` sulla stessa cartella
+# teneva `refs/remotes/origin/dev.lock` in quell'istante; un secondo dopo sarebbe passato.
+fetch_ok=0
+for _ in 1 2 3; do
+  if git fetch --quiet origin "$BRANCH"; then fetch_ok=1; break; fi
+  sleep 4
+done
+[ "$fetch_ok" = 1 ] || {
   stato controllo fetch_fallito $ORIGINE || true
   echo "[auto-update] git fetch fallito, riprovo al prossimo tick."
   exit 0

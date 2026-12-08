@@ -6,6 +6,10 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-08 — «Aggiorna ora» riprova a scaricare
+
+- **Corretto** — L'aggiornamento prova tre volte a scaricare da GitHub prima di dire «git fetch fallito». Perché: Riccardo, 08/12, «Aggiornamento non riuscito: impossibile scaricare da GitHub»; sull'hub 533 il download non c'entrava, un altro `git fetch` sulla stessa cartella teneva il blocco del ramo in quell'istante (15:03 e 15:13 UTC).
+
 ## 2026-12-08 — Rapporto VA: si apre in meno di un secondo
 
 ### Corretto

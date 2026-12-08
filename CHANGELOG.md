@@ -17,6 +17,7 @@ Riccardo: «per tutte le pagine che hanno delle liste, la possibilità di creare
 
 ## 2026-12-08 — Dopo un riavvio i conti partono subito
 
+- La Dashboard riceveva i dati dopo 3 secondi a ogni apertura: il riquadro dei cambi di stato rileggeva un giorno intero di controlli e teneva fermo il processo per 2,4 secondi. Ora la lettura si tiene un minuto e si prepara in anticipo.
 - Il preriscaldamento parte 2 secondi dopo l'avvio e non più dopo 20: l'hub si riavvia a ogni rilascio su dev e in quei 20 secondi chi apriva una pagina pagava lui i conti (2-6 s). Ora riempie anche i due conti della pagina SIEM (agenti e riepilogo delle vulnerabilità) e il conto dell'archivio delle CVE.
 - Gli elenchi di Subnet, Apparati e Traffico si tengono in memoria un minuto (Riccardo: «Sì, un minuto»): leggevano il database a ogni apertura. Non si servono mai più vecchi di così, e una richiesta che scrive li butta subito, così chi modifica qualcosa rivede l'elenco vero.
 

@@ -1,5 +1,5 @@
 import { precaricaDaSistemare } from "@/lib/cliente/schede/da-sistemare";
-import { withTenant } from "@/lib/db-tenant";
+import { withTenant, getRecentStatusChanges } from "@/lib/db-tenant";
 import { getActiveTenants } from "@/lib/db-hub";
 import { resolveModules } from "@/lib/modules/registry";
 import { datiDashboard, precaricaDatiDashboard, precaricaModuliDashboard } from "./dati";
@@ -56,6 +56,9 @@ export async function precaricaDashboard(): Promise<{ clienti: number; ms: numbe
       });
       await respiro();
       // Gli elenchi di Subnet, Apparati e Traffico: valgono un minuto, qui si rifanno se sono scaduti.
+      // Il riquadro dei cambi di stato della Dashboard (stessi parametri di `status-change-feed.tsx`).
+      await withTenant(codice, () => rinfresca(`cambi-stato:${codice}:8:24`, 60_000, () => getRecentStatusChanges(8, 24)));
+      await respiro();
       for (const elenco of [elencoSubnet, elencoApparati, inizialeTraffico]) {
         withTenant(codice, () => elenco());
         await respiro();

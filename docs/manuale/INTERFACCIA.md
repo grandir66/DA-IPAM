@@ -99,8 +99,7 @@ alla parte giusta.
    («Filtri · 2»).
 4. `tasto:columns` **Colonne**: sceglie quali colonne vedere e in che ordine. Accanto, la tendina **Colonne: le tue** passa al volo
    a una vista pronta (Inventario, Sicurezza, Rete) e torna alle tue colonne.
-5. `tasto:download` **Esporta CSV**: scarica in un file CSV, che si apre con Excel, **quello che vedi**: con i filtri attivi e le
-   colonne scelte.
+5. `tasto:download` **Esporta**: scarica l'elenco in PDF o in CSV (vedi [Esporta](#esporta)).
 6. `tasto:refresh` **Aggiorna**: ricarica i dati senza ricaricare la pagina.
 
 Sopra o sotto la barra il titolo della pagina porta i **numeri riassuntivi** (per esempio «322 apparati · 189
@@ -125,6 +124,20 @@ Ogni filtro attivo compare come pastiglia accanto a `tasto:filter`, con la sua `
 - **Mostra tutte** le accende tutte, **Predefinite** torna alla scelta di partenza.
 
 Il programma ricorda le colonne per questo browser.
+
+## Esporta {#esporta}
+
+Sugli elenchi principali c'è `tasto:download` **Esporta** (dove lo spazio è poco, solo l'icona). Si sceglie fra:
+
+- **PDF**: un report da leggere o stampare, col nome del cliente, il titolo, data e ora, i filtri accesi,
+  l'ordinamento e il numero di righe. Arriva a 5.000 righe: oltre, restringi i filtri o scarica il CSV.
+- **CSV**: lo stesso elenco in un file che si apre con Excel.
+
+Escono **tutte le righe filtrate**, non solo quelle della pagina a schermo. Le colonne del report sono decise pagina
+per pagina e possono non coincidere con quelle che vedi; password, community e chiavi non escono. Alla fine un
+messaggio dice quante righe sono state scaricate.
+
+Lo scarica solo un **amministratore**: per gli altri il pulsante è spento.
 
 ## Le tabelle {#tabelle}
 

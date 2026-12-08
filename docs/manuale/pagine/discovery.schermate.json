@@ -6,7 +6,7 @@
       { "n": 2, "cerca": "button:has-text('Filtri')" },
       { "n": 3, "cerca": "select:has(option:has-text('le tue'))" },
       { "n": 4, "cerca": "button[title^='Gestisci colonne']" },
-      { "n": 5, "cerca": "button[title='Esporta CSV']" },
+      { "n": 5, "cerca": "button[aria-label=\"Esporta l'elenco\"]" },
       { "n": 6, "cerca": "button[title='Aggiorna']" }
     ] },
   { "file": "categorie", "percorso": "/discovery",

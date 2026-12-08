@@ -1,8 +1,8 @@
 ---
 percorso: /devices
 titolo: Dispositivi — gli apparati gestiti, tutti insieme
-versione: 0.9.1367
-aggiornata: 2026-11-26
+versione: 0.9.1532
+aggiornata: 2026-12-08
 ---
 
 ## A cosa serve
@@ -36,6 +36,9 @@ Sotto il titolo, quanti dispositivi ci sono e `icona:chevrons-left` `icona:chevr
 4. **Tutti i profili**: un profilo di prodotto solo (compare se ce ne sono).
 
 Con un filtro acceso compare `icona:x`, che li toglie tutti.
+
+Sopra l'elenco, `tasto:download` **Esporta** scarica in PDF o CSV gli apparati filtrati. Solo amministratori
+([Esporta](../INTERFACCIA.md#esporta)).
 
 ## La tabella
 

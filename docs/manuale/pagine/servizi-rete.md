@@ -1,8 +1,8 @@
 ---
 percorso: /servizi-rete
 titolo: Porte e servizi — ogni porta aperta, cosa risponde, cosa sistemare
-versione: 0.9.1367
-aggiornata: 2026-11-26
+versione: 0.9.1532
+aggiornata: 2026-12-08
 ---
 
 ## Porte e servizi {#porte}
@@ -49,6 +49,9 @@ sonda solo quella. È spento mentre un giro è già in corso. Durante il giro co
 
 Ogni filtro scelto (riquadro, rete, host, porta, prodotto, ricerca) diventa un'etichetta accanto ai pulsanti: un clic
 sulla sua `icona:x` lo toglie. I filtri restano cambiando **Raggruppa per**.
+
+In testa all'elenco, `tasto:download` **Esporta** scarica le porte e i servizi filtrati, in PDF o CSV. Solo
+amministratori ([Esporta](../INTERFACCIA.md#esporta)).
 
 ### L'elenco
 

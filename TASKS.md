@@ -22,8 +22,8 @@ Guide rimaste indietro rispetto alla pagina (cercata nel testo la novità di dic
 
 | Guida | Cosa manca | Fatto |
 |---|---|---|
-| `vulnerabilities`, `traffico`, `arp-table`, `software`, `port-map`, `active-directory`, `servizi-rete`, `security-alerts`, `networks-id` | il pulsante «Esporta» (PDF e CSV), 08/12; c'è solo in `discovery`, `networks`, `settings` | [ ] |
-| `discovery`, `inventory`, `inventory-abbinamenti` | «Conferma le proposte», un asset per apparato da solo, valore unico fra apparato e asset (08/12) | [ ] |
+| `vulnerabilities`, `traffico`, `arp-table`, `software`, `port-map`, `active-directory`, `servizi-rete`, `security-alerts`, `networks-id`, `networks`, `discovery`, `devices`, `settings` (utenti), `INTERFACCIA.md` | il pulsante «Esporta», spiegato una volta in `INTERFACCIA.md#esporta` | [x] 08/12, etichette dal codice |
+| `discovery`, `inventory-abbinamenti` | «Conferma le proposte» (`inventory`, `inventory-assignees` e `objects-id` erano già aggiornate: la tabella di prima sbagliava) | [x] 08/12 |
 | `vulnerabilities-scansioni` (ferma al 30/11) | colonne ultima buona, prossima prevista e stato; riquadro «Chi ha cambiato cosa» (03/12) | [ ] |
 | `vulnerabilities-scansioni-rapporto` | riquadro delle reti bloccate o scadute con lo sblocco; da controllare filtri «Rete» e «Scansione» (03/12) | [ ] |
 | `zabbix`, `cliente-monitoring` | «Prendi in carico», «Commenta», «Chiudi» (06/12) e «Apri in Grafana» (07/12) | [ ] |
@@ -41,7 +41,9 @@ A posto, guardate: `dashboard`, `vetrina-chiave` e `vetrina-anteprima` (schermo 
 `protezione-tentativi` (Honeypot), `archivio` (cinque schede), `objects-id` (riquadro «Asset»), `networks`, `port-map`
 (due viste), `traffico` (flussi, destinazioni, telecamere), `moduli-chiave`.
 
-- [ ] Riccardo: da quale riga cominciare.
+- [x] Riccardo, 08/12: «Sì, da lì» (Esporta e Asset/Assegnazione).
+- [ ] Schermate delle guide toccate: non rifatte (domanda aperta). `discovery` e `interfaccia` mostrano ancora il vecchio
+  pulsante; il selettore in `*.schermate.json` è già corretto.
 - [ ] Riccardo: il dépliant in `~/Progetti/Domarc/marketing/depliant-da-ipam` (un dépliant e un volantino di 6 pagine,
   HTML e PDF) si tiene allineato qui oppure no.
 - [ ] Artefatto: i «flussi dagli apparati» sono entrati dal CHANGELOG; schermata non fatta.

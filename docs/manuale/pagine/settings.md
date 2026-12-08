@@ -1,8 +1,8 @@
 ---
 percorso: /settings, /settings/features, /settings/updates, /appliance, /integrations, /launchpad
 titolo: Impostazioni e Config — utenti, aggiornamenti, moduli e configurazione tecnica
-versione: 0.9.1367
-aggiornata: 2026-11-26
+versione: 0.9.1532
+aggiornata: 2026-12-08
 ---
 
 ## A cosa serve
@@ -35,6 +35,8 @@ Quando c'è una versione nuova del programma, sopra le schede compare un'etichet
 (installata v0.9.1367)»: un clic porta alla scheda Aggiornamenti.
 
 ## Utenti {#utenti}
+
+Sopra l'elenco, `tasto:download` **Esporta** scarica gli utenti dell'applicazione in PDF o CSV, senza password ([Esporta](../INTERFACCIA.md#esporta)).
 
 Gli account che possono entrare in DA-IPAM. La scheda è solo per gli amministratori: chi è in sola lettura vede
 la scritta «La gestione degli utenti è riservata agli amministratori».

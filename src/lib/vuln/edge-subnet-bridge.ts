@@ -778,7 +778,7 @@ type ScannerAttivo = NonNullable<ReturnType<typeof getActiveEdgeScanner>>;
 async function idReteSullaSonda(scanner: ScannerAttivo, cidr: string): Promise<number | null> {
   const lookup = await edgeApiGet<{ found: boolean; network_id?: number }>(
     scanner,
-    `/api/v1/networks/lookup?cidr=${encodeURIComponent(cidr)}`,
+    `/api/v1/networks/lookup?cidr=${encodeURIComponent(cidr)}&credenziali=0`,
   );
   return lookup.found && lookup.network_id != null ? lookup.network_id : null;
 }

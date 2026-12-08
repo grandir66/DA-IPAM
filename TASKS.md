@@ -140,6 +140,8 @@ Riccardo: «La pagina Abbinamenti, che adesso è sotto Inventario, in realtà po
 - [x] Guardata la riga di stato sull'hub 533 (08/12): «lettura in corso…», poi «collegato». Resta lenta: «collegato» dopo 6 s anche alla seconda apertura, l'elenco dopo 7 s, e nello stesso momento `/api/cambiamenti` ci mette 6,5 s: è il server occupato, va col lavoro sui tempi delle pagine.
 - [x] Lentezza del rapporto (Riccardo, 08/12: «Sì, guardalo»): era `/api/vulnerabilities/scansioni/giri`, 6 s da sola, senza indice dei rilievi per scansione. Aggiunto `idx_vuln_findings_run` (prova su copia dei dati dell'hub: 870 ms → 15 ms).
 - [x] Rimisurato sull'hub 533 (08/12, indice presente): `giri` 6 s → 0,2 s; «collegato» dopo 1,0 s, elenco dopo 1,7 s (prima 6-7 s). Alla prima apertura dopo un riavvio lo stato di Edge aspetta ancora la lettura vera (6 s), l'elenco no.
+- [x] Riccardo, 08/12: «rendi veloce anche la lettura fresca di Edge». Misura sull'hub 533: salute 10 ms, profili 0,2 s, ogni lookup 0,65 s (la sonda chiede le credenziali a Greenbone), 15 reti; chiederle tutte insieme non aiuta (3,7 s). Rimedio: `credenziali=0` sul lookup, lato sonda in DA-Vul-can ramo `lookup-veloce` (prova verde), lato IPAM qui.
+- [ ] La sonda dell'hub 533 va aggiornata col ramo `lookup-veloce` di DA-Vul-can (fusione in `main` e pubblicazione: da confermare con Riccardo, arriva anche alle sonde dei clienti), poi rimisurare.
 - [ ] Trappola vista: sull'hub `/api/version` dà la versione del codice scaricato, non della build che gira (il 07/12 diceva 0.9.1515 con la build delle 20:23).
 
 ## 2026-12-07 — Menu: «Network» diviso in aree (Riccardo: «una parte estremamente troppo ricca per essere collassata su un'unica voce»)

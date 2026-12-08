@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-08 — Rapporto VA: si apre in meno di un secondo
+
+### Corretto
+- Il rapporto VA ci metteva 6-7 secondi ad aprirsi sull'hub 533: l'elenco delle scansioni per il filtro «Scansione» rileggeva tutti i rilievi per ogni giro e intanto teneva ferme le altre letture della pagina. Aggiunto l'indice dei rilievi per scansione (`idx_vuln_findings_run`): su una copia dei dati dell'hub la lettura passa da 870 ms a 15 ms.
+
 ## 2026-12-08 — «Esporta» sugli elenchi: report in PDF e in CSV
 
 Riccardo: «per tutte le pagine che hanno delle liste, la possibilità di creare un report specifico esportabile in PDF o anche in CSV». Un pulsante «Esporta» nell'intestazione dell'elenco scarica quello che si vede, con i filtri e l'ordinamento attivi: tutte le righe, non solo la pagina. Il PDF porta il nome del cliente, il titolo, data e ora, i filtri e il numero di righe; il CSV si apre in Excel. Le colonne sono scelte una per una, così password e community non escono; lo scarica solo un amministratore, come le altre esportazioni. Per il PDF è entrata la libreria pdfkit: nel progetto non ce n'era una.

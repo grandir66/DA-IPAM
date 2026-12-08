@@ -3178,6 +3178,9 @@ CREATE INDEX IF NOT EXISTS idx_wazuh_netproto_agent ON wazuh_netproto(agent_id);
 CREATE INDEX IF NOT EXISTS idx_vuln_findings_host ON vuln_findings(host_id, scanned_at DESC);
 CREATE INDEX IF NOT EXISTS idx_vuln_findings_ip ON vuln_findings(ip, scanned_at DESC);
 CREATE INDEX IF NOT EXISTS idx_vuln_findings_ip_run ON vuln_findings(ip, scan_run_id);
+-- Per scansione (08/12/2026): senza, l'elenco delle scansioni del rapporto VA rileggeva tutti i rilievi per ogni giro
+-- e teneva fermo il server 6 secondi sull'hub 533 (215.000 rilievi); con l'indice 15 ms su una copia degli stessi dati.
+CREATE INDEX IF NOT EXISTS idx_vuln_findings_run ON vuln_findings(scan_run_id, host_id, ip);
 CREATE INDEX IF NOT EXISTS idx_vuln_findings_severity ON vuln_findings(severity);
 CREATE INDEX IF NOT EXISTS idx_vuln_findings_cve ON vuln_findings(cve_id);
 CREATE INDEX IF NOT EXISTS idx_vuln_scan_runs_scanner ON vuln_scan_runs(scanner_id, finished_at DESC);

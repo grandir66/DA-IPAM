@@ -137,6 +137,8 @@ Riccardo: «La pagina Abbinamenti, che adesso è sotto Inventario, in realtà po
 - [x] Guardata l'unione sull'hub 533 (08/12, build col commit della 0.9.1515): 173 prodotti invece di 177, «imagemagick» è una riga sola con 17 vulnerabilità.
 - [x] «Edge stato non letto»: non era un guasto, la lettura dello stato dura 5 s (misura sull'hub 533, risposta 200 «acceso») e intanto la scritta diceva «non letto». Ora «lettura in corso…» e ultimo stato tenuto in memoria dal server (`?memoria=1`), poi quello fresco (tsc ed eslint puliti).
 - [x] Guardata la riga di stato sull'hub 533 (08/12): «lettura in corso…», poi «collegato». Resta lenta: «collegato» dopo 6 s anche alla seconda apertura, l'elenco dopo 7 s, e nello stesso momento `/api/cambiamenti` ci mette 6,5 s: è il server occupato, va col lavoro sui tempi delle pagine.
+- [x] Lentezza del rapporto (Riccardo, 08/12: «Sì, guardalo»): era `/api/vulnerabilities/scansioni/giri`, 6 s da sola, senza indice dei rilievi per scansione. Aggiunto `idx_vuln_findings_run` (prova su copia dei dati dell'hub: 870 ms → 15 ms).
+- [ ] Rimisurare l'apertura sull'hub 533 con l'indice.
 - [ ] Trappola vista: sull'hub `/api/version` dà la versione del codice scaricato, non della build che gira (il 07/12 diceva 0.9.1515 con la build delle 20:23).
 
 ## 2026-12-07 — Menu: «Network» diviso in aree (Riccardo: «una parte estremamente troppo ricca per essere collassata su un'unica voce»)

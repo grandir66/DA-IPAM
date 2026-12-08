@@ -1,7 +1,7 @@
 # Appliance Suricata collegata a DA-IPAM — analisi e progetto
 
-> Spec dell'08/12/2026, chiesta da Riccardo. **Stato: bozza, da approvare.** Nessun codice, nessuna VM creata,
-> niente installato: questo giro è ricerca e progetto.
+> Spec dell'08/12/2026, chiesta da Riccardo. **Stato: le otto scelte di fondo approvate da Riccardo l'08/12 («Sì a tutte»); prova in corso (§7).**
+> Nessun codice dell'interfaccia.
 > Deriva da: spec del collector `2026-11-20-collector-traffico-design.md`, spec della sonda
 > `2026-11-23-sonda-avanzata-zeek-design.md` (sezione «Dopo»: «Suricata o un altro motore a firme: terzo profilo o
 > aggiunta all'avanzato»), `collector-traffico/README.md`, `TASKS.md` del 23/11 e dell'08/12.
@@ -13,7 +13,11 @@ utente, di gestione delle regole e di analisi dei dati. In questa VM, in questo 
 installato Suricata per l'analisi di pacchetti e l'analisi passiva delle anomalie e della sicurezza», in sei punti:
 ricerca, cosa si ottiene, dimensionamento, come portare il traffico, prova virtuale, eventuale PC.
 
-## 0. Domande a Riccardo (servono per partire con la prova)
+## 0. Domande a Riccardo — **risposta dell'08/12/2026: «Sì a tutte»**
+
+Tutte e otto confermate: profilo del collector, solo ascolto, Debian 13 col pacchetto (Docker per le macchine non
+nostre), IPAM scrive le regole con un secondo gettone, sole fonti gratuite, l'appliance scarica le regole da sola,
+VM di prova su DA-PX-03, catture pubbliche. Restano scritte qui sotto com'erano.
 
 1. **Suricata come profilo in più del collector di traffico** (stessa VM, stessa copia del traffico, stesso canale
    verso IPAM), accanto a Zeek, e non un'appliance separata con un canale suo. Confermi? (§1)

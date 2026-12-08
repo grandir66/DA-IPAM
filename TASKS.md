@@ -10,9 +10,9 @@ Proposta da confermare: Suricata è un **profilo in più del collector di traffi
 - [x] 2. Cosa si ottiene dal pacchetto nella versione più aggiornata (spec §3: tipi di evento EVE, cosa ne fa IPAM, cosa è doppione di Zeek, cosa è dato sensibile).
 - [~] 3. Dimensionamento della VM o del device (spec §4): fasce con le fonti; la RAM con ET Open intero **non ha una fonte**, la dà la prova.
 - [x] 4. Come portare il traffico (spec §5): SPAN, TAP, scheda dedicata, la copia con `tc` che c'è già. Trappola trovata: sui nodi il GRO è acceso e la copia parte dopo la fusione dei pacchetti, che a Suricata rompe il tracciamento TCP (§5.4): da misurare.
-- [ ] 5. Prova in ambiente virtuale (spec §7, quattro fasi): **aspetta il sì di Riccardo**. VM nuova su DA-PX-03, mai la 423 né DA-PX-01.
+- [~] 5. Prova in ambiente virtuale (spec §7, quattro fasi): approvata l'08/12, in corso. VM nuova su DA-PX-03, mai la 423 né DA-PX-01.
 - [ ] 6. Eventuale PC fisico (spec §4.3: quando serve e com'è fatto): si decide coi numeri della prova.
-- [ ] Riccardo risponde alle otto domande in testa alla spec (profilo del collector; solo ascolto; Debian 13 o Docker; IPAM scrive sul collector; fonti gratuite; uscita su internet per le regole; VM di prova; catture pubbliche).
+- [x] Riccardo, 08/12: «Sì a tutte» alle otto domande in testa alla spec (profilo del collector; solo ascolto; Debian 13 o Docker; IPAM scrive sul collector; fonti gratuite; uscita su internet per le regole; VM di prova; catture pubbliche).
 - [ ] Da coordinare con la sessione del SIEM: gli avvisi della nostra appliance entrano da una strada sola (collector, non Wazuh), l'area «Altri NDR (Suricata, Zeek)» resta per le sonde degli altri.
 - [ ] Dopo l'approvazione: piano in `docs/superpowers/plans/`, tavola grafica delle pagine oggetto per oggetto.
 

@@ -11,8 +11,8 @@ un secondo gettone, solo per regole e chiave dei riservati. I valori riservati l
 memoria e li cifra subito con la chiave pubblica del cliente: l'appliance non li sa rileggere, solo IPAM li decifra.
 **Spec:** `docs/superpowers/specs/2026-12-08-appliance-suricata.md` (§6, §7 bis, §7 ter).
 **Livello di controllo:** **completo** per i passi S7, S8, S9 (zona rossa: credenziali e dati personali) e per S3
-(prima scrittura sul collector); **leggero** per gli altri. Proposto l'08/12, da confermare da Riccardo.
-**Stato:** bozza · **Ultimo aggiornamento:** 2026-12-08 15:00
+(prima scrittura sul collector); **leggero** per gli altri. Deciso da Riccardo l'08/12 («Sì, approvato»).
+**Stato:** approvato · **Ultimo aggiornamento:** 2026-12-08 16:00
 
 ## Vincoli globali
 

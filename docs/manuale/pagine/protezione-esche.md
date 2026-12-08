@@ -2,7 +2,7 @@
 percorso: /protezione/esche
 titolo: Esche — finti servizi per scoprire chi esplora la rete
 versione: 0.9.1367
-aggiornata: 2026-12-02
+aggiornata: 2026-12-08
 ---
 
 ## A cosa serve
@@ -21,7 +21,11 @@ Le scelte si fanno qui e si applicano con un pulsante solo: finché non si preme
 **Esche** dice se sono spente, accese (e quante) o accese con il servizio fermo, e come sono fatte: un servizio a
 parte, senza privilegi, e le password provate non si conservano mai. A destra:
 
-- **Risposte lente: sì / no**: sceglie se far aspettare chi scansiona; un clic cambia la scelta;
+- **Fai rispondere OpenCanary / Torna al servizio di DA-IPAM**: sceglie chi fa le esche. Con OpenCanary le esche FTP,
+  Telnet, SSH, MySQL, Desktop remoto e la pagina di login sono servizi finti più credibili; la condivisione Windows (SMB)
+  resta al servizio di DA-IPAM. Le password provate non si conservano in nessuno dei due casi. OpenCanary va installato
+  sulla macchina prima (lo fa un tecnico): se manca, **Applica** si rifiuta e lo dice;
+- **Risposte lente: sì / no**: sceglie se far aspettare chi scansiona (solo col servizio di DA-IPAM); un clic cambia la scelta;
 - **Applica**: rende vere le scelte. È spento finché non c'è niente da applicare.
 
 ## Il pannello «Finti servizi presentati alla rete»

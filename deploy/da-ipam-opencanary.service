@@ -1,0 +1,39 @@
+# DA-IPAM — le esche fatte da OpenCanary (Protezione; ADR 0041; Riccardo, 08/12/2026).
+# Utenza effimera senza alcun privilegio: i servizi finti ascoltano su porte ALTE (20021…), e la tabella nftables
+# `inet daipam_esche` ci porta le porte finte. L'unico registro è il gestore `daipam_opencanary.Gestore`, che
+# toglie la password prima di scrivere in StateDirectory: nessun file di OpenCanary con le password in chiaro.
+# La configurazione /etc/opencanaryd/opencanary.conf la scrive `scripts/accessi/da-ipam-accessi.sh esche`, che
+# installa questa unità sostituendo @APP_DIR@ e @OPENCANARY@ (la cartella del venv, predefinita /opt/opencanary).
+[Unit]
+Description=DA-IPAM: esche (OpenCanary)
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=da-ipam-opencanary
+StateDirectoryMode=0750
+WorkingDirectory=/
+Environment=PYTHONPATH=@APP_DIR@/scripts/esche/opencanary
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=@OPENCANARY@/bin/twistd --nodaemon --pidfile= --python @OPENCANARY@/bin/opencanary.tac
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryMax=192M
+TasksMax=32
+
+[Install]
+WantedBy=multi-user.target

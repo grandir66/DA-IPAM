@@ -59,12 +59,16 @@ function esegui(comando: string, argomenti: string[]): Promise<string | null> {
 
 /** Dove systemd tiene lo stato del servizio delle esche (`StateDirectory`, con utenza effimera sta sotto `private`). */
 export const DIR_EVENTI_ESCHE = "/var/lib/private/da-ipam-esche";
+/** Lo stesso per OpenCanary come motore delle esche (08/12/2026): il gestore nostro ci scrive righe della stessa forma. */
+export const DIR_EVENTI_OPENCANARY = "/var/lib/private/da-ipam-opencanary";
+/** Prefisso delle sue chiavi in `escheLetti`: i nomi dei file sono uguali a quelli del servizio nostro. */
+export const PREFISSO_OPENCANARY = "opencanary/";
 
 /**
  * Le righe nuove di ogni file `eventi-*.jsonl`, e aggiorna `letti` (nome → byte). Al più 2000 righe per giro: un
  * visitatore che martella le esche non riempie la memoria; il resto si legge al giro dopo.
  */
-export function leggiEventiEsche(letti: Record<string, number>, dir = DIR_EVENTI_ESCHE): Map<string, string[]> {
+export function leggiEventiEsche(letti: Record<string, number>, dir = DIR_EVENTI_ESCHE, prefisso = ""): Map<string, string[]> {
   const esito = new Map<string, string[]>();
   let file: string[];
   try {
@@ -78,7 +82,7 @@ export function leggiEventiEsche(letti: Record<string, number>, dir = DIR_EVENTI
     const percorso = unisci(dir, f);
     try {
       const lungo = fs.statSync(percorso).size;
-      const da = Math.min(letti[f] ?? 0, lungo);
+      const da = Math.min(letti[prefisso + f] ?? 0, lungo);
       if (lungo === da) continue;
       const fd = fs.openSync(percorso, "r");
       const blocco = Buffer.alloc(Math.min(lungo - da, 2 * 1024 * 1024));
@@ -89,13 +93,17 @@ export function leggiEventiEsche(letti: Record<string, number>, dir = DIR_EVENTI
       if (fine < 0) continue;
       const righe = blocco.subarray(0, fine).toString("utf8").split("\n").filter(Boolean).slice(0, tetto);
       tetto -= righe.length;
-      esito.set(f, righe);
-      letti[f] = da + fine + 1;
+      esito.set(prefisso + f, righe);
+      letti[prefisso + f] = da + fine + 1;
     } catch (e) {
       console.error("[tentativi] eventi delle esche non letti:", e instanceof Error ? e.message : e);
     }
   }
-  for (const k of Object.keys(letti)) if (!file.includes(k)) delete letti[k];
+  // Si dimenticano solo i file spariti di QUESTA cartella: le chiavi dell'altra hanno il loro prefisso.
+  for (const k of Object.keys(letti)) {
+    const mia = prefisso ? k.startsWith(prefisso) : !k.includes("/");
+    if (mia && !file.includes(k.slice(prefisso.length))) delete letti[k];
+  }
   return esito;
 }
 
@@ -140,7 +148,8 @@ export async function giroTentativi(adesso = new Date()): Promise<EsitoGiroTenta
   }
 
   // Esche: le righe nuove dei file scritti dal servizio (cartella di systemd, leggibile solo da root).
-  for (const [nome, righe] of leggiEventiEsche(stato.escheLetti)) {
+  const eventi = [...leggiEventiEsche(stato.escheLetti), ...leggiEventiEsche(stato.escheLetti, DIR_EVENTI_OPENCANARY, PREFISSO_OPENCANARY)];
+  for (const [nome, righe] of eventi) {
     void nome;
     for (const r of righe) {
       const t = tentativoDaEvento(r);

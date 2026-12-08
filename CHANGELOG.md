@@ -6,6 +6,12 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-08 — Esche: OpenCanary come motore, scelto dalla pagina
+
+### Aggiunto
+- Nella scheda Esche il pulsante «Fai rispondere OpenCanary»: FTP, Telnet, SSH, MySQL, RDP e la pagina di login finta le fa OpenCanary, che ha servizi finti più credibili dei nostri; SMB resta al servizio di DA-IPAM, perché quello di OpenCanary ha bisogno di Samba. Riccardo, 08/12: «per evitare di sviluppare una soluzione separata». Spento di serie: il motore resta quello nostro finché non lo si sceglie.
+- OpenCanary gira come servizio a sé senza privilegi (`deploy/da-ipam-opencanary.service`, utenza effimera, porte alte come le nostre esche); `scripts/esche/opencanary/installa-opencanary.sh` lo installa in un venv con versione fissata.
+- Il suo unico registro è un gestore nostro (`scripts/esche/opencanary/daipam_opencanary.py`), che scrive nella forma delle nostre esche: «Chi ha provato a entrare», gli avvisi e i blocchi non cambiano. OpenCanary scrive in chiaro le password provate; il gestore ne tiene solo lunghezza e impronta e butta il resto prima di scrivere, quindi il file con le password non nasce (ADR 0041, punto 7).
 ## 2026-12-08 — «Aggiorna ora» riprova a scaricare
 
 - **Corretto** — L'aggiornamento prova tre volte a scaricare da GitHub prima di dire «git fetch fallito». Perché: Riccardo, 08/12, «Aggiornamento non riuscito: impossibile scaricare da GitHub»; sull'hub 533 il download non c'entrava, un altro `git fetch` sulla stessa cartella teneva il blocco del ramo in quell'istante (15:03 e 15:13 UTC).

@@ -14,9 +14,9 @@ after(() => fs.rmSync(DIR, { recursive: true, force: true }));
 test("l'elenco delle esche dell'applicazione è quello del servizio, e il file si rilegge uguale", async () => {
   const servizio = (await import(path.join(process.cwd(), "scripts/esche/da-ipam-esche.mjs"))) as { ESCHE: Record<string, { porta: number; ascolta: number }> };
   assert.deepEqual(Object.fromEntries(NOMI_ESCHE.map((n) => [n, { porta: ESCHE[n].porta, ascolta: ESCHE[n].ascolta }])), servizio.ESCHE);
-  assert.deepEqual(leggiConfEsche(scriviConfEsche({ accese: ["web", "telnet"], lente: true })), { accese: ["telnet", "web"], lente: true });
+  assert.deepEqual(leggiConfEsche(scriviConfEsche({ accese: ["web", "telnet"], lente: true, motore: "nostro" })), { accese: ["telnet", "web"], lente: true, motore: "nostro" });
   // Un nome fuori elenco nel file non diventa un'esca.
-  assert.deepEqual(leggiConfEsche("ESCHE=telnet,shell,telnet\n"), { accese: ["telnet"], lente: false });
+  assert.deepEqual(leggiConfEsche("ESCHE=telnet,shell,telnet\n"), { accese: ["telnet"], lente: false, motore: "nostro" });
 });
 
 // Forma vera scritta dal servizio sul laboratorio il 26/11/2026 (indirizzo sostituito).

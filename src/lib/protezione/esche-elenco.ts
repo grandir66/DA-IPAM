@@ -20,10 +20,27 @@ export function eNomeEsca(v: string): v is NomeEsca {
   return (NOMI_ESCHE as readonly string[]).includes(v);
 }
 
+/**
+ * Chi fa le esche (Riccardo, 08/12/2026: OpenCanary «per evitare di sviluppare una soluzione separata»).
+ * `nostro` = il servizio in `scripts/esche/da-ipam-esche.mjs`; `opencanary` = OpenCanary con il gestore del
+ * registro in `scripts/esche/opencanary/daipam_opencanary.py`, che toglie la password prima di scrivere.
+ * OpenCanary non ha un SMB che stia in piedi da solo: con `opencanary` l'esca SMB resta al servizio nostro.
+ */
+export const MOTORI_ESCHE = ["nostro", "opencanary"] as const;
+export type MotoreEsche = (typeof MOTORI_ESCHE)[number];
+export const SERVE_OPENCANARY: readonly NomeEsca[] = ["ftp", "telnet", "ssh", "mysql", "rdp", "web"];
+
 export interface ConfEsche {
   accese: NomeEsca[];
-  /** Risposte lente: chi scansiona resta appeso su ogni porta finta. */
+  /** Risposte lente: chi scansiona resta appeso su ogni porta finta. Solo il servizio nostro le sa fare. */
   lente: boolean;
+  motore: MotoreEsche;
+}
+
+/** Le esche accese che toccano a ciascun servizio. */
+export function divisioneEsche(c: ConfEsche): { nostro: NomeEsca[]; opencanary: NomeEsca[] } {
+  if (c.motore !== "opencanary") return { nostro: [...c.accese], opencanary: [] };
+  return { nostro: c.accese.filter((n) => !SERVE_OPENCANARY.includes(n)), opencanary: c.accese.filter((n) => SERVE_OPENCANARY.includes(n)) };
 }
 
 export function leggiConfEsche(testo: string): ConfEsche {
@@ -34,10 +51,10 @@ export function leggiConfEsche(testo: string): ConfEsche {
     const i = riga.indexOf("=");
     if (i > 0) valori.set(riga.slice(0, i), riga.slice(i + 1).trim());
   }
-  return { accese: [...new Set((valori.get("ESCHE") ?? "").split(/[,\s]+/).filter(eNomeEsca))], lente: valori.get("ESCHE_LENTE") === "si" };
+  return { accese: [...new Set((valori.get("ESCHE") ?? "").split(/[,\s]+/).filter(eNomeEsca))], lente: valori.get("ESCHE_LENTE") === "si", motore: valori.get("ESCHE_MOTORE") === "opencanary" ? "opencanary" : "nostro" };
 }
 
 export function scriviConfEsche(c: ConfEsche): string {
   const accese = NOMI_ESCHE.filter((n) => c.accese.includes(n));
-  return `# Scritto da DA-IPAM (Protezione › Esche). Non si esegue: lo leggono da-ipam-accessi.sh e il servizio delle esche.\nESCHE=${accese.join(",")}\nESCHE_LENTE=${c.lente ? "si" : "no"}\n`;
+  return `# Scritto da DA-IPAM (Protezione › Esche). Non si esegue: lo leggono da-ipam-accessi.sh e il servizio delle esche.\nESCHE=${accese.join(",")}\nESCHE_LENTE=${c.lente ? "si" : "no"}\nESCHE_MOTORE=${c.motore === "opencanary" ? "opencanary" : "nostro"}\n`;
 }

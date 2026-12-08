@@ -211,6 +211,12 @@ describe("apparati via syslog", () => {
     assert.equal(e.agente, "ESET");
     assert.equal(e.ip, "192.168.4.8");
     assert.equal(e.oggetto, "192.168.4.8->192.168.4.1:5985");
+    const an = eventoDaDocumento({ agent: { id: "000", name: "da-wazuh" }, data: { lecs: { sonda: "P1-0005", entity: { id: "192.168.40.3", type: "src_ip" }, entity_hostname: "DA-PX-03.domarc.it" } } });
+    assert.equal(an.ip, "192.168.40.3");
+    assert.equal(an.oggetto, "DA-PX-03.domarc.it");
+    const mac = eventoDaDocumento({ agent: { id: "000", name: "da-wazuh" }, data: { lecs: { sonda: "P1-0005", entity: { id: "aa:bb:cc:dd:ee:ff", type: "src_mac" } } } });
+    assert.equal(mac.ip, null);
+    assert.equal(mac.oggetto, "aa:bb:cc:dd:ee:ff");
   });
   it("il riquadro agenti conta il manager per apparato", () => {
     const r = leggiEventi({ hits: { total: { value: 3000 }, hits: [] }, aggregations: {

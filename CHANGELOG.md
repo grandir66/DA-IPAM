@@ -84,6 +84,8 @@ Riccardo: «tra apparati e asset c'è una grandissima sovrapposizione… si potr
 
 ## 2026-12-07 — SIEM: la posta dell'ESVA, per dominio
 
+- **SIEM, anomalie LECS con IP e host** (08/12): le anomalie mettono l'indirizzo in `entity.id` e il nome in `entity_hostname`, non in `src_ip`: le colonne IP, Host e Oggetto restavano vuote. Ora si riempiono (un MAC va in Oggetto).
+
 ### Aggiunto
 - Pagina di ogni area del SIEM: riquadri «Rilievi importanti» (gli ultimi 8 dal livello dell'area in su, «Vedi tutti» filtra) e «Andamento per tipo» (una riga per voce con andamento e totale, il clic filtra). Per NDR ed EDR la soglia è 7, così entrano reputazione, casi medi LECS ed ESET medi. Riccardo: «per ndr contano i rilievi importanti e anche l'andamento nel tempo dei vari tipi».
 - Area **NDR ed EDR** nel SIEM (menu, panoramica, pagina): rilevamenti, casi, anomalie, reti OT e stato delle sonde LECS, eventi ESET, Suricata/Zeek. Riccardo: «sono dati importanti». Il gruppo `ids` resta fuori perché lo porta ogni allarme Stormshield.

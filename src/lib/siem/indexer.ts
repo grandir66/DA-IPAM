@@ -103,7 +103,7 @@ export const CAMPI_EVENTO = [
   "data.office365.UserId", "data.office365.ClientIP", "data.office365.ObjectId", "data.office365.Operation",
   "syscheck.path", "syscheck.event",
   // NDR ed EDR (07/12): LECS ed ESET arrivano dal manager con i loro campi; sonda, IP e oggetto stanno lì.
-  "data.lecs.sonda", "data.lecs.src_ip", "data.lecs.dest_ip", "data.lecs.dest_port", "data.lecs.dest_hostname", "data.lecs.host",
+  "data.lecs.sonda", "data.lecs.src_ip", "data.lecs.dest_ip", "data.lecs.dest_port", "data.lecs.dest_hostname", "data.lecs.host", "data.lecs.entity", "data.lecs.entity_hostname",
   "data.eset.deviceDisplayName", "data.eset.networkCommunication.remoteIpAddress", "data.eset.objectName", "data.eset.displayName",
   // File server Synology (DTS, 05/12): utente, IP e percorso stanno sotto data.synology.
   "data.synology.user", "data.synology.srcip", "data.synology.path", "data.synology.action",
@@ -135,7 +135,7 @@ export function corpoEventiArea(args: {
   const testo = (args.cerca ?? "").trim();
   if (testo) {
     // simple_query_string non dà errore sulla sintassi sbagliata: una ricerca con un apice non rompe la pagina.
-    must.push({ simple_query_string: { query: testo, default_operator: "and", lenient: true, fields: ["rule.description", "agent.name", "predecoder.hostname", "data.lecs.sonda", "data.lecs.src_ip", "data.lecs.dest_ip", "data.srcip", "data.srcuser", "data.dstuser", "data.win.eventdata.targetUserName", "data.office365.UserId", "syscheck.path", "location", "data.synology.user", "data.synology.path", "data.synology.srcip"] } });
+    must.push({ simple_query_string: { query: testo, default_operator: "and", lenient: true, fields: ["rule.description", "agent.name", "predecoder.hostname", "data.lecs.sonda", "data.lecs.src_ip", "data.lecs.dest_ip", "data.lecs.entity.id", "data.lecs.entity_hostname", "data.srcip", "data.srcuser", "data.dstuser", "data.win.eventdata.targetUserName", "data.office365.UserId", "syscheck.path", "location", "data.synology.user", "data.synology.path", "data.synology.srcip"] } });
   }
   const pagina = Math.max(0, Math.min(args.pagina ?? 0, 49));
   return {
@@ -206,6 +206,10 @@ export function eventoDaDocumento(src: Agg): EventoSiem {
   const sonda = s("data.lecs.sonda");
   const eset = scendi(src, "data.eset") ? (s("data.eset.deviceDisplayName") ?? "ESET") : null;
   const apparato = s("agent.id") === "000" ? (sonda ? `LECS ${sonda}` : eset ?? s("predecoder.hostname")) : null;
+  // Le anomalie LECS (08/12) non hanno src_ip/host: l'indirizzo sta in entity.id (tipo src_ip o dst_ip, a volte src_mac)
+  // e il nome DNS in entity_hostname.
+  const entita = s("data.lecs.entity.id");
+  const ipEntita = entita && /_ip$/.test(s("data.lecs.entity.type") ?? "") ? entita : null;
   const destinazione = s("data.lecs.dest_ip") ? [s("data.lecs.dest_hostname") ?? s("data.lecs.dest_ip"), s("data.lecs.dest_port")].filter(Boolean).join(":") : null;
   return {
     quando: s("timestamp") ?? "",
@@ -214,9 +218,9 @@ export function eventoDaDocumento(src: Agg): EventoSiem {
     descrizione: s("rule.description") ?? "",
     agenteId: apparato ? null : s("agent.id"),
     agente: apparato ?? s("agent.name"),
-    ip: s("data.srcip") ?? s("data.lecs.src_ip") ?? s("data.lecs.host") ?? s("data.eset.networkCommunication.remoteIpAddress") ?? s("data.synology.srcip") ?? s("data.win.eventdata.ipAddress") ?? s("data.office365.ClientIP") ?? (location && IPV4.test(location) && !LOCALE.test(location) ? location : null),
+    ip: s("data.srcip") ?? s("data.lecs.src_ip") ?? s("data.lecs.host") ?? ipEntita ?? s("data.eset.networkCommunication.remoteIpAddress") ?? s("data.synology.srcip") ?? s("data.win.eventdata.ipAddress") ?? s("data.office365.ClientIP") ?? (location && IPV4.test(location) && !LOCALE.test(location) ? location : null),
     utente: s("data.srcuser") ?? s("data.dstuser") ?? s("data.synology.user") ?? s("data.win.eventdata.targetUserName") ?? s("data.office365.UserId") ?? s("data.win.eventdata.subjectUserName"),
-    oggetto: destinazione ?? s("data.eset.objectName") ?? s("data.eset.displayName") ?? s("syscheck.path") ?? s("data.synology.path") ?? (cartella || null) ?? s("data.win.eventdata.objectName") ?? s("data.office365.ObjectId") ?? s("data.url"),
+    oggetto: destinazione ?? s("data.lecs.entity_hostname") ?? (entita && !ipEntita ? entita : null) ?? s("data.eset.objectName") ?? s("data.eset.displayName") ?? s("syscheck.path") ?? s("data.synology.path") ?? (cartella || null) ?? s("data.win.eventdata.objectName") ?? s("data.office365.ObjectId") ?? s("data.url"),
     tattiche: Array.isArray(tattiche) ? tattiche.filter((t): t is string => typeof t === "string") : [],
   };
 }

@@ -4272,4 +4272,5 @@ Riccardo, 08/12: «1 ok» alla proposta 1 (riscaldare prima di servire). La 2 (r
 
 - [x] Preriscaldamento 2 s dopo l'avvio invece di 20 (`src/lib/precarica-avvio.ts`). L'aggiornatore (`scripts/update.sh`) non è stato toccato.
 - [x] Nel giro anche i conti SIEM (`siem-agenti`, `siem-cve`) e il conto dell'archivio CVE (`src/lib/dashboard/precarica.ts`).
-- [ ] Subnet, Apparati e Traffico non hanno niente in memoria da riscaldare: leggono il database a ogni apertura. Metterli in memoria vuol dire decidere quanto può essere vecchio un elenco appena modificato: da chiedere a Riccardo.
+- [x] Subnet, Apparati e Traffico in memoria un minuto (Riccardo, 08/12: «Sì, un minuto»): `src/lib/elenchi-memoria.ts`, `memoriaElenco` in `memoria-breve.ts`; `server.ts` butta gli elenchi a ogni richiesta `/api/` che scrive; il preriscaldamento li rifà a ogni giro se scaduti.
+- [ ] Non misurato sull'hub dopo un riavvio vero: tempi di prima apertura di Dashboard, Subnet, Apparati, Traffico, SIEM dal Chrome di Riccardo.

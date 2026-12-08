@@ -7,6 +7,7 @@ import { precaricaCasa } from "@/lib/cliente/casa-memoria";
 import { logSicurezzaInMemoria } from "@/lib/cliente/schede/log-sicurezza";
 import { moduloAttivo, type ContestoCliente } from "@/lib/cliente/contesto";
 import { precaricaSchermoVetrina } from "@/lib/vetrina/fonti-schermo";
+import { elencoApparati, elencoSubnet, inizialeTraffico } from "@/lib/elenchi-memoria";
 import { rinfresca } from "@/lib/memoria-breve";
 import { tenantDb } from "@/lib/integrations/wazuh-alerts-db";
 import { getWazuhConfig } from "@/lib/integrations/wazuh-config";
@@ -54,6 +55,11 @@ export async function precaricaDashboard(): Promise<{ clienti: number; ms: numbe
         await rinfresca(`siem-cve:${codice}`, 120_000, () => riepilogoCve(db));
       });
       await respiro();
+      // Gli elenchi di Subnet, Apparati e Traffico: valgono un minuto, qui si rifanno se sono scaduti.
+      for (const elenco of [elencoSubnet, elencoApparati, inizialeTraffico]) {
+        withTenant(codice, () => elenco());
+        await respiro();
+      }
       // Lo schermo della dashboard senza accesso, anche se è spenta: così il suo storico giornaliero (confronto con
       // ieri, problemi per settimana) si raccoglie da subito e il giorno che la si accende ha già le settimane.
       await precaricaSchermoVetrina(codice);

@@ -206,6 +206,8 @@ Riccardo: «La pagina Abbinamenti, che adesso è sotto Inventario, in realtà po
 - [x] Riccardo, 08/12: «Sì, pubblica». DA-Vul-can 0.8.313 pubblicato (snapshot `pre-lookup-veloce-20261208` della VM 664 su DA-PX-03, deploy con ritorno automatico, `/api/ready` alla 0.8.313).
 - [x] Sonda dell'hub 533 aggiornata alla 0.8.313 l'08/12 alle 16:27 (Riccardo: «Aggiorna subito il 533»; copia `scanner-edge.db.pre-08313-20261208` accanto al database della sonda; la scansione 122 era in corso, a fine giro risulta ancora `running`: da guardare se è davvero viva). Lettura di Edge rimisurata: da 4,6 s a 1,9-2,9 s.
 - [x] Riccardo, 08/12: «Sì, una chiamata». Rotta `/networks/stato` sulla sonda (DA-Vul-can, prova verde) e DA-IPAM la usa col ripiego rete per rete.
+- [x] Rimisurato sull'hub 533 (08/12, 16:44, sonda 0.8.314, codice della 0.9.1532): quadro 1259, 1319, 1018 ms (era 4,6 s al mattino). Resta circa 1 s: 4 chiamate col gettone in fila (stato, profili, e due per la finestra), 0,19 s l'una di bcrypt.
+- [ ] Scansione 122 (prova deep di un'altra sessione): viva dopo i due riavvii della sonda, ma in `host_tempi` 192.168.4.6 e .19 restano «da_fare» mentre Greenbone li prova; guardare a fine scansione se il rapporto viene raccolto.
 - [x] (deciso sopra) Quello che resta della lettura di Edge: ogni chiamata con gettone costa 0,19 s sulla sonda (controllo bcrypt a 12 giri, una alla volta), 15 reti = 1,8 s. Strade: una rotta della sonda che dà lo stato di tutte le reti in una chiamata (un controllo solo), oppure toccare il controllo del gettone (zona rossa, serve decisione).
 - [ ] Trappola vista: sull'hub `/api/version` dà la versione del codice scaricato, non della build che gira (il 07/12 diceva 0.9.1515 con la build delle 20:23).
 

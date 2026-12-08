@@ -114,7 +114,7 @@ oppure Zeek compilato). Il resto del piano non parte.
   provata sulla 117 (`/etc/suricata/prova-b.yaml`) meno `tls`, `quic`, `ssh`, `dhcp`.
 - `suricata/disable.conf`, di serie: `group:decoder-events.rules`, `group:stream-events.rules`,
   `group:app-layer-events.rules`, `group:http-events.rules`, `group:tls-events.rules`, `group:smtp-events.rules`,
-  `group:dns-events.rules` (sono i 361.797 avvisi su 362.129 della fase A: restano come anomalie, non come avvisi).
+  `group:dns-events.rules` (sono i 361.797 avvisi su 362.129 della fase A: restano come anomalie, non come avvisi). In più i tre avvisi STUN `2016149`, `2016150`, `2033078` (26 mila in 11 ore nella fase B, traffico normale di VPN).
 - `suricata/modify.conf`: `re:. ^(drop|reject) alert` (ogni regola che blocca diventa un avviso).
 - `suricata-collector.service`: `ExecCondition` su `SURICATA=1`, `ExecStart=/usr/bin/suricata -c /etc/suricata/suricata.yaml
   --include /etc/collector-traffico/suricata/sonda.yaml --af-packet=${SCHEDA}`, `Restart=on-failure`.
@@ -243,7 +243,7 @@ export function segnaAvviso(d: Database, id: number, stato: "visto" | "falso_pos
 ```
 
 **Cosa fare:** `registraAvvisi` scarta le righe non valide (IP, intervalli, `verso` in un elenco), **scarta gli
-avvisi il cui client è una sonda nota** (`sonde.ts`) o un indirizzo di IPAM stesso, e per la stessa chiave prende il
+avvisi il cui client è una sonda nota** (`sonde.ts`) o un indirizzo di IPAM stesso (nella fase B l'hub e da-radard, `192.168.4.45`, facevano da soli un terzo degli avvisi: le sonde note devono poter contenere anche macchine che non sono IPAM), e per la stessa chiave prende il
 **massimo** di `volte` fra collector nella stessa finestra, poi somma fra finestre. La lettura sta nello stesso giro
 di `sincronizzaTraffico`, stessa transazione di cursore e righe. Un collector senza Suricata (`/v1/stato.suricata`
 diverso da `attivo`) non si interroga su `/v1/avvisi`. Rotta `GET /api/traffico/avvisi` con `requireAuth`, `PUT`

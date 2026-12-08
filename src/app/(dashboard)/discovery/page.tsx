@@ -1616,8 +1616,19 @@ export default function DiscoveryPage() {
   const colonnaReport = (id: string): ColonnaEsporta<EnrichedHost> => ({
     titolo: COLUMNS.find((c) => c.id === id)?.label ?? id,
     mono: id === "ip" || id === "mac",
-    valore: (h) => getCellText(h, id),
+    // «Profilo» a schermo è una fila di icone e per l'ordinamento un punteggio: nel report si scrive a parole.
+    valore: (h) => (id === "profilo" ? profiloAParole(h) : getCellText(h, id)),
   });
+  const profiloAParole = (h: EnrichedHost): string => {
+    const voci = ["Rilevato"];
+    if (h.device_id) voci.push("Dispositivo configurato");
+    if (h.asset_id) voci.push("Asset");
+    if (librenmsMap.get(`${h.network_id}:${h.ip}`)) voci.push("LibreNMS");
+    if (h.multihomed) voci.push("Più interfacce");
+    const mesh = meshMap.get(h.id);
+    if (mesh?.present && ((mesh.conn ?? 0) & 1) === 1) voci.push("MeshCentral in linea");
+    return voci.join(" · ");
+  };
   const altriIpReport: ColonnaEsporta<EnrichedHost> = { titolo: "Altri IP", valore: (h) => altriIpCsv(h.cluster) };
   const colonneReportPdf = COLONNE_PDF_APPARATI.map(colonnaReport);
   const colonneReportCsv = [...COLUMNS.map((c) => colonnaReport(c.id)), altriIpReport];

@@ -1,0 +1,137 @@
+"use client";
+
+/**
+ * «Esporta»: il pulsante dei report degli elenchi (Riccardo, 08/12/2026). Uno per elenco, nella sua intestazione.
+ *
+ * La pagina dichiara le colonne una per una (mai «tutte quelle della tabella»: password, community e chiavi non
+ * escono) e passa le righe che sta mostrando, già filtrate e ordinate: tutte, non solo la pagina visibile.
+ * `righe` può essere una funzione, anche asincrona: i dati si leggono al clic, l'apertura della pagina non paga niente.
+ */
+import { useState } from "react";
+import { Download, FileSpreadsheet, FileText } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useEAdmin } from "@/hooks/use-e-admin";
+import { parseDbDate } from "@/lib/db-date";
+
+export interface ColonnaEsporta<T> {
+  titolo: string;
+  valore: (riga: T) => string | number | null | undefined;
+  /** Numeri e conteggi a destra. */
+  allinea?: "dx";
+  /** Valori tecnici in monospazio: IP, MAC, CIDR, porte. */
+  mono?: boolean;
+}
+
+export interface EsportaElencoProps<T> {
+  /** Titolo del report: «Apparati», «Host della rete 192.168.1.0/24». */
+  titolo: string;
+  /** Base del nome del file: minuscole, cifre e trattini. */
+  nomeFile: string;
+  colonne: ColonnaEsporta<T>[];
+  /** Le righe filtrate e ordinate, o la funzione che le legge al clic. */
+  righe: T[] | (() => T[] | Promise<T[]>);
+  /** Filtri attivi, come si leggono: «Stato: in linea». I vuoti si scartano. */
+  filtri?: Array<string | null | undefined | false>;
+  /** Ordinamento attivo, come si legge: «Nome, crescente». */
+  ordinamento?: string | null;
+  /** Solo l'icona, per le intestazioni strette. */
+  compatto?: boolean;
+  className?: string;
+}
+
+const MAX_PDF = 5000;
+
+function nomeDaRisposta(res: Response, ripiego: string): string {
+  const m = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "");
+  return m?.[1] ?? ripiego;
+}
+
+export function EsportaElenco<T>({ titolo, nomeFile, colonne, righe, filtri, ordinamento, compatto, className }: EsportaElencoProps<T>) {
+  const eAdmin = useEAdmin();
+  const [inCorso, setInCorso] = useState<"csv" | "pdf" | null>(null);
+
+  async function esporta(formato: "csv" | "pdf") {
+    if (inCorso) return;
+    setInCorso(formato);
+    try {
+      const dati = typeof righe === "function" ? await righe() : righe;
+      if (formato === "pdf" && dati.length > MAX_PDF) {
+        toast.error(`Il PDF arriva a ${MAX_PDF.toLocaleString("it-IT")} righe, qui sono ${dati.length.toLocaleString("it-IT")}: restringi i filtri o scarica il CSV.`);
+        return;
+      }
+      const res = await fetch("/api/report/esporta", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          formato,
+          titolo,
+          nomeFile,
+          filtri: (filtri ?? []).filter((f): f is string => typeof f === "string" && f.trim() !== ""),
+          ordinamento: ordinamento || undefined,
+          colonne: colonne.map((c) => ({ titolo: c.titolo, allinea: c.allinea, mono: c.mono })),
+          righe: dati.map((r) => colonne.map((c) => {
+            const v = c.valore(r);
+            if (v === null || v === undefined || v === "") return null;
+            return typeof v === "number" ? (Number.isFinite(v) ? v : null) : String(v).slice(0, 4000);
+          })),
+        }),
+      });
+      if (!res.ok) {
+        const errore = (await res.json().catch(() => null)) as { error?: string } | null;
+        toast.error(errore?.error ?? `Esportazione non riuscita (${res.status})`);
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nomeDaRisposta(res, `${nomeFile}.${formato}`);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.success(`${formato === "pdf" ? "PDF" : "CSV"} scaricato: ${dati.length.toLocaleString("it-IT")} ${dati.length === 1 ? "riga" : "righe"}`);
+    } catch (e) {
+      toast.error(e instanceof Error ? `Esportazione non riuscita: ${e.message}` : "Esportazione non riuscita");
+    } finally {
+      setInCorso(null);
+    }
+  }
+
+  const titoloPulsante = !eAdmin
+    ? "Le esportazioni le scarica solo un amministratore"
+    : "Scarica l'elenco che vedi, con i filtri attivi: tutte le righe, non solo questa pagina";
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button variant="outline" size={compatto ? "icon" : "sm"} disabled={!eAdmin || inCorso !== null} title={titoloPulsante} aria-label="Esporta l'elenco" className={className}>
+            <Download className={compatto ? "h-4 w-4" : "h-4 w-4 mr-1.5"} />
+            {!compatto && (inCorso ? "Esporto…" : "Esporta")}
+          </Button>
+        }
+      />
+      <DropdownMenuContent align="end" className="min-w-56">
+        <DropdownMenuItem onClick={() => void esporta("pdf")}>
+          <FileText className="h-4 w-4 mr-2" />
+          <span>PDF <span className="text-muted-foreground">— report da leggere o stampare</span></span>
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => void esporta("csv")}>
+          <FileSpreadsheet className="h-4 w-4 mr-2" />
+          <span>CSV <span className="text-muted-foreground">— si apre in Excel</span></span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** Data e ora italiane per una cella del report, da un valore del database (UTC): «08/12/2026 14:35». Vuoto se manca. */
+export function dataOraReport(v: string | number | Date | null | undefined): string {
+  if (v === null || v === undefined || v === "") return "";
+  const d = parseDbDate(v);
+  if (Number.isNaN(d.getTime())) return typeof v === "string" ? v : "";
+  return new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(d).replace(",", "");
+}

@@ -1,5 +1,17 @@
 # TASKS — DA-IPAM
 
+## 2026-12-08 — Report esportabili dalle liste
+
+Riccardo, 08/12: «per tutte le pagine che hanno delle liste, la possibilità di creare un report specifico esportabile in PDF o eventualmente anche in CSV […] per gli apparati presenti, per gli utenti, per le vulnerabilità, per i flussi di traffico, per i dati delle subnet, per tutto quello dove ritieni che possa esserci un'esportabilità».
+
+Come è fatto: un meccanismo solo. Il pulsante «Esporta» (`src/components/shared/esporta-elenco.tsx`, menu PDF / CSV) manda a `POST /api/report/esporta` le colonne scelte una per una e le righe che la pagina ha già filtrato e ordinato (tutte, non la pagina visibile); il server impagina (`src/lib/report/`). Nessuna lettura del database nell'esportazione, niente al caricamento della pagina. Solo amministratori, come le altre esportazioni. PDF con pdfkit (dipendenza nuova: nel repo non c'era nessuna libreria PDF) e Signika; tetto di 5.000 righe per il PDF, oltre si scarica il CSV.
+
+- [x] Meccanismo comune: CSV (`;`, BOM, CRLF) e PDF (A4 orizzontale, cliente, titolo, data e ora italiane, filtri, ordinamento, numero di righe, testata ripetuta, pagina x di y). Prova `src/lib/report/__tests__/report.test.ts`.
+- [x] Apparati (`devices/page.tsx`).
+- [ ] Tavola del pulsante e PDF d'esempio a Riccardo.
+- [ ] Utenti, vulnerabilità, traffico, subnet.
+- [ ] Le altre pagine con elenco.
+
 ## 2026-12-07 — Tempi di apertura di ogni pagina, dal Chrome di Riccardo («è diventato parecchio lento nell'apertura di molte pagine»)
 
 Misura: 39 pagine aperte una per una dal Chrome di Riccardo (utenza sua, hub 533), più il profilo del processore del server per 150 s.

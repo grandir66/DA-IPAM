@@ -1,0 +1,2 @@
+Signika (latin, 400 e 600) — SIL Open Font License 1.1.
+File presi dal pacchetto npm @fontsource/signika 5.3.1; servono al PDF dei report (src/lib/report/pdf.ts).

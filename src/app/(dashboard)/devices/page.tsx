@@ -61,6 +61,7 @@ import { toast } from "sonner";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { ProtocolBadges } from "@/components/shared/protocol-badges";
 import { Pagination } from "@/components/shared/pagination";
+import { EsportaElenco, dataOraReport, type ColonnaEsporta } from "@/components/shared/esporta-elenco";
 import { SkeletonTable } from "@/components/shared/skeleton-table";
 import { SoloAdmin } from "@/components/shared/solo-admin";
 import { getClassificationLabel } from "@/lib/device-classifications";
@@ -104,6 +105,23 @@ const CLASSIFICATION_ICONS: Record<string, typeof Router> = {
   iot: Cpu,
   unknown: Server,
 };
+
+const STATO_REPORT = { online: "In linea", offline: "Non risponde", unknown: "Sconosciuto" } as const;
+const ORDINE_REPORT: Record<string, string> = { name: "Nome", ip: "IP", classification: "Tipo", vendor: "Vendor", profile: "Profilo", mac: "MAC", status: "Stato" };
+
+/** Colonne del report: quelle dell'elenco, scelte una per una (niente credenziali né community). */
+const COLONNE_REPORT: ColonnaEsporta<DeviceOrHost>[] = [
+  { titolo: "Tipo", valore: (i) => getClassificationLabel(i.classification || "unknown") },
+  { titolo: "Nome", valore: (i) => (i.source === "device" ? i.name : i.hostname || i.custom_name) },
+  { titolo: "IP", mono: true, valore: (i) => (i.source === "device" ? i.host : i.ip) },
+  { titolo: "Vendor", valore: (i) => i.vendor },
+  { titolo: "Profilo", valore: (i) => (i.source === "device" && i.product_profile ? PRODUCT_PROFILE_LABELS[i.product_profile as ProductProfileId] ?? i.product_profile : null) },
+  { titolo: "MAC", mono: true, valore: (i) => (i.source === "device" ? null : i.mac) },
+  { titolo: "Stato", valore: (i) => STATO_REPORT[rowStatus(i)] },
+  { titolo: "Visto l'ultima volta", valore: (i) => dataOraReport(i.source === "device" ? i.host_last_seen : i.last_seen) },
+  { titolo: "Acquisizione", valore: (i) => (i.source === "device" && isNetworkDeviceAcquisitionComplete(i) ? dataOraReport(networkDeviceAcquisitionAt(i)) : null) },
+  { titolo: "Origine", valore: (i) => (i.source === "device" ? "Dispositivo configurato" : "Host rilevato") },
+];
 
 type SortField = "name" | "ip" | "classification" | "vendor" | "profile" | "mac" | "status";
 type SortDirection = "asc" | "desc";
@@ -407,10 +425,26 @@ export default function DevicesUnifiedPage() {
             <Pagination inTesta page={page} totalPages={totalPages} onPageChange={setPage} />
           </div>
         </div>
-        <Button onClick={fetchData} variant="outline" className="gap-2">
-          <RefreshCw className="h-4 w-4" />
-          Aggiorna
-        </Button>
+        <div className="flex items-center gap-2">
+          <EsportaElenco
+            titolo="Apparati"
+            nomeFile="apparati"
+            colonne={COLONNE_REPORT}
+            righe={sortedItems}
+            filtri={[
+              search.trim() && `Ricerca: «${search.trim()}»`,
+              classificationFilter !== "all" && `Tipo: ${getClassificationLabel(classificationFilter)}`,
+              statusFilter !== "all" && `Stato: ${STATO_REPORT[statusFilter as keyof typeof STATO_REPORT] ?? statusFilter}`,
+              vendorFilter !== "all" && `Vendor: ${vendorFilter}`,
+              productProfileFilter !== "all" && `Profilo: ${PRODUCT_PROFILE_LABELS[productProfileFilter as ProductProfileId] ?? productProfileFilter}`,
+            ]}
+            ordinamento={`${ORDINE_REPORT[sortField] ?? sortField}, ${sortDirection === "asc" ? "crescente" : "decrescente"}`}
+          />
+          <Button onClick={fetchData} variant="outline" className="gap-2">
+            <RefreshCw className="h-4 w-4" />
+            Aggiorna
+          </Button>
+        </div>
       </div>
 
       {/* Contatori per classificazione */}

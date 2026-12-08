@@ -77,8 +77,7 @@ I ruoli che compaiono sotto il nome:
 
 ## Le schede in cima alla pagina {#schede}
 
-Molte pagine fanno parte di una **sezione** con più pagine sorelle, e in cima mostrano una fila di schede (①
-nell'immagine sotto). La scheda azzurra è quella aperta, un clic su un'altra cambia pagina. Il menu a sinistra resta
+Molte pagine fanno parte di una **sezione** con più pagine sorelle, e in cima mostrano una fila di schede. La scheda azzurra è quella aperta, un clic su un'altra cambia pagina. Il menu a sinistra resta
 sulla voce della sezione.
 
 In **Impostazioni** le schede sono divise in gruppi da una riga verticale, e alcune le vede solo un amministratore:
@@ -92,15 +91,14 @@ alla parte giusta.
 
 ![La barra della ricerca e dei filtri](/manuale/interfaccia/testata.png)
 
-1. **Le schede** della sezione (vedi sopra).
-2. `icona:search` **Cerca**: filtra l'elenco mentre scrivi. Di solito cerca nell'indirizzo, nel MAC, nel nome e nel produttore; la
+1. `icona:search` **Cerca**: filtra l'elenco mentre scrivi. Di solito cerca nell'indirizzo, nel MAC, nel nome e nel produttore; la
    guida della pagina dice dove cerca esattamente.
-3. `tasto:filter` **Filtri**: apre il pannello dei filtri (vedi sotto). Se ci sono filtri attivi, il pulsante dice quanti
+2. `tasto:filter` **Filtri**: apre il pannello dei filtri (vedi sotto). Se ci sono filtri attivi, il pulsante dice quanti
    («Filtri · 2»).
-4. `tasto:columns` **Colonne**: sceglie quali colonne vedere e in che ordine. Accanto, la tendina **Colonne: le tue** passa al volo
+3. `tasto:columns` **Colonne**: sceglie quali colonne vedere e in che ordine. Accanto, la tendina **Colonne: le tue** passa al volo
    a una vista pronta (Inventario, Sicurezza, Rete) e torna alle tue colonne.
-5. `tasto:download` **Esporta**: scarica l'elenco in PDF o in CSV (vedi [Esporta](#esporta)).
-6. `tasto:refresh` **Aggiorna**: ricarica i dati senza ricaricare la pagina.
+4. `tasto:download` **Esporta**: scarica l'elenco in PDF o in CSV (vedi [Esporta](#esporta)).
+5. `tasto:refresh` **Aggiorna**: ricarica i dati senza ricaricare la pagina.
 
 Sopra o sotto la barra il titolo della pagina porta i **numeri riassuntivi** (per esempio «322 apparati · 189
 online · 128 offline»). Le **pastiglie** sopra la tabella (Tutti, Postazioni, Server…) sono filtri rapidi: un clic

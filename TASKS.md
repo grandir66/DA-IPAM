@@ -44,8 +44,13 @@ A posto, guardate: `dashboard`, `vetrina-chiave` e `vetrina-anteprima` (schermo 
 - [x] Riccardo, 08/12: «Sì, da lì» (Esporta e Asset/Assegnazione).
 - [x] Riccardo, 08/12: «Sì, avanti» (SIEM e DatIA Mon), etichette dal codice; anche `security-alerts` e `settings` per gli IP
   fidati. Schermate non rifatte, guide non guardate rese.
-- [ ] Schermate delle guide toccate: non rifatte (domanda aperta). `discovery` e `interfaccia` mostrano ancora il vecchio
-  pulsante; il selettore in `*.schermate.json` è già corretto.
+- [x] Riccardo, 08/12: «Prima le schermate». Rifatte 18 foto su 0.9.1532 e riguardate; «Esporta» e «Conferma le
+  proposte» si vedono solo da amministratore, quindi scattate con quell'utenza (nessuna scrittura).
+- [ ] Foto di DATIA MONITORING: non sostituita, quella nuova portava un nome di persona (repo pubblico). Va aggiunto un
+  `nascondi` allo scatto.
+- [ ] Trovato scattando (app, non manuale): in Subnet, con due reti scelte, si legge «2 retei selezionatae».
+- [ ] Trovato scattando: sulla pagina di una rete l'amministratore ha la community SNMP in chiaro in testata; la foto
+  nuova è ritagliata sui soli pulsanti.
 - [ ] Riccardo: il dépliant in `~/Progetti/Domarc/marketing/depliant-da-ipam` (un dépliant e un volantino di 6 pagine,
   HTML e PDF) si tiene allineato qui oppure no.
 - [ ] Artefatto: i «flussi dagli apparati» sono entrati dal CHANGELOG; schermata non fatta.

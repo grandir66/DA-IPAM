@@ -31,7 +31,7 @@
   { "file": "tasto-destro", "percorso": "/discovery",
     "prima": [{ "destro": "tbody tr:nth-child(3) td:nth-child(6)", "attesa": 800 }],
     "ritaglio": ["tbody tr:nth-child(3) td:nth-child(6)", "[role=menu]"] },
-  { "file": "selezione", "percorso": "/discovery",
+  { "file": "selezione", "larghezza": 2200, "percorso": "/discovery",
     "prima": [{ "clic": "tbody tr:nth-child(1) td:first-child [role=checkbox]", "attesa": 300 },
               { "clic": "tbody tr:nth-child(2) td:first-child [role=checkbox]", "attesa": 700 }],
     "ritaglio": ["button:has-text('Deseleziona')", "text=host selezionati", "tbody tr:nth-child(2) td:nth-child(5)"] }

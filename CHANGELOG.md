@@ -91,6 +91,7 @@ Riccardo: «tra apparati e asset c'è una grandissima sovrapposizione… si potr
 
 ## 2026-12-07 — SIEM: la posta dell'ESVA, per dominio
 
+- **SIEM, «null» non è un nome** (08/12): ESET scrive «null» come testo nel nome del dispositivo e la colonna Host lo mostrava; ora vale come campo vuoto (host «ESET»).
 - **SIEM, anomalie LECS con IP e host** (08/12): le anomalie mettono l'indirizzo in `entity.id` e il nome in `entity_hostname`, non in `src_ip`: le colonne IP, Host e Oggetto restavano vuote. Ora si riempiono (un MAC va in Oggetto).
 
 ### Aggiunto

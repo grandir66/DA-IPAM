@@ -181,7 +181,8 @@ export interface EventoSiem {
   tattiche: string[];
 }
 
-const testo = (x: unknown): string | null => (typeof x === "string" && x.trim() !== "" ? x : null);
+// ESET e LECS scrivono «null» come testo vero (08/12: «null» nella colonna Host): vale come campo vuoto.
+const testo = (x: unknown): string | null => (typeof x === "string" && x.trim() !== "" && x.trim() !== "null" ? x : null);
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
 /** Una sorgente syslog «127.0.0.1» è il manager stesso (integrazioni locali): non dice da dove viene l'evento. */
 const LOCALE = /^127\./;

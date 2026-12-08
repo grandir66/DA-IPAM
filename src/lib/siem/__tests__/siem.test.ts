@@ -217,6 +217,8 @@ describe("apparati via syslog", () => {
     const mac = eventoDaDocumento({ agent: { id: "000", name: "da-wazuh" }, data: { lecs: { sonda: "P1-0005", entity: { id: "aa:bb:cc:dd:ee:ff", type: "src_mac" } } } });
     assert.equal(mac.ip, null);
     assert.equal(mac.oggetto, "aa:bb:cc:dd:ee:ff");
+    const nul = eventoDaDocumento({ agent: { id: "000", name: "da-wazuh" }, data: { eset: { deviceDisplayName: "null", objectName: "https://esempio.test" } } });
+    assert.equal(nul.agente, "ESET");
   });
   it("il riquadro agenti conta il manager per apparato", () => {
     const r = leggiEventi({ hits: { total: { value: 3000 }, hits: [] }, aggregations: {

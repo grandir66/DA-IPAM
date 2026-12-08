@@ -1,5 +1,51 @@
 # TASKS — DA-IPAM
 
+## 2026-12-08 — Funzioni e manuale allineati al prodotto
+
+Riccardo, 08/12: «un fork con le funzioni dell'applicativo e la gestione del manuale da tenere aggiornato, in modo che
+io possa agire su quelle e non passare solo la mia memoria». Una sessione sola (ramo `macbook/funzioni-manuale`) tiene
+allineati l'artefatto «Funzioni di DA-IPAM» (sorgente fuori dal repo, `~/Progetti/Domarc/marketing/funzioni-da-ipam/`)
+e `docs/manuale/`. Si aggiornano a richiesta di Riccardo o quando dice «allinea»; nessuno li aggiorna da solo.
+
+- [x] Artefatto riletto sul CHANGELOG dal 30/11: 7 voci aggiunte (mappa delle reti, flussi da router e firewall, tipi
+  di traffico, uscite e pubblicazioni usate, esposizione verso internet, scansioni VA sotto controllo, aggiornamento
+  dell'appliance), 7 ritoccate, tolto «non ancora rilasciato» da 6 voci già su `main` (copie della configurazione,
+  rilievi del SIEM). Ripubblicato sullo stesso indirizzo: 19 aree, 147 voci.
+- [x] Pagine senza guida: **nessuna**. Le 108 rotte sotto `src/app/(dashboard)/` hanno tutte una guida (103 file; le
+  rotte senza file omonimo sono coperte dal campo `percorso`). Non verificato: `copertura.test.ts` qui non gira
+  (worktree senza `node_modules`); il confronto è fatto a mano sui campi `percorso`.
+- [x] Come il «?» trova la guida: `GET /api/manuale/pagina?percorso=…` cerca il file di `docs/manuale/pagine/` che ha
+  quell'indirizzo nel campo `percorso` dell'intestazione (`[id]` per i tratti variabili, il fisso vince). Per una guida
+  nuova basta il file con `percorso`, `titolo`, `versione`, `aggiornata`; le immagini in `public/manuale/`.
+
+Guide rimaste indietro rispetto alla pagina (cercata nel testo la novità di dicembre):
+
+| Guida | Cosa manca | Fatto |
+|---|---|---|
+| `vulnerabilities`, `traffico`, `arp-table`, `software`, `port-map`, `active-directory`, `servizi-rete`, `security-alerts`, `networks-id` | il pulsante «Esporta» (PDF e CSV), 08/12; c'è solo in `discovery`, `networks`, `settings` | [ ] |
+| `discovery`, `inventory`, `inventory-abbinamenti` | «Conferma le proposte», un asset per apparato da solo, valore unico fra apparato e asset (08/12) | [ ] |
+| `vulnerabilities-scansioni` (ferma al 30/11) | colonne ultima buona, prossima prevista e stato; riquadro «Chi ha cambiato cosa» (03/12) | [ ] |
+| `vulnerabilities-scansioni-rapporto` | riquadro delle reti bloccate o scadute con lo sblocco; da controllare filtri «Rete» e «Scansione» (03/12) | [ ] |
+| `zabbix`, `cliente-monitoring` | «Prendi in carico», «Commenta», «Chiudi» (06/12) e «Apri in Grafana» (07/12) | [ ] |
+| `zabbix-agenti` | «Aggiorna l'agente», via SSH sui Linux (07/12) | [ ] |
+| `zabbix-modelli` (ferma al 26/11) | credenziali dei modelli per i database (06/12) | [ ] |
+| `siem-area` | «Rilievi importanti», «Andamento per tipo», la posta dell'ESVA per dominio (07/12) | [ ] |
+| `siem` | IP fidati letti da Wazuh, cosa è nascosto di serie (05-07/12) | [ ] |
+| `settings` (ferma al 26/11) | finestra con l'avanzamento dell'aggiornamento, aggiornamento automatico fermo (02-03/12) | [ ] |
+| `esposizione` | «usata: N connessioni in 7 giorni» / «mai vista» sotto ogni pubblicazione (01/12) | [ ] |
+| `esva` e le tre sorelle | il nome di menu «Mail Security» (02/12); `eset` ha già «Endpoint Security» | [ ] |
+| `INDICE.md` | mancano le voci di SIEM, Esposizione, Endpoint Security, Dashboard senza accesso (schermo in ufficio), moduli da scoprire, Agenti/Modelli/Centro di DatIA Mon; ESVA è ancora col nome vecchio | [ ] |
+| `INTERFACCIA.md` | da rileggere sul menu in tre aree (07/12) e su «Esporta» come parte comune | [ ] |
+
+A posto, guardate: `dashboard`, `vetrina-chiave` e `vetrina-anteprima` (schermo in ufficio), `protezione-esche` e
+`protezione-tentativi` (Honeypot), `archivio` (cinque schede), `objects-id` (riquadro «Asset»), `networks`, `port-map`
+(due viste), `traffico` (flussi, destinazioni, telecamere), `moduli-chiave`.
+
+- [ ] Riccardo: da quale riga cominciare.
+- [ ] Riccardo: il dépliant in `~/Progetti/Domarc/marketing/depliant-da-ipam` (un dépliant e un volantino di 6 pagine,
+  HTML e PDF) si tiene allineato qui oppure no.
+- [ ] Artefatto: i «flussi dagli apparati» sono entrati dal CHANGELOG; schermata non fatta.
+
 ## 2026-12-08 — Appliance Suricata
 
 Riccardo, 08/12: «un appliance da collegare a da-IPAM, perché da-IPAM gestisca a livello di interfaccia utente, di gestione delle regole e di analisi dei dati. In questa VM, in questo Docker che andremo a montare, sarà installato Suricata per l'analisi di pacchetti e l'analisi passiva delle anomalie e della sicurezza». Analisi e progetto in [`docs/superpowers/specs/2026-12-08-appliance-suricata.md`](docs/superpowers/specs/2026-12-08-appliance-suricata.md) (bozza, da approvare; fonti lette l'08/12). Nessun codice, nessuna VM creata, niente installato.

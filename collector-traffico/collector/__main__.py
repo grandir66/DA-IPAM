@@ -17,7 +17,7 @@ import sys
 import threading
 import time
 
-from . import api, apparati, archivio, eve_adattatore, piega, zeek_adattatore
+from . import api, apparati, archivio, eve_adattatore, piega, regole, zeek_adattatore
 
 OGNI_S = 30
 # Un file più giovane di così può essere ancora in scrittura da parte di pmacct.
@@ -172,6 +172,21 @@ def main() -> int:
         print("collector: gettone vuoto, non parto", file=sys.stderr)
         return 1
 
+    # Gettone di SCRITTURA (regole di Suricata da IPAM): un file a parte. Manca o è vuoto = nessuna rotta di scrittura (404).
+    try:
+        with open(os.path.join(conf, "gettone-scrittura"), encoding="utf-8") as f:
+            gettone_scrittura = f.read().strip()
+    except OSError:
+        gettone_scrittura = ""
+    cartella_regole = os.path.join(dati, "regole")
+    if gettone_scrittura:
+        os.makedirs(cartella_regole, exist_ok=True)
+        try:
+            if regole.chiudi_interrotta(os.path.join(cartella_regole, "stato.json")):
+                print("collector: un'applicazione di regole era rimasta a metà: segnata come interrotta", file=sys.stderr, flush=True)
+        except OSError as e:
+            print(f"collector: stato delle regole non aggiornabile ({type(e).__name__})", file=sys.stderr, flush=True)
+
     profilo = os.environ.get("PROFILO", "leggero")
     cartella_zeek = os.path.join(dati, "zeek")
     percorso_db = os.path.join(dati, "collector.db")
@@ -189,12 +204,15 @@ def main() -> int:
         percorso_db, gettone, os.environ.get("NOME", os.uname().nodename), avviato,
         indirizzo=os.environ.get("ASCOLTA", "0.0.0.0"), porta=int(os.environ.get("PORTA", api.PORTA)),
         certificato=os.path.join(conf, "cert.pem"), chiave=os.path.join(conf, "chiave.pem"),
+        gettone_scrittura=gettone_scrittura, cartella_regole=cartella_regole,
     )
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     print(f"collector: avviato, scheda in mirror {'presente' if scheda else 'NON configurata'}, "
           f"flussi dagli apparati {'/'.join(flussi) if flussi else 'spenti'} ({len(esportatori)} dichiarati)", flush=True)
 
     ultimo_sfoltimento = 0.0
+    file_regole = os.environ.get("FILE_REGOLE", "/var/lib/suricata/rules/suricata.rules")
+    ultima_data_regole = ""
     while True:
         try:
             if profilo == "avanzato":
@@ -210,6 +228,19 @@ def main() -> int:
                     eve_adattatore.gira(db, cartella_suricata)
                 except Exception as e:
                     print(f"collector: giro degli avvisi fallito ({type(e).__name__})", file=sys.stderr, flush=True)
+            # Le firme: si rilegge suricata.rules solo quando cambia la sua data di modifica.
+            if profilo == "avanzato" and os.environ.get("SURICATA", "0") == "1":
+                try:
+                    data = str(os.stat(file_regole).st_mtime_ns)
+                    if data != ultima_data_regole:
+                        priorita = regole.priorita_classtype(os.environ.get("CLASSIFICATION", "/etc/suricata/classification.config"))
+                        nuove, spente = archivio.aggiorna_firme(db, regole.leggi_firme(file_regole, priorita))
+                        ultima_data_regole = data
+                        print(f"collector: firme riallineate ({nuove} nuove o cambiate, {spente} sparite)", flush=True)
+                except FileNotFoundError:
+                    pass  # ancora nessuna scarica di regole
+                except Exception as e:
+                    print(f"collector: lettura delle firme fallita ({type(e).__name__})", file=sys.stderr, flush=True)
             if scritte:
                 print(f"collector: {scritte} coppie archiviate", flush=True)
             if profilo == "avanzato":

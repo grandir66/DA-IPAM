@@ -1,0 +1,10 @@
+[Unit]
+Description=Collector di traffico: c'e' una richiesta di regole di Suricata da applicare
+
+[Path]
+# L'API (utente collector) scrive la richiesta con file temporaneo e rinomina; qui parte l'applicatore (root).
+PathChanged=/var/lib/collector-traffico/regole/richiesta.json
+Unit=suricata-regole-applica.service
+
+[Install]
+WantedBy=multi-user.target

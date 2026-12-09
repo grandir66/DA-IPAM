@@ -12,7 +12,9 @@ ExecCondition=/bin/sh -c 'test "${PROFILO}" = avanzato && test "${SURICATA}" = 1
 ExecStartPre=/bin/sh -c 'test -n "${MIRROR_IF}"'
 ExecStartPre=/sbin/sysctl -q -w net.ipv6.conf.${MIRROR_IF}.disable_ipv6=1
 ExecStartPre=/sbin/ip link set dev ${MIRROR_IF} arp off promisc on up
-ExecStart=/usr/bin/suricata -c /etc/suricata/suricata.yaml --include /etc/collector-traffico/suricata/sonda.yaml --af-packet=${MIRROR_IF}
+# HOME_NET e soglie scelti da IPAM stanno in scelte/home_net.yaml (li scrive l'applicatore delle regole, solo dopo
+# `suricata -T`); se il file non c'e' si parte con la configurazione di serie. `$$` e' il dollaro per la shell di sh -c.
+ExecStart=/bin/sh -c 'H=/etc/collector-traffico/suricata/scelte/home_net.yaml; if [ -s "$$H" ]; then exec /usr/bin/suricata -c /etc/suricata/suricata.yaml --include /etc/collector-traffico/suricata/sonda.yaml --include "$$H" --af-packet=${MIRROR_IF}; else exec /usr/bin/suricata -c /etc/suricata/suricata.yaml --include /etc/collector-traffico/suricata/sonda.yaml --af-packet=${MIRROR_IF}; fi'
 # eve-*.json: proprietario suricata, gruppo collector. UMask 0027 = file 640 (il gruppo li legge); la cartella e' 2770,
 # cosi' il collector puo' cancellarli dopo la lettura. Suricata ruota da solo (rotate-interval); l'ora nel nome e' UTC.
 Environment=TZ=UTC

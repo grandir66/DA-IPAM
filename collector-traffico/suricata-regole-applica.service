@@ -1,0 +1,15 @@
+[Unit]
+Description=Collector di traffico: applica le regole di Suricata scelte da IPAM (root, una alla volta)
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Rilegge e ri-valida richiesta.json (non si fida dell'altro utente), prova con suricata -T e solo allora sostituisce
+# le scelte vive e RIAVVIA suricata-collector. L'esito sta in /var/lib/collector-traffico/regole/stato.json.
+WorkingDirectory=/opt/collector-traffico
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -m collector.regole applica
+PrivateTmp=yes
+ProtectHome=yes
+# suricata-update scarica e puo' durare: sopra il suo tetto (600 s) piu' la prova (180 s)
+TimeoutStartSec=1200

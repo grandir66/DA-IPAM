@@ -81,6 +81,14 @@ CREATE TABLE IF NOT EXISTS avviso (
   verso TEXT NOT NULL, app_proto TEXT NOT NULL DEFAULT '', volte INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_avviso_inizio ON avviso (inizio);
 """
+# Le firme di Suricata (`/v1/firme`): `seq` cambia solo quando cambiano rev, accesa o testo (riga cancellata e riscritta).
+CREATE_FIRME = """
+CREATE TABLE IF NOT EXISTS firma (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, sid INTEGER NOT NULL, gid INTEGER NOT NULL, rev INTEGER NOT NULL,
+  testo TEXT NOT NULL, categoria TEXT NOT NULL DEFAULT '', gravita INTEGER NOT NULL DEFAULT 3,
+  fonte TEXT NOT NULL DEFAULT '', accesa INTEGER NOT NULL, UNIQUE (sid, gid));
+"""
+COLONNE_FIRMA = ("seq", "sid", "gid", "rev", "testo", "categoria", "gravita", "fonte", "accesa")
 COLONNE_AVVISO = ("seq", "inizio", "durata_s", "sid", "gid", "rev", "gravita", "client", "server", "proto", "porta",
                   "verso", "app_proto", "volte")
 COLONNE_NAT = ("seq", "inizio", "durata_s", "apparato", "fonte", "verso", "interno", "pubblico", "proto", "porta", "porta_interna", "byte", "pacchetti", "flussi")
@@ -117,6 +125,7 @@ def apri(percorso: str) -> sqlite3.Connection:
     db.executescript(CREATE_ACCESSI)
     db.executescript(CREATE_APPARATI)
     db.executescript(CREATE_AVVISI)
+    db.executescript(CREATE_FIRME)
     # Archivio nato prima di NetFlow e sFlow: la colonna si aggiunge, le righe vecchie sono mirror.
     if "fonte" not in [c[1] for c in db.execute("PRAGMA table_info(coppia)")]:
         db.execute("ALTER TABLE coppia ADD COLUMN fonte TEXT NOT NULL DEFAULT 'mirror'")
@@ -360,6 +369,41 @@ def scrivi_avvisi(db: sqlite3.Connection, inizio: str, righe: list[dict]) -> Non
 
 def leggi_avvisi(db: sqlite3.Connection, dopo: int, limite: int):
     return _leggi(db, "avviso", COLONNE_AVVISO, dopo, limite)
+
+
+def aggiorna_firme(db: sqlite3.Connection, firme) -> tuple[int, int]:
+    """Allinea la tabella `firma` alle firme lette (un iterabile di dict). Una riga prende un `seq` nuovo solo se cambiano
+    `rev`, `accesa` o `testo`; una firma sparita dal file si segna spenta. Ritorna (nuove o cambiate, spente)."""
+    cambiate = spente = 0
+    with transazione(db):
+        esistenti = {(r[0], r[1]): r[2:] for r in db.execute("SELECT sid, gid, rev, testo, accesa FROM firma")}
+        viste = set()
+        for f in firme:
+            chiave = (f["sid"], f["gid"])
+            viste.add(chiave)
+            vecchia = esistenti.get(chiave)
+            if vecchia is None or tuple(vecchia) != (f["rev"], f["testo"], f["accesa"]):
+                db.execute("DELETE FROM firma WHERE sid = ? AND gid = ?", chiave)
+                db.execute(
+                    "INSERT INTO firma (sid, gid, rev, testo, categoria, gravita, fonte, accesa) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (f["sid"], f["gid"], f["rev"], f["testo"], f["categoria"], f["gravita"], f["fonte"], f["accesa"]))
+                cambiate += 1
+            else:  # categoria, gravità e fonte si aggiornano senza muovere il seq
+                db.execute("UPDATE firma SET categoria = ?, gravita = ?, fonte = ? WHERE sid = ? AND gid = ?",
+                           (f["categoria"], f["gravita"], f["fonte"], *chiave))
+        for (sid, gid), (rev, testo, accesa) in esistenti.items():
+            if (sid, gid) not in viste and accesa:
+                db.execute("DELETE FROM firma WHERE sid = ? AND gid = ?", (sid, gid))
+                db.execute("INSERT INTO firma (sid, gid, rev, testo, categoria, gravita, fonte, accesa)"
+                           " SELECT ?, ?, ?, ?, '', 3, '', 0", (sid, gid, rev, testo))
+                spente += 1
+    return cambiate, spente
+
+
+def leggi_firme(db: sqlite3.Connection, dopo: int, limite: int):
+    # I vuoti nella numerazione sono normali (una riga cambiata prende un seq nuovo): non sono mai un «buco» di dati persi.
+    righe, ultimo, altri, _ = _leggi(db, "firma", COLONNE_FIRMA, dopo, limite)
+    return righe, ultimo, altri, False
 
 
 def aggiungi_stato(db: sqlite3.Connection, chiave: str, quanto: int) -> None:

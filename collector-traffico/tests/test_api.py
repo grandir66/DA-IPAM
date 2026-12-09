@@ -112,5 +112,157 @@ class Api(unittest.TestCase):
             api.crea_server("x.db", "", "banco", "", "127.0.0.1", 0)
 
 
+class ApiScrittura(unittest.TestCase):
+    """Il gettone di scrittura (S3): PUT /v1/regole/scelte, /v1/regole/stato, /v1/firme."""
+
+    def avvia(self, gettone_scrittura="scrittura-di-prova", con_cartella=True):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.regole = os.path.join(self.dir.name, "regole")
+        os.makedirs(self.regole)
+        self.db = os.path.join(self.dir.name, "c.db")
+        archivio.apri(self.db).close()
+        self.srv = api.crea_server(self.db, "lettura-di-prova", "banco", "2026-12-09 10:00:00", "127.0.0.1", 0,
+                                   gettone_scrittura=gettone_scrittura, cartella_regole=self.regole if con_cartella else "")
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.addCleanup(self.srv.server_close)
+        self.addCleanup(self.srv.shutdown)
+        self.porta = self.srv.server_address[1]
+
+    def chiedi(self, metodo, percorso, gettone, corpo=None, intestazioni=None):
+        r = urllib.request.Request(f"http://127.0.0.1:{self.porta}{percorso}", method=metodo,
+                                   data=None if corpo is None else (corpo if isinstance(corpo, bytes) else json.dumps(corpo).encode()))
+        if gettone is not None:
+            r.add_header("Authorization", f"Bearer {gettone}")
+        for k, v in (intestazioni or {}).items():
+            r.add_header(k, v)
+        try:
+            with urllib.request.urlopen(r, timeout=5) as risposta:
+                return risposta.status, json.loads(risposta.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read())
+
+    def documento(self, **cambia):
+        d = {"versione": 1, "home_net": ["192.0.2.0/24"], "fonti": ["et/open"], "spente": ["2019401"], "accese": [],
+             "soglie": [], "soppressioni": [], "nostre": []}
+        d.update(cambia)
+        return d
+
+    def test_senza_gettone_di_scrittura_ogni_rotta_di_scrittura_e_404(self):
+        self.avvia(gettone_scrittura="")
+        for metodo in ("PUT", "DELETE"):
+            for g in ("lettura-di-prova", "scrittura-di-prova", None):
+                self.assertEqual(self.chiedi(metodo, "/v1/regole/scelte", g, self.documento() if metodo == "PUT" else None)[0], 404, (metodo, g))
+        self.assertEqual(os.listdir(self.regole), [])
+
+    def test_senza_cartella_delle_regole_e_404(self):
+        self.avvia(con_cartella=False)
+        self.assertEqual(self.chiedi("PUT", "/v1/regole/scelte", "scrittura-di-prova", self.documento())[0], 404)
+
+    def test_il_gettone_di_lettura_su_una_scrittura_e_401(self):
+        self.avvia()
+        self.assertEqual(self.chiedi("PUT", "/v1/regole/scelte", "lettura-di-prova", self.documento())[0], 401)
+        self.assertEqual(self.chiedi("PUT", "/v1/regole/scelte", None, self.documento())[0], 401)
+        self.assertEqual(self.chiedi("DELETE", "/v1/regole/scelte", "lettura-di-prova")[0], 401)
+        self.assertEqual(os.listdir(self.regole), [])
+
+    def test_il_gettone_di_scrittura_sulle_letture_e_401(self):
+        self.avvia()
+        for percorso in ("/v1/stato", "/v1/regole/stato", "/v1/firme?dopo=0", "/v1/coppie?dopo=0"):
+            self.assertEqual(self.chiedi("GET", percorso, "scrittura-di-prova")[0], 401, percorso)
+
+    def test_i_due_gettoni_non_possono_essere_uguali(self):
+        with self.assertRaises(ValueError):
+            api.crea_server("x.db", "stesso", "banco", "", "127.0.0.1", 0, gettone_scrittura="stesso", cartella_regole="/tmp")
+
+    def test_put_valido_scrive_la_richiesta_e_risponde_202(self):
+        self.avvia()
+        codice, r = self.chiedi("PUT", "/v1/regole/scelte", "scrittura-di-prova", self.documento(versione=5))
+        self.assertEqual((codice, r), (202, {"versione": 5, "stato": "in_applicazione"}))
+        with open(os.path.join(self.regole, "richiesta.json")) as f:
+            self.assertEqual(json.load(f)["versione"], 5)
+        self.assertEqual(os.listdir(self.regole), ["richiesta.json"])  # niente temporanei rimasti
+
+    def test_put_rifiutato_non_scrive_niente(self):
+        self.avvia()
+        codice, r = self.chiedi("PUT", "/v1/regole/scelte", "scrittura-di-prova", self.documento(spente=["re:."]))
+        self.assertEqual(codice, 422)
+        self.assertTrue(r["motivi"])
+        self.assertEqual(self.chiedi("PUT", "/v1/regole/scelte", "scrittura-di-prova", b"{no")[0], 400)
+        self.assertEqual(self.chiedi("PUT", "/v1/regole/scelte", "scrittura-di-prova", b'{"versione":1,"versione":2}')[0], 400)
+        self.assertEqual(os.listdir(self.regole), [])
+
+    def test_versione_non_maggiore_e_409(self):
+        self.avvia()
+        with open(os.path.join(self.regole, "stato.json"), "w") as f:
+            json.dump({"versione_applicata": 7}, f)
+        self.assertEqual(self.chiedi("PUT", "/v1/regole/scelte", "scrittura-di-prova", self.documento(versione=7))[0], 409)
+        self.assertEqual(self.chiedi("PUT", "/v1/regole/scelte", "scrittura-di-prova", self.documento(versione=6))[0], 409)
+        self.assertEqual(self.chiedi("PUT", "/v1/regole/scelte", "scrittura-di-prova", self.documento(versione=8))[0], 202)
+
+    def test_applicazione_in_corso_e_409(self):
+        self.avvia()
+        with open(os.path.join(self.regole, "stato.json"), "w") as f:
+            json.dump({"versione_applicata": 1, "in_applicazione": True}, f)
+        self.assertEqual(self.chiedi("PUT", "/v1/regole/scelte", "scrittura-di-prova", self.documento(versione=2))[0], 409)
+
+    def _grezza(self, intestazioni, corpo=b""):
+        import http.client
+        c = http.client.HTTPConnection("127.0.0.1", self.porta, timeout=5)
+        c.putrequest("PUT", "/v1/regole/scelte")
+        c.putheader("Authorization", "Bearer scrittura-di-prova")
+        for k, v in intestazioni.items():
+            c.putheader(k, v)
+        c.endheaders(corpo)
+        r = c.getresponse()
+        r.read()
+        c.close()
+        return r.status
+
+    def test_corpo_troppo_grande_e_411_senza_lunghezza(self):
+        self.avvia()
+        # 413 prima di leggere il corpo: basta la dichiarazione, il corpo non viene nemmeno mandato
+        self.assertEqual(self._grezza({"Content-Length": str(1024 * 1024 + 1)}), 413)
+        self.assertEqual(self._grezza({"Content-Length": "999999999"}), 413)
+        self.assertEqual(self._grezza({}), 411)
+        self.assertEqual(os.listdir(self.regole), [])
+
+    def test_altri_metodi_e_percorsi(self):
+        self.avvia()
+        self.assertEqual(self.chiedi("DELETE", "/v1/regole/scelte", "scrittura-di-prova")[0], 404)
+        self.assertEqual(self.chiedi("DELETE", "/v1/riservati/chiave", "scrittura-di-prova")[0], 404)
+        self.assertEqual(self.chiedi("PUT", "/v1/altro", "scrittura-di-prova", self.documento())[0], 404)
+        self.assertEqual(self.chiedi("POST", "/v1/regole/scelte", "scrittura-di-prova", self.documento())[0], 405)
+        self.assertEqual(os.listdir(self.regole), [])
+
+    def test_stato_delle_regole(self):
+        self.avvia()
+        codice, s = self.chiedi("GET", "/v1/regole/stato", "lettura-di-prova")
+        self.assertEqual((codice, s["versione_applicata"], s["in_applicazione"], s["errore"]), (200, None, False, None))
+        with open(os.path.join(self.regole, "stato.json"), "w") as f:
+            json.dump({"versione_chiesta": 3, "versione_applicata": 2, "errore": "x", "richiesta_sha256": "interna"}, f)
+        s = self.chiedi("GET", "/v1/regole/stato", "lettura-di-prova")[1]
+        self.assertEqual((s["versione_chiesta"], s["versione_applicata"], s["errore"]), (3, 2, "x"))
+        self.assertNotIn("richiesta_sha256", s)
+
+    def test_firme(self):
+        self.avvia()
+        db = archivio.apri(self.db)
+        archivio.aggiorna_firme(db, [
+            {"sid": 2000001, "gid": 1, "rev": 3, "testo": "ET prova", "categoria": "trojan-activity", "gravita": 1, "fonte": "", "accesa": 1},
+            {"sid": 2000002, "gid": 1, "rev": 1, "testo": "spenta", "categoria": "", "gravita": 3, "fonte": "", "accesa": 0}])
+        db.close()
+        codice, f = self.chiedi("GET", "/v1/firme?dopo=0", "lettura-di-prova")
+        self.assertEqual((codice, f["ultimo_seq"], f["altri"], f["buco"]), (200, 2, False, False))
+        self.assertEqual(f["righe"][0], {"seq": 1, "sid": 2000001, "gid": 1, "rev": 3, "testo": "ET prova",
+                                         "categoria": "trojan-activity", "gravita": 1, "fonte": "", "accesa": 1})
+        self.assertEqual(f["righe"][1]["accesa"], 0)
+        self.assertEqual(self.chiedi("GET", "/v1/firme?dopo=1&limite=1", "lettura-di-prova")[1]["righe"][0]["sid"], 2000002)
+
+    def test_versione(self):
+        from collector import VERSIONE
+        self.assertEqual(VERSIONE, "0.7.0")
+
+
 if __name__ == "__main__":
     unittest.main()

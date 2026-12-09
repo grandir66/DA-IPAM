@@ -137,11 +137,13 @@ systemctl disable --now pmacctd.service nfacctd.service sfacctd.service uacctd.s
 id collector >/dev/null 2>&1 || useradd --system --home-dir "$DATI" --shell /usr/sbin/nologin collector
 install -d -m 750 -o root -g collector "$CONF"
 install -d -m 750 -o collector -g collector "$DATI" "$DATI/in" "$DATI/zeek"
+# Richiesta e stato delle regole di Suricata: l'API (collector) scrive richiesta.json, l'applicatore (root) scrive stato.json.
+install -d -m 770 -o collector -g collector "$DATI/regole"
 
 if [ "$QUI" != "$APP" ]; then
   install -d "$APP"
   cp -R "$QUI/collector" "$QUI/zeek" "$QUI/suricata" "$APP/"
-  cp "$QUI"/*.conf "$QUI"/*.service "$QUI"/*.timer "$QUI/installa.sh" "$APP/"
+  cp "$QUI"/*.conf "$QUI"/*.service "$QUI"/*.timer "$QUI"/*.path "$QUI/installa.sh" "$APP/"
 fi
 find "$APP" -name __pycache__ -type d -prune -exec rm -rf {} +
 install -m 644 "$APP/pmacctd.conf" "$APP/nfacctd.conf" "$APP/sfacctd.conf" "$CONF/"
@@ -150,6 +152,11 @@ if [ ! -s "$CONF/gettone" ]; then
   (umask 077; python3 -c 'import secrets; print(secrets.token_urlsafe(32))' > "$CONF/gettone")
 fi
 chown collector:collector "$CONF/gettone"; chmod 600 "$CONF/gettone"
+# Secondo gettone, di SCRITTURA: l'unico che vale per PUT /v1/regole/scelte (e non vale per le letture). Mai stampato.
+if [ ! -s "$CONF/gettone-scrittura" ]; then
+  (umask 077; python3 -c 'import secrets; print(secrets.token_urlsafe(32))' > "$CONF/gettone-scrittura")
+fi
+chown collector:collector "$CONF/gettone-scrittura"; chmod 600 "$CONF/gettone-scrittura"
 
 if [ ! -s "$CONF/cert.pem" ]; then
   openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=$NOME" \
@@ -207,11 +214,12 @@ chmod 640 "$CONF/collector.env"; chgrp collector "$CONF/collector.env"
 install -m 644 "$APP/collector-traffico.service" "$APP/pmacctd-collector.service" "$APP/collector-ascolto.service" \
   "$APP/nfacctd-collector.service" "$APP/sfacctd-collector.service" "$APP/zeek-collector.service" \
   "$APP/zeek-freno.service" "$APP/zeek-freno.timer" "$APP/collector-flussi-filtro.service" \
-  "$APP/suricata-collector.service" "$APP/suricata-regole.service" "$APP/suricata-regole.timer" /etc/systemd/system/
+  "$APP/suricata-collector.service" "$APP/suricata-regole.service" "$APP/suricata-regole.timer" \
+  "$APP/suricata-regole-applica.service" "$APP/suricata-regole-applica.path" /etc/systemd/system/
 systemctl daemon-reload
 if [ -n "$SOLO_FLUSSI" ]; then
   systemctl disable -q --now pmacctd-collector.service collector-ascolto.service zeek-collector.service zeek-freno.timer \
-    suricata-collector.service suricata-regole.timer 2>/dev/null || true
+    suricata-collector.service suricata-regole.timer suricata-regole-applica.path 2>/dev/null || true
   rm -f "$DATI/zeek-freno"
   systemctl enable -q collector-traffico.service
   systemctl restart collector-traffico.service
@@ -229,6 +237,8 @@ elif [ "$PROFILO" = avanzato ]; then
     install -d -m 2770 -o suricata -g collector "$DATI/suricata"
     systemctl enable -q suricata-collector.service suricata-regole.timer
     systemctl restart suricata-regole.timer
+    # Le regole scelte da IPAM: l'applicatore (root) parte quando l'API scrive richiesta.json.
+    systemctl enable -q --now suricata-regole-applica.path
     # Prima scarica delle regole: senza rete l'installazione NON fallisce, ci riprova il timer (Suricata parte allora).
     if suricata-update update-sources \
         && suricata-update enable-source et/open \
@@ -242,10 +252,10 @@ elif [ "$PROFILO" = avanzato ]; then
       systemctl stop suricata-collector.service 2>/dev/null || true
     fi
   else
-    systemctl disable -q --now suricata-collector.service suricata-regole.timer 2>/dev/null || true
+    systemctl disable -q --now suricata-collector.service suricata-regole.timer suricata-regole-applica.path 2>/dev/null || true
   fi
 else
-  systemctl disable -q --now zeek-collector.service zeek-freno.timer suricata-collector.service suricata-regole.timer 2>/dev/null || true
+  systemctl disable -q --now zeek-collector.service zeek-freno.timer suricata-collector.service suricata-regole.timer suricata-regole-applica.path 2>/dev/null || true
   rm -f "$DATI/zeek-freno"
   systemctl enable -q collector-traffico.service pmacctd-collector.service collector-ascolto.service
   systemctl restart pmacctd-collector.service collector-traffico.service collector-ascolto.service
@@ -275,3 +285,4 @@ echo "Collector installato. Nome: $NOME · scheda in mirror: ${SCHEDA:-nessuna (
 echo "Impronta SHA-256 del certificato (da dare a IPAM):"
 openssl x509 -in "$CONF/cert.pem" -noout -fingerprint -sha256 | cut -d= -f2
 echo "Il gettone sta in $CONF/gettone (non viene stampato)."
+echo "Il gettone di scrittura (regole di Suricata da IPAM) sta in $CONF/gettone-scrittura (non viene stampato)."

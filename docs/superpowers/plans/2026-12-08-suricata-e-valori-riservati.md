@@ -47,7 +47,7 @@ memoria e li cifra subito con la chiave pubblica del cliente: l'appliance non li
 | S2 | [x] | Adattatore EVE, tabella `avviso`, `/v1/avvisi` | implementer | S1 | gli avvisi della cattura di prova escono dall'API, aggregati | `python3 -m unittest tests.test_eve_adattatore tests.test_api` |
 | S3 | [x] | Gettone di scrittura, regole: `/v1/regole/*`, `/v1/firme` | implementer + reviewer | S2 | un documento sbagliato lascia le regole di prima e lo dice | `python3 -m unittest tests.test_regole`; prova vista rossa |
 | S4 | [x] | IPAM legge gli avvisi | implementer | S2 | avvisi nel database del cliente, sonde note escluse | `npx vitest run src/lib/traffico/__tests__/avvisi.test.ts` |
-| S5 | [ ] | IPAM gestisce le regole | implementer | S3, S4 | «applicata» compare solo dopo la rilettura dello stato | `npx vitest run src/lib/traffico/__tests__/regole.test.ts` |
+| S5 | [x] | IPAM gestisce le regole | implementer | S3, S4 | «applicata» compare solo dopo la rilettura dello stato | `npx vitest run src/lib/traffico/__tests__/regole.test.ts` |
 | S6 | [ ] | Pagine «Avvisi di rete» e «Regole» | implementer | S4, S5, tavola approvata | le due pagine rese a 1920 | una schermata per pagina |
 | S7 | [ ] | Collector: cattura e cifratura dei valori riservati · **zona rossa** | implementer + tester + reviewer | S3 | i valori di prova non sono in chiaro in nessun file della VM | `python3 -m unittest tests.test_riservati tests.test_non_fuga`; prova vista rossa |
 | S8 | [ ] | IPAM: interruttore, archivio, «Mostra» con richiesta tracciata · **zona rossa** | implementer + tester + reviewer | S7 | senza motivo o senza riga di richiesta il valore non esce | `npx vitest run src/lib/traffico/__tests__/riservati.test.ts`; prova vista rossa |
@@ -268,7 +268,9 @@ per lo stato con `requireAdmin`. Sfoltimento a 90 giorni.
 due collector, riga non valida scartata, errore a metà pagina che non sposta il cursore.
 **Commit:** `Traffico: avvisi di rete letti dal collector`.
 
-### [ ] Task S5 — IPAM gestisce le regole
+### [x] Task S5 — IPAM gestisce le regole
+
+Verifica (09/12, commit `9430dce2`): `node --import tsx --test "src/lib/traffico/__tests__/*.test.ts"` → 108 verdi (10 nuove); `tsc --noEmit` → 0 errori. Gettone di scrittura cifrato come quello di lettura, mai restituito. L'invio non parte mai da solo. **Non provato**: l'invio a un collector vero (solo collector finti); le rotte chiamate davvero. **Mancante**: il registro delle azioni (nelle rotte del traffico non ce n'è uno).
 
 **File:** crea `src/lib/traffico/regole.ts`, `src/lib/traffico/__tests__/regole.test.ts`,
 `src/app/api/traffico/regole/route.ts`; modifica `src/lib/traffico/collector-client.ts` (aggiunge `collectorPut`
@@ -490,6 +492,7 @@ collector-traffico/README.md src/lib/traffico` → resta solo la frase nuova.
 **Commit:** nessun codice; `TASKS.md`, `CONTEXT.md`, `docs/scheda-mappa.md`.
 
 ## Registro
+- 2026-12-09 19:40 Task S5 → [x] (verifica sotto il task). Tavola di S6 mostrata a Riccardo, in attesa.
 - 2026-12-09 19:00 Task S3 → [x] e Task S4 → [x] (verifiche sotto i due task). Revisione di S3 fatta, rilievi corretti.
 - 2026-12-09 18:05 Task S2 → [x] (159 prove verdi; avvisi veri da `/v1/avvisi` sulla VM di banco in tre finestre)
 - 2026-12-09 17:50 Task S1 → [x] (installatore provato su Debian 13 pulita). Tre correzioni dalla prova: senza SSE4.2 Suricata non si installa (tipo di CPU della VM: `x86-64-v2-AES` o `host`, non `kvm64`); il pacchetto Debian non crea l'utente `suricata`; Suricata gira col gruppo `collector` per poter scrivere nella cartella dati.

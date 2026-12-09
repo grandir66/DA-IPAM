@@ -6,6 +6,10 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-10 — PDF delle CVE di Aggiornamenti: solo critiche e alte se sono troppe
+
+- Senza filtri le CVE erano 13.840 e il PDF (tetto 5.000 righe) non usciva. Ora, sopra il tetto, il PDF tiene critiche e alte e lo dichiara fra i filtri; il CSV resta completo. `EsportaElenco` ha `righePdf` e `notaPdf` per questo.
+
 ## 2026-12-09 — Credenziali di scansione: una copia sola, nel kdbx
 
 ### Cambiato

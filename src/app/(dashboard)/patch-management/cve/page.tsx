@@ -156,6 +156,8 @@ export default function PatchManagementPage() {
               const q = searchQuery.trim().toLowerCase();
               return q ? tutte.filter((c) => c.cveId.toLowerCase().includes(q) || (c.title ?? "").toLowerCase().includes(q)) : tutte;
             }}
+            righePdf={(tutte) => (tutte.length > 5000 ? tutte.filter((c) => ["critical", "high"].includes((c.severity ?? "").toLowerCase())) : tutte)}
+            notaPdf="Solo CVE critiche e alte: l'elenco intero non entra nel PDF, è nel CSV"
             colonne={[
               { titolo: "CVSS", valore: (c) => (c.cvssScore !== null ? c.cvssScore.toFixed(1) : null), allinea: "dx" },
               { titolo: "Gravità", valore: (c) => gravitaInItaliano(c.severity) },

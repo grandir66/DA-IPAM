@@ -36,6 +36,10 @@ export interface EsportaElencoProps<T> {
   colonneCsv?: ColonnaEsporta<T>[];
   /** Le righe filtrate e ordinate, o la funzione che le legge al clic. */
   righe: T[] | (() => T[] | Promise<T[]>);
+  /** Riduce le righe del solo PDF quando l'elenco intero non ci sta (Riccardo, 10/12/2026: CVE di Aggiornamenti accorpate a critiche e alte). Il CSV resta intero. */
+  righePdf?: (righe: T[]) => T[];
+  /** Si scrive fra i filtri del PDF quando `righePdf` ha tolto righe. */
+  notaPdf?: string;
   /** Filtri attivi, come si leggono: «Stato: in linea». I vuoti si scartano. */
   filtri?: Array<string | null | undefined | false>;
   /** Ordinamento attivo, come si legge: «Nome, crescente». */
@@ -83,7 +87,7 @@ function nomeDaRisposta(res: Response, ripiego: string): string {
   return m?.[1] ?? ripiego;
 }
 
-export function EsportaElenco<T>({ titolo, nomeFile, colonne: colonnePdf, colonneCsv, righe, filtri, ordinamento, altreVoci, compatto, className }: EsportaElencoProps<T>) {
+export function EsportaElenco<T>({ titolo, nomeFile, colonne: colonnePdf, colonneCsv, righe, righePdf, notaPdf, filtri, ordinamento, altreVoci, compatto, className }: EsportaElencoProps<T>) {
   const eAdmin = useEAdmin();
   const [inCorso, setInCorso] = useState<"csv" | "pdf" | "altra" | null>(null);
 
@@ -103,7 +107,9 @@ export function EsportaElenco<T>({ titolo, nomeFile, colonne: colonnePdf, colonn
     if (inCorso) return;
     setInCorso(formato);
     try {
-      const dati = typeof righe === "function" ? await righe() : righe;
+      const tutte = typeof righe === "function" ? await righe() : righe;
+      const dati = formato === "pdf" && righePdf ? righePdf(tutte) : tutte;
+      const ridotto = dati.length < tutte.length;
       if (formato === "pdf" && dati.length > MAX_PDF) {
         toast.error(`Il PDF arriva a ${MAX_PDF.toLocaleString("it-IT")} righe, qui sono ${dati.length.toLocaleString("it-IT")}: restringi i filtri o scarica il CSV.`);
         return;
@@ -129,7 +135,7 @@ export function EsportaElenco<T>({ titolo, nomeFile, colonne: colonnePdf, colonn
             formato,
             titolo,
             nomeFile,
-            filtri: (filtri ?? []).filter((f): f is string => typeof f === "string" && f.trim() !== ""),
+            filtri: [...(filtri ?? []), ridotto && notaPdf].filter((f): f is string => typeof f === "string" && f.trim() !== ""),
             ordinamento: ordinamento || undefined,
             colonne: colonne.map((c) => ({ titolo: c.titolo, allinea: c.allinea, mono: c.mono })),
             righe: celle,

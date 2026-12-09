@@ -6,6 +6,14 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-09 — «Esporta» anche su Aggiornamenti, Endpoint e Mail Security, SIEM, Scansioni, Inventario
+
+### Aggiunto
+- Il pulsante «Esporta» (PDF e CSV, solo amministratori) sugli elenchi che non l'avevano: Aggiornamenti (computer, CVE, programmi, operazioni fatte), CVE potenziali, Endpoint Security, Mail Security, SIEM (agenti, vulnerabilità, eventi di ogni area), storico delle Scansioni. Riccardo, 09/12: «sì, falle tutte».
+
+### Cambiato
+- Un solo «Esporta» per pagina (Riccardo, 09/12): nel dettaglio di una rete ha la voce «Tutti gli host, tutte le colonne»; in Inventario raccoglie i tracciati ITAM, NIS2 e l'audit, che prima avevano due pulsanti loro; nei messaggi fermati dell'ESVA prende il posto di «Scarica in CSV».
+
 ## 2026-12-09 — Vault chiuso non vuol dire valore corrotto
 
 - Col vault locale solo bloccato il registro scriveva «Decifrazione fallita per ciphertext corrotto», mandando a cercare un guasto inesistente: ora scrive «vault bloccato» e dice dove sbloccarlo. La cifratura non cambia.

@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Copy, Filter } from "lucide-react";
 import { BarraStato, Pannello, Vuoto } from "@/components/shared/console";
+import { EsportaElenco, leggiTuttePagine, type ColonnaEsporta } from "@/components/shared/esporta-elenco";
 import { Button } from "@/components/ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -281,6 +282,31 @@ function TabellaFase({ f }: { f: FaseRiepilogo }) {
   );
 }
 
+const siNoEsva = (x: boolean | null) => (x === null ? "" : x ? "Sì" : "No");
+
+const COLONNE_REPORT_DOMINI: ColonnaEsporta<RigaDominio>[] = [
+  { titolo: "Dominio", valore: (d) => d.dominio, mono: true },
+  { titolo: "Consegna a", valore: (d) => d.relay_a, mono: true },
+  { titolo: "Opzione antispoofing", valore: (d) => (d.antispoofing === null ? "" : d.antispoofing ? "accesa" : "spenta") },
+  { titolo: "RBL", valore: (d) => siNoEsva(d.rbl) },
+  { titolo: "Caselle", valore: (d) => d.account, allinea: "dx" },
+  { titolo: "Indirizzi", valore: (d) => d.indirizzi, allinea: "dx" },
+  { titolo: "Alias", valore: (d) => d.alias, allinea: "dx" },
+  { titolo: "Messaggi (31 giorni)", valore: (d) => d.messaggi, allinea: "dx" },
+  { titolo: "Fermati", valore: (d) => d.fermati, allinea: "dx" },
+  { titolo: "In quarantena", valore: (d) => d.in_quarantena, allinea: "dx" },
+];
+
+const COLONNE_REPORT_FERMATI: ColonnaEsporta<RigaFermato>[] = [
+  { titolo: "Quando", valore: (r) => quando(r.ricevuto) },
+  { titolo: "Tipo", valore: (r) => (TIPO[r.gruppo] ?? TIPO.altro).parola },
+  { titolo: "Mittente", valore: (r) => r.mittente, mono: true },
+  { titolo: "Dominio del cliente", valore: (r) => r.domini.split(",").join(", "), mono: true },
+  { titolo: "Verso", valore: (r) => (r.verso === "uscita" ? "in uscita" : "in entrata") },
+  { titolo: "Esito dell'ESVA", valore: (r) => esitoInItaliano(r.esito).nome },
+  { titolo: "In quarantena", valore: (r) => (r.in_quarantena ? "Sì" : "No") },
+];
+
 function TabellaDomini({ righe, completa }: { righe: RigaDominio[]; completa: boolean }) {
   if (righe.length === 0) return <p className="p-3 text-[13px] text-muted-foreground">Nessun dominio legato a questo cliente.</p>;
   const n = (x: number | null) => (x === null ? "—" : num(x));
@@ -389,7 +415,7 @@ export function FermatiEsva() {
   const { dati, errore, spento } = useDatiEsva<DatiFermati>(sp.toString());
   if (!dati) return <Attesa errore={errore} spento={spento} />;
   const pagine = Math.max(1, Math.ceil(dati.totale / 100));
-  const csv = new URLSearchParams(sp); csv.set("formato", "csv"); csv.delete("pagina");
+  const tutte = sp.toString();
   const filtrato = Boolean(cerca.trim() || gruppo || dominio || giorno || esito);
   const scelta = "h-8 rounded-md border bg-background px-2 text-sm";
   const applica = (b: Bersaglio) => {
@@ -419,7 +445,21 @@ export function FermatiEsva() {
             {esito && <Button variant="outline" size="sm" aria-label="Togli l'esito" onClick={() => { setEsito(""); setPagina(1); }}>Esito: {esitoInItaliano(esito).nome} ✕</Button>}
             {giorno && <Button variant="outline" size="sm" aria-label="Togli il giorno" onClick={() => { setGiorno(""); setPagina(1); }}>Giorno: {quando(giorno, false)} ✕</Button>}
             {filtrato && <Button variant="outline" size="sm" onClick={() => { setScritto(""); setCerca(""); setGruppo(""); setDominio(""); setGiorno(""); setEsito(""); setPagina(1); }}>Togli i filtri</Button>}
-            <Button variant="outline" size="sm" render={<a href={`/api/esva?${csv.toString()}`} />}>Scarica in CSV</Button>
+            <EsportaElenco<RigaFermato> titolo="Mail Security: messaggi fermati (ultimi 31 giorni)" nomeFile="esva-fermati" colonne={COLONNE_REPORT_FERMATI}
+              ordinamento="Dal più recente"
+              filtri={[
+                cerca.trim() && `Ricerca: ${cerca.trim()}`,
+                gruppo && `Tipo: ${(TIPO[gruppo] ?? TIPO.altro).parola}`,
+                dominio && `Dominio: ${dominio}`,
+                esito && `Esito: ${esitoInItaliano(esito).nome}`,
+                giorno && `Giorno: ${quando(giorno, false)}`,
+                dati.troncati && "DA-Link ha mandato solo i 5.000 messaggi più recenti",
+              ]}
+              righe={() => leggiTuttePagine<RigaFermato>(
+                (n) => { const q = new URLSearchParams(tutte); q.set("pagina", String(n)); return `/api/esva?${q.toString()}`; },
+                (j) => { const d = j as DatiFermati; return { righe: d.righe, totale: d.totale }; },
+                60,
+              )} />
           </div>
         }
         piede={
@@ -485,6 +525,12 @@ export function QuarantenaEsva() {
       <h1 className="sr-only">ESVA — Quarantena</h1>
       <Testata t={dati.testata} />
       <Pannello titolo="Trattenuti in quarantena" conteggio={num(totale)} sottotitolo="Messaggi degli ultimi 31 giorni che l'ESVA ha trattenuto. Se nel frattempo sono stati rilasciati, qui restano contati." corpoClassName="p-0"
+        azioni={<EsportaElenco compatto titolo="Mail Security: trattenuti in quarantena (ultimi 31 giorni)" nomeFile="esva-quarantena" righe={dati.righe}
+          colonne={[
+            { titolo: "Dominio", valore: (r) => r.dominio, mono: true },
+            { titolo: "Trattenuti", valore: (r) => r.in_quarantena, allinea: "dx" },
+            { titolo: "Mittenti più frequenti", valore: (r) => r.mittenti.map((m) => `${m.mittente} (${m.messaggi})`).join(", ") },
+          ]} />}
         piede="Solo lettura: il rilascio di un messaggio si fa dall'ESVA.">
         {dati.righe.length === 0 ? <p className="p-3 text-[13px] text-muted-foreground">Nessun messaggio trattenuto negli ultimi 31 giorni.</p> : (
           <Table>
@@ -518,6 +564,7 @@ export function DominiEsva() {
       <h1 className="sr-only">ESVA — Domini</h1>
       <Testata t={dati.testata} />
       <Pannello titolo="Domini del cliente sull'ESVA" conteggio={dati.righe.length} sottotitolo="La configurazione letta dall'ESVA e i messaggi degli ultimi 31 giorni. Solo lettura." corpoClassName="p-0"
+        azioni={<EsportaElenco compatto titolo="Mail Security: domini del cliente sull'ESVA" nomeFile="esva-domini" righe={dati.righe} colonne={COLONNE_REPORT_DOMINI} />}
         piede="I domini si legano al cliente in DA-Link; consegna, antispoofing e RBL si cambiano sull'ESVA.">
         <TabellaDomini righe={dati.righe} completa />
       </Pannello>

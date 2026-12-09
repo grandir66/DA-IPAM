@@ -87,7 +87,7 @@ import { HostCredentialsDialog } from "@/components/shared/host-credentials-dial
 import { ipAssignmentShortLabel } from "@/lib/ip-assignment";
 import { SortableTableHead } from "@/components/shared/sortable-table-head";
 import { compareUnknown, type SortDirection } from "@/lib/table-sort";
-import { EsportaElenco, dataOraReport, type ColonnaEsporta } from "@/components/shared/esporta-elenco";
+import { EsportaElenco, dataOraReport, scaricaDalServer, type ColonnaEsporta } from "@/components/shared/esporta-elenco";
 import { CassettoHost } from "@/components/hosts/cassetto-host";
 
 type HostWithDevice = Host & {
@@ -1330,13 +1330,17 @@ export function NetworkDetailClient({
             >
               Network Changes
             </Button>
-            {/* 08/12/2026: al posto del vecchio «CSV» (tutti gli host, senza filtri). L'esportazione completa di
-                ogni campo resta in Reti → selezione → «Esporta CSV host». */}
+            {/* Riccardo, 09/12/2026: resta solo «Esporta»; il vecchio «CSV» di tutti gli host è una sua voce. */}
             <EsportaElenco
               titolo={`Host della rete ${network.name} (${network.cidr})`}
               nomeFile={`host-rete-${network.cidr.replace(/[^0-9]+/g, "-")}`}
               colonne={COLONNE_REPORT_HOST}
               righe={displayHosts}
+              altreVoci={[{
+                etichetta: "Tutti gli host, tutte le colonne",
+                nota: "CSV senza filtri",
+                azione: () => scaricaDalServer("/api/networks/export-csv", { corpo: { network_ids: [network.id] }, nomeRipiego: "host-della-rete.csv" }),
+              }]}
               filtri={filtriAttivi.map((f) => f.testo)}
               ordinamento={listSortColumn ? `${ORDINE_REPORT_HOST[listSortColumn] ?? listSortColumn}, ${listSortDir === "asc" ? "crescente" : "decrescente"}` : null}
             />

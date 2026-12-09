@@ -11,7 +11,7 @@ Raccolte dall'orchestratore in una chat sola, una domanda alla volta. Ogni riga 
 - [ ] **SIEM** — Tessere marcate C al cliente e PDF mensile: «Dopo, quando le aree sono ferme».
 - [ ] **SIEM** — Voci di menu delle aree senza dati: «Grigie col dato in memoria» (ricalcolo in sottofondo, nessuna lettura in più a pagina).
 - [ ] **SIEM, da ricordare a Riccardo** — accesso in sola lettura al Wazuh del terzo cliente (domanda 6 del 05/12): «Lo creo nei prossimi giorni, devi ricordarmelo. In questo momento non ho la VPN aperta verso il sistema remoto». Va riproposto a ogni giro di stato finché non c'è la voce nel kdbx.
-- [ ] **Report esportabili** — dettaglio di una rete: resta solo «Esporta», con dentro la voce «Tutti gli host, tutte le colonne». Discovery e Inventario: «Un solo Esporta» (CSV, PDF e lo scarico ITAM/NIS2 come voci). Pagine in coda (Aggiornamenti, CVE potenziali, ESET, ESVA, aree del SIEM, Scansioni): «sì, falle tutte».
+- [x] **Report esportabili** (fatto il 09/12, non ancora provato sull'hub: dettaglio nella sezione del 08/12) — dettaglio di una rete: resta solo «Esporta», con dentro la voce «Tutti gli host, tutte le colonne». Discovery e Inventario: «Un solo Esporta» (CSV, PDF e lo scarico ITAM/NIS2 come voci). Pagine in coda (Aggiornamenti, CVE potenziali, ESET, ESVA, aree del SIEM, Scansioni): «sì, falle tutte».
 - [x] **Funzioni e manuale** — schermate delle guide: «Solo le pagine ferme» (non SIEM, Honeypot, Esporta finché cambiano). Dépliant: la sessione «segnala solo le differenze», cosa entra lo decide Riccardo.
   Fatto 09/12: foto di Nuova scansione (testata), Pianificate e ultime, filtri del rapporto VA e di Esposizione,
   panoramica di Mail Security. Senza foto: finestra dell'aggiornamento (si vede solo con una versione nuova) e finestre
@@ -141,8 +141,17 @@ Come è fatto: un meccanismo solo. Il pulsante «Esporta» (`src/components/shar
   - [x] Porte degli switch (`/port-map`, vista per switch): «Uso delle porte degli switch», tutte le porte di tutti gli apparati letti, una riga per porta con chi c'è attaccato; nel CSV anche IP e MAC.
   - Software e porte aperte c'erano già (Software; Servizi di rete; e le porte TCP/UDP per apparato nel CSV di Apparati).
   - [ ] Da provare sull'hub; da arricchire col `colonneCsv` anche gli altri elenchi (Reti, AD, Software) se Riccardo vuole più campi.
+- [x] Riccardo, 09/12 (giro delle domande): «resta solo Esporta» nel dettaglio di una rete, «un solo Esporta» in Inventario, pagine in coda «sì, falle tutte».
+  - [x] Meccanismo: `altreVoci` in `EsportaElenco` (scarichi propri della pagina in coda al menu) e `scaricaDalServer`; `leggiAOffset` per gli elenchi a `limit`/`offset` senza totale.
+  - [x] Dettaglio di una rete: voce «Tutti gli host, tutte le colonne» (il CSV di `/api/networks/export-csv` per quella rete).
+  - [x] Inventario: «Esporta» al posto dell'icona di scarico e di «Export audit»: PDF e CSV dell'elenco a schermo, più «Tracciato ITAM», «Tracciato NIS2», «Audit NIS2». Apparati (`/discovery`) aveva già il solo «Esporta» dall'08/12 e non ha scarichi ITAM/NIS2.
+  - [x] Aggiornamenti: computer, CVE, programmi, operazioni fatte (tutte le pagine, coi filtri accesi). CVE potenziali.
+  - [x] Endpoint Security (ESET): macchine, host senza ESET, vulnerabilità per programma, patch mancanti, patch fallite, incidenti e rilevamenti. Mail Security (ESVA): domini, fermati (al posto di «Scarica in CSV»), quarantena.
+  - [x] Scansioni: lo storico dei giri.
+  - [x] SIEM: agenti, vulnerabilità (per programma o per CVE, tetto 5.000 righe), eventi di ogni area (tetto 2.000 eventi, i più recenti: ogni cento è una lettura dell'indexer). Il tetto, quando scatta, è scritto fra i filtri del report.
+  - [ ] Da provare sull'hub: verificati solo tipi e lint, nessun file scaricato da queste pagine.
 - Limiti noti: Indirizzi e MAC e Allarmi esportano le righe caricate dalla pagina (tetto della pagina, scritto fra i filtri del report quando scatta); i due elenchi grossi del traffico arrivano a 20.000 righe; il PDF a 5.000.
-- Da decidere con Riccardo: (1) ~~l'esportazione resta solo per amministratori?~~ Riccardo, 08/12: «Sì, solo admin». (2) nel dettaglio di una rete «Esporta» ha sostituito il vecchio «CSV» di tutti gli host: va bene o rivuole anche quello?
+- Da decidere con Riccardo: (1) ~~l'esportazione resta solo per amministratori?~~ Riccardo, 08/12: «Sì, solo admin». (2) ~~il vecchio «CSV» nel dettaglio di una rete~~ Riccardo, 09/12: resta solo «Esporta», con la voce «Tutti gli host, tutte le colonne».
 
 ## 2026-12-08 — Honeypot: valutare OpenCanary al posto di esche nostre in più
 

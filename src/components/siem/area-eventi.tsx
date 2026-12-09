@@ -7,6 +7,7 @@
 import { useState } from "react";
 import Link from "@/components/link";
 import { IntestazionePagina, Pannello, Vuoto } from "@/components/shared/console";
+import { EsportaElenco, leggiTuttePagine } from "@/components/shared/esporta-elenco";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { EventoSiem } from "@/lib/siem/indexer";
 import { Andamento, Cerca, Livello, PERIODI, Pagine, Scelte, StatoLettura, num, quando, useDatiSiem } from "./pezzi";
@@ -23,6 +24,9 @@ interface Dati {
   regole: Array<{ nome: string; n: number }>;
   livelli: Array<{ id: string; n: number }>;
 }
+
+/** Tetto del report: ogni pagina è una lettura dell'indexer di Wazuh, duemila eventi sono venti letture. */
+const MAX_EVENTI_REPORT = 2000;
 
 const LIVELLI: Array<["0" | "7" | "10" | "12", string]> = [["0", "Tutti i livelli"], ["7", "7 e oltre"], ["10", "10 e oltre"], ["12", "12 e oltre"]];
 
@@ -131,7 +135,45 @@ export function AreaEventiSiem({ id }: { id: string }) {
             titolo="Eventi"
             conteggio={num(dati.totale)}
             sottotitolo={carica ? "Lettura in corso…" : "I più recenti in cima; host e utente già legati a IPAM dove si trovano. Senza gli eventi che partono da IPAM e dall'Edge."}
-            azioni={<Pagine pagina={pagina} perPagina={100} totale={Math.min(dati.totale, 5000)} onPagina={setPagina} />}
+            azioni={
+              <div className="flex items-center gap-2">
+                <Pagine pagina={pagina} perPagina={100} totale={Math.min(dati.totale, 5000)} onPagina={setPagina} />
+                <EsportaElenco<EventoConHost> compatto titolo={`SIEM: eventi di ${area.nome}`} nomeFile={`siem-${id}`} ordinamento="Dal più recente"
+                  filtri={[
+                    `Periodo: ${PERIODI.find(([k]) => k === periodo)?.[1] ?? periodo}`,
+                    voce && `Tipo: ${area.voci.find((v) => v.id === voce)?.nome ?? voce}`,
+                    livello !== "0" && `Livello ${livello} e oltre`,
+                    cerca && `Ricerca: ${cerca}`,
+                    tutti && area.nascosti && `Comprese le ${area.nascosti}`,
+                    dati.totale > MAX_EVENTI_REPORT && `Solo i ${MAX_EVENTI_REPORT.toLocaleString("it-IT")} più recenti di ${dati.totale.toLocaleString("it-IT")}: restringi periodo o filtri per averli tutti`,
+                  ]}
+                  righe={() => leggiTuttePagine<EventoConHost>(
+                    (n) => { const q = new URLSearchParams(p); q.set("pagina", String(n - 1)); return `/api/siem?${q.toString()}`; },
+                    (j) => { const d = j as Dati; return { righe: d.eventi, totale: Math.min(d.totale, MAX_EVENTI_REPORT) }; },
+                    MAX_EVENTI_REPORT / 100,
+                  )}
+                  colonne={[
+                    { titolo: "Quando", valore: (e) => quando(e.quando) },
+                    { titolo: "Livello", valore: (e) => e.livello, allinea: "dx" },
+                    { titolo: "Evento", valore: (e) => e.descrizione },
+                    { titolo: "Host", valore: (e) => e.host?.nome ?? e.agente },
+                    { titolo: "IP", valore: (e) => e.ip, mono: true },
+                    { titolo: "Utente", valore: (e) => e.utente },
+                    { titolo: "Oggetto", valore: (e) => e.oggetto },
+                  ]}
+                  colonneCsv={[
+                    { titolo: "Quando", valore: (e) => quando(e.quando) },
+                    { titolo: "Livello", valore: (e) => e.livello },
+                    { titolo: "Evento", valore: (e) => e.descrizione },
+                    { titolo: "Host in IPAM", valore: (e) => e.host?.nome },
+                    { titolo: "Agente", valore: (e) => e.agente },
+                    { titolo: "IP", valore: (e) => e.ip },
+                    { titolo: "Utente", valore: (e) => e.utente },
+                    { titolo: "Oggetto", valore: (e) => e.oggetto },
+                    { titolo: "MITRE", valore: (e) => e.tattiche.join(", ") },
+                  ]} />
+              </div>
+            }
             corpoClassName="p-0 max-h-[72vh] overflow-auto"
           >
             {dati.eventi.length === 0 ? (

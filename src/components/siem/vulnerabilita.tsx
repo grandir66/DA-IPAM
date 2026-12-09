@@ -9,12 +9,16 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "@/components/link";
 import { BadgeGravita, IntestazionePagina, Pannello, Vuoto } from "@/components/shared/console";
+import { EsportaElenco, colonnaCella, leggiTuttePagine, type CelleElenco } from "@/components/shared/esporta-elenco";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CVE_PER_PAGINA, type GravitaCve, type RiepilogoCve, type RigaCve, type RigaProgramma } from "@/lib/siem/dati";
 import { cn } from "@/lib/utils";
 import { Cerca, Pagine, Scelte, StatoLettura, num, quando, useDatiSiem } from "./pezzi";
 
 interface Dati { riepilogo: RiepilogoCve; totale: number; righe: Array<RigaProgramma | RigaCve> }
+
+/** Tetto del report: per CVE a Domarc sono quasi ventimila righe, il PDF ne regge 5.000. */
+const MAX_RIGHE_REPORT = 5000;
 
 const GRAVITA: Array<[GravitaCve, string]> = [["Critical", "Critiche"], ["High", "Alte"], ["Medium", "Medie"], ["Low", "Basse"]];
 
@@ -65,7 +69,35 @@ export function VulnerabilitaSiem() {
         titolo={modo === "programmi" ? "Programmi da aggiornare" : "CVE"}
         conteggio={num(dati.totale)}
         sottotitolo={carica ? "Lettura in corso…" : modo === "programmi" ? "Clic su un programma per vedere le sue CVE." : "Le più gravi in cima."}
-        azioni={<Pagine pagina={pagina} perPagina={CVE_PER_PAGINA} totale={dati.totale} onPagina={setPagina} />}
+        azioni={
+          <div className="flex items-center gap-2">
+            <Pagine pagina={pagina} perPagina={CVE_PER_PAGINA} totale={dati.totale} onPagina={setPagina} />
+            <EsportaElenco<CelleElenco> compatto
+              titolo={modo === "programmi" ? "SIEM: programmi da aggiornare (CVE viste da Wazuh)" : "SIEM: CVE viste da Wazuh"}
+              nomeFile={modo === "programmi" ? "siem-programmi-da-aggiornare" : "siem-cve"}
+              ordinamento="Le più gravi in cima"
+              filtri={[
+                `Gravità: ${GRAVITA.filter(([g]) => gravita.includes(g)).map(([, n]) => n.toLowerCase()).join(", ")}`,
+                cvss !== "0" && `CVSS ${cvss} e oltre`,
+                cerca && `Ricerca: ${cerca}`,
+                agente && `Solo l'agente n. ${agente}`,
+                dati.totale > MAX_RIGHE_REPORT && `Solo le prime ${MAX_RIGHE_REPORT.toLocaleString("it-IT")} di ${dati.totale.toLocaleString("it-IT")}: restringi i filtri per averle tutte`,
+              ]}
+              colonne={modo === "programmi"
+                ? [colonnaCella("Programma", 0, { mono: true }), colonnaCella("CVE", 1, { dx: true }), colonnaCella("Critiche", 2, { dx: true }), colonnaCella("Alte", 3, { dx: true }), colonnaCella("CVSS massimo", 4, { dx: true }), colonnaCella("Versioni", 5, { dx: true }), colonnaCella("Agenti", 6, { dx: true })]
+                : [colonnaCella("CVE", 0, { mono: true }), colonnaCella("Gravità", 1), colonnaCella("CVSS", 2, { dx: true }), colonnaCella("Programmi", 3), colonnaCella("Agenti", 4, { dx: true }), colonnaCella("Pubblicata", 5), colonnaCella("Titolo", 6)]}
+              righe={async () => {
+                const righe = await leggiTuttePagine<RigaProgramma | RigaCve>(
+                  (n) => { const q = new URLSearchParams(p); q.set("pagina", String(n - 1)); return `/api/siem?${q.toString()}`; },
+                  (j) => { const d = j as Dati; return { righe: d.righe, totale: d.totale }; },
+                  MAX_RIGHE_REPORT / CVE_PER_PAGINA,
+                );
+                return righe.map((x): CelleElenco => ("programma" in x
+                  ? [x.programma, x.cve, x.critiche, x.alte, x.cvssMax !== null ? x.cvssMax.toFixed(1) : null, x.versioni, x.agenti]
+                  : [x.cve, x.gravita, x.cvss !== null ? x.cvss.toFixed(1) : null, x.programmi, x.agenti, x.pubblicata ? quando(x.pubblicata, false) : null, x.titolo]));
+              }} />
+          </div>
+        }
         corpoClassName="p-0 max-h-[72vh] overflow-auto"
       >
         {dati.righe.length === 0 ? <div className="p-3"><Vuoto titolo="Nessuna vulnerabilità" testo={r.righe === 0 ? "Wazuh non ha vulnerabilità per questo cliente, o la lettura non è ancora girata." : "Nessuna con questi filtri."} /></div> : modo === "programmi" ? (

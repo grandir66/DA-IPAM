@@ -6,6 +6,7 @@
  */
 import { Fragment, useMemo, useState } from "react";
 import { Pannello } from "@/components/shared/console";
+import { EsportaElenco } from "@/components/shared/esporta-elenco";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { livello, ORDINE_LIVELLO, STATI_INCIDENTE_APERTI, statoIncidente, tipoRilevamento } from "@/lib/integrations/eset-parole";
 import type { RigaRecente, TestataEset as DatiTestata } from "@/lib/integrations/eset-pannello";
@@ -39,7 +40,35 @@ export function IncidentiEset() {
       <TestataEset t={dati.testata} titolo="ESET · Incidenti e rilevamenti" />
       <Pannello titolo="Incidenti e rilevamenti" conteggio={righe.length.toLocaleString("it-IT")}
         sottotitolo="Gli incidenti di ESET e i rilevamenti degli ultimi 90 giorni, dal più recente. Clic sulla riga per il dettaglio."
-        azioni={<Filtro valore={cerca} onCambia={setCerca} segnaposto="Cerca nome, macchina, indirizzo, utente" />}
+        azioni={<div className="flex items-center gap-2"><Filtro valore={cerca} onCambia={setCerca} segnaposto="Cerca nome, macchina, indirizzo, utente" /><EsportaElenco compatto titolo="Endpoint Security: incidenti e rilevamenti (ultimi 90 giorni)" nomeFile="eset-incidenti" righe={righe}
+          ordinamento="Dal più recente"
+          filtri={[
+            tipo !== "tutti" && `Tipo: ${{ incidenti: "incidenti", aperti: "incidenti aperti", siti: "siti bloccati", altri: "altri rilevamenti" }[tipo]}`,
+            soglia !== "tutte" && `Gravità: ${soglia === "alta" ? "alta e critica" : "da media in su"}`,
+            cerca.trim() && `Ricerca: ${cerca.trim()}`,
+          ]}
+          colonne={[
+            { titolo: "Quando", valore: (r) => (r.quando ? quando(r.quando) : "") },
+            { titolo: "Cosa", valore: (r) => r.cosa },
+            { titolo: "Tipo", valore: (r) => (r.incidente ? "Incidente" : tipoRilevamento(r.categoria)) },
+            { titolo: "Macchina", valore: (r) => r.macchina },
+            { titolo: "Gravità", valore: (r) => livello(r.gravita) },
+            { titolo: "Stato o risposta", valore: (r) => (r.incidente ? statoIncidente(r.stato) : r.risposta) },
+            { titolo: "Utente", valore: (r) => r.utente },
+          ]}
+          colonneCsv={[
+            { titolo: "Quando", valore: (r) => (r.quando ? quando(r.quando) : "") },
+            { titolo: "Cosa", valore: (r) => r.cosa },
+            { titolo: "Tipo", valore: (r) => (r.incidente ? "Incidente" : tipoRilevamento(r.categoria)) },
+            { titolo: "Macchina", valore: (r) => r.macchina },
+            { titolo: "Gravità", valore: (r) => livello(r.gravita) },
+            { titolo: "Stato o risposta", valore: (r) => (r.incidente ? statoIncidente(r.stato) : r.risposta) },
+            { titolo: "Utente", valore: (r) => r.utente },
+            { titolo: "Oggetto o indirizzo", valore: (r) => r.oggetto },
+            { titolo: "Processo", valore: (r) => r.processo },
+            { titolo: "Descrizione", valore: (r) => r.descrizione },
+            { titolo: "MITRE ATT&CK", valore: (r) => r.mitre.join(" · ") },
+          ]} /></div>}
         corpoClassName="p-0"
         piede={righe.length > mostrate.length ? `Mostrate le prime ${mostrate.length} di ${righe.length}: restringi coi filtri.` : undefined}>
         <div className="flex flex-wrap items-center gap-3 border-b px-3.5 py-2">

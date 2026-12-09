@@ -8,12 +8,14 @@
 import { Fragment, useMemo, useState } from "react";
 import Link from "@/components/link";
 import { Pannello } from "@/components/shared/console";
+import { EsportaElenco } from "@/components/shared/esporta-elenco";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { statoMacchina } from "@/lib/integrations/eset-parole";
 import type { MacchineEset as DatiMacchine, TestataEset as DatiTestata } from "@/lib/integrations/eset-pannello";
 import { Filtro, NomeMacchina, Scelte, StatoLettura, TestataEset, daQuanto, quando, useDatiEset } from "./pezzi";
 
 type Vista = "tutte" | "problemi" | "mute" | "non_agganciate" | "ferme";
+const ETICHETTE_VISTA: Record<Vista, string> = { tutte: "attive", problemi: "con problemi", mute: "non si sentono da 7 giorni", non_agganciate: "senza host", ferme: "ferme o uscite" };
 
 export function MacchineEsetPagina() {
   const { dati, errore } = useDatiEset<DatiMacchine & { testata: DatiTestata }>("vista=macchine");
@@ -38,7 +40,41 @@ export function MacchineEsetPagina() {
       <TestataEset t={dati.testata} titolo="ESET · Macchine" />
       <Pannello titolo="Macchine viste da ESET" conteggio={macchine.length.toLocaleString("it-IT")}
         sottotitolo="Clic sulla riga per modello e componenti ESET. Quelle da abbinare a mano a un host si sistemano in Findings."
-        azioni={<Filtro valore={cerca} onCambia={setCerca} segnaposto="Cerca nome, indirizzo, sistema" />} corpoClassName="p-0">
+        azioni={<div className="flex items-center gap-2"><Filtro valore={cerca} onCambia={setCerca} segnaposto="Cerca nome, indirizzo, sistema" /><EsportaElenco compatto titolo="Endpoint Security: macchine viste da ESET" nomeFile="eset-macchine" righe={macchine}
+          filtri={[`Vista: ${ETICHETTE_VISTA[vista]}`, cerca.trim() && `Ricerca: ${cerca.trim()}`]}
+          colonne={[
+            { titolo: "Macchina", valore: (m) => m.nome },
+            { titolo: "Host di IPAM", valore: (m) => (m.host_id ? m.host_nome ?? `host ${m.host_id}` : "non agganciata") },
+            { titolo: "Indirizzo", valore: (m) => m.ip_locale, mono: true },
+            { titolo: "Sistema", valore: (m) => m.sistema },
+            { titolo: "Stato ESET", valore: (m) => (m.ferma ? "ferma" : statoMacchina(m.stato_eset)) + (m.isolata ? ", isolata" : "") },
+            { titolo: "Ultimo contatto", valore: (m) => (m.ultimo_contatto ? quando(m.ultimo_contatto) : "") },
+            { titolo: "Vulnerabilità", valore: (m) => m.vuln, allinea: "dx" },
+            { titolo: "Di cui alte", valore: (m) => m.vuln_alte, allinea: "dx" },
+            { titolo: "Patch mancanti", valore: (m) => m.patch, allinea: "dx" },
+            { titolo: "Incidenti aperti", valore: (m) => m.incidenti_aperti, allinea: "dx" },
+          ]}
+          colonneCsv={[
+            { titolo: "Macchina", valore: (m) => m.nome },
+            { titolo: "Host di IPAM", valore: (m) => (m.host_id ? m.host_nome ?? `host ${m.host_id}` : "non agganciata") },
+            { titolo: "Nome in rete", valore: (m) => m.hostname },
+            { titolo: "Indirizzo", valore: (m) => m.ip_locale },
+            { titolo: "Sistema", valore: (m) => m.sistema },
+            { titolo: "Tipo", valore: (m) => m.tipo },
+            { titolo: "Produttore", valore: (m) => m.produttore },
+            { titolo: "Modello", valore: (m) => m.modello },
+            { titolo: "Stato ESET", valore: (m) => (m.ferma ? "ferma" : statoMacchina(m.stato_eset)) },
+            { titolo: "Isolata", valore: (m) => (m.isolata ? "Sì" : "No") },
+            { titolo: "Console", valore: (m) => m.console },
+            { titolo: "Protezione", valore: (m) => m.protezione },
+            { titolo: "Componenti ESET", valore: (m) => m.componenti.map((c) => `${c.nome} ${c.versione}`).join(" · ") },
+            { titolo: "Ultimo contatto", valore: (m) => (m.ultimo_contatto ? quando(m.ultimo_contatto) : "") },
+            { titolo: "Ultima scansione", valore: (m) => (m.ultima_scansione ? quando(m.ultima_scansione) : "") },
+            { titolo: "Vulnerabilità", valore: (m) => m.vuln },
+            { titolo: "Di cui alte", valore: (m) => m.vuln_alte },
+            { titolo: "Patch mancanti", valore: (m) => m.patch },
+            { titolo: "Incidenti aperti", valore: (m) => m.incidenti_aperti },
+          ]} /></div>} corpoClassName="p-0">
         <div className="border-b px-3.5 py-2">
           <Scelte voci={[["tutte", "Attive"], ["problemi", "Con problemi"], ["mute", "Non si sentono da 7 giorni"], ["non_agganciate", "Senza host"], ["ferme", "Ferme o uscite"]]} valore={vista} onCambia={setVista} />
         </div>
@@ -78,6 +114,13 @@ export function MacchineEsetPagina() {
         )}
       </Pannello>
       <Pannello titolo="Host senza ESET" conteggio={dati.hostSenzaEset.length}
+        azioni={<EsportaElenco compatto titolo="Endpoint Security: host senza ESET" nomeFile="host-senza-eset" righe={dati.hostSenzaEset}
+          colonne={[
+            { titolo: "Indirizzo", valore: (h) => h.ip, mono: true },
+            { titolo: "Nome", valore: (h) => h.nome },
+            { titolo: "Tipo", valore: (h) => h.classificazione },
+            { titolo: "Stato", valore: (h) => h.stato },
+          ]} />}
         sottotitolo="Postazioni, portatili, server e macchine virtuali che IPAM vede in rete e a cui non è agganciata nessuna macchina ESET." corpoClassName="p-0"
         piede={<>Se una di queste ha ESET, va abbinata a mano in <Link href="/vulnerabilities" className="text-cian-testo hover:underline">Findings</Link>.</>}>
         {dati.hostSenzaEset.length === 0 ? <p className="p-3.5 text-[13px] text-muted-foreground">Tutti gli host di quei tipi hanno ESET.</p> : (

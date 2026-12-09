@@ -15,6 +15,7 @@ import { Loader2, RefreshCw, Search } from "lucide-react";
 import { fetchJson } from "@/lib/fetch-json";
 import { CambioPagina, ModuloNonInstallato, RIGHE_PER_PAGINA } from "@/components/patch/parti-elenco";
 import { LoadError } from "@/components/shared/load-error";
+import { EsportaElenco, leggiAOffset } from "@/components/shared/esporta-elenco";
 import { Vuoto } from "@/components/shared/console";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -89,7 +90,25 @@ export default function AggiornamentiPerProgrammaPage() {
             <Checkbox checked={soloAggiornabili} onCheckedChange={(v) => { setSoloAggiornabili(v === true); setInizio(0); }} />
             Solo quelli che si aggiornano da qui
           </label>
-          <Button variant="outline" size="sm" className="ml-auto" onClick={() => void leggi()} disabled={carica}>
+          <EsportaElenco<Programma> className="ml-auto" titolo="Aggiornamenti: programmi installati" nomeFile="aggiornamenti-programmi"
+            filtri={[cerca.trim() && `Ricerca: ${cerca.trim()}`, soloConCve && "Solo con CVE", soloAggiornabili && "Solo quelli che si aggiornano da qui"]}
+            righe={() => leggiAOffset<Programma>((offset, limite) => {
+              const p = new URLSearchParams({ limit: String(limite), offset: String(offset) });
+              if (cerca.trim()) p.set("search", cerca.trim());
+              if (soloConCve) p.set("onlyWithCve", "true");
+              if (soloAggiornabili) p.set("onlyPatchable", "true");
+              return `/api/patch/software?${p.toString()}`;
+            }, (j) => (j as { items?: Programma[] }).items ?? [])}
+            colonne={[
+              { titolo: "Programma", valore: (s) => s.name },
+              { titolo: "Versione", valore: (s) => s.version, mono: true },
+              { titolo: "Produttore", valore: (s) => s.publisher },
+              { titolo: "Computer", valore: (s) => s.hostCount, allinea: "dx" },
+              { titolo: "CVE", valore: (s) => s.cveCount, allinea: "dx" },
+              { titolo: "Pacchetto Chocolatey", valore: (s) => s.chocoId, mono: true },
+              { titolo: "Si aggiorna da qui", valore: (s) => (s.patchable ? "Sì" : "No") },
+            ]} />
+          <Button variant="outline" size="sm" onClick={() => void leggi()} disabled={carica}>
             {carica ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
             Aggiorna
           </Button>

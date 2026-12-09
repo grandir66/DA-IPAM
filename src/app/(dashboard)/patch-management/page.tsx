@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { Loader2, RefreshCw, Rocket, Search, Sparkles, Wand2, X } from "lucide-react";
 import { parseDbDate } from "@/lib/db-date";
 import { fetchJson } from "@/lib/fetch-json";
+import { EsportaElenco, dataOraReport, leggiAOffset } from "@/components/shared/esporta-elenco";
 import { useEAdmin } from "@/hooks/use-e-admin";
 import { HostActionModal, type HostActionOperation } from "@/components/patch/host-action-modal";
 import { CambioPagina, ModuloNonInstallato, NumeroGravita, RIGHE_PER_PAGINA } from "@/components/patch/parti-elenco";
@@ -280,6 +281,32 @@ export default function AggiornamentiPerComputerPage() {
                 Ricalcola le CVE
               </Button>
             )}
+            <EsportaElenco<Computer> titolo="Aggiornamenti: computer Windows" nomeFile="aggiornamenti-computer"
+              ordinamento={`Per CVE ${ordine}, dal più esposto`}
+              filtri={[
+                cerca.trim() && `Ricerca: ${cerca.trim()}`,
+                soglia !== "all" && (soglia === "critical" ? "Con CVE critiche" : "Con CVE critiche o alte"),
+                soloVecchi && `Programmi letti da più di ${GIORNI_LETTURA_VECCHIA} giorni`,
+              ]}
+              righe={() => leggiAOffset<Computer>((offset, limite) => {
+                const p = new URLSearchParams({ limit: String(limite), offset: String(offset), ordina: ordine });
+                if (cerca.trim()) p.set("search", cerca.trim());
+                if (soglia !== "all") p.set("severity", soglia);
+                if (soloVecchi) p.set("lettura", "vecchia");
+                return `/api/patch/device?${p.toString()}`;
+              }, (j) => (j as { items?: Computer[] }).items ?? [])}
+              colonne={[
+                { titolo: "Computer", valore: (c) => nomeDi(c) },
+                { titolo: "IP", valore: (c) => c.ip, mono: true },
+                { titolo: "Sistema", valore: (c) => c.osInfo },
+                { titolo: "Programmi", valore: (c) => c.softwareCount, allinea: "dx" },
+                { titolo: "CVE critiche", valore: (c) => c.cveCritical, allinea: "dx" },
+                { titolo: "Alte", valore: (c) => c.cveHigh, allinea: "dx" },
+                { titolo: "Medie", valore: (c) => c.cveMedium, allinea: "dx" },
+                { titolo: "Basse", valore: (c) => c.cveLow, allinea: "dx" },
+                { titolo: "Accesso Windows", valore: (c) => (c.winrmValidated ? "entra" : "non entra") },
+                { titolo: "Programmi letti il", valore: (c) => dataOraReport(c.programmiLettiIl) },
+              ]} />
             <Button variant="outline" size="sm" onClick={() => { void leggi(); leggiRiepilogo(); }} disabled={carica}>
               {carica ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
               Aggiorna

@@ -6,8 +6,9 @@
  */
 import { Fragment, useMemo, useState } from "react";
 import { Pannello, Vuoto } from "@/components/shared/console";
+import { EsportaElenco } from "@/components/shared/esporta-elenco";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { categoriaPatch } from "@/lib/integrations/eset-parole";
+import { categoriaPatch, livello } from "@/lib/integrations/eset-parole";
 import type { PatchEset as DatiPatch, TestataEset as DatiTestata } from "@/lib/integrations/eset-pannello";
 import { Filtro, Gravita, NomeMacchina, Scelte, StatoLettura, TestataEset, quando, useDatiEset } from "./pezzi";
 
@@ -38,7 +39,31 @@ export function PatchEsetPagina() {
       {intestazione}
       <Pannello titolo="Patch mancanti" conteggio={mancanti.length.toLocaleString("it-IT")}
         sottotitolo="Prima quelle di sicurezza, poi le più diffuse. Clic sulla riga per le macchine. Si applicano dalla console ESET."
-        azioni={<Filtro valore={cerca} onCambia={setCerca} segnaposto="Cerca programma o macchina" />} corpoClassName="p-0">
+        azioni={<div className="flex items-center gap-2"><Filtro valore={cerca} onCambia={setCerca} segnaposto="Cerca programma o macchina" /><EsportaElenco compatto titolo="Endpoint Security: patch mancanti" nomeFile="eset-patch-mancanti" righe={mancanti}
+          filtri={[vista !== "tutte" && `Vista: ${vista === "sicurezza" ? "di sicurezza" : "chiedono il riavvio"}`, cerca.trim() && `Ricerca: ${cerca.trim()}`]}
+          colonne={[
+            { titolo: "Programma", valore: (p) => p.oggetto },
+            { titolo: "Editore", valore: (p) => p.editore },
+            { titolo: "Porta a", valore: (p) => p.porta_a },
+            { titolo: "Categoria", valore: (p) => (p.categoria === "PATCH_CATEGORY_SECURITY_UPDATE" ? "sicurezza" : categoriaPatch(p.categoria)) },
+            { titolo: "Gravità", valore: (p) => livello(p.gravita) },
+            { titolo: "CVE chiuse", valore: (p) => p.cve, allinea: "dx" },
+            { titolo: "Riavvio", valore: (p) => (p.riavvio ? "Sì" : "No") },
+            { titolo: "Macchine", valore: (p) => p.macchine.length, allinea: "dx" },
+            { titolo: "Uscita il", valore: (p) => (p.uscita_il ? quando(p.uscita_il, false) : "") },
+          ]}
+          colonneCsv={[
+            { titolo: "Programma", valore: (p) => p.oggetto },
+            { titolo: "Editore", valore: (p) => p.editore },
+            { titolo: "Porta a", valore: (p) => p.porta_a },
+            { titolo: "Categoria", valore: (p) => (p.categoria === "PATCH_CATEGORY_SECURITY_UPDATE" ? "sicurezza" : categoriaPatch(p.categoria)) },
+            { titolo: "Gravità", valore: (p) => livello(p.gravita) },
+            { titolo: "CVE chiuse", valore: (p) => p.cve },
+            { titolo: "Riavvio", valore: (p) => (p.riavvio ? "Sì" : "No") },
+            { titolo: "Numero di macchine", valore: (p) => p.macchine.length },
+            { titolo: "Macchine", valore: (p) => p.macchine.join(", ") },
+            { titolo: "Uscita il", valore: (p) => (p.uscita_il ? quando(p.uscita_il, false) : "") },
+          ]} /></div>} corpoClassName="p-0">
         <div className="border-b px-3.5 py-2">
           <Scelte voci={[["tutte", "Tutte"], ["sicurezza", "Di sicurezza"], ["riavvio", "Chiedono il riavvio"]]} valore={vista} onCambia={setVista} />
         </div>
@@ -68,7 +93,17 @@ export function PatchEsetPagina() {
           </Table>
         )}
       </Pannello>
-      <Pannello titolo="Applicate e fallite" conteggio={dati.fallite.length} sottotitolo="Patch che ESET ha provato ad applicare negli ultimi 30 giorni senza riuscirci." corpoClassName="p-0">
+      <Pannello titolo="Applicate e fallite" conteggio={dati.fallite.length}
+        azioni={<EsportaElenco compatto titolo="Endpoint Security: patch fallite negli ultimi 30 giorni" nomeFile="eset-patch-fallite" righe={dati.fallite}
+          colonne={[
+            { titolo: "Quando", valore: (f) => (f.iniziata ? quando(f.iniziata) : "") },
+            { titolo: "Macchina", valore: (f) => f.macchina },
+            { titolo: "Programma", valore: (f) => f.oggetto },
+            { titolo: "Da", valore: (f) => f.da_versione },
+            { titolo: "A", valore: (f) => f.a_versione },
+            { titolo: "Esito", valore: (f) => f.esito },
+          ]} />}
+        sottotitolo="Patch che ESET ha provato ad applicare negli ultimi 30 giorni senza riuscirci." corpoClassName="p-0">
         {dati.fallite.length === 0 ? <p className="p-3.5 text-[13px] text-muted-foreground">Nessuna patch fallita negli ultimi 30 giorni.</p> : (
           <Table>
             <TableHeader><TableRow><TableHead>Quando</TableHead><TableHead>Macchina</TableHead><TableHead>Programma</TableHead><TableHead>Da</TableHead><TableHead>A</TableHead><TableHead>Esito</TableHead></TableRow></TableHeader>

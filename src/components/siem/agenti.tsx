@@ -4,6 +4,7 @@
 import { useMemo, useState } from "react";
 import Link from "@/components/link";
 import { IntestazionePagina, Pannello, Vuoto } from "@/components/shared/console";
+import { EsportaElenco, dataOraReport } from "@/components/shared/esporta-elenco";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { AgenteSiem, RiepilogoAgenti } from "@/lib/siem/dati";
 import { Cerca, Scelte, Stato, StatoLettura, daQuanto, num, useDatiSiem } from "./pezzi";
@@ -39,7 +40,25 @@ export function AgentiSiem() {
         <Scelte<Filtro> voci={[["tutti", `Tutti ${num(r.totale)}`], ["scollegati", `Scollegati ${num(r.scollegati)}`], ["senza-host", `Senza host ${num(r.senzaHost)}`], ["vecchi", `Versione vecchia ${num(r.vecchi)}`], ["mai", `Mai collegati ${num(r.maiCollegati)}`]]} valore={filtro} onCambia={setFiltro} />
         <span className="ml-auto"><Cerca valore={cerca} onCerca={setCerca} segnaposto="nome, IP, host, sistema…" /></span>
       </div>
-      <Pannello titolo="Agenti" conteggio={num(righe.length)} corpoClassName="p-0 max-h-[72vh] overflow-auto">
+      <Pannello titolo="Agenti" conteggio={num(righe.length)} corpoClassName="p-0 max-h-[72vh] overflow-auto"
+        azioni={<EsportaElenco<AgenteSiem> compatto titolo="SIEM: agenti Wazuh" nomeFile="siem-agenti" righe={righe}
+          filtri={[
+            filtro !== "tutti" && `Filtro: ${{ scollegati: "scollegati", "senza-host": "senza host", vecchi: "versione vecchia", mai: "mai collegati" }[filtro]}`,
+            cerca.trim() && `Ricerca: ${cerca.trim()}`,
+          ]}
+          colonne={[
+            { titolo: "Stato", valore: (a) => (a.stato === "active" ? "attivo" : a.stato === "disconnected" ? "scollegato" : a.stato === "pending" ? "in attesa" : "mai collegato") },
+            { titolo: "Agente", valore: (a) => a.nome, mono: true },
+            { titolo: "Numero", valore: (a) => a.id, mono: true },
+            { titolo: "IP dell'agente", valore: (a) => a.ip, mono: true },
+            { titolo: "Host in IPAM", valore: (a) => (a.hostId !== null ? a.hostNome : "nessun host") },
+            { titolo: "Sistema", valore: (a) => a.sistema },
+            { titolo: "Versione", valore: (a) => (a.versione ? a.versione.replace(/^Wazuh /, "") + (a.vecchia ? " (vecchia)" : "") : null) },
+            { titolo: "Ultimo contatto", valore: (a) => dataOraReport(a.ultimoContatto) },
+            { titolo: "Allarmi aperti", valore: (a) => a.allarmiAperti, allinea: "dx" },
+            { titolo: "CVE critiche", valore: (a) => a.cveCritiche, allinea: "dx" },
+            { titolo: "CVE alte", valore: (a) => a.cveAlte, allinea: "dx" },
+          ]} />}>
         {righe.length === 0 ? <div className="p-3"><Vuoto titolo="Nessun agente" testo={r.totale === 0 ? "Wazuh non ha agenti per questo cliente, o la lettura degli agenti non è ancora girata." : "Nessun agente con questi filtri."} /></div> : (
           <Table>
             <TableHeader>

@@ -40,21 +40,64 @@ export interface EsportaElencoProps<T> {
   filtri?: Array<string | null | undefined | false>;
   /** Ordinamento attivo, come si legge: «Nome, crescente». */
   ordinamento?: string | null;
+  /** Scarichi propri della pagina, in coda al menu (Riccardo, 09/12/2026: «un solo Esporta»): il foglio di ogni campo, il tracciato ITAM/NIS2. */
+  altreVoci?: VoceEsporta[];
   /** Solo l'icona, per le intestazioni strette. */
   compatto?: boolean;
   className?: string;
 }
 
+export interface VoceEsporta {
+  etichetta: string;
+  /** Mezza riga in grigio accanto all'etichetta. */
+  nota?: string;
+  azione: () => void | Promise<void>;
+}
+
 const MAX_PDF = 5000;
+
+/** Scarica un file che compone il server (CSV già pronti delle singole pagine): errore a schermo, mai un file vuoto. */
+export async function scaricaDalServer(url: string, opz?: { corpo?: unknown; nomeRipiego?: string }): Promise<void> {
+  const res = await fetch(url, opz?.corpo === undefined ? undefined : {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(opz.corpo),
+  });
+  if (!res.ok) {
+    const errore = (await res.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(errore?.error ?? `il server ha risposto ${res.status}`);
+  }
+  const blob = await res.blob();
+  const indirizzo = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = indirizzo;
+  a.download = nomeDaRisposta(res, opz?.nomeRipiego ?? "esportazione.csv");
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(indirizzo);
+}
 
 function nomeDaRisposta(res: Response, ripiego: string): string {
   const m = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "");
   return m?.[1] ?? ripiego;
 }
 
-export function EsportaElenco<T>({ titolo, nomeFile, colonne: colonnePdf, colonneCsv, righe, filtri, ordinamento, compatto, className }: EsportaElencoProps<T>) {
+export function EsportaElenco<T>({ titolo, nomeFile, colonne: colonnePdf, colonneCsv, righe, filtri, ordinamento, altreVoci, compatto, className }: EsportaElencoProps<T>) {
   const eAdmin = useEAdmin();
-  const [inCorso, setInCorso] = useState<"csv" | "pdf" | null>(null);
+  const [inCorso, setInCorso] = useState<"csv" | "pdf" | "altra" | null>(null);
+
+  async function eseguiVoce(voce: VoceEsporta) {
+    if (inCorso) return;
+    setInCorso("altra");
+    try {
+      await voce.azione();
+    } catch (e) {
+      toast.error(e instanceof Error ? `Esportazione non riuscita: ${e.message}` : "Esportazione non riuscita");
+    } finally {
+      setInCorso(null);
+    }
+  }
 
   async function esporta(formato: "csv" | "pdf") {
     if (inCorso) return;
@@ -139,6 +182,12 @@ export function EsportaElenco<T>({ titolo, nomeFile, colonne: colonnePdf, colonn
           <FileSpreadsheet className="h-4 w-4 mr-2" />
           <span>CSV <span className="text-muted-foreground">— si apre in Excel</span></span>
         </DropdownMenuItem>
+        {(altreVoci ?? []).map((v) => (
+          <DropdownMenuItem key={v.etichetta} onClick={() => void eseguiVoce(v)}>
+            <FileSpreadsheet className="h-4 w-4 mr-2" />
+            <span>{v.etichetta}{v.nota ? <span className="text-muted-foreground"> — {v.nota}</span> : null}</span>
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -169,6 +218,23 @@ export async function leggiTuttePagine<T>(
     const { righe, totale } = estrai(await res.json());
     tutte.push(...righe);
     if (righe.length === 0 || tutte.length >= totale) break;
+  }
+  return tutte;
+}
+
+/**
+ * Come `leggiTuttePagine`, per gli elenchi che il server dà con `limit` e `offset` senza dire il totale:
+ * si va avanti finché torna qualcosa. Il passo è quello che il server concede davvero, non quello chiesto.
+ */
+export async function leggiAOffset<T>(urlDa: (offset: number, limite: number) => string, estrai: (json: unknown) => T[], limite = 200, maxRighe = 20000): Promise<T[]> {
+  const tutte: T[] = [];
+  while (tutte.length < maxRighe) {
+    const res = await fetch(urlDa(tutte.length, limite), { cache: "no-store" });
+    if (!res.ok) throw new Error(`lettura dell'elenco non riuscita (${res.status})`);
+    const righe = estrai(await res.json());
+    if (righe.length === 0) break;
+    tutte.push(...righe);
+    if (righe.length < Math.min(limite, 50)) break;
   }
   return tutte;
 }

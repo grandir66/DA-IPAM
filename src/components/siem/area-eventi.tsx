@@ -162,7 +162,8 @@ function AndamentoPerTipo({ voci, tipi, onScegli }: { voci: Dati["area"]["voci"]
 export function AreaEventiSiem({ id }: { id: string }) {
   const [periodo, setPeriodo] = useState<"24h" | "7g" | "30g">("7g");
   const [voce, setVoce] = useState("");
-  const [livello, setLivello] = useState<"0" | "7" | "10" | "12">("0");
+  // Di serie dal 10 in su (09/12/2026, Riccardo: «non serve vedere il rumore»); «Tutti i livelli» resta un clic.
+  const [livello, setLivello] = useState<"0" | "7" | "10" | "12">("10");
   const [cerca, setCerca] = useState("");
   const [pagina, setPagina] = useState(0);
   const [tutti, setTutti] = useState(false);

@@ -12,7 +12,7 @@ memoria e li cifra subito con la chiave pubblica del cliente: l'appliance non li
 **Spec:** `docs/superpowers/specs/2026-12-08-appliance-suricata.md` (§6, §7 bis, §7 ter).
 **Livello di controllo:** **completo** per i passi S7, S8, S9 (zona rossa: credenziali e dati personali) e per S3
 (prima scrittura sul collector); **leggero** per gli altri. Deciso da Riccardo l'08/12 («Sì, approvato»).
-**Stato:** in corso · **Ultimo aggiornamento:** 2026-12-09 17:50
+**Stato:** in corso · **Ultimo aggiornamento:** 2026-12-09 18:05
 
 ## Vincoli globali
 
@@ -44,7 +44,7 @@ memoria e li cifra subito con la chiave pubblica del cliente: l'appliance non li
 |---|---|---|---|---|---|---|
 | S0 | [x] | Chiudere la prova: lettura delle 24 ore, Zeek su Debian 13, Suricata e Zeek insieme | orchestratore | — | i numeri sono nella spec §7 bis; VM 117 e seconda copia tolte | `qm status 117` → non esiste; tabella nella spec |
 | S1 | [x] | Suricata nell'installatore e nel profilo avanzato | implementer | S0 | su una Debian 13 pulita parte, su una Debian 12 lo salta dicendolo | `bash tests/prova-installa.sh` sul banco |
-| S2 | [ ] | Adattatore EVE, tabella `avviso`, `/v1/avvisi` | implementer | S1 | gli avvisi della cattura di prova escono dall'API, aggregati | `python3 -m unittest tests.test_eve_adattatore tests.test_api` |
+| S2 | [x] | Adattatore EVE, tabella `avviso`, `/v1/avvisi` | implementer | S1 | gli avvisi della cattura di prova escono dall'API, aggregati | `python3 -m unittest tests.test_eve_adattatore tests.test_api` |
 | S3 | [ ] | Gettone di scrittura, regole: `/v1/regole/*`, `/v1/firme` | implementer + reviewer | S2 | un documento sbagliato lascia le regole di prima e lo dice | `python3 -m unittest tests.test_regole`; prova vista rossa |
 | S4 | [ ] | IPAM legge gli avvisi | implementer | S2 | avvisi nel database del cliente, sonde note escluse | `npx vitest run src/lib/traffico/__tests__/avvisi.test.ts` |
 | S5 | [ ] | IPAM gestisce le regole | implementer | S3, S4 | «applicata» compare solo dopo la rilettura dello stato | `npx vitest run src/lib/traffico/__tests__/regole.test.ts` |
@@ -137,7 +137,9 @@ suricata-collector` dice `active`, `grep -cE '^(drop|reject)' /var/lib/suricata/
 `collector-banco` (Debian 12) lo stesso comando stampa «Suricata vuole Debian 13» e Zeek resta attivo.
 **Commit:** `Collector: Suricata 8.0.8 nel profilo avanzato (Debian 13)`.
 
-### [ ] Task S2 — Adattatore EVE e `/v1/avvisi`
+### [x] Task S2 — Adattatore EVE e `/v1/avvisi`
+
+Verifica (09/12): `python3 -m unittest discover -s tests` → 159 verdi. Sulla VM di banco 117 con la copia del traffico vero, tre finestre: `/v1/avvisi` → 82 righe aggregate (gravità 2 e 3), `/v1/stato` → `suricata: "attivo"`, 3,2 milioni di pacchetti visti, persi lo 0,46%, `eve_scartati: 0`; i file `eve-<ora>.json` vengono letti e cancellati a ogni giro. Memoria: Suricata 649 MB, Zeek 187 MB, collector 42 MB. **Scostamento**: niente rinomina e SIGHUP (il collector non può mandare segnali a Suricata): Suricata ruota da solo ogni 5 minuti con l'ora nel nome del file. **Visto**: con le regole «SURICATA …» spente le anomalie di flusso `stream.*` non compaiono più fra gli eventi, restano solo quelle di protocollo.
 
 **File:** crea `collector-traffico/collector/eve_adattatore.py`, `collector-traffico/tests/test_eve_adattatore.py`,
 `collector-traffico/tests/dati/eve/eve-banco.json` (una cattura di prova letta con la configurazione di S1, senza dati
@@ -483,6 +485,7 @@ collector-traffico/README.md src/lib/traffico` → resta solo la frase nuova.
 **Commit:** nessun codice; `TASKS.md`, `CONTEXT.md`, `docs/scheda-mappa.md`.
 
 ## Registro
+- 2026-12-09 18:05 Task S2 → [x] (159 prove verdi; avvisi veri da `/v1/avvisi` sulla VM di banco in tre finestre)
 - 2026-12-09 17:50 Task S1 → [x] (installatore provato su Debian 13 pulita). Tre correzioni dalla prova: senza SSE4.2 Suricata non si installa (tipo di CPU della VM: `x86-64-v2-AES` o `host`, non `kvm64`); il pacchetto Debian non crea l'utente `suricata`; Suricata gira col gruppo `collector` per poter scrivere nella cartella dati.
 - 2026-12-09 17:15 Task S0 → [x] (lettura di 27 ore in spec §7 bis; Zeek su Debian 13 verificato; 50 minuti insieme; VM 117 e seconda copia tolte)
 - 2026-12-09 Scostamento: la ricarica a caldo è sostituita dal riavvio (caso 6); l'ultimo passo vale per tutti i collector (Riccardo, 09/12).

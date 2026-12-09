@@ -223,6 +223,8 @@ elif [ "$PROFILO" = avanzato ]; then
     # Configurazione di serie (si riscrive a ogni giro) e cartella dei registri: eve.json lo scrive suricata, lo legge collector.
     install -d -m 755 "$CONF/suricata"
     install -m 644 "$APP/suricata/sonda.yaml" "$APP/suricata/disable.conf" "$APP/suricata/modify.conf" "$CONF/suricata/"
+    # Il pacchetto Debian non crea l'utente (di suo Suricata gira da root): lo creiamo noi, sonda.yaml lo usa in run-as.
+    id suricata >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin suricata
     install -d -m 750 -o suricata -g collector "$DATI/suricata"
     systemctl enable -q suricata-collector.service suricata-regole.timer
     systemctl restart suricata-regole.timer

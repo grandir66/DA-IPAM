@@ -47,6 +47,11 @@ ATTESA_S = 30              # quanto aspetta la password dopo lo USER
 ATTESE_MASSIME = 2000
 MEMORIA_MASSIMA = 20000
 PAUSA_DOPO_GUASTO_S = 60
+PULIZIA_OGNI_S = 5         # ogni quanto si tolgono i nomi utente scaduti anche senza nuovi USER
+VALORI_PER_COPPIA = 50     # valori distinti cifrati per coppia client/server e giorno
+COPPIE_MASSIME = 20000
+CIFRATURE_AL_SECONDO = 5   # secchio a gettoni: ritmo di rientro...
+CIFRATURE_RISERVA = 20     # ...e riserva (picco ammesso)
 FILE_CHIAVE = "chiave.json"
 NOTI = frozenset((b"public", b"private", b"admin", b"password", b""))  # valori di serie: si può dire qual è
 PORTE_TCP = (21, 25, 80, 110, 143, 389)
@@ -112,6 +117,10 @@ class Chiave:
         self._controllata: float | None = None
         self._data: int | None = None
         self._valore: tuple[int, bytes, str] | None = None
+
+    def dimentica(self) -> None:
+        """Al prossimo pacchetto si rilegge lo stato dal disco (file sparito o chiave cambiata sotto i piedi)."""
+        self._controllata = None
 
     def corrente(self, adesso: float) -> tuple[int, bytes, str] | None:
         if self._controllata is not None and 0 <= adesso - self._controllata < RILETTURA_S:
@@ -313,16 +322,36 @@ def _snmp(carico: bytes) -> bytes | None:
     return carico[c[1]:c[1] + c[2]]
 
 
+def crea(db, cartella: str, fallita) -> "Riservati":
+    """Il collegamento di produzione, usato da `ascolto.main()` e dalle prove: archivio, tetti e contatori veri."""
+    return Riservati(
+        Chiave(cartella),
+        lambda riga, versione: archivio.scrivi_riservato(db, riga, versione),
+        lambda versione, voci: archivio.aggiungi_volte_riservati(db, versione, voci),
+        fallita,
+        conta=lambda giorno: archivio.conta_riservati_giorno(db, giorno),
+        scartati=lambda n: archivio.aggiungi_stato(db, "riservati_scartati", n))
+
+
 class Riservati:
     """Una per `Ascolto`. `scrivi(riga, versione) -> "scritta"|"chiave"|"tetto"`, `aggiorna(versione, voci)` per le
-    ripetizioni, `fallita()` conta un guasto di cifratura. Tutti e tre si passano da fuori, come per gli accessi."""
+    ripetizioni, `fallita()` conta un guasto di cifratura. Tutti e tre si passano da fuori, come per gli accessi.
+    Opzionali: `conta(giorno)` dice quante righe ha il giorno (tetto controllato PRIMA di cifrare) e `scartati(n)` somma
+    ciò che i limiti hanno scartato (solo il numero, scritto al più ogni pochi secondi)."""
 
-    def __init__(self, chiave, scrivi, aggiorna, fallita, lato=None):
+    def __init__(self, chiave, scrivi, aggiorna, fallita, lato=None, conta=None, scartati=None):
         self._lato = lato  # chi lo costruisce dentro `Ascolto` non lo passa: lo mette `collega`
         self._chiave = chiave
         self._scrivi = scrivi
         self._aggiorna = aggiorna
         self._fallita = fallita
+        self._conta = conta
+        self._scartati = scartati
+        self._da_scrivere = 0                                    # scarti non ancora passati al contatore
+        self._pulita = 0                                         # ultima pulizia delle attese
+        self._per_coppia: dict[tuple, int] = {}                  # (giorno, client, server) → valori cifrati
+        self._gettoni = float(CIFRATURE_RISERVA)
+        self._gettoni_a: float | None = None
         self._attese: dict[tuple, tuple[bytes, int, str]] = {}  # flusso → (nome utente, scadenza, fase): MAI una password
         self._viste: set[tuple] = set()                          # chiavi (con l'impronta) già scritte
         self._volte: dict[tuple, int] = {}                       # chiavi ripetute da sommare a fine finestra
@@ -336,12 +365,40 @@ class Riservati:
     # -- nomi utente in attesa della loro password
 
     def _ricorda(self, adesso: int, flusso: tuple, utente: bytes, fase: str) -> None:
+        self._scadute(adesso)  # a ogni chiamata: un USER senza PASS non resta oltre la sua scadenza
         if len(self._attese) >= ATTESE_MASSIME and flusso not in self._attese:
-            for k in [k for k, v in self._attese.items() if v[1] <= adesso]:
-                del self._attese[k]
-            if len(self._attese) >= ATTESE_MASSIME:
-                return
+            return
         self._attese[flusso] = (utente, adesso + ATTESA_S, fase)
+
+    def _scadute(self, adesso: int) -> None:
+        for k in [k for k, v in self._attese.items() if v[1] <= adesso]:
+            del self._attese[k]
+
+    def _manutenzione(self, adesso: int, forza: bool = False) -> None:
+        """Al più ogni 5 secondi (un confronto d'orologio): attese scadute via, scarti al contatore."""
+        if not forza and 0 <= adesso - self._pulita < PULIZIA_OGNI_S:
+            return
+        self._pulita = adesso
+        self._scadute(adesso)
+        if self._da_scrivere and self._scartati:
+            n, self._da_scrivere = self._da_scrivere, 0
+            try:
+                self._scartati(n)
+            except Exception as e:  # il conteggio non deve fermare l'ascolto; mai altro che il tipo
+                log.warning("riservati: conteggio degli scarti non scritto (%s)", type(e).__name__)
+
+    def _scarta(self) -> None:
+        self._da_scrivere += 1
+
+    def _gettone(self, adesso: float) -> bool:
+        """Secchio a gettoni: al più 5 cifrature al secondo, con riserva di 20."""
+        if self._gettoni_a is not None and adesso > self._gettoni_a:
+            self._gettoni = min(float(CIFRATURE_RISERVA), self._gettoni + (adesso - self._gettoni_a) * CIFRATURE_AL_SECONDO)
+        self._gettoni_a = adesso
+        if self._gettoni < 1:
+            return False
+        self._gettoni -= 1
+        return True
 
     def _prendi(self, adesso: int, flusso: tuple) -> tuple[bytes, str] | None:
         a = self._attese.pop(flusso, None)
@@ -350,6 +407,7 @@ class Riservati:
     # -- un pacchetto
 
     def pacchetto(self, adesso: int, proto: int, src: str, dst: str, sport: int, dport: int, carico: bytes) -> None:
+        self._manutenzione(adesso)
         if not carico:
             return
         if proto == TCP:
@@ -450,14 +508,34 @@ class Riservati:
         if giorno != self._giorno:
             self._giorno = giorno
             self._viste = set()
+            self._per_coppia = {}
         impronta = hmac.new(sale, valore, "sha256").hexdigest()[:32]
         client, server = self._lato(src), self._lato(dst)
         chiave = (giorno, versione, tipo, client, server, porta, impronta)
         if chiave in self._viste:
             self._volte[chiave] = self._volte.get(chiave, 0) + 1
             return
-        if giorno == self._pieno or adesso < self._pausa_fino:
+        if adesso < self._pausa_fino:
             return
+        # I limiti vengono PRIMA di `openssl`: tetto del giorno, tetto della coppia, ritmo. Ciò che scartano si conta.
+        if giorno == self._pieno:
+            self._scarta()
+            return
+        if self._conta and self._conta(giorno) >= archivio.RISERVATI_PER_GIORNO:
+            self._pieno = giorno
+            self._scarta()
+            return
+        coppia = (giorno, client, server)
+        if len(self._per_coppia) >= COPPIE_MASSIME and coppia not in self._per_coppia:
+            self._scarta()
+            return
+        if self._per_coppia.get(coppia, 0) >= VALORI_PER_COPPIA or not self._gettone(adesso):
+            self._scarta()
+            return
+        if not os.path.isfile(percorso):  # chiave tolta o cambiata sotto i piedi: non è un guasto, si rilegge lo stato
+            self._chiave.dimentica()
+            return
+        self._per_coppia[coppia] = self._per_coppia.get(coppia, 0) + 1
         cifrato, troppo_lungo = "", 0
         carico_utile = json.dumps({"u": u, "v": v}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         if len(carico_utile) > LIMITE_JSON:
@@ -466,6 +544,9 @@ class Riservati:
             try:
                 cifrato = cifra(carico_utile, percorso)
             except ErroreCifratura as e:
+                if not os.path.isfile(percorso):  # il file è sparito mentre si cifrava: stesso caso, niente pausa
+                    self._chiave.dimentica()
+                    return
                 self._guasto(adesso, e.args[0] if e.args else "?")
                 return
         riga = {"giorno": giorno, "visto": visto, "tipo": tipo, "client": client, "server": server, "porta": porta,
@@ -478,6 +559,8 @@ class Riservati:
             self._viste.add(chiave)
         elif esito == "tetto":
             self._pieno = giorno
+        elif esito == "chiave":
+            self._chiave.dimentica()
 
     def _guasto(self, adesso: int, perche: str) -> None:
         self._pausa_fino = adesso + PAUSA_DOPO_GUASTO_S
@@ -486,6 +569,7 @@ class Riservati:
 
     def chiudi_finestra(self, adesso: int) -> None:
         """Le ripetizioni (stesso valore, stessi due host, stesso giorno) si sommano una volta per finestra."""
+        self._manutenzione(adesso, forza=True)
         if not self._volte:
             return
         per_versione: dict[int, list] = {}

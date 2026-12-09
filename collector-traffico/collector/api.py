@@ -163,10 +163,7 @@ def crea_server(percorso_db: str, gettone: str, nome: str, avviato: str,
             with blocco_chiave:
                 db = archivio.apri(percorso_db)
                 try:
-                    try:
-                        presente = int(archivio.leggi_stato(db, "riservati_versione", "0") or 0)
-                    except ValueError:
-                        presente = 0
+                    presente = archivio.versione_massima_riservati(db)  # anche una versione tolta con DELETE non si riusa
                     presente = max(presente, riservati.versione_presente(cartella_riservati))
                     if documento["versione"] <= presente:
                         self._rispondi(409, {"errore": "versione non maggiore di quella presente", "versione": presente})
@@ -198,13 +195,16 @@ def crea_server(percorso_db: str, gettone: str, nome: str, avviato: str,
             with blocco_chiave:
                 db = archivio.apri(percorso_db)
                 try:
-                    archivio.svuota_riservati(db)  # tabella e versione nella stessa transazione; i file dopo il commit
+                    troncato = archivio.svuota_riservati(db)  # tabella e versione nella stessa transazione, poi il WAL
                 finally:
                     db.close()
                 try:
                     riservati.togli_file(cartella_riservati)
                 except OSError:
                     self._rispondi(500, {"errore": "file della chiave non tolti: ripetere la richiesta"})
+                    return
+                if not troncato:
+                    self._rispondi(500, {"errore": "registro del database non ripulito: ripetere la richiesta"})
                     return
             self.send_response(204)
             self.send_header("Cache-Control", "no-store")
@@ -307,6 +307,7 @@ def crea_server(percorso_db: str, gettone: str, nome: str, avviato: str,
                             # valori riservati (S7): acceso solo con la chiave del cliente; i guasti di cifratura (mai righe in chiaro)
                             "riservati": riservati.stato_pubblico(db, cartella_riservati),
                             "riservati_falliti": int(archivio.leggi_stato(db, "riservati_falliti", "0") or 0),
+                            "riservati_scartati": int(archivio.leggi_stato(db, "riservati_scartati", "0") or 0),
                         })
                     elif url.path == "/v1/regole/stato":
                         self._rispondi(200, regole.stato_pubblico(regole.stato_visto(percorso_stato)))

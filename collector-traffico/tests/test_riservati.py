@@ -21,6 +21,7 @@ import urllib.error
 import urllib.request
 from unittest import mock
 
+from collector import __main__ as principale
 from collector import api, archivio, profili, riservati
 from collector.ascolto import Ascolto, leggi_pcap
 from tests.chiavi_di_prova import chiavi, decifra
@@ -386,6 +387,160 @@ class Riservati(Banco):
         archivio.sfoltisci(db, 7)
         self.assertEqual(db.execute("SELECT COUNT(*) FROM riservato").fetchone()[0], 7)
         db.close()
+
+
+BASE = 1796810400  # 2026-12-09 10:00:00 UTC
+
+
+class Correzioni(Banco):
+    """Revisione del 09/12 sul passo S7: rotta della chiave collegata, limiti PRIMA di `openssl`, versioni, WAL."""
+
+    def ris(self, db):
+        r = riservati.crea(db, self.cartella, self._fallita)
+        r.collega(lambda ip: ip)
+        return r
+
+    def pass_(self, ris, valore: str, adesso: int, client="192.0.2.10", server="198.51.100.21", porta=40001):
+        ris.pacchetto(adesso, 6, client, server, porta, 21, b"PASS " + valore.encode() + b"\r\n")
+
+    @contextlib.contextmanager
+    def conta_openssl(self):
+        chiamate = []
+        vero = subprocess.run
+
+        def spia(argomenti, **kw):
+            chiamate.append(list(argomenti))
+            return vero(argomenti, **kw)
+        with mock.patch.object(riservati.subprocess, "run", spia):
+            yield chiamate
+
+    # 1. la rotta della chiave, come la costruisce la produzione
+    def test_1_main_collega_la_rotta_della_chiave(self):
+        dati = os.path.join(self.lavoro, "dati")
+        os.makedirs(dati)
+        srv = principale.crea_api(dati, os.path.join(dati, "collector.db"), "lettura-di-prova", "scrittura-di-prova",
+                                  "2026-12-09 10:00:00", certificato=None, chiave=None, indirizzo="127.0.0.1", porta=0)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        base = f"http://127.0.0.1:{srv.server_address[1]}"
+        doc = {"versione": 1, "chiave_pubblica": chiavi()["a"]["pubblica_pem"], "sale": SALE}
+        self.assertEqual(chiama(base, "PUT", "/v1/riservati/chiave", "scrittura-di-prova", doc)[0], 200)
+        self.assertTrue(os.path.isfile(os.path.join(dati, "riservati", riservati.FILE_CHIAVE)), "la cartella è <dati>/riservati")
+        self.assertEqual(chiama(base, "DELETE", "/v1/riservati/chiave", "scrittura-di-prova")[0], 204)
+
+    # 2. nomi utente in attesa
+    def test_2_gli_utenti_in_attesa_scadono_senza_nuovi_user(self):
+        self.metti_chiave()
+        db = archivio.apri(self.db_path)
+        self.addCleanup(db.close)
+        r = self.ris(db)
+        r.pacchetto(BASE, 6, "192.0.2.10", "198.51.100.21", 40001, 21, b"USER mario\r\n")
+        self.assertEqual(len(r._attese), 1)
+        r.pacchetto(BASE + 4, 6, "192.0.2.11", "198.51.100.21", 40002, 21, b"NOOP\r\n")
+        self.assertEqual(len(r._attese), 1, "prima della scadenza resta")
+        r.pacchetto(BASE + 36, 6, "192.0.2.11", "198.51.100.21", 40002, 21, b"NOOP\r\n")
+        self.assertEqual(len(r._attese), 0, "oltre ~35 secondi non resta in memoria")
+        r._ricorda(BASE + 100, ("a", 1, "b", 21), b"x", "user")
+        r._ricorda(BASE + 131, ("c", 1, "b", 21), b"y", "user")
+        self.assertEqual(list(r._attese), [("c", 1, "b", 21)], "ogni _ricorda toglie le scadute")
+
+    # 3. limiti prima di cifrare
+    def test_3_cento_password_in_un_secondo_sulla_stessa_coppia(self):
+        self.metti_chiave()
+        db = archivio.apri(self.db_path)
+        self.addCleanup(db.close)
+        r = self.ris(db)
+        with self.conta_openssl() as chiamate:
+            for i in range(100):
+                self.pass_(r, f"Prova-pw-{i:03d}", BASE)
+        self.assertLessEqual(len(chiamate), 25)
+        self.assertLessEqual(len(self.righe()), 50)
+        r.chiudi_finestra(BASE + 600)
+        self.assertEqual(int(archivio.leggi_stato(db, "riservati_scartati", "0")), 100 - len(chiamate))
+
+    def test_3b_tetto_per_coppia_cinquanta_valori_distinti(self):
+        self.metti_chiave()
+        db = archivio.apri(self.db_path)
+        self.addCleanup(db.close)
+        r = self.ris(db)
+        with self.conta_openssl() as chiamate:
+            for i in range(100):
+                self.pass_(r, f"Prova-pw-{i:03d}", BASE + i // 5)  # 5 al secondo: il ritmo non scarta niente
+            self.pass_(r, "Prova-altra-coppia", BASE + 30, client="192.0.2.99")
+        self.assertEqual(len(chiamate), 51)
+        self.assertEqual(len(self.righe()), 51)
+        r.chiudi_finestra(BASE + 600)
+        self.assertEqual(int(archivio.leggi_stato(db, "riservati_scartati", "0")), 50)
+
+    def test_3c_tetto_del_giorno_pieno_non_si_cifra(self):
+        self.metti_chiave()
+        db = archivio.apri(self.db_path)
+        self.addCleanup(db.close)
+        r = self.ris(db)
+        with mock.patch.object(archivio, "RISERVATI_PER_GIORNO", 3):
+            for i in range(3):
+                self.pass_(r, f"Prova-pw-{i}", BASE + i)
+            self.assertEqual(len(self.righe()), 3)
+            r2 = self.ris(db)  # un ascolto ripartito: la memoria è vuota, il conto lo dice il database
+            with self.conta_openssl() as chiamate:
+                for i in range(10):
+                    self.pass_(r2, f"Prova-nuova-{i}", BASE + 10 + i, client=f"192.0.2.{20 + i}")
+        self.assertEqual(chiamate, [])
+        r2.chiudi_finestra(BASE + 600)
+        base = self.server()
+        stato = json.loads(chiama(base, "GET", "/v1/stato", "lettura-di-prova")[1])
+        self.assertEqual(stato["riservati_scartati"], 10)
+
+    # 4. versione già usata
+    def test_4_versione_usata_non_si_riusa_dopo_delete(self):
+        base = self.server()
+        doc = {"versione": 1, "chiave_pubblica": chiavi()["a"]["pubblica_pem"], "sale": SALE}
+        self.assertEqual(chiama(base, "PUT", "/v1/riservati/chiave", "scrittura-di-prova", doc)[0], 200)
+        self.assertEqual(chiama(base, "DELETE", "/v1/riservati/chiave", "scrittura-di-prova")[0], 204)
+        self.assertEqual(chiama(base, "PUT", "/v1/riservati/chiave", "scrittura-di-prova", doc)[0], 409)
+        self.assertEqual(chiama(base, "PUT", "/v1/riservati/chiave", "scrittura-di-prova", dict(doc, versione=2))[0], 200)
+
+    # 5. niente falso guasto
+    def test_5_chiave_tolta_o_cambiata_non_e_un_guasto(self):
+        self.metti_chiave(1, "a")
+        db = archivio.apri(self.db_path)
+        self.addCleanup(db.close)
+        r = self.ris(db)
+        self.pass_(r, "Prova-A", BASE)
+        self.metti_chiave(3, "b", sale="cd" * 32)  # chiave-1.pem sparisce, la cache di Chiave dice ancora 1
+        self.pass_(r, "Prova-B", BASE + 1)
+        self.assertEqual((self.falliti, r._pausa_fino), (0, 0.0))
+        self.pass_(r, "Prova-C", BASE + 2)  # nessuna pausa: la chiave nuova si legge e si usa
+        self.assertEqual(sorted(x["versione_chiave"] for x in self.righe()), [1, 3])
+        riservati.togli_file(self.cartella)
+        self.pass_(r, "Prova-D", BASE + 3)
+        self.pass_(r, "Prova-E", BASE + 4)
+        self.assertEqual((self.falliti, r._pausa_fino), (0, 0.0))
+        self.assertEqual(len(self.righe()), 2)
+
+    # 6. WAL
+    def test_6_delete_toglie_il_cifrato_da_ogni_file_del_database(self):
+        base = self.server()
+        chiama(base, "PUT", "/v1/riservati/chiave", "scrittura-di-prova",
+               {"versione": 1, "chiave_pubblica": chiavi()["a"]["pubblica_pem"], "sale": SALE})
+        aperto = self.esegui(chiudi=False)  # la connessione dell'ascolto resta aperta: il WAL resta
+        self.addCleanup(aperto.close)
+        cifrati = [r["cifrato"].encode() for r in self.righe()]
+        self.assertEqual(len(cifrati), 8)
+
+        def nei_file(c):
+            trovati_in = []
+            for n in os.listdir(self.lavoro):
+                if os.path.isfile(os.path.join(self.lavoro, n)):
+                    with open(os.path.join(self.lavoro, n), "rb") as f:
+                        if c in f.read():
+                            trovati_in.append(n)
+            return trovati_in
+        self.assertTrue(nei_file(cifrati[0]), "la prova sa trovare il testo cifrato")
+        self.assertEqual(chiama(base, "DELETE", "/v1/riservati/chiave", "scrittura-di-prova")[0], 204)
+        for c in cifrati:
+            self.assertEqual(nei_file(c), [])
 
 
 class ChiaveRiletta(Banco):

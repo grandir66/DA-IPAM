@@ -391,17 +391,38 @@ def aggiungi_volte_riservati(db: sqlite3.Connection, versione: int, voci: list[t
         raise
 
 
-def svuota_riservati(db: sqlite3.Connection) -> None:
+def conta_riservati_giorno(db: sqlite3.Connection, giorno: str) -> int:
+    return db.execute("SELECT COUNT(*) FROM riservato WHERE giorno = ?", (giorno,)).fetchone()[0]
+
+
+def svuota_riservati(db: sqlite3.Connection) -> bool:
     """Toglie tutti i valori riservati e la versione della chiave NELLA STESSA transazione (dopo di lei nessuna riga può
-    più entrare: vedi `scrivi_riservato`). `secure_delete` azzera le pagine liberate invece di lasciarle com'erano."""
+    più entrare: vedi `scrivi_riservato`). `secure_delete` azzera le pagine liberate invece di lasciarle com'erano; poi il
+    WAL si tronca, perché lì dentro restano le pagine vecchie con il testo cifrato. NON si tocca `riservati_versione_massima`:
+    una versione già usata non si riusa. Ritorna False se il WAL non si è potuto troncare (un lettore lo tiene aperto)."""
     db.execute("PRAGMA secure_delete = ON")
     with transazione(db):
         db.execute("DELETE FROM riservato")
         db.execute("DELETE FROM stato WHERE chiave = 'riservati_versione'")
+    for tentativo in range(10):
+        if db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0] == 0:
+            return True
+        time.sleep(0.1)
+    return False
 
 
 def metti_versione_riservati(db: sqlite3.Connection, versione: int) -> None:
-    metti_stato(db, "riservati_versione", int(versione))
+    with transazione(db):
+        metti_stato(db, "riservati_versione", int(versione))
+        metti_stato(db, "riservati_versione_massima", max(int(versione), versione_massima_riservati(db)))
+
+
+def versione_massima_riservati(db: sqlite3.Connection) -> int:
+    """Il massimo storico della versione della chiave (anche dopo un DELETE) e quella in uso, se più alta."""
+    try:
+        return max(int(leggi_stato(db, "riservati_versione_massima", "0") or 0), int(leggi_stato(db, "riservati_versione", "0") or 0))
+    except ValueError:
+        return 0
 
 
 def leggi_riservati(db: sqlite3.Connection, dopo: int, limite: int):

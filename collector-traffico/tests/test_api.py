@@ -450,8 +450,9 @@ class ApiRiservati(unittest.TestCase):
         self.assertEqual(self.chiedi("DELETE", "/v1/riservati/chiave", "scrittura-di-prova"), (204, None))
         self.assertEqual(os.listdir(self.cartella), [])
         self.assertEqual(self.chiedi("GET", "/v1/stato", "lettura-di-prova")[1]["riservati"], {"acceso": False, "versione": 0})
-        # dopo un DELETE si riparte da una versione qualunque
-        self.assertEqual(self.put(versione=1)[0], 200)
+        # dopo un DELETE una versione già usata non si riusa (revisione del 09/12): si riparte da una più alta
+        self.assertEqual(self.put(versione=1)[0], 409)
+        self.assertEqual(self.put(versione=2)[0], 200)
 
     def test_query_o_percorso_diversi_sono_404(self):
         self.avvia()

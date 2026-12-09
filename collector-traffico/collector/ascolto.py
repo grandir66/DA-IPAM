@@ -389,11 +389,7 @@ def main() -> int:
         profilo=os.environ.get("PROFILO", "leggero"),
         sonde=piega.sonde_note(os.environ.get("SONDE_NOTE", "")),
         # ZONA ROSSA (valori riservati): sempre costruito, ma senza `chiave.json` valido in <dati>/riservati non legge niente
-        riservati=riservati.Riservati(
-            riservati.Chiave(os.path.join(dati, "riservati")),
-            lambda riga, versione: archivio.scrivi_riservato(db, riga, versione),
-            lambda versione, voci: archivio.aggiungi_volte_riservati(db, versione, voci),
-            _riservato_fallito),
+        riservati=riservati.crea(db, os.path.join(dati, "riservati"), _riservato_fallito),
     )
     # -s: bastano i primi byte (600, per le opzioni DHCP); -U: ogni pacchetto esce subito; -n: nessuna risoluzione di nomi.
     tcpdump = subprocess.Popen(

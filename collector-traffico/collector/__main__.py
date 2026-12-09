@@ -147,6 +147,20 @@ def versione_suricata() -> str:
     return m.group(1) if m else ""
 
 
+def crea_api(dati: str, percorso_db: str, gettone: str, gettone_scrittura: str, avviato: str, *,
+             certificato: str | None, chiave: str | None, indirizzo: str, porta: int):
+    """Il server dell'API come lo vuole la produzione. La cartella dei valori riservati è `<dati>/riservati`: la stessa
+    che crea `installa.sh` e che legge `collector-ascolto`; senza passarla le rotte della chiave rispondono sempre 404
+    (la revisione del 09/12: la funzione non si sarebbe potuta accendere)."""
+    return api.crea_server(
+        percorso_db, gettone, os.environ.get("NOME", os.uname().nodename), avviato,
+        indirizzo=indirizzo, porta=porta, certificato=certificato, chiave=chiave,
+        gettone_scrittura=gettone_scrittura, cartella_regole=os.path.join(dati, "regole"),
+        cartella_stato=os.environ.get("STATO_REGOLE", "/var/lib/collector-regole"),
+        cartella_riservati=os.path.join(dati, "riservati"),
+    )
+
+
 def main() -> int:
     dati = os.environ.get("DATI", "/var/lib/collector-traffico")
     conf = os.environ.get("CONF", "/etc/collector-traffico")
@@ -197,13 +211,9 @@ def main() -> int:
     archivio.metti_stato(db, "versione_motore", versione)
     archivio.metti_stato(db, "versione_suricata", versione_suricata())
     cartella_suricata = os.path.join(dati, "suricata")
-    srv = api.crea_server(
-        percorso_db, gettone, os.environ.get("NOME", os.uname().nodename), avviato,
-        indirizzo=os.environ.get("ASCOLTA", "0.0.0.0"), porta=int(os.environ.get("PORTA", api.PORTA)),
-        certificato=os.path.join(conf, "cert.pem"), chiave=os.path.join(conf, "chiave.pem"),
-        gettone_scrittura=gettone_scrittura, cartella_regole=cartella_regole,
-        cartella_stato=os.environ.get("STATO_REGOLE", "/var/lib/collector-regole"),
-    )
+    srv = crea_api(dati, percorso_db, gettone, gettone_scrittura, avviato, certificato=os.path.join(conf, "cert.pem"),
+                   chiave=os.path.join(conf, "chiave.pem"), indirizzo=os.environ.get("ASCOLTA", "0.0.0.0"),
+                   porta=int(os.environ.get("PORTA", api.PORTA)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     print(f"collector: avviato, scheda in mirror {'presente' if scheda else 'NON configurata'}, "
           f"flussi dagli apparati {'/'.join(flussi) if flussi else 'spenti'} ({len(esportatori)} dichiarati)", flush=True)

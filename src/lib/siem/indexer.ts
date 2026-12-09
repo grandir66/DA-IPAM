@@ -5,7 +5,7 @@
  * Panoramica: una sola aggregazione (size 0) con un filtro per area; nessun documento scaricato.
  * Area: gli eventi più recenti dell'area (o di una sua voce), con filtro di livello e ricerca, più i primi agenti.
  */
-import { AREE_EVENTI, LIVELLO_NOTEVOLE, filtroNotevoli, type AreaSiem, type VoceArea } from "./aree";
+import { AREE_EVENTI, GRUPPI_STORMSHIELD, LIVELLO_NOTEVOLE, filtroNotevoli, type AreaSiem, type VoceArea } from "./aree";
 
 type Agg = Record<string, unknown>;
 interface Bucket { key: string | number; key_as_string?: string; doc_count: number; [k: string]: unknown }
@@ -25,15 +25,36 @@ function filtroVoce(v: VoceArea): unknown {
 }
 
 /** `nostri`: le clausole di `clausoleNostri`, gli eventi dei nostri sistemi da non contare. */
+/** Gli eventi di un'area: i suoi gruppi, senza i nascosti e gli esclusi. */
+function filtroArea(a: AreaSiem): unknown {
+  const via = clausolaNascosti(a);
+  const fuori = [...(via ? [via] : []), ...(a.escludi?.length ? [{ terms: { "rule.groups": [...a.escludi] } }] : [])];
+  return fuori.length ? { bool: { filter: [{ terms: { "rule.groups": [...a.gruppi] } }], must_not: fuori } } : { terms: { "rule.groups": [...a.gruppi] } };
+}
+
+/**
+ * Quali aree hanno eventi (09/12/2026, Riccardo: voci di menu delle aree senza dati «grigie col dato in memoria»).
+ * Una sola lettura leggera, fatta in sottofondo dal preriscaldamento: il menu legge solo la memoria.
+ */
+export function corpoAreeConDati(dalle: string, nostri: readonly unknown[] = []): Agg {
+  const filtri: Agg = {};
+  for (const a of AREE_EVENTI) filtri[a.id] = filtroArea(a);
+  return { size: 0, query: { bool: { filter: [intervallo(dalle)], must_not: [...nostri] } }, aggs: { aree: { filters: { filters: filtri } } } };
+}
+
+/** Gli id delle aree di eventi senza nemmeno un evento nel periodo. */
+export function leggiAreeVuote(risposta: Agg): string[] {
+  const b = (((risposta.aggregations as Agg | undefined)?.aree as { buckets?: Record<string, unknown> } | undefined)?.buckets ?? {}) as Record<string, unknown>;
+  return AREE_EVENTI.filter((a) => conta(b[a.id]) === 0).map((a) => a.id);
+}
+
 export function corpoPanoramica(dalle: string, passo: "hour" | "day", nostri: readonly unknown[] = []): Agg {
   const aree: Agg = {};
   for (const a of AREE_EVENTI) {
     const voci: Agg = {};
     for (const v of a.voci) voci[v.id] = filtroVoce(v);
-    const via = clausolaNascosti(a);
-    const fuori = [...(via ? [via] : []), ...(a.escludi?.length ? [{ terms: { "rule.groups": [...a.escludi] } }] : [])];
     aree[a.id] = {
-      filter: fuori.length ? { bool: { filter: [{ terms: { "rule.groups": [...a.gruppi] } }], must_not: fuori } } : { terms: { "rule.groups": [...a.gruppi] } },
+      filter: filtroArea(a),
       aggs: {
         notevoli: { filter: filtroNotevoli() },
         tempo: { date_histogram: { field: "timestamp", fixed_interval: passo === "hour" ? "1h" : "1d", min_doc_count: 0, extended_bounds: { min: dalle, max: "now" } } },
@@ -47,7 +68,9 @@ export function corpoPanoramica(dalle: string, passo: "hour" | "day", nostri: re
     track_total_hits: true,
     query: { bool: { filter: [intervallo(dalle)], must_not: [...nostri] } },
     aggs: {
-      notevoli: { filter: filtroNotevoli() },
+      // Stormshield ha il suo conto (09/12): i notevoli della panoramica sono quelli degli altri sistemi.
+      notevoli: { filter: { bool: { filter: [filtroNotevoli()], must_not: [{ terms: { "rule.groups": [...GRUPPI_STORMSHIELD] } }] } } },
+      notevoliStormshield: { filter: { bool: { filter: [filtroNotevoli(), { terms: { "rule.groups": [...GRUPPI_STORMSHIELD] } }] } } },
       agenti: { cardinality: { field: "agent.id" } },
       ...aree,
     },
@@ -65,7 +88,9 @@ export interface RiepilogoArea {
 
 export interface RisultatoPanoramica {
   eventi: number;
+  /** Senza Stormshield, che ha il suo conto in `notevoliStormshield`. */
   notevoli: number;
+  notevoliStormshield: number;
   agenti: number;
   aree: RiepilogoArea[];
 }
@@ -90,7 +115,7 @@ export function leggiPanoramica(risposta: Agg): RisultatoPanoramica {
       regole: secchi(x.regole).map((b) => ({ nome: String(b.key), n: b.doc_count })),
     };
   });
-  return { eventi: totale, notevoli: conta(ag.notevoli), agenti: num((ag.agenti as { value?: unknown } | undefined)?.value), aree };
+  return { eventi: totale, notevoli: conta(ag.notevoli), notevoliStormshield: conta(ag.notevoliStormshield), agenti: num((ag.agenti as { value?: unknown } | undefined)?.value), aree };
 }
 
 /** Campi letti di ogni evento: solo quelli che la tabella mostra (mai `full_log` intero, che può essere enorme). */

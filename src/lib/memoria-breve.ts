@@ -89,3 +89,8 @@ export function memoriaElenco<T>(nome: string, durataMs: number, calcola: () => 
 export function dimenticaElenchi(): void {
   for (const chiave of voci.keys()) if (chiave.startsWith(PREFISSO_ELENCHI)) voci.delete(chiave);
 }
+
+/** Il valore tenuto, anche scaduto, senza calcolare niente; `undefined` se non c'è (09/12/2026: il menu del SIEM). */
+export function inMemoria<T>(chiave: string): T | undefined {
+  return voci.get(chiave)?.valore as T | undefined;
+}

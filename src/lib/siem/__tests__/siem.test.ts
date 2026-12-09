@@ -6,7 +6,7 @@ import Database from "better-sqlite3";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { ALLARMI_DI_ROUTINE, AREE_EVENTI, AREE_SIEM, areaPerId, filtroNotevoli, gruppiDi } from "../aree";
-import { corpoEventiArea, corpoPanoramica, eventoDaDocumento, leggiEventi, leggiPanoramica } from "../indexer";
+import { corpoAreeConDati, corpoEventiArea, corpoPanoramica, eventoDaDocumento, leggiAreeVuote, leggiEventi, leggiPanoramica } from "../indexer";
 import { clausoleNostri } from "../nostri";
 import { cveFiltrate, riepilogoCve, versioneVecchia } from "../dati";
 
@@ -134,6 +134,23 @@ it("i notevoli non contano gli allarmi di routine del firewall (06/12)", () => {
   const f = filtroNotevoli(12) as { bool: { filter: Array<{ range: { "rule.level": { gte: number } } }>; must_not: unknown[] } };
   assert.equal(f.bool.filter[0].range["rule.level"].gte, 12);
   assert.equal(f.bool.must_not.length, ALLARMI_DI_ROUTINE.length);
+});
+
+it("Stormshield fuori dai notevoli della panoramica, col suo conto (09/12)", () => {
+  const c = corpoPanoramica("2026-12-01T00:00:00Z", "day") as { aggs: Record<string, unknown> };
+  assert.match(JSON.stringify(c.aggs.notevoli), /must_not.*stormshield/);
+  assert.match(JSON.stringify(c.aggs.notevoliStormshield), /firewallstormshield/);
+  const r = leggiPanoramica({ hits: { total: { value: 10 } }, aggregations: { notevoli: { doc_count: 3 }, notevoliStormshield: { doc_count: 900 }, agenti: { value: 1 } } });
+  assert.equal(r.notevoli, 3);
+  assert.equal(r.notevoliStormshield, 900);
+});
+
+it("menu: le aree senza eventi sono quelle col secchio vuoto (09/12)", () => {
+  const c = corpoAreeConDati("2026-11-09T00:00:00Z") as { size: number; aggs: { aree: { filters: { filters: Record<string, unknown> } } } };
+  assert.equal(c.size, 0);
+  assert.ok("ndr" in c.aggs.aree.filters.filters && !("agenti" in c.aggs.aree.filters.filters));
+  const vuote = leggiAreeVuote({ aggregations: { aree: { buckets: { ndr: { doc_count: 5 }, firewall: { doc_count: 9 }, backup: { doc_count: 0 } } } } });
+  assert.ok(vuote.includes("backup") && vuote.includes("posta") && !vuote.includes("ndr") && !vuote.includes("firewall"));
 });
 
 it("gli eventi dei nostri sistemi non si contano né si mostrano (07/12)", () => {

@@ -91,6 +91,8 @@ type SubItem = {
   condizione?: VoceCondizionata;
   /** Motivo per cui la voce è grigia e non si apre; lo mette il menu dalla condizione. */
   bloccata?: string | null;
+  /** Voce grigia ma apribile: la pagina non ha dati (09/12/2026, aree del SIEM senza eventi). Il testo è il perché. */
+  vuota?: string;
 };
 
 const ICONE_APPLICATIVI: Record<IconaVoce, LucideIcon> = {
@@ -229,11 +231,19 @@ const ICONE_AREE_SIEM: Record<string, LucideIcon> = {
   agenti: Laptop, vulnerabilita: Bug, sicurezza: ShieldCheck, ndr: Radar, accessi: KeyRound, vpn: Lock, "file-server": FolderTree,
   microsoft365: Building2, posta: MailCheck, backup: History, applicativi: LayoutGrid, firewall: ShieldHalf, rete: Network,
 };
-const siemSubItems: readonly SubItem[] = [
-  { href: "/siem", label: "Panoramica", icon: LayoutDashboard },
-  { href: "/security-alerts", label: "Allarmi", icon: Siren },
-  ...AREE_SIEM.map((a, i) => ({ href: `/siem/${a.id}`, label: a.nome, icon: ICONE_AREE_SIEM[a.id] ?? ShieldCheck, ...(i === 0 ? { divider: "Aree" } : {}) })),
-];
+// Le aree senza eventi negli ultimi 30 giorni sono grigie (09/12/2026, Riccardo: «Grigie col dato in memoria»): il
+// conto lo tiene in memoria il server, `/api/siem?vista=menu` non legge l'indexer.
+function vociSiem(vuote: ReadonlySet<string>): SubItem[] {
+  return [
+    { href: "/siem", label: "Panoramica", icon: LayoutDashboard },
+    { href: "/security-alerts", label: "Allarmi", icon: Siren },
+    ...AREE_SIEM.map((a, i) => ({
+      href: `/siem/${a.id}`, label: a.nome, icon: ICONE_AREE_SIEM[a.id] ?? ShieldCheck,
+      ...(i === 0 ? { divider: "Aree" } : {}),
+      ...(vuote.has(a.id) ? { vuota: "nessun evento negli ultimi 30 giorni" } : {}),
+    })),
+  ];
+}
 
 // VA (Riccardo, 02/12/2026: le schede diventano voci): i dati, la gestione delle scansioni e la configurazione sono
 // cose diverse e stanno ognuna in una voce. Le tre voci di gestione sono la stessa pagina col suo `?tab=`.
@@ -459,13 +469,17 @@ function SubList({
             <Link
               href={item.href}
               onClick={onNavigate}
+              title={item.vuota ? `${item.label}: ${item.vuota}` : undefined}
               className={cn(
                 "flex items-center gap-2.5 px-2.5 py-2 rounded-md text-sm transition-colors",
-                item.href === migliore ? ITEM_ACTIVE : ITEM_INACTIVE
+                item.href === migliore ? ITEM_ACTIVE : ITEM_INACTIVE,
+                item.vuota && item.href !== migliore && "text-sidebar-foreground/45"
               )}
             >
               <item.icon className="h-3.5 w-3.5 shrink-0" />
               <span className="flex-1">{item.label}</span>
+              {/* Doppio segnale (Riccardo è daltonico): testo spento e il trattino «vuota». */}
+              {item.vuota && <span className="text-[11px] italic text-sidebar-foreground/45">vuota</span>}
               {item.badge != null && item.badge > 0 && (
                 <span
                   title={`${item.badge} ${item.badgeTitolo ?? "allarmi gravi da prendere in carico"}`}
@@ -705,6 +719,16 @@ export function Sidebar() {
     () => vociApplicativi(moduliMenu, pannelloZabbix).map((v) => ({ href: v.href, label: v.label, icon: ICONE_APPLICATIVI[v.icona], divider: v.divider, esterno: v.esterno })),
     [moduliMenu, pannelloZabbix],
   );
+  const [areeSiemVuote, setAreeSiemVuote] = useState<ReadonlySet<string>>(() => new Set());
+  const siemSubItems = useMemo(() => vociSiem(areeSiemVuote), [areeSiemVuote]);
+  const wazuhAcceso = enabledModules.has("wazuh");
+  useEffect(() => {
+    if (!wazuhAcceso) { setAreeSiemVuote(new Set()); return; }
+    fetch("/api/siem?vista=menu", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { vuote?: string[] | null } | null) => setAreeSiemVuote(new Set(d?.vuote ?? [])))
+      .catch(() => { /* nessuna voce grigia */ });
+  }, [wazuhAcceso, tenantCode]);
   // DATIA MON (Riccardo, 13/11/2026): il monitoraggio ha il suo gruppo, al posto di Zabbix dentro Applicativi.
   const datiaMonItems = useMemo<SubItem[]>(
     () => vociDatiaMon(pannelloZabbix, isAdmin).map((v) => ({ href: v.href, label: v.label, icon: ICONE_APPLICATIVI[v.icona] })),

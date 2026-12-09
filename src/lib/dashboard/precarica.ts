@@ -9,6 +9,7 @@ import { moduloAttivo, type ContestoCliente } from "@/lib/cliente/contesto";
 import { precaricaSchermoVetrina } from "@/lib/vetrina/fonti-schermo";
 import { elencoApparati, elencoSubnet, inizialeTraffico } from "@/lib/elenchi-memoria";
 import { rinfresca } from "@/lib/memoria-breve";
+import { calcolaAreeVuote, chiaveMenuSiem, DURATA_MENU_MS } from "@/lib/siem/menu";
 import { tenantDb } from "@/lib/integrations/wazuh-alerts-db";
 import { getWazuhConfig } from "@/lib/integrations/wazuh-config";
 import { agentiSiem, riepilogoCve } from "@/lib/siem/dati";
@@ -53,6 +54,9 @@ export async function precaricaDashboard(): Promise<{ clienti: number; ms: numbe
         await rinfresca(`siem-agenti:${codice}`, 120_000, () => agentiSiem(db));
         await respiro();
         await rinfresca(`siem-cve:${codice}`, 120_000, () => riepilogoCve(db));
+        await respiro();
+        // Le aree del SIEM senza eventi, per le voci grigie del menu (09/12/2026). Un errore non ferma il resto.
+        await rinfresca(chiaveMenuSiem(codice), DURATA_MENU_MS, calcolaAreeVuote).catch((e) => errori.push(`${codice} menu SIEM: ${e instanceof Error ? e.message : String(e)}`));
       });
       await respiro();
       // Gli elenchi di Subnet, Apparati e Traffico: valgono un minuto, qui si rifanno se sono scaduti.

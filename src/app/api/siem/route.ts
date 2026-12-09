@@ -11,7 +11,8 @@ import { collectSelfIdentity } from "@/lib/integrations/self-identity";
 import { clausoleNostri } from "@/lib/siem/nostri";
 import { clausolaPostaAltrui, dominiEsva } from "@/lib/siem/posta";
 import { NextResponse } from "next/server";
-import { dimenticaMemoriaBreve, memoriaBreve } from "@/lib/memoria-breve";
+import { dimenticaMemoriaBreve, inMemoria, memoriaBreve } from "@/lib/memoria-breve";
+import { chiaveMenuSiem } from "@/lib/siem/menu";
 import { getCurrentTenantCode } from "@/lib/db-tenant";
 import { requireAuth, isAuthError } from "@/lib/api-auth";
 import { withTenantFromSession } from "@/lib/api-tenant";
@@ -41,6 +42,9 @@ export async function GET(request: Request) {
     const indexer = cfg.indexerUrl
       ? createWazuhIndexerClient({ url: cfg.indexerUrl, username: cfg.indexerUsername, password: cfg.indexerPassword, verifyTls: cfg.indexerVerifyTls })
       : null;
+
+    // Il menu (09/12): solo la memoria riempita dal preriscaldamento, nessuna lettura dell'indexer.
+    if (vista === "menu") return NextResponse.json({ vuote: inMemoria<string[] | null>(chiaveMenuSiem(getCurrentTenantCode() ?? "")) ?? null });
 
     if (vista === "agenti") return NextResponse.json(agentiSiem(db));
 

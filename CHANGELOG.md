@@ -110,6 +110,11 @@ Riccardo: «tra apparati e asset c'è una grandissima sovrapposizione… si potr
 ### Cambiato
 - «Active attack» (regola 100449 di DA-Wazuh, 5 allarmi IPS dello stesso IP in un minuto) non conta più fra i notevoli né fra gli allarmi critici delle anomalie; resta nell'area Firewall. A Domarc erano ~16.000 a testa in 7 giorni da due citofoni Fanvil (192.168.2.240 e .241) che chiedono l'ora in NTPv1, bloccata dallo Stormshield. Un attacco vero porta i suoi allarmi pri=1, che restano notevoli. Riccardo: «Sì, nell'IPAM».
 
+## 2026-12-09 — SIEM: Stormshield col suo conto, aree vuote grigie nel menu
+
+- **Notevoli senza Stormshield** (Riccardo: «Sì, con il conto a parte»): la tessera della panoramica conta i notevoli degli altri sistemi e dice a parte quanti sono del firewall Stormshield, che da solo ne faceva quasi tutti. L'area Firewall tiene i suoi.
+- **Aree senza dati grigie nel menu** (Riccardo: «Grigie col dato in memoria»): un'area senza eventi negli ultimi 30 giorni è grigia e porta la scritta «vuota», ma si apre. Il conto lo fa il preriscaldamento ogni 15 minuti; il menu legge solo la memoria, nessuna lettura dell'indexer quando si apre una pagina.
+
 ## 2026-12-07 — SIEM: la posta dell'ESVA, per dominio
 
 - **SIEM, «null» non è un nome** (08/12): ESET scrive «null» come testo nel nome del dispositivo e la colonna Host lo mostrava; ora vale come campo vuoto (host «ESET»).

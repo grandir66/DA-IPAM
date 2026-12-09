@@ -11,6 +11,12 @@
  * Due aree non vengono dall'indexer: «Agenti» (tabella `wazuh_agent`) e «Vulnerabilità» (tabella `wazuh_vuln`).
  */
 
+/**
+ * I gruppi degli eventi Stormshield. Nella panoramica non entrano fra i «notevoli»: hanno un conto a parte
+ * (09/12/2026, Riccardo: «Sì, con il conto a parte»), perché da soli fanno quasi tutti i notevoli di Domarc.
+ */
+export const GRUPPI_STORMSHIELD: readonly string[] = ["stormshield", "firewallstormshield"];
+
 export type FonteArea = "eventi" | "agenti" | "cve";
 
 export interface VoceArea {
@@ -115,7 +121,7 @@ export const AREE_SIEM: readonly AreaSiem[] = [
     { id: "pacchetti", nome: "Pacchetti installati", gruppi: ["dpkg", "yum", "msi"] },
   ]),
   area("firewall", "Firewall", "Allarmi e blocchi dei firewall che scrivono a Wazuh.", [
-    { id: "stormshield", nome: "Stormshield", gruppi: ["stormshield", "firewallstormshield"] },
+    { id: "stormshield", nome: "Stormshield", gruppi: [...GRUPPI_STORMSHIELD] },
     { id: "fortigate", nome: "FortiGate", gruppi: ["fortigate"] },
     { id: "pfsense", nome: "pfSense e OPNsense", gruppi: ["pfsense", "opnsense"] },
     { id: "altri", nome: "Altri firewall", gruppi: ["sonicwall", "paloalto", "checkpoint", "cisco_asa", "firewall"] },

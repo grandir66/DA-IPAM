@@ -1,8 +1,8 @@
 ---
 percorso: /vulnerabilities/scansioni
 titolo: VA — lanciare e pianificare le scansioni di vulnerabilità
-versione: 0.9.1367
-aggiornata: 2026-11-26
+versione: 0.9.1532
+aggiornata: 2026-12-09
 ---
 
 ## A cosa serve
@@ -32,8 +32,8 @@ la pagina lo dice (**Le scansioni VA partono da Edge**) con **Vai al modulo Edge
 2. **Per tipo di apparato**: un gruppo per tipo di device, anche nella stessa rete. È il modo consigliato: ogni
    famiglia di apparati ha il suo profilo.
 3. **Un profilo su più reti**: lo stesso profilo su più reti insieme.
-4. **Pianificate e ultime**: per ogni rete la pianificazione, cosa gira adesso, quando è stata fatta l'ultima
-   scansione e com'è finita. Sola lettura: si cambia dalle due schede precedenti.
+4. [**Pianificate e ultime**](#pianificate): per ogni rete la pianificazione, cosa gira adesso, com'è finita
+   l'ultima scansione e se la rete è a posto. Sola lettura: si cambia dalle due schede precedenti.
 5. **Registro impianti**: consensi e scansioni sulle reti con impianti, in ordine di tempo.
 
 ## Per device
@@ -130,6 +130,31 @@ Se il lancio cambia una pianificazione già salvata compare ▲ **Cambia ciò ch
 toccate. L'esito di ogni rete si legge nel pannello **Esito**: ✓ **Avviata**, ✓ **Salvata** o ▲ col motivo;
 `tasto:rotate-cw` **Riprova su N reti** rilancia quelle fallite.
 
+## Pianificate e ultime {#pianificate}
+
+In cima cinque numeri: **Reti**, **Bloccate, scadute o fallite**, **Pianificate**, **In corso o in coda** e **Mai
+scansionate**. Nell'elenco le reti da guardare stanno in cima.
+
+| Colonna | Che cosa dice |
+|---|---|
+| **Rete**, **Indirizzi** | La rete; un clic sul nome apre la sua pagina. |
+| **Pianificazione** | **A orario** o **A finestra** con i suoi tempi, oppure **Nessuna**. |
+| **Adesso** | ▶ **In corso**, ● **In coda**, o ▲ **Edge non ha risposto**. |
+| **Ultima scansione**, **Esito** | Quando è stata l'ultima e com'è finita (riuscita, fallita, annullata, fermata…). |
+| **Ultima buona** | L'ultima finita bene, con i giorni passati. |
+| **Prossima prevista** | Il prossimo giro secondo la pianificazione salvata. |
+| **Stato** | ✓ **A posto**, ✕ **Bloccata**, ✕ **Scaduta** (il giro previsto non c'è stato), ▲ **Ultima fallita**. |
+
+Lo **Stato** lo calcola DA-IPAM dalla pianificazione e dall'ultima scansione buona che ha nel suo archivio, non lo
+chiede alla sonda: una sonda ferma o spenta si vede lo stesso. Una scansione è **Scaduta** dopo 2 giorni di
+tolleranza se giornaliera o settimanale, dopo 7 se mensile. Quelle **A finestra** non scadono.
+
+### Chi ha cambiato cosa
+
+Sotto l'elenco, ogni pianificazione ● **Creata**, ▲ **Cambiata**, ✕ **Sospesa**, ✕ **Tolta** o ✓ **Riaccesa** e ogni
+✓ **Rete sbloccata**, con **Quando**, **Rete**, **Chi**, **Prima** e **Dopo**. Le righe partono dal 03/12/2026: i
+cambi di prima non ci sono.
+
 ## Registro impianti
 
 Consensi e scansioni sulle reti con impianti, in ordine di tempo. **Non si cancella.** **Esporta CSV**
@@ -147,6 +172,9 @@ scarica il registro.
 - **Mettere fuori un device delicato**: apri la sua famiglia, spunta il device, **Escludi** con una nota.
 - **Lanciare lo stesso controllo su tutte le reti**: **Un profilo solo**, **Bilanciato**, **Scegli tutte le reti**,
   **Quando › Pianificata**, **Ogni mese**.
+- **Controllare che nessuna rete abbia perso la scansione**: **Pianificate e ultime**, numero **Bloccate, scadute o
+  fallite**; le reti interessate sono in cima.
+- **Sapere chi ha cambiato una pianificazione**: **Pianificate e ultime**, riquadro **Chi ha cambiato cosa**.
 - **Dimostrare a un cliente quando sono stati toccati i suoi impianti**: **Registro impianti**,
   **Esporta CSV**.
 

@@ -1,15 +1,15 @@
 ---
 percorso: /vulnerabilities/scansioni/rapporto
 titolo: VA — il rapporto delle vulnerabilità trovate
-versione: 0.9.1384
-aggiornata: 2026-11-30
+versione: 0.9.1532
+aggiornata: 2026-12-09
 ---
 
 ## A cosa serve
 
 È il rapporto del **VA**: mostra solo le vulnerabilità trovate dalle scansioni dell'**Edge**, con la gravità e gli
 apparati che dà l'Edge. Le stesse righe stanno anche in [Findings](pagine/vulnerabilities.md), insieme a quelle
-degli altri motori. Si vede l'**ultima scansione di ogni rete**: ciò che una scansione più recente non ha più
+degli altri motori. Di serie si vede l'**ultima scansione di ogni rete**: ciò che una scansione più recente non ha più
 trovato non compare.
 
 Si arriva dalla voce **VA** del menu: il rapporto è la prima scheda. Le altre schede servono a
@@ -24,6 +24,17 @@ ora italiana.
 2. `tasto:download` **Scarica rapporto**: un file CSV con **tutte** le righe della vista e dei filtri di adesso, non
    solo la pagina aperta. Si apre con Excel.
 3. **Nuova scansione**: porta alla scheda **Per tipo di apparato**.
+
+## Le reti senza una scansione buona {#reti-da-guardare}
+
+Se una rete è bloccata, il suo giro previsto non c'è stato o l'ultima scansione non è finita bene, sopra i numeri
+compare un riquadro con ▲ **Una rete non ha una scansione buona** (o quante sono). Per quelle reti le vulnerabilità
+in elenco sono quelle dell'ultima scansione riuscita. Ogni riga dice cosa è successo (✕ **Bloccata**, ✕ **Scaduta**
+o ▲ **Ultima scansione** fallita, col motivo) e quando è stata l'ultima buona.
+
+Su una rete bloccata un amministratore ha **Sblocca la rete**: la prossima scansione pianificata parte di nuovo,
+oppure la si lancia subito. Negli altri casi c'è **Vai a Nuova scansione ›**. Lo storico è in
+[Pianificate e ultime](pagine/vulnerabilities-scansioni.md#pianificate).
 
 ## I numeri
 
@@ -45,7 +56,10 @@ contiene, senza cambiare pagina; un altro clic la richiude.
   CVE e porte di ogni vulnerabilità. Il nome porta alla scheda dell'apparato; **non in inventario** vuol dire che
   l'indirizzo non corrisponde a un apparato censito.
 
-La casella di ricerca cerca per CVE, nome o indirizzo. In fondo, **Apri in Findings ›** apre Findings già sul motore
+In testa al pannello ci sono anche i filtri: **Rete: tutte** sceglie una rete sola; **Scansione: l'ultima di ogni
+rete** permette di rileggere una scansione precedente (l'elenco dice data, rete, quanti apparati e se non è finita
+bene). La casella cerca per **CVE, nome o indirizzo**; **Togli i filtri** riporta tutto com'era. Un clic su
+un'intestazione ordina; il tasto destro su una cella offre **Mostra solo questo valore** e **Copia il valore**. In fondo, **Apri in Findings ›** apre Findings già sul motore
 **Edge (VA)**: lì ci sono il dettaglio di ogni vulnerabilità e le azioni.
 
 ## Se è vuoto

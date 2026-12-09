@@ -39,7 +39,8 @@ In alto a destra c'è sempre il pulsante tondo **?**: apre la guida di quella pa
 5. `icona:book` **Manuale**: il manuale completo, con la pagina sul prodotto, questa guida e le guide di tutte le pagine.
 6. **Sistema**: **In esecuzione** mostra i lavori in corso (il numero rosso dice quanti) e `icona:settings` **Impostazioni** la
    configurazione. Gli amministratori vedono anche la configurazione tecnica. Il gruppo **Credenziali** contiene le
-   credenziali e i controller di rete, cioè con cosa il programma entra negli apparati: servono a tutte le aree.
+   credenziali e i controller di rete, cioè con cosa il programma entra negli apparati: servono a tutte le aree. Il
+   gruppo **Protezione**, solo per gli amministratori, riguarda la difesa dell'installazione stessa.
 
 Altre cose da sapere sul menu:
 

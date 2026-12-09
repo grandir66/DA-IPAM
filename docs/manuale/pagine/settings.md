@@ -2,7 +2,7 @@
 percorso: /settings, /settings/features, /settings/updates, /appliance, /integrations, /launchpad
 titolo: Impostazioni e Config — utenti, aggiornamenti, moduli e configurazione tecnica
 versione: 0.9.1532
-aggiornata: 2026-12-08
+aggiornata: 2026-12-09
 ---
 
 ## A cosa serve
@@ -32,7 +32,8 @@ Alcuni indirizzi vecchi portano qui da soli: `/settings/features`, `/appliance`,
 aprono la scheda **Moduli**, `/settings/updates` apre la scheda **Aggiornamenti**.
 
 Quando c'è una versione nuova del programma, sopra le schede compare un'etichetta del tipo «v0.9.1400 disponibile
-(installata v0.9.1367)»: un clic porta alla scheda Aggiornamenti.
+(installata v0.9.1367)»: un clic porta alla scheda Aggiornamenti. Non serve passarci: vedi la
+[finestra dell'aggiornamento](#finestra-aggiornamento).
 
 ## Utenti {#utenti}
 
@@ -101,6 +102,23 @@ Sotto, il riquadro **Stato dell'aggiornamento** dice come è andato l'ultimo gir
 automatico o da «Aggiorna ora») si prepara in una cartella separata e passa alla versione nuova solo se il programma
 risponde dopo il riavvio; altrimenti torna da solo alla versione di prima. Le righe: **Codice scaricato**, **Avviato
 con salute buona**, **Ultimo controllo**, e sotto **Ultimo tentativo** con l'esito (riuscito, fallito, in corso).
+
+### La finestra dell'aggiornamento {#finestra-aggiornamento}
+
+Quando c'è una versione nuova si apre da sola la finestra **È disponibile una versione nuova**, da qualunque pagina,
+con **Cosa cambia** e i pulsanti **Più tardi** e **Aggiorna ora**. Con **Più tardi** resta chiusa finché non si riapre
+il browser; in basso a destra rimane il pulsante **Versione nuova disponibile**.
+
+Dopo **Aggiorna ora** la finestra segue le fasi una per una: preparazione, scaricamento del codice, installazione
+delle dipendenze, build dell'applicazione, copia dei database, passaggio alla build nuova, riavvio del servizio,
+controllo che l'app risponda. Mentre il servizio si riavvia è normale che non risponda. La si può chiudere:
+l'aggiornamento va avanti e il pulsante **Aggiornamento in corso** la riapre. Alla fine si legge **Aggiornamento
+riuscito** (la pagina si ricarica da sola) oppure **Aggiornamento non riuscito**, col motivo e **Riprova**: resta in
+funzione la versione di prima.
+
+Se il controllo automatico ha rifiutato l'ultimo giro (sul canale c'è una versione più vecchia, la firma non torna,
+la build è fallita più volte) compare il pulsante giallo **Aggiornamenti fermi**, anche senza versioni nuove: la
+finestra dice il motivo, cosa fare e quando è successo. Lo stesso avviso è in **Stato dell'aggiornamento**.
 
 ### Il canale
 
@@ -342,9 +360,9 @@ Sono azioni senza ritorno: prima conviene un backup.
   codice.
 - **Un collega ha perso il telefono**: Utenti, sulla sua riga **Azzera** nella colonna Due passaggi; al prossimo
   accesso rifà il QR.
-- **Aggiornare il programma**: Impostazioni › **Aggiornamenti**, `tasto:refresh` **Ricontrolla**, poi
-  `tasto:rocket` **Aggiorna ora** se compare la versione nuova. Dopo 2-5 minuti ricarica la pagina e controlla
-  **Stato dell'aggiornamento**.
+- **Aggiornare il programma**: nella finestra **È disponibile una versione nuova**, **Aggiorna ora**. In
+  alternativa Impostazioni › **Aggiornamenti**, `tasto:refresh` **Ricontrolla**, poi `tasto:rocket` **Aggiorna ora**.
+- **Capire perché un'installazione non si aggiorna**: pulsante giallo **Aggiornamenti fermi** in basso a destra.
 - **Ricevere gli allarmi per posta**: Impostazioni › **Notifiche**, compila la parte Email, **Salva**, accendi il
   canale con **cambia da Opzioni ›**, poi `tasto:send` **Invia notifica di prova**.
 - **Non vedere le proprie sonde fra gli attaccanti**: Config › **Alert sicurezza**, scrivi in **IP e reti nostri**

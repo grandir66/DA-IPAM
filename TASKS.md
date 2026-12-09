@@ -24,18 +24,18 @@ Guide rimaste indietro rispetto alla pagina (cercata nel testo la novità di dic
 |---|---|---|
 | `vulnerabilities`, `traffico`, `arp-table`, `software`, `port-map`, `active-directory`, `servizi-rete`, `security-alerts`, `networks-id`, `networks`, `discovery`, `devices`, `settings` (utenti), `INTERFACCIA.md` | il pulsante «Esporta», spiegato una volta in `INTERFACCIA.md#esporta` | [x] 08/12, etichette dal codice |
 | `discovery`, `inventory-abbinamenti` | «Conferma le proposte» (`inventory`, `inventory-assignees` e `objects-id` erano già aggiornate: la tabella di prima sbagliava) | [x] 08/12 |
-| `vulnerabilities-scansioni` (ferma al 30/11) | colonne ultima buona, prossima prevista e stato; riquadro «Chi ha cambiato cosa» (03/12) | [ ] |
-| `vulnerabilities-scansioni-rapporto` | riquadro delle reti bloccate o scadute con lo sblocco; da controllare filtri «Rete» e «Scansione» (03/12) | [ ] |
+| `vulnerabilities-scansioni` (ferma al 30/11) | colonne ultima buona, prossima prevista e stato; riquadro «Chi ha cambiato cosa» (03/12) | [x] 09/12 |
+| `vulnerabilities-scansioni-rapporto` | riquadro delle reti bloccate o scadute con lo sblocco; da controllare filtri «Rete» e «Scansione» (03/12) | [x] 09/12 |
 | `zabbix`, `cliente-monitoring` | «Prendi in carico», «Commenta», «Chiudi» (06/12) e «Apri in Grafana» (07/12) | [x] 08/12 |
 | `zabbix-agenti` | «Aggiorna l'agente», via SSH sui Linux (07/12) | [x] 08/12 |
 | `zabbix-modelli` (ferma al 26/11) | credenziali dei modelli per i database (06/12) | [x] 08/12 |
 | `siem-area` | «Rilievi importanti», «Andamento per tipo», la posta dell'ESVA per dominio (07/12) | [x] 08/12 |
 | `siem` | IP fidati letti da Wazuh, cosa è nascosto di serie (05-07/12) | [x] 08/12 |
-| `settings` (ferma al 26/11) | finestra con l'avanzamento dell'aggiornamento, aggiornamento automatico fermo (02-03/12) | [ ] |
-| `esposizione` | «usata: N connessioni in 7 giorni» / «mai vista» sotto ogni pubblicazione (01/12) | [ ] |
-| `esva` e le tre sorelle | il nome di menu «Mail Security» (02/12); `eset` ha già «Endpoint Security» | [ ] |
-| `INDICE.md` | mancano le voci di SIEM, Esposizione, Endpoint Security, Dashboard senza accesso (schermo in ufficio), moduli da scoprire, Agenti/Modelli/Centro di DatIA Mon; ESVA è ancora col nome vecchio | [ ] |
-| `INTERFACCIA.md` | da rileggere sul menu in tre aree (07/12) e su «Esporta» come parte comune | [ ] |
+| `settings` (ferma al 26/11) | finestra con l'avanzamento dell'aggiornamento, aggiornamento automatico fermo (02-03/12) | [x] 09/12 |
+| `esposizione` | «usata: N connessioni in 7 giorni» / «mai vista» sotto ogni pubblicazione (01/12) | [x] 09/12 |
+| `esva` e le tre sorelle | il nome di menu «Mail Security» (02/12); `eset` ha già «Endpoint Security» | [x] 09/12 |
+| `INDICE.md` | mancano le voci di SIEM, Esposizione, Endpoint Security, Dashboard senza accesso (schermo in ufficio), moduli da scoprire, Agenti/Modelli/Centro di DatIA Mon; ESVA è ancora col nome vecchio | [x] 09/12 |
+| `INTERFACCIA.md` | da rileggere sul menu in tre aree (07/12) e su «Esporta» come parte comune | [x] 09/12 |
 
 A posto, guardate: `dashboard`, `vetrina-chiave` e `vetrina-anteprima` (schermo in ufficio), `protezione-esche` e
 `protezione-tentativi` (Honeypot), `archivio` (cinque schede), `objects-id` (riquadro «Asset»), `networks`, `port-map`
@@ -46,8 +46,8 @@ A posto, guardate: `dashboard`, `vetrina-chiave` e `vetrina-anteprima` (schermo 
   fidati. Schermate non rifatte, guide non guardate rese.
 - [x] Riccardo, 08/12: «Prima le schermate». Rifatte 19 foto su 0.9.1532 e riguardate; «Esporta» e «Conferma le
   proposte» si vedono solo da amministratore, quindi scattate con quell'utenza (nessuna scrittura).
-- [ ] Foto di DATIA MONITORING: non sostituita, quella nuova portava un nome di persona (repo pubblico). Va aggiunto un
-  `nascondi` allo scatto.
+- [x] Riccardo, 09/12: «Sì, finiscile». Chiuse le guide della tabella, etichette dal codice (non guardate rese). Foto di
+  DATIA MONITORING rifatta: solo la parte alta coi riquadri, nomi delle macchine sfocati.
 - [ ] Trovato scattando (app, non manuale): in Subnet, con due reti scelte, si legge «2 retei selezionatae».
 - [ ] Riccardo: il dépliant in `~/Progetti/Domarc/marketing/depliant-da-ipam` (un dépliant e un volantino di 6 pagine,
   HTML e PDF) si tiene allineato qui oppure no.

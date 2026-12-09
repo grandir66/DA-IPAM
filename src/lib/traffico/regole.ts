@@ -48,7 +48,7 @@ export interface Scelte {
 /** Il documento che il collector vuole: le scelte, la versione e `home_net` sempre pieno. */
 export interface DocumentoRegole extends Scelte { versione: number }
 
-export const SCELTE_DI_SERIE: Scelte = { home_net: [], fonti: ["et/open"], spente: [], accese: [], soglie: [], soppressioni: [], nostre: [] };
+export const SCELTE_DI_SERIE: Scelte = { home_net: [], fonti: ["et/open", "sslbl/ssl-fp-blacklist", "sslbl/ja3-fingerprints"], spente: [], accese: [], soglie: [], soppressioni: [], nostre: [] };
 
 // ---- validazione (funzione pura)
 const breve = (x: unknown): string => {
@@ -200,7 +200,10 @@ export function salvaScelte(input: unknown, utente: string): EsitoSalvataggio {
   const d = db();
   return d.transaction((): EsitoSalvataggio => {
     const scelte = { home_net: [], ...input } as unknown as Scelte;
-    const versione = leggiScelte().versione + 1;
+    // Si riparte sopra la versione più alta già applicata da una sonda: una sonda che arriva da un altro IPAM, o un
+    // IPAM reinstallato, altrimenti si vedrebbe rifiutare ogni invio («versione non maggiore»). Visto il 09/12 sul banco.
+    const applicate = d.prepare("SELECT MAX(regole_versione_applicata) AS m FROM traffico_collector").get() as { m: number | null } | undefined;
+    const versione = Math.max(leggiScelte().versione, applicate?.m ?? 0) + 1;
     // Si valida il documento come lo vedrà il collector (con la versione nuova e `home_net` pieno).
     const errori = validaScelte({ ...scelte, versione, home_net: Array.isArray(scelte.home_net) && scelte.home_net.length === 0 ? homeNetAutomatica() : scelte.home_net });
     if (errori.length) return { ok: false, motivi: errori };
@@ -348,7 +351,10 @@ export async function aggiornaStatoRegoleCon(d: Database.Database, leggi: Lettor
   }
   if (!oggetto(s) || !("versione_applicata" in s)) return;
   const applicata = interoOpp(s.versione_applicata);
-  const errore = typeof s.errore === "string" && s.errore ? pulisci(s.errore, accesso.gettone, 500) : null;
+  // L'errore della sonda conta solo se riguarda una versione chiesta e non applicata: quello di una richiesta vecchia,
+  // superata da un'applicazione riuscita, non è più uno stato (09/12: restava «Errore» con le regole buone).
+  const chiesta = interoOpp(s.versione_chiesta);
+  const errore = typeof s.errore === "string" && s.errore && chiesta !== applicata ? pulisci(s.errore, accesso.gettone, 500) : null;
   const inApplicazione = s.in_applicazione === true ? 1 : 0;
   const prima = d.prepare("SELECT regole_versione_inviata AS inviata FROM traffico_collector WHERE id = ?").get(collectorId) as { inviata: number | null } | undefined;
   if (!prima) return;

@@ -6,6 +6,12 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-09 — Vault chiuso non vuol dire valore corrotto
+
+- Col vault locale solo bloccato il registro scriveva «Decifrazione fallita per ciphertext corrotto», mandando a cercare un guasto inesistente: ora scrive «vault bloccato» e dice dove sbloccarlo. La cifratura non cambia.
+- La skill `deploy-prod` descriveva ancora `da-invent` e un deploy a mano con `git reset --hard`: riscritta sul timer `da-ipam-update` (un push su `dev` è il deploy) e su `rilascia-main.sh` per `main`.
+- `ACCESSI.md` nel `.gitignore`: il repo è pubblico e il file tiene i puntatori `kdbx:`.
+
 ## 2026-12-09 — L'hub non si riavvia più a ogni pubblicazione
 
 - Un'installazione può darsi un intervallo minimo fra due aggiornamenti automatici (`DA_INVENT_INTERVALLO_MIN_S` in `.env.local`, spento di serie). Sull'hub che segue `dev` con molte pubblicazioni il servizio si riavviava più volte in un'ora, e ogni riavvio rimette le pagine a freddo. «Aggiorna ora» non aspetta. Le appliance che seguono `main` non cambiano.

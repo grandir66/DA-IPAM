@@ -49,7 +49,7 @@ memoria e li cifra subito con la chiave pubblica del cliente: l'appliance non li
 | S4 | [x] | IPAM legge gli avvisi | implementer | S2 | avvisi nel database del cliente, sonde note escluse | `npx vitest run src/lib/traffico/__tests__/avvisi.test.ts` |
 | S5 | [x] | IPAM gestisce le regole | implementer | S3, S4 | «applicata» compare solo dopo la rilettura dello stato | `npx vitest run src/lib/traffico/__tests__/regole.test.ts` |
 | S6 | [x] | Pagine «Avvisi di rete» e «Regole» | implementer | S4, S5, tavola approvata | le due pagine rese a 1920 | una schermata per pagina |
-| S7 | [ ] | Collector: cattura e cifratura dei valori riservati · **zona rossa** | implementer + tester + reviewer | S3 | i valori di prova non sono in chiaro in nessun file della VM | `python3 -m unittest tests.test_riservati tests.test_non_fuga`; prova vista rossa |
+| S7 | [x] | Collector: cattura e cifratura dei valori riservati · **zona rossa** | implementer + tester + reviewer | S3 | i valori di prova non sono in chiaro in nessun file della VM | `python3 -m unittest tests.test_riservati tests.test_non_fuga`; prova vista rossa |
 | S8 | [ ] | IPAM: interruttore, archivio, «Mostra» con richiesta tracciata · **zona rossa** | implementer + tester + reviewer | S7 | senza motivo o senza riga di richiesta il valore non esce | `npx vitest run src/lib/traffico/__tests__/riservati.test.ts`; prova vista rossa |
 | S9 | [ ] | Interfaccia dei riservati, testo per il cliente, regole scritte aggiornate · **zona rossa** | implementer | S8, tavola approvata | pannello reso; `CONTEXT.md` e README dicono la regola nuova | una schermata; `rg` sulle righe vecchie |
 | S10 | [ ] | Sui collector dell'ufficio e sull'hub di prova | orchestratore | S6, S9 | un giorno intero senza errori di lettura, perdite sotto l'1% | `/v1/stato` dei collector; pagina su `192.168.4.8` |
@@ -317,7 +317,10 @@ scelta di S5. «Esporta» come nelle altre liste (gli avvisi non sono riservati)
 **Verifica:** una schermata a 1920 per pagina, coi dati dell'ufficio sull'hub di prova.
 **Commit:** `Traffico: pagine Avvisi di rete e Regole`.
 
-### [ ] Task S7 — Collector: valori riservati (zona rossa, livello completo)
+### [x] Task S7 — Collector: valori riservati (zona rossa, livello completo)
+
+Verifica (09-10/12, commit `82ce752c` e `0cf8dd77`): `python3 -m unittest discover -s tests` → 254 verdi. **Prova vista rossa**: con `cifra` che restituisce il valore com'è la non-fuga fallisce (valore nel `-wal`); rimessa → verde. Una revisione: nessuna fuga; 1 bloccante (la rotta della chiave non era collegata in `__main__`: sempre 404) e 5 rilievi, tutti corretti. Sulla VM di banco 117 (Debian 13, collector 0.8.0): gettone di lettura su `PUT`/`DELETE` → 401; chiave privata → 422; chiave buona → acceso; cattura di prova rimandata sulla scheda in ascolto → righe di tutti e cinque i tipi, i due valori inventati decifrati con la chiave privata di prova; nessun valore in chiaro (testo, base64, esadecimale) sotto `/var/lib/collector-traffico`, `/var/log`, `/tmp` né nel registro di sistema; `DELETE` → 0 righe e nessun testo cifrato rimasto su disco; stessa versione dopo `DELETE` → 409.
+**Scostamenti**: `versione_chiave` nelle righe e nella chiave unica; limiti PRIMA di cifrare (5 cifrature al secondo, 50 valori al giorno per coppia, 2.000 righe al giorno); la versione della chiave non si riusa mai, nemmeno dopo `DELETE` (IPAM deve proporla sempre crescente); il nome utente resta in memoria al più ~35 s in attesa della password. **Fatto da sapere**: la VM di banco riceve la copia del traffico vero dell'ufficio, quindi nei ~50 secondi di accensione ha cifrato anche valori veri (26 righe); cancellati col `DELETE`, chiave privata di prova tolta. **Non provato**: carico; traffico vero protocollo per protocollo (comandi spezzati, IMAP coi letterali).
 
 **File:** crea `collector-traffico/collector/riservati.py`, `collector-traffico/tests/test_riservati.py`,
 `collector-traffico/tests/dati/riservati-banco.pcap` (cattura del banco con valori inventati: gli stessi di
@@ -494,6 +497,7 @@ collector-traffico/README.md src/lib/traffico` → resta solo la frase nuova.
 **Commit:** nessun codice; `TASKS.md`, `CONTEXT.md`, `docs/scheda-mappa.md`.
 
 ## Registro
+- 2026-12-10 00:10 Task S7 → [x]. Non-fuga vista rossa (cifra sostituita → valore nel -wal → rossa; rimessa → verde). Revisione fatta, 6 rilievi corretti. Provato sulla VM di banco.
 - 2026-12-09 20:50 Task S6 → [x] (schermate a 1920 sull'hub di prova con la sonda di banco).
 - 2026-12-09 19:40 Task S5 → [x] (verifica sotto il task). Tavola di S6 mostrata a Riccardo, in attesa.
 - 2026-12-09 19:00 Task S3 → [x] e Task S4 → [x] (verifiche sotto i due task). Revisione di S3 fatta, rilievi corretti.

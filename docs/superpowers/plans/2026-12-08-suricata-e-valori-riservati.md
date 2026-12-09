@@ -50,7 +50,7 @@ memoria e li cifra subito con la chiave pubblica del cliente: l'appliance non li
 | S5 | [x] | IPAM gestisce le regole | implementer | S3, S4 | «applicata» compare solo dopo la rilettura dello stato | `npx vitest run src/lib/traffico/__tests__/regole.test.ts` |
 | S6 | [x] | Pagine «Avvisi di rete» e «Regole» | implementer | S4, S5, tavola approvata | le due pagine rese a 1920 | una schermata per pagina |
 | S7 | [x] | Collector: cattura e cifratura dei valori riservati · **zona rossa** | implementer + tester + reviewer | S3 | i valori di prova non sono in chiaro in nessun file della VM | `python3 -m unittest tests.test_riservati tests.test_non_fuga`; prova vista rossa |
-| S8 | [ ] | IPAM: interruttore, archivio, «Mostra» con richiesta tracciata · **zona rossa** | implementer + tester + reviewer | S7 | senza motivo o senza riga di richiesta il valore non esce | `npx vitest run src/lib/traffico/__tests__/riservati.test.ts`; prova vista rossa |
+| S8 | [x] | IPAM: interruttore, archivio, «Mostra» con richiesta tracciata · **zona rossa** | implementer + tester + reviewer | S7 | senza motivo o senza riga di richiesta il valore non esce | `npx vitest run src/lib/traffico/__tests__/riservati.test.ts`; prova vista rossa |
 | S9 | [ ] | Interfaccia dei riservati, testo per il cliente, regole scritte aggiornate · **zona rossa** | implementer | S8, tavola approvata | pannello reso; `CONTEXT.md` e README dicono la regola nuova | una schermata; `rg` sulle righe vecchie |
 | S10 | [ ] | Sui collector dell'ufficio e sull'hub di prova | orchestratore | S6, S9 | un giorno intero senza errori di lettura, perdite sotto l'1% | `/v1/stato` dei collector; pagina su `192.168.4.8` |
 
@@ -376,7 +376,10 @@ Verifica (09-10/12, commit `82ce752c` e `0cf8dd77`): `python3 -m unittest discov
 **Revisione:** una, del ramo, su `riservati.py`, `api.py` e sulle chiamate a `openssl`.
 **Commit:** `Collector: valori riservati cifrati con la chiave del cliente (spenti di serie)`.
 
-### [ ] Task S8 — IPAM: interruttore, archivio, «Mostra» (zona rossa, livello completo)
+### [x] Task S8 — IPAM: interruttore, archivio, «Mostra» (zona rossa, livello completo)
+
+Verifica (10/12, commit `f084fdc5`, `1b73c8cd`, `4f1d73d9`): prove del traffico e del reset 153 verdi più la prova dell'orologio; `tsc` 0 errori. **Prova vista rossa**: restituzione del valore spostata prima della scrittura del registro → «registro che non si scrive → il valore non esce» rossa; rimessa → verde, file identico. Una revisione: niente sul requisito «nessun valore senza riga di registro»; 7 rilievi corretti. **Dall'hub di prova con la sonda di banco** (copia del traffico vero fermata prima, rimessa dopo): motivo corto → 400 su accensione e su «Mostra»; accensione → sonda di banco accesa, le sei dell'ufficio «da accendere» (non hanno il gettone di scrittura: restano spente); cattura inventata → 7 righe dei cinque tipi lette dall'hub; elenco senza `cifrato` e senza valori; «Mostra» → i due valori inventati, due righe `mostra/riuscita` nel registro; registro senza valori; spegnimento → 0 righe, sonda spenta, registro intatto; nessun valore né chiave privata in chiaro nei dati e nel registro di sistema dell'hub.
+**Scostamenti**: chiave privata e sale in una tabella loro (`traffico_riservati_chiavi`), non nelle impostazioni; **niente cambio di chiave automatico** (era nel primo commit, tolto dopo la revisione: una sonda poteva provocarlo a ripetizione); la sonda non decide versioni né date (`versioneAmmessa`, `letta_il`, tetto di 20.000 righe per sonda); **la versione della chiave nasce dall'orologio** (minuti dal 2026-01-01): sul banco una sonda già usata con un numero più alto rifiutava per sempre un IPAM ripartito da 1; il reset del cliente tiene il registro. **Limiti noti, da scrivere nel manuale (S9)**: il backup dell'installazione contiene database e chiave dell'installazione, quindi chi lo apre decifra senza riga di registro; spegnere non cancella le copie nei backup già fatti; dopo un reset del cliente le sonde restano accese con una chiave di cui nessuno ha più la privata (cifrano a vuoto) finché non si ricollegano e si spengono. **Non provato**: spegnimento durante un giro di lettura su macchine vere; due sonde accese insieme.
 
 **File:** crea `src/lib/traffico/riservati.ts`, `src/lib/traffico/__tests__/riservati.test.ts`,
 `src/app/api/traffico/riservati/route.ts`, `src/app/api/traffico/riservati/[id]/mostra/route.ts`,
@@ -497,6 +500,7 @@ collector-traffico/README.md src/lib/traffico` → resta solo la frase nuova.
 **Commit:** nessun codice; `TASKS.md`, `CONTEXT.md`, `docs/scheda-mappa.md`.
 
 ## Registro
+- 2026-12-10 02:00 Task S8 → [x]. Prova vista rossa sul registro; revisione fatta, 7 rilievi corretti; provato dall'hub di prova con la sonda di banco.
 - 2026-12-10 00:10 Task S7 → [x]. Non-fuga vista rossa (cifra sostituita → valore nel -wal → rossa; rimessa → verde). Revisione fatta, 6 rilievi corretti. Provato sulla VM di banco.
 - 2026-12-09 20:50 Task S6 → [x] (schermate a 1920 sull'hub di prova con la sonda di banco).
 - 2026-12-09 19:40 Task S5 → [x] (verifica sotto il task). Tavola di S6 mostrata a Riccardo, in attesa.

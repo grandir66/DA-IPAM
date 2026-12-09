@@ -120,6 +120,7 @@ Riccardo: «tra apparati e asset c'è una grandissima sovrapposizione… si potr
 
 ## 2026-12-09 — SIEM: Stormshield col suo conto, aree vuote grigie nel menu
 
+- **Firewall: Stormshield per significato** (tavola `docs/proposte/2026-12-09-tavola-stormshield-tipi.html`, Riccardo: «Sì, scrivila»): sette famiglie decise dal messaggio del firewall, non dal livello di Wazuh (Da guardare, Accessi al firewall, Indirizzi falsi, Protocolli vecchi, Posta, Rumore degli apparati, Salute). Una tessera per famiglia e la tabella dei tipi con cosa vogliono dire, sorgenti ed esito. Un tipo nuovo va in «Da guardare». Notevoli del firewall = Da guardare + Accessi, a qualunque livello (a Domarc ~7.400 in 7 giorni invece di ~190.000). L'accesso SSH riuscito arriva come log di sistema, non di autenticazione: si riconosce dal messaggio.
 - **Notevoli senza Stormshield** (Riccardo: «Sì, con il conto a parte»): la tessera della panoramica conta i notevoli degli altri sistemi e dice a parte quanti sono del firewall Stormshield, che da solo ne faceva quasi tutti. L'area Firewall tiene i suoi.
 - **Aree senza dati grigie nel menu** (Riccardo: «Grigie col dato in memoria»): un'area senza eventi negli ultimi 30 giorni è grigia e porta la scritta «vuota», ma si apre. Il conto lo fa il preriscaldamento ogni 15 minuti; il menu legge solo la memoria, nessuna lettura dell'indexer quando si apre una pagina.
 

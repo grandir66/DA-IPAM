@@ -11,6 +11,8 @@
  * Due aree non vengono dall'indexer: «Agenti» (tabella `wazuh_agent`) e «Vulnerabilità» (tabella `wazuh_vuln`).
  */
 
+import { FAMIGLIE_STORMSHIELD, filtroFamiglia, filtroNotevoliStormshield, type TonoFamiglia } from "./stormshield";
+
 /**
  * I gruppi degli eventi Stormshield. Nella panoramica non entrano fra i «notevoli»: hanno un conto a parte
  * (09/12/2026, Riccardo: «Sì, con il conto a parte»), perché da soli fanno quasi tutti i notevoli di Domarc.
@@ -25,6 +27,10 @@ export interface VoceArea {
   gruppi: readonly string[];
   /** Gruppi che tolgono l'evento dalla voce: «Altre VPN» non riconta IPsec, che porta anche il gruppo «vpn» (06/12). */
   escludi?: readonly string[];
+  /** Clausola in più, in AND con i gruppi: le famiglie Stormshield si scelgono dal messaggio (09/12). */
+  filtro?: unknown;
+  /** Tessera della famiglia nella pagina dell'area (09/12): riga sotto il numero e tono (colore + forma). */
+  tessera?: { nota: string; tono: TonoFamiglia };
 }
 
 export interface AreaSiem {
@@ -43,6 +49,8 @@ export interface AreaSiem {
   soglia?: number;
   /** Gruppi che tolgono l'evento dall'area intera: in VPN, gli eventi Windows che Wazuh marca «ipsec» (06/12). */
   escludi?: readonly string[];
+  /** Rilievi importanti scelti per significato invece che per livello (Firewall, 09/12); vince su `soglia`. */
+  importanti?: { filtro: unknown; testo: string };
 }
 
 function area(id: string, nome: string, descrizione: string, voci: VoceArea[], ombrello: string[] = [], nascosti?: AreaSiem["nascosti"], escludi?: readonly string[]): AreaSiem {
@@ -120,12 +128,13 @@ export const AREE_SIEM: readonly AreaSiem[] = [
     { id: "database", nome: "Database", gruppi: ["mssql", "mysql", "postgresql", "mongodb"] },
     { id: "pacchetti", nome: "Pacchetti installati", gruppi: ["dpkg", "yum", "msi"] },
   ]),
-  area("firewall", "Firewall", "Allarmi e blocchi dei firewall che scrivono a Wazuh.", [
-    { id: "stormshield", nome: "Stormshield", gruppi: [...GRUPPI_STORMSHIELD] },
+  // Stormshield per significato (09/12, tavola approvata): una voce per famiglia, al posto della voce unica.
+  { ...area("firewall", "Firewall", "Gli eventi dei firewall per quello che vogliono dire: Stormshield diviso in famiglie, non per livello.", [
+    ...FAMIGLIE_STORMSHIELD.map((f) => ({ id: f.id, nome: f.nome, gruppi: [...GRUPPI_STORMSHIELD], filtro: filtroFamiglia(f.id), tessera: { nota: f.nota, tono: f.tono } })),
     { id: "fortigate", nome: "FortiGate", gruppi: ["fortigate"] },
     { id: "pfsense", nome: "pfSense e OPNsense", gruppi: ["pfsense", "opnsense"] },
     { id: "altri", nome: "Altri firewall", gruppi: ["sonicwall", "paloalto", "checkpoint", "cisco_asa", "firewall"] },
-  ]),
+  ]), importanti: { filtro: filtroNotevoliStormshield(), testo: "Stormshield «Da guardare» e accessi al firewall, a qualunque livello" } },
   area("rete", "Rete", "Router, switch, Wi-Fi e DHCP.", [
     { id: "mikrotik", nome: "MikroTik", gruppi: ["mikrotik", "mikrotikmikrotik"] },
     { id: "unifi", nome: "UniFi", gruppi: ["unifi", "unifi_wifi", "unifi_wired"] },
@@ -145,6 +154,11 @@ export function areaPerId(id: string): AreaSiem | undefined {
 export function esclusiDi(area: AreaSiem, voce?: string | null): readonly string[] {
   const dellaVoce = (voce && area.voci.find((v) => v.id === voce)?.escludi) || [];
   return [...(area.escludi ?? []), ...dellaVoce];
+}
+
+/** La clausola in più della voce (famiglie Stormshield), o null. */
+export function filtroDi(area: AreaSiem, voce?: string | null): unknown | null {
+  return (voce && area.voci.find((v) => v.id === voce)?.filtro) || null;
 }
 
 export function gruppiDi(area: AreaSiem, voce?: string | null): readonly string[] {

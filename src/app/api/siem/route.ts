@@ -19,7 +19,8 @@ import { withTenantFromSession } from "@/lib/api-tenant";
 import { getWazuhConfig } from "@/lib/integrations/wazuh-config";
 import { createWazuhIndexerClient } from "@/lib/integrations/wazuh-indexer-api";
 import { tenantDb } from "@/lib/integrations/wazuh-alerts-db";
-import { AREE_SIEM, LIVELLO_NOTEVOLE, areaPerId, esclusiDi, gruppiDi, periodoPerId } from "@/lib/siem/aree";
+import { AREE_SIEM, LIVELLO_NOTEVOLE, areaPerId, esclusiDi, filtroDi, gruppiDi, periodoPerId } from "@/lib/siem/aree";
+import { SIGNIFICATO_TIPI } from "@/lib/siem/stormshield";
 import { clausolaNascosti, corpoEventiArea, corpoPanoramica, leggiEventi, leggiPanoramica, type EventoSiem } from "@/lib/siem/indexer";
 import { corpoAnomalie, leggiAnomalie } from "@/lib/siem/anomalie";
 import { agentiSiem, allarmiAperti, cveFiltrate, GRAVITA_CVE, hostPerAgente, hostPerIp, riepilogoCve, type GravitaCve } from "@/lib/siem/dati";
@@ -102,13 +103,14 @@ export async function GET(request: Request) {
       const voce = q.get("voce");
       const livello = Math.max(0, Math.min(16, Number(q.get("livello") ?? "0") || 0));
       try {
-        const r = leggiEventi(await indexer.aggregaAlert(corpoEventiArea({ gruppi: gruppiDi(area, voce), escludiGruppi: esclusiDi(area, voce), dalle, livelloMin: livello, cerca: (q.get("cerca") ?? "").slice(0, 200), pagina: Number(q.get("pagina") ?? "0") || 0, nascondi: q.get("tutti") === "1" ? null : clausolaNascosti(area), nostri, voci: area.voci, passo: periodo.intervallo, soglia: area.soglia })));
+        const r = leggiEventi(await indexer.aggregaAlert(corpoEventiArea({ gruppi: gruppiDi(area, voce), escludiGruppi: esclusiDi(area, voce), dalle, livelloMin: livello, cerca: (q.get("cerca") ?? "").slice(0, 200), pagina: Number(q.get("pagina") ?? "0") || 0, nascondi: q.get("tutti") === "1" ? null : clausolaNascosti(area), nostri, voci: area.voci, passo: periodo.intervallo, soglia: area.soglia, filtroVoce: filtroDi(area, voce), importanti: area.importanti?.filtro ?? null, tipiStormshield: area.voci.some((v) => v.tessera) })));
         const perAgente = hostPerAgente(db);
         const perIp = hostPerIp(db, [...r.eventi, ...r.importanti.eventi].map((e) => e.ip).filter((x): x is string => !!x));
         const conHost = <E extends EventoSiem>(e: E) => ({ ...e, host: (e.ip ? perIp.get(e.ip) : undefined) ?? (e.agenteId ? perAgente.get(e.agenteId) : undefined) ?? null });
         const eventi = r.eventi.map(conHost);
-        const importanti = { n: r.importanti.n, soglia: area.soglia ?? LIVELLO_NOTEVOLE, eventi: r.importanti.eventi.map(conHost) };
-        return NextResponse.json({ periodo: periodo.id, area: { id: area.id, nome: area.nome, descrizione: area.descrizione, voci: area.voci.map(({ id, nome }) => ({ id, nome })), nascosti: area.nascosti?.nome ?? null }, voce, livello, ...r, eventi, importanti });
+        const importanti = { n: r.importanti.n, soglia: area.importanti ? null : (area.soglia ?? LIVELLO_NOTEVOLE), testo: area.importanti?.testo ?? null, eventi: r.importanti.eventi.map(conHost) };
+        const messaggi = r.messaggi.map((m) => ({ ...m, significato: SIGNIFICATO_TIPI[m.tipo] ?? null }));
+        return NextResponse.json({ periodo: periodo.id, area: { id: area.id, nome: area.nome, descrizione: area.descrizione, voci: area.voci.map(({ id, nome, tessera }) => ({ id, nome, ...(tessera ? { tessera } : {}) })), nascosti: area.nascosti?.nome ?? null }, voce, livello, ...r, eventi, importanti, messaggi });
       } catch (e) {
         return NextResponse.json({ error: `Indexer di Wazuh non letto: ${e instanceof Error ? e.message : "errore"}` }, { status: 502 });
       }

@@ -23,9 +23,8 @@
 import type Database from "better-sqlite3";
 import type { z } from "zod";
 import type { CredentialSchema } from "@/lib/validators";
-import { safeDecrypt } from "@/lib/crypto";
 import { creaCredenzialeDb, creaVoceDb } from "@/lib/credentials/archivio";
-import { leggiSegretoDb } from "@/lib/credentials/segreti";
+import { campiVoceDb, leggiSegretoDb } from "@/lib/credentials/segreti";
 import { METODI_PER_TIPO, normalizzaTipo } from "@/lib/credentials/tipi";
 import {
   metodiVocePerController,
@@ -145,13 +144,13 @@ export function credenzialeControllerDb(
  */
 export function utenteVoceControllerDb(dbh: Database.Database, credentialId: number | null): { ok: true; username: string } | { ok: false; motivo: string } {
   if (credentialId == null) return { ok: false, motivo: "Il controller non ha una voce dell'archivio: l'utente non si sa (sceglila nella modifica del controller)" };
-  const r = dbh.prepare("SELECT name, encrypted_username FROM credentials WHERE id = ?").get(credentialId) as { name: string; encrypted_username: string | null } | undefined;
+  const r = dbh.prepare("SELECT name FROM credentials WHERE id = ?").get(credentialId) as { name: string } | undefined;
   if (!r) return { ok: false, motivo: `La voce #${credentialId} del controller non c'è nell'archivio` };
-  if (!r.encrypted_username) return { ok: false, motivo: `La voce «${r.name}» non ha un utente (è a chiave API?)` };
-  const username = safeDecrypt(r.encrypted_username);
-  if (username == null || username.trim() === "") {
-    return { ok: false, motivo: `L'utente della voce «${r.name}» non si decifra: serve la ENCRYPTION_KEY del servizio da cui viene la copia` };
-  }
+  // Da segreti.ts, non dalla colonna: con DA-Link acceso una voce con riferimento si legge dal kdbx (09/12/2026).
+  const c = campiVoceDb(dbh, credentialId);
+  if (!c.ok) return { ok: false, motivo: `${c.motivo}: serve la ENCRYPTION_KEY del servizio da cui viene la copia, o DA-Link` };
+  const username = c.campi.username;
+  if (username == null || username.trim() === "") return { ok: false, motivo: `La voce «${r.name}» non ha un utente (è a chiave API?)` };
   return { ok: true, username };
 }
 

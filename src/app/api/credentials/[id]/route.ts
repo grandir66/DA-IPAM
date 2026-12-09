@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCredentialById, getDb } from "@/lib/db";
 import { CredentialSchema } from "@/lib/validators";
-import { safeDecrypt } from "@/lib/crypto";
+import { campiVoceDb, presenzaCampiDb } from "@/lib/credentials/segreti";
 import { eliminaVoceDb, modificaVoceDb } from "@/lib/credentials/archivio";
 import { mascheraCredenziale, type CredenzialeVista } from "@/lib/credentials/maschera";
 import { totaleUsi, usiCredenzialeDb, type UsiCredenziale } from "@/lib/credentials/usi";
@@ -31,10 +31,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       }
       const usi = usiCredenzialeDb(getDb(), credential.id);
       const risposta: CredenzialeVista & { usi: UsiCredenziale; username?: string | null } = {
-        ...mascheraCredenziale(credential, totaleUsi(usi)),
+        ...mascheraCredenziale(credential, totaleUsi(usi), presenzaCampiDb(getDb(), credential)),
         usi,
       };
-      if (forEdit) risposta.username = credential.encrypted_username ? safeDecrypt(credential.encrypted_username) : null;
+      // Da segreti.ts: una voce con riferimento a DA-Link ha la colonna vuota (09/12/2026), l'utente sta nel kdbx.
+      if (forEdit) {
+        const campi = campiVoceDb(getDb(), credential.id);
+        risposta.username = campi.ok ? (campi.campi.username ?? null) : null;
+      }
       return NextResponse.json(risposta);
     } catch (error) {
       console.error("Error fetching credential:", error);

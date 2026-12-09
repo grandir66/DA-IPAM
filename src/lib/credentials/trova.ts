@@ -17,11 +17,10 @@
  * Il DB si riceve come handle; la scrittura dell'esito passa da `db-tenant` (contesto tenant attivo).
  */
 import type Database from "better-sqlite3";
-import { safeDecrypt } from "@/lib/crypto";
 import { portaCredenziale, type CredProtocol } from "./porte";
 import { provaCredenzialeSnmpDb } from "./prova-snmp";
 import { tipiPerProtocollo } from "./tipi";
-import { accessoSshDb } from "./segreti";
+import { accessoSshDb, leggiSegretoDb } from "./segreti";
 import { shouldAttemptCredential } from "@/lib/scanner/credential-anti-lockout";
 import { getCurrentTenantCode, recordCredentialFailure, recordCredentialProblema, recordCredentialSuccess, recordEsitiAccessoWindows } from "@/lib/db-tenant";
 import type { ProtocolloApparato } from "@/lib/devices/proposta-apparato";
@@ -116,12 +115,11 @@ export interface OpzioniProvaSuHost extends DipendenzeFreno {
 
 /** Utente e password di una voce Windows come sono salvati; null se manca la voce o non è leggibile. */
 function accountWindows(dbh: Database.Database, credentialId: number): { username: string; password: string } | null {
-  const r = dbh.prepare(`SELECT credential_type, encrypted_username, encrypted_password FROM credentials WHERE id = ?`).get(credentialId) as
-    | { credential_type: string; encrypted_username: string | null; encrypted_password: string | null }
-    | undefined;
-  if (!r || String(r.credential_type || "").toLowerCase() !== "windows") return null;
-  const username = r.encrypted_username ? safeDecrypt(r.encrypted_username) : "";
-  const password = r.encrypted_password ? safeDecrypt(r.encrypted_password) : "";
+  // Da segreti.ts, non dalle colonne: con DA-Link acceso una voce con riferimento si legge dal kdbx (09/12/2026, le
+  // colonne cifrate delle voci con riferimento si svuotano).
+  const e = leggiSegretoDb(dbh, credentialId, "winrm");
+  if (!e.ok || e.tipo !== "windows" || e.segreto.forma !== "utente") return null;
+  const { username, password } = e.segreto;
   if (!username || !password) return null;
   return { username, password };
 }
@@ -274,9 +272,11 @@ export async function provaCredenzialeSuHost(
   }
 
   if (type === "windows") {
-    const username = cred.encrypted_username ? safeDecrypt(cred.encrypted_username) : "";
-    const password = cred.encrypted_password ? safeDecrypt(cred.encrypted_password) : "";
-    if (username === null || password === null) return nonProvata("Credenziale corrotta: rigenerare la password");
+    // Da segreti.ts (kdbx per le voci con riferimento): il rifiuto dice cosa manca o cosa non si decifra, mai il segreto.
+    const letto = leggiSegretoDb(dbh, credentialId, "winrm");
+    if (!letto.ok) return nonProvata(letto.motivo);
+    if (letto.segreto.forma !== "utente") return nonProvata("Username e password richiesti");
+    const { username, password } = letto.segreto;
     if (!username || !password) return nonProvata("Username e password richiesti");
     const port = porta("winrm");
     const ad = dbh.prepare(`SELECT domain FROM ad_integrations WHERE enabled = 1 ORDER BY id LIMIT 1`).get() as { domain: string } | undefined;

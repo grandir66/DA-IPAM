@@ -6,6 +6,12 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-09 — Credenziali di scansione: una copia sola, nel kdbx
+
+### Cambiato
+- Le voci dell'archivio con riferimento a DA-Link si leggono **solo** dal kdbx anche dove prima si guardavano le colonne cifrate: le credenziali Windows della discovery e della prova (`trova.ts`), l'utente del controller UniFi per gli script di misura, l'utente nel modulo di modifica, gli account propri esclusi dagli avvisi, il «ha utente / ha password» della pagina Credenziali. Perché: le colonne delle voci con riferimento si svuotano (fonte unica `domarc.kdbx`, Riccardo 09/12), e un segreto cambiato nel kdbx non arrivava a quei punti.
+- Modifica di una voce con riferimento: se si cambia un segreto il riferimento cade come prima, ma gli altri segreti (es. l'utente quando si cambia solo la password) si copiano dal kdbx nelle colonne. Senza, la voce sarebbe rimasta con la password e senza utente. DA-Link che non risponde = modifica rifiutata col motivo.
+
 ## 2026-12-09 — Honeypot: soglie dalla pagina, blocco automatico, password provate, nove esche in più
 
 ### Aggiunto

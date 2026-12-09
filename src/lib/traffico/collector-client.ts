@@ -66,21 +66,35 @@ function apri(u: URL, impronta: string, scadenza: number): Promise<TLSSocket> {
   });
 }
 
-export async function collectorGet<T>(c: CollectorAccesso, percorso: string): Promise<T> {
+/** Corpo massimo che il collector accetta in scrittura (1 MB). */
+export const MAX_CORPO_PUT = 1024 * 1024;
+
+export interface RispostaCollector<T> {
+  stato: number;
+  /** Null se il collector non ha risposto con un JSON leggibile. */
+  corpo: T | null;
+}
+
+/**
+ * Una richiesta HTTPS al collector, con l'impronta controllata PRIMA di mandare il gettone. Restituisce stato e corpo
+ * senza giudicarli: chi chiama decide cosa è un errore. Nessun errore contiene il gettone.
+ */
+async function chiama<T>(c: CollectorAccesso, percorso: string, metodo: "GET" | "PUT", corpo?: unknown): Promise<RispostaCollector<T>> {
   const u = urlCollector(c.url);
   if (!u) throw new CollectorErrore("Indirizzo del collector non valido");
+  const dati = corpo === undefined ? null : Buffer.from(JSON.stringify(corpo), "utf8");
+  if (dati && dati.length > MAX_CORPO_PUT) throw new CollectorErrore("Il documento supera 1 MB");
   const scadenza = Date.now() + TEMPO_MASSIMO_MS;
   const socket = await apri(u, c.impronta, scadenza);
-  return new Promise<T>((resolve, reject) => {
+  return new Promise<RispostaCollector<T>>((resolve, reject) => {
     const fine = setTimeout(() => req.destroy(new CollectorErrore("Il collector non risponde")), Math.max(1, scadenza - Date.now()));
+    const intestazioni: Record<string, string | number> = { Authorization: `Bearer ${c.gettone}`, Accept: "application/json", Connection: "close" };
+    if (dati) {
+      intestazioni["Content-Type"] = "application/json";
+      intestazioni["Content-Length"] = dati.length;
+    }
     const req = httpRequest(
-      {
-        createConnection: () => socket,
-        host: u.hostname,
-        path: percorso,
-        method: "GET",
-        headers: { Authorization: `Bearer ${c.gettone}`, Accept: "application/json", Connection: "close" },
-      },
+      { createConnection: () => socket, host: u.hostname, path: percorso, method: metodo, headers: intestazioni },
       (res) => {
         const pezzi: Buffer[] = [];
         let lungo = 0;
@@ -91,13 +105,13 @@ export async function collectorGet<T>(c: CollectorAccesso, percorso: string): Pr
         });
         res.on("end", () => {
           clearTimeout(fine);
-          if (res.statusCode === 401) return reject(new CollectorErrore("Il collector rifiuta il gettone", 401));
-          if (res.statusCode !== 200) return reject(new CollectorErrore(`Il collector risponde ${res.statusCode}`, res.statusCode));
+          let letto: T | null = null;
           try {
-            resolve(JSON.parse(Buffer.concat(pezzi).toString("utf8")) as T);
+            letto = JSON.parse(Buffer.concat(pezzi).toString("utf8")) as T;
           } catch {
-            reject(new CollectorErrore("Risposta del collector illeggibile"));
+            letto = null;
           }
+          resolve({ stato: res.statusCode ?? 0, corpo: letto });
         });
       },
     );
@@ -106,6 +120,23 @@ export async function collectorGet<T>(c: CollectorAccesso, percorso: string): Pr
       socket.destroy();
       reject(e instanceof CollectorErrore ? e : new CollectorErrore(`Collector non raggiungibile: ${e.message}`));
     });
+    if (dati) req.write(dati);
     req.end();
   });
+}
+
+export async function collectorGet<T>(c: CollectorAccesso, percorso: string): Promise<T> {
+  const r = await chiama<T>(c, percorso, "GET");
+  if (r.stato === 401) throw new CollectorErrore("Il collector rifiuta il gettone", 401);
+  if (r.stato !== 200) throw new CollectorErrore(`Il collector risponde ${r.stato}`, r.stato);
+  if (r.corpo === null) throw new CollectorErrore("Risposta del collector illeggibile");
+  return r.corpo;
+}
+
+/**
+ * PUT JSON al collector. `c.gettone` deve essere quello di SCRITTURA. Stesso controllo dell'impronta di `collectorGet`;
+ * non lancia sugli stati HTTP (202, 401, 404, 409, 422…): li restituisce, perché ognuno ha un significato suo.
+ */
+export function collectorPut<T>(c: CollectorAccesso, percorso: string, corpo: unknown): Promise<RispostaCollector<T>> {
+  return chiama<T>(c, percorso, "PUT", corpo);
 }

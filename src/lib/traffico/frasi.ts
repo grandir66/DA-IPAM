@@ -188,3 +188,14 @@ export function nomePaese(codice: string | null): string {
     return codice;
   }
 }
+
+/** Stato delle regole di Suricata di un collector (da `statoRegole()`), come lo legge chi usa la pagina «Regole». */
+export type StatoRegoleCollector = "allineato" | "da_allineare" | "in_applicazione" | "errore" | "senza_suricata" | "non_accetta";
+export const NOME_STATO_REGOLE: Record<StatoRegoleCollector, string> = {
+  allineato: "Allineato",
+  da_allineare: "Da allineare",
+  in_applicazione: "In applicazione",
+  errore: "Errore",
+  senza_suricata: "Senza Suricata",
+  non_accetta: "Non accetta modifiche",
+};

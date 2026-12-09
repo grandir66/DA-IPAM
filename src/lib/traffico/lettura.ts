@@ -21,6 +21,7 @@ import { registraNomiIp, sfoltisciEsterni, type EsternoCollector, type NomeIpCol
 import { registraConnessioni, sfoltisciConnessioni, type ConnessioneCollector } from "./connessioni";
 import { accessiAccesi, registraAccessi, sfoltisciAccessi, type AccessoCollector } from "./accessi";
 import { ripulisciRumore, rumoreDiSonda } from "./sonde";
+import { aggiornaStatoRegoleCon } from "./regole";
 import { registraAvvisi, registraFirme, sfoltisciAvvisi, type AvvisoCollector, type FirmaCollector } from "./avvisi";
 
 export const PAGINA = 1000;
@@ -182,24 +183,30 @@ export function contaCollectorAttivi(): number {
   return (dbTraffico().prepare("SELECT COUNT(*) AS n FROM traffico_collector WHERE attivo = 1").get() as { n: number }).n;
 }
 
-export function creaCollector(c: { nome: string; sede: string; url: string; gettone: string; impronta: string }): number {
+export function creaCollector(c: { nome: string; sede: string; url: string; gettone: string; impronta: string; gettone_scrittura?: string }): number {
   const r = dbTraffico()
-    .prepare("INSERT INTO traffico_collector (nome, sede, url, gettone_enc, impronta, creato) VALUES (?, ?, ?, ?, ?, datetime('now'))")
-    .run(c.nome, c.sede, c.url, encrypt(c.gettone), c.impronta);
+    .prepare("INSERT INTO traffico_collector (nome, sede, url, gettone_enc, gettone_scrittura_enc, impronta, creato) VALUES (?, ?, ?, ?, ?, ?, datetime('now'))")
+    .run(c.nome, c.sede, c.url, encrypt(c.gettone), c.gettone_scrittura ? encrypt(c.gettone_scrittura) : null, c.impronta);
   return Number(r.lastInsertRowid);
 }
 
 export function aggiornaCollector(
   id: number,
-  c: Partial<{ nome: string; sede: string; url: string; gettone: string; impronta: string; attivo: boolean }>,
+  /** `gettone_scrittura: null` toglie il gettone di scrittura. */
+  c: Partial<{ nome: string; sede: string; url: string; gettone: string; gettone_scrittura: string | null; impronta: string; attivo: boolean }>,
 ): boolean {
   const campi: string[] = [];
-  const valori: (string | number)[] = [];
+  const valori: (string | number | null)[] = [];
   if (c.nome !== undefined) { campi.push("nome = ?"); valori.push(c.nome); }
   if (c.sede !== undefined) { campi.push("sede = ?"); valori.push(c.sede); }
   if (c.url !== undefined) { campi.push("url = ?"); valori.push(c.url); }
   if (c.impronta !== undefined) { campi.push("impronta = ?"); valori.push(c.impronta); }
   if (c.gettone !== undefined) { campi.push("gettone_enc = ?"); valori.push(encrypt(c.gettone)); }
+  if (c.gettone_scrittura !== undefined) {
+    // Un gettone nuovo azzera «accetta scritture»: lo si riscopre al prossimo invio.
+    campi.push("gettone_scrittura_enc = ?", "regole_scritture = NULL");
+    valori.push(c.gettone_scrittura === null ? null : encrypt(c.gettone_scrittura));
+  }
   if (c.attivo !== undefined) { campi.push("attivo = ?"); valori.push(c.attivo ? 1 : 0); }
   if (campi.length === 0) return dbTraffico().prepare("SELECT 1 FROM traffico_collector WHERE id = ?").get(id) !== undefined;
   return dbTraffico().prepare(`UPDATE traffico_collector SET ${campi.join(", ")} WHERE id = ?`).run(...valori, id).changes > 0;
@@ -486,6 +493,12 @@ async function leggiSuricata(
       if (!p.altri) break;
     }
   };
+  // Stato delle regole scelte da IPAM: se fallisce non ferma la lettura degli avvisi.
+  try {
+    await aggiornaStatoRegoleCon(d, leggi, accesso, c.id);
+  } catch (e) {
+    console.error("[traffico] stato regole del collector", c.id, e instanceof Error ? e.name : "sconosciuto");
+  }
   // Le firme prima: l'avviso si mostra col suo testo.
   await aPagine<FirmaCollector>("/v1/firme", c.cursore_firme, (p) => {
     registraFirme(d, p.righe);

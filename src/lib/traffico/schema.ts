@@ -210,5 +210,28 @@ export function assicuraTabelleTraffico(db: Database.Database): void {
   if (!colonne.includes("versione_suricata")) db.exec("ALTER TABLE traffico_collector ADD COLUMN versione_suricata TEXT");
   if (!colonne.includes("suricata_visti")) db.exec("ALTER TABLE traffico_collector ADD COLUMN suricata_visti INTEGER");
   if (!colonne.includes("suricata_persi")) db.exec("ALTER TABLE traffico_collector ADD COLUMN suricata_persi INTEGER");
+  // Regole di Suricata gestite da IPAM (09/12): le scelte del cliente (un solo documento, versione che cresce a ogni
+  // salvataggio) e, per collector, il gettone di scrittura (cifrato come quello di lettura) e lo stato dell'applicazione.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS traffico_regole_scelte (
+      id INTEGER PRIMARY KEY CHECK (id = 1), documento TEXT NOT NULL, versione INTEGER NOT NULL,
+      aggiornato_il TEXT NOT NULL, aggiornato_da TEXT NOT NULL);
+  `);
+  const nuove: [string, string][] = [
+    ["gettone_scrittura_enc", "TEXT"],
+    // NULL = non so; 0 = il collector ha risposto 404 (nessun gettone di scrittura suo); 1 = accetta scritture.
+    ["regole_scritture", "INTEGER"],
+    ["regole_versione_inviata", "INTEGER"],
+    ["regole_inviata_il", "TEXT"],
+    ["regole_versione_applicata", "INTEGER"],
+    ["regole_applicata_il", "TEXT"],
+    ["regole_caricate", "INTEGER"],
+    ["regole_fallite", "INTEGER"],
+    ["regole_errore", "TEXT"],
+    ["regole_in_applicazione", "INTEGER NOT NULL DEFAULT 0"],
+  ];
+  for (const [nome, tipo] of nuove) {
+    if (!colonne.includes(nome)) db.exec(`ALTER TABLE traffico_collector ADD COLUMN ${nome} ${tipo}`);
+  }
   pronte.add(db);
 }

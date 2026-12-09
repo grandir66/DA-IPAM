@@ -27,6 +27,8 @@ Se la pagina dice «Sull'ESVA non c'è un dominio legato a questo cliente», il 
 
 ## Panoramica {#panoramica}
 
+![La panoramica di Mail Security](/manuale/esva/panoramica.png)
+
 Cinque riquadri, ognuno porta alla sua pagina:
 
 - **Posta passata**: tutti i messaggi dei domini del cliente nel periodo scelto, in entrata e in uscita.

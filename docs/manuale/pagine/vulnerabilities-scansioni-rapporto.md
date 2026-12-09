@@ -56,6 +56,8 @@ contiene, senza cambiare pagina; un altro clic la richiude.
   CVE e porte di ogni vulnerabilità. Il nome porta alla scheda dell'apparato; **non in inventario** vuol dire che
   l'indirizzo non corrisponde a un apparato censito.
 
+![I filtri del rapporto](/manuale/vulnerabilities-scansioni-rapporto/filtri.png)
+
 In testa al pannello ci sono anche i filtri: **Rete: tutte** sceglie una rete sola; **Scansione: l'ultima di ogni
 rete** permette di rileggere una scansione precedente (l'elenco dice data, rete, quanti apparati e se non è finita
 bene). La casella cerca per **CVE, nome o indirizzo**; **Togli i filtri** riporta tutto com'era. Un clic su

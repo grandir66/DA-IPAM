@@ -1,18 +1,77 @@
 [
-  { "file": "testata", "percorso": "/vulnerabilities/scansioni", "attesa": 3500,
-    "ritaglio": ["nav[aria-label='Schede di Scansioni']", "a:has-text('Rapporti in Vulnerabilità')", "[role=tablist][aria-label='Come scansionare']"],
-    "margine": 40,
-    "segni": [
-      { "n": 1, "cerca": "button:has-text('Rileggi')" },
-      { "n": 2, "cerca": "[role=tab]:has-text('Per device')" },
-      { "n": 3, "cerca": "[role=tab]:has-text('Un profilo solo')" },
-      { "n": 4, "cerca": "[role=tab]:has-text('Registro impianti')" }
-    ] },
-  { "file": "per-device", "percorso": "/vulnerabilities/scansioni?s=1", "attesa": 4000, "altezza": 1400,
-    "ritaglio": ["section:has(h2:has-text('1. Rete'))", "section:has(h2:has-text('2. Famiglie'))"] },
-  { "file": "quando", "percorso": "/vulnerabilities/scansioni?s=2", "attesa": 4000, "altezza": 2200,
-    "ritaglio": ["section:has(h2:has-text('Quando'))"] },
-  { "file": "profilo-solo", "percorso": "/vulnerabilities/scansioni?s=3", "attesa": 3500, "altezza": 1400,
-    "prima": [{ "clic": "[role=tab]:has-text('Un profilo solo')", "attesa": 1500 }],
-    "ritaglio": ["section:has(h2:has-text('Profilo'))"] }
+ {
+  "file": "testata",
+  "percorso": "/vulnerabilities/scansioni",
+  "attesa": 3500,
+  "ritaglio": [
+   "main a:has-text('Per tipo di apparato')",
+   "main button:has-text('Rileggi')"
+  ],
+  "margine": 28,
+  "segni": [
+   {
+    "n": 1,
+    "cerca": "main button:has-text('Rileggi')"
+   },
+   {
+    "n": 2,
+    "cerca": "main a:has-text('Per tipo di apparato')"
+   },
+   {
+    "n": 3,
+    "cerca": "main a:has-text('Un profilo su più reti')"
+   }
+  ]
+ },
+ {
+  "file": "per-device",
+  "percorso": "/vulnerabilities/scansioni?s=1",
+  "attesa": 4000,
+  "altezza": 1400,
+  "ritaglio": [
+   "section:has(h2:has-text('1. Rete'))",
+   "section:has(h2:has-text('2. Famiglie'))"
+  ]
+ },
+ {
+  "file": "quando",
+  "percorso": "/vulnerabilities/scansioni?s=2",
+  "attesa": 4000,
+  "altezza": 2200,
+  "ritaglio": [
+   "section:has(h2:has-text('Quando'))"
+  ]
+ },
+ {
+  "file": "profilo-solo",
+  "percorso": "/vulnerabilities/scansioni?s=3",
+  "attesa": 3500,
+  "altezza": 1400,
+  "prima": [
+   {
+    "clic": "main a:has-text('Un profilo su più reti')",
+    "attesa": 1500
+   }
+  ],
+  "ritaglio": [
+   "section:has(h2:has-text('Profilo'))"
+  ]
+ },
+ {
+  "file": "pianificate",
+  "percorso": "/vulnerabilities/scansioni?tab=piano",
+  "attesa": 5000,
+  "larghezza": 1920,
+  "altezza": 1400,
+  "nascondi": [
+   "main table tbody td:nth-child(1)",
+   "main section:last-of-type tbody td"
+  ],
+  "ritaglio": [
+   "main :text-is('Bloccate, scadute o fallite')",
+   "main th:has-text('Prossima prevista')",
+   "main table >> nth=0 >> th:has-text('Stato')",
+   "main table >> nth=0 >> tbody tr >> nth=5"
+  ]
+ }
 ]

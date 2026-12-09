@@ -18,6 +18,9 @@ già salvato. Una copia nuova si prende dalla scheda dell'apparato, tab **Config
 - **Apparati letti**: i router e firewall con almeno una copia della configurazione. Un clic su un apparato filtra le
   voci.
 - **Cosa è aperto**: una riga per ogni cosa aperta. Se più apparati hanno la stessa voce, la riga li elenca tutti.
+
+![I filtri di «Cosa è aperto»](/manuale/esposizione/filtri.png)
+
 - **Voto**: ▲ **pericolo**, ● **attenzione**, ✓ **ok**, col motivo nella colonna **Perché**.
 - **Filtri**: **Tutte**, **Pubblicazioni**, **Gestione**, **VPN**, **Altro** e la casella **solo pericolo e
   attenzione**, spuntata di serie.

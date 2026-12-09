@@ -104,7 +104,7 @@ oppure Zeek compilato). Il resto del piano non parte.
 
 **Cosa fare:**
 
-- `installa.sh`: variabile `SURICATA_VERSIONE=1:8.0.8-1~bpo13+2` accanto a `ZEEK_VERSIONE`. Nel ramo
+- `installa.sh`: variabile `SURICATA_VERSIONE=1:8.0.8-1~bpo13+2` accanto a `ZEEK_VERSIONE`. **Prima di tutto (difetto del 09/12)**: `ZEEK_VERSIONE=9.0.2-0` e `ZEEK_REPO` scelto da `VERSION_ID` (`Debian_12` o `Debian_13`); il repository tiene solo l'ultima versione, quindi se la versione chiesta non c'è l'installatore si ferma dicendo quale c'è, non con l'errore di apt. Nel ramo
   `PROFILO=avanzato`: se `VERSION_ID` di `/etc/os-release` è `13` e ci sono almeno 2 vCPU e 3800 MB, aggiunge
   `trixie-backports`, installa `suricata=$SURICATA_VERSIONE` e `suricata-update`, `apt-mark hold suricata`, spegne il
   servizio del pacchetto (`systemctl disable --now suricata`) e scrive `SURICATA=1` in `collector.env`. Altrimenti
@@ -166,7 +166,7 @@ si elencano. Dall'ultimo `stats`: `capture.kernel_packets` e `capture.kernel_dro
 (`suricata_visti`, `suricata_persi`). Una riga che non è JSON va in `scartati/` e alza `eve_scartati`. Tetto: 5.000
 righe per finestra, oltre si tengono le più gravi e `finestra_tagliata` lo dice. `api.py`: `"/v1/avvisi":
 archivio.leggi_avvisi` in `LETTURE`; in `/v1/stato` i campi `suricata` (`"attivo"`, `"spento"`, `"assente"`),
-`versione_suricata`, `suricata_visti`, `suricata_persi`, `eve_scartati`. Potatura a 7 giorni come le altre tabelle.
+`versione_suricata`, `suricata_visti`, `suricata_persi`, `eve_scartati`. Potatura a 7 giorni come le altre tabelle. **Difetto del 09/12 (PX-04 fermo, 6 GB in `scartati/`)**: `scartati/` si sfoltisce (al massimo 200 MB, i più vecchi via) e conta nel freno del disco.
 
 **Verifica:** `cd collector-traffico && python3 -m unittest tests.test_eve_adattatore tests.test_api` → verdi. Le
 prove coprono: aggregazione, campo fuori elenco non copiato, riga rotta scartata e contata, tetto.
@@ -455,6 +455,13 @@ collector-traffico/README.md src/lib/traffico` → resta solo la frase nuova.
 **Commit:** `Traffico: pannello dei valori riservati e regola aggiornata`.
 
 ### [ ] Task S10 — Sui collector dell'ufficio e sull'hub di prova
+
+> **Riccardo, 09/12: «modifichiamo tutte le sonde per averne una sola con entrambi i sistemi».** Il passo vale per
+> tutti i collector (VM 116, 115, 114, 113, 102 e PX-OVH), non solo per il PX-03. Sono tutti Debian 12 con 2 GB e
+> 8 GB di disco. Strada proposta, al posto di rifarli nuovi: **aggiornarli sul posto** (snapshot, da Debian 12 a 13,
+> `qm set --memory 4096`, `qm resize` a 16 GB, `installa.sh` di nuovo), così gettone, certificato, archivio e
+> cursori di IPAM restano. Si prova prima su uno (PX-03), poi gli altri uno alla volta.
+
 
 **Cosa fare** (nell'ordine; ogni macchina con lo snapshot prima, nome e nodo nel Registro):
 

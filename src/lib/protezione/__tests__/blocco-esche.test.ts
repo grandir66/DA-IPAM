@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { leggiBloccati, motivoNonBloccabile, DURATE_BLOCCO } from "../blocco";
-import { ESCHE, NOMI_ESCHE, leggiConfEsche, scriviConfEsche } from "../esche-elenco";
+import { ESCHE, NOMI_ESCHE, SOLO_OPENCANARY, leggiConfEsche, scriviConfEsche } from "../esche-elenco";
 import { leggiEventiEsche } from "../tentativi-job";
 import { daAvvisare, tentativoDaEvento } from "../tentativi";
 
@@ -13,10 +13,12 @@ after(() => fs.rmSync(DIR, { recursive: true, force: true }));
 
 test("l'elenco delle esche dell'applicazione è quello del servizio, e il file si rilegge uguale", async () => {
   const servizio = (await import(path.join(process.cwd(), "scripts/esche/da-ipam-esche.mjs"))) as { ESCHE: Record<string, { porta: number; ascolta: number }> };
-  assert.deepEqual(Object.fromEntries(NOMI_ESCHE.map((n) => [n, { porta: ESCHE[n].porta, ascolta: ESCHE[n].ascolta }])), servizio.ESCHE);
-  assert.deepEqual(leggiConfEsche(scriviConfEsche({ accese: ["web", "telnet"], lente: true, motore: "nostro" })), { accese: ["telnet", "web"], lente: true, motore: "nostro" });
+  // Dal 09/12/2026 l'applicazione elenca anche le esche che fa solo OpenCanary: il servizio nostro ha le altre.
+  assert.deepEqual(Object.fromEntries(NOMI_ESCHE.filter((n) => !SOLO_OPENCANARY.includes(n)).map((n) => [n, { porta: ESCHE[n].porta, ascolta: ESCHE[n].ascolta }])), servizio.ESCHE);
+  // `password` (09/12/2026): la conservazione delle password provate, spenta se il file non la nomina.
+  assert.deepEqual(leggiConfEsche(scriviConfEsche({ accese: ["web", "telnet"], lente: true, motore: "nostro" })), { accese: ["telnet", "web"], lente: true, motore: "nostro", password: false });
   // Un nome fuori elenco nel file non diventa un'esca.
-  assert.deepEqual(leggiConfEsche("ESCHE=telnet,shell,telnet\n"), { accese: ["telnet"], lente: false, motore: "nostro" });
+  assert.deepEqual(leggiConfEsche("ESCHE=telnet,shell,telnet\n"), { accese: ["telnet"], lente: false, motore: "nostro", password: false });
 });
 
 // Forma vera scritta dal servizio sul laboratorio il 26/11/2026 (indirizzo sostituito).

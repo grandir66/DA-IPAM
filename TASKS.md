@@ -1,5 +1,29 @@
 # TASKS — DA-IPAM
 
+## 2026-12-09 — Honeypot OpenCanary: soglie, blocco automatico, password, protocolli
+
+Riccardo, 09/12, guardando «Chi ha provato a entrare» (un indirizzo della rete con migliaia di contatti alle esche e lo stato «sotto soglia»):
+
+1. Riccardo: «La pagina che gestisce OpenCanary deve prevedere di abilitare le soglie che in questo momento non sono visibili.» Soglie visibili e regolabili dalla pagina, con l'accensione degli avvisi lì.
+2. Riccardo: quegli eventi «devono fare alzare un alert», anche se vengono da una nostra sonda di scansione.
+3. Riccardo: «oltre un certo numero di tentativi sopra una certa cosa, quell'indirizzo IP viene automaticamente bannato dalla possibilità di accedere e va a finire in una lista di oggetti bannati. Solo manualmente potrò mettere quel device in una whitelist.» **Ritratta «il blocco lo decide una persona»**: decisione sua, non si riapre.
+4. Riccardo: «i tentativi di accesso alle relative password devono essere in realtà memorizzati nel sistema per vedere chi prova a entrare e con che sistema, utente e password.» **Ritratta «mai una password: solo il nome provato»** (ADR 0041, punto 7) per le esche di OpenCanary.
+5. Riccardo: «Verificare in Open Canary che altri protocolli possono essere presentati come honeypot.» Ogni esca si accende e si spegne dalla pagina.
+
+- [x] **Perché «sotto soglia» (punto 2), misurato sull'hub il 09/12**: tre cause insieme. (a) La colonna «Stato» guardava solo gli **ultimi 10 minuti**: i contatti di quell'indirizzo sono tutti del 07/12 (una scansione, 28.959 righe in un giorno), due giorni dopo la finestra è vuota. La soglia fu superata il 07/12 alle 11:52 (SSH) e alle 12:50 (esche): lo dice `tentativi-stato.json`. (b) L'avviso è stato «segnato» ma non è partito: le notifiche erano spente, e niente nella pagina lo ricordava. (c) Il numero in pagina era tagliato: `leggiTentativi` si ferma a 20.000 righe, quindi 19.833 invece di 28.959.
+- [x] **Cosa blocca davvero «Blocca»**: la tabella `inet daipam_blocco` scarta in ingresso **tutto** ciò che arriva da quell'indirizzo verso l'hub (pagina, SSH, esche, container), non solo le esche. Non passano dal blocco NetBird, le schede dei container e la macchina stessa; lo script rifiuta anche il gateway.
+- [x] Tavola `docs/proposte/2026-12-09-tavola-honeypot-soglie-blocco.html` (+ `.png`). Risposte di Riccardo, 09/12: **password cifrate, solo amministratori, 30 giorni: sì**; **blocco automatico finché non lo sblocca lui: sì**; **mai bloccati da soli anche gli indirizzi da cui si è entrati negli ultimi 30 giorni: sì**; **le esche UDP in un secondo giro: no, subito**.
+- [x] Soglie e avvisi regolabili dalla pagina (`soglie.ts`, impostazione `protezione_soglie`, rotta `/api/protezione/soglie`); stato «▲ ha superato la soglia» e colonna «Il più in N min» (`picchi`); conteggio non più tagliato a 20.000 righe.
+- [x] Blocco automatico, spento di serie (`blocco-auto.ts`, dentro `giroTentativi`): elenco in `protezione_blocco_auto`, rimesso dopo un riavvio; sbloccare a mano azzera i tentativi di prima; al più 20 blocchi per giro.
+- [x] Fidati: campo per scriverli a mano; Bloccati e Fidati sempre in vista.
+- [x] Password provate sulle esche di OpenCanary, spento di serie (`password-esche.ts`, `ESCHE_PASSWORD=si` in `esche.conf`, cartella `attesa/` di OpenCanary letta e cancellata dal giro; ADR 0046). «Mostra le password» scrive `password_viste` nel registro della protezione.
+- [x] Dieci esche in più, solo OpenCanary: Git 9418, Proxy 3128, SQL Server 1433, Redis 6379, VNC 5900, MongoDB 27017 e, su UDP, SNMP 161, NTP 123, SIP 5060, TFTP 69 (`ESCHE_NOTE_OC` e `ESCHE_NOTE_UDP` nello script, una riga `udp` nella tabella delle esche e nel filtro).
+- Moduli di OpenCanary 0.9.10 non collegati, e perché: `https` 443 e `http` su 80 (porte dell'hub; la pagina finta sta su 8081), `smb` (vuole Samba vero e il suo registro: resta l'esca nostra), `portscan` (iptables e `/var/log/kern.log`; qui nftables, e il filtro conta già chi resta fuori), `llmnr` (manda richieste lui sulla rete), `tcpbanner` (banner a piacere: nessun caso ancora). 8080 è dell'hub: il proxy finto sta su 3128.
+- [x] Prove: `soglie-blocco.test.ts` (5) e le altre della protezione, 48/48; `tsc` 0; eslint 0 sui file toccati. `blocco-esche.test.ts` aggiornata: l'applicazione elenca anche le esche solo-OpenCanary e `leggiConfEsche` ha il campo `password`.
+- [x] `CHANGELOG.md`, guide `protezione-tentativi.md` e `protezione-esche.md`, ADR 0046.
+- [ ] Prova sull'hub 533 (vedi sotto).
+- [ ] Da fare poi: gli avvisi dei tentativi non compaiono nella pagina Allarmi (solo email/webhook e lo stato in pagina); il blocco automatico conta per strada, non somma le strade dello stesso indirizzo.
+
 ## 2026-12-09 — Giro delle domande aperte: le risposte di Riccardo
 
 Raccolte dall'orchestratore in una chat sola, una domanda alla volta. Ogni riga va al suo fronte; chi riapre quel fronte parte da qui.

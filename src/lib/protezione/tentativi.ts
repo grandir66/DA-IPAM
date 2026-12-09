@@ -1,12 +1,14 @@
 /**
  * I tentativi di accesso non riusciti, da tutte le strade, in un solo registro (Protezione, tappa 3; piano §4.7).
- * Una riga JSONL per tentativo in `<DATA_DIR>/audit/tentativi-YYYY-MM-DD.jsonl`. Mai una password: solo quando,
- * da dove, su quale strada e il nome provato (tagliato). Le funzioni che aggregano e decidono gli avvisi sono
- * pure; scrivere e leggere i file sta in fondo.
+ * Una riga JSONL per tentativo in `<DATA_DIR>/audit/tentativi-YYYY-MM-DD.jsonl`. Mai una password QUI: solo quando,
+ * da dove, su quale strada e il nome provato (tagliato). Le password provate sulle esche, se Riccardo le ha accese
+ * (09/12/2026), stanno cifrate in un registro a parte: `password-esche.ts`. Le funzioni che aggregano e decidono gli
+ * avvisi sono pure; scrivere e leggere i file sta in fondo.
  */
 import fs from "node:fs";
 import { resolveDataDir } from "../data-dir";
 import { unisci } from "../percorsi";
+import { SOGLIE_DI_SERIE, sogliaDi, type Soglie } from "./soglie";
 
 export type Fonte = "pagina" | "ssh" | "filtro" | "esca" | "archivio";
 export const NOME_FONTE: Readonly<Record<Fonte, string>> = { pagina: "Pagina web", ssh: "SSH", filtro: "Filtro di rete", esca: "Esca", archivio: "Archivio" };
@@ -18,6 +20,8 @@ export interface Tentativo {
   indirizzo: string | null;
   utente?: string;
   porta?: number;
+  /** Con che programma ha provato, se l'esca lo dice: la versione del client SSH, lo User-Agent (09/12/2026). */
+  cliente?: string;
   /** Cosa è successo, in due parole: «password sbagliata», «utente inesistente», «scartato». */
   cosa: string;
 }
@@ -54,7 +58,7 @@ export function tentativoDaRigaSsh(riga: string): Tentativo | null {
 
 /** Una riga del registro del servizio delle esche → tentativo, o `null` se non è una riga buona. La password non c'è già più. */
 export function tentativoDaEvento(riga: string): Tentativo | null {
-  let e: { il?: unknown; esca?: unknown; porta?: unknown; indirizzo?: unknown; utente?: unknown };
+  let e: { il?: unknown; esca?: unknown; porta?: unknown; indirizzo?: unknown; utente?: unknown; cliente?: unknown };
   try {
     e = JSON.parse(riga) as typeof e;
   } catch {
@@ -68,8 +72,23 @@ export function tentativoDaEvento(riga: string): Tentativo | null {
     indirizzo,
     ...(typeof e.utente === "string" && e.utente ? { utente: e.utente.slice(0, 64) } : {}),
     ...(typeof e.porta === "number" ? { porta: e.porta } : {}),
+    ...(typeof e.cliente === "string" && e.cliente ? { cliente: e.cliente.slice(0, 64) } : {}),
     cosa: `esca ${e.esca}`,
   };
+}
+
+/**
+ * Dalla stessa riga, ciò che serve al registro delle password: il nome del file in cui OpenCanary ha lasciato la
+ * password in attesa di essere cifrata (`attesa`, 32 cifre esadecimali) e quanto è lunga. `null` se la riga non ne porta.
+ */
+export function attesaDaEvento(riga: string): { attesa: string; lunga: number | null } | null {
+  try {
+    const e = JSON.parse(riga) as { attesa?: unknown; password?: { lunga?: unknown } };
+    if (typeof e.attesa !== "string" || !/^[0-9a-f]{32}$/.test(e.attesa)) return null;
+    return { attesa: e.attesa, lunga: typeof e.password?.lunga === "number" ? e.password.lunga : null };
+  } catch {
+    return null;
+  }
 }
 
 // ── Aggregazione e soglie ────────────────────────────────────────────────────
@@ -104,10 +123,8 @@ export function aggrega(tentativi: readonly Tentativo[]): Aggregato[] {
   return [...mappa.values()].sort((a, b) => b.ultimo.localeCompare(a.ultimo));
 }
 
-/** Soglie di avviso nella finestra: quanti tentativi (pagina, SSH) o quante porte diverse (filtro). */
-export const FINESTRA_MS = 10 * 60_000;
-// Esche: nessuno ha un motivo buono per toccarle, quindi la soglia è la più bassa.
-export const SOGLIA: Readonly<Record<Fonte, number>> = { pagina: 5, ssh: 5, filtro: 3, esca: 3, archivio: 3 };
+/** I valori di serie, per chi non ha le soglie sotto mano (dal 09/12/2026 si regolano dalla pagina: `soglie.ts`). */
+export const FINESTRA_MS = SOGLIE_DI_SERIE.finestraMin * 60_000;
 /** Dopo un avviso, per quanto non se ne manda un altro per la stessa strada e lo stesso indirizzo. */
 export const SILENZIO_MS = 60 * 60_000;
 
@@ -117,31 +134,76 @@ export interface Avviso {
   testo: string;
 }
 
+const misura = (a: Aggregato): number => (a.fonte === "filtro" ? a.porte.length : a.quanti);
+
+/** Una riga per strada e indirizzo con i soli tentativi della finestra che finisce `adesso`. */
+export function nellaFinestra(tentativi: readonly Tentativo[], adesso: Date, finestraMin: number): Aggregato[] {
+  const da = new Date(adesso.getTime() - finestraMin * 60_000).toISOString();
+  const fino = adesso.toISOString();
+  return aggrega(tentativi.filter((t) => t.il >= da && t.il <= fino));
+}
+
 /**
  * Chi ha superato la soglia nella finestra che finisce `adesso`, tolti quelli già avvisati di recente e gli
  * indirizzi nostri (la macchina stessa: lo Scanner-Edge prova le credenziali anche su di lei).
  */
-export function daAvvisare(tentativi: readonly Tentativo[], adesso: Date, avvisati: Readonly<Record<string, string>>, nostri: ReadonlySet<string>): Avviso[] {
-  const da = new Date(adesso.getTime() - FINESTRA_MS).toISOString();
-  const recenti = tentativi.filter((t) => t.il >= da && t.il <= adesso.toISOString());
+export function daAvvisare(tentativi: readonly Tentativo[], adesso: Date, avvisati: Readonly<Record<string, string>>, nostri: ReadonlySet<string>, soglie: Soglie = SOGLIE_DI_SERIE): Avviso[] {
   const avvisi: Avviso[] = [];
-  for (const a of aggrega(recenti)) {
+  const min = soglie.finestraMin === 1 ? "un minuto" : `${soglie.finestraMin} minuti`;
+  for (const a of nellaFinestra(tentativi, adesso, soglie.finestraMin)) {
     if (a.indirizzo && nostri.has(a.indirizzo)) continue;
-    const misura = a.fonte === "filtro" ? a.porte.length : a.quanti;
-    if (misura < SOGLIA[a.fonte]) continue;
+    if (misura(a) < sogliaDi(soglie.avviso, a.fonte)) continue;
     const chiave = `${a.fonte}|${a.indirizzo ?? ""}`;
     const ultimo = avvisati[chiave];
     if (ultimo && adesso.getTime() - new Date(ultimo).getTime() < SILENZIO_MS) continue;
     const da_dove = a.indirizzo ?? "indirizzo non noto";
     const testo =
       a.fonte === "filtro"
-        ? `${da_dove} ha provato ${a.porte.length} porte chiuse dal filtro in 10 minuti (${a.porte.slice(0, 8).join(", ")}).`
+        ? `${da_dove} ha provato ${a.porte.length} porte chiuse dal filtro in ${min} (${a.porte.slice(0, 8).join(", ")}).`
         : a.fonte === "esca"
-          ? `${da_dove} ha toccato ${a.quanti} volte le esche in 10 minuti (porte ${a.porte.slice(0, 8).join(", ")})${a.utenti.length ? `, provando i nomi: ${a.utenti.join(", ")}` : ""}.`
-          : `${a.quanti} tentativi falliti su ${NOME_FONTE[a.fonte]} da ${da_dove} in 10 minuti${a.utenti.length ? ` (nomi provati: ${a.utenti.join(", ")})` : ""}.`;
+          ? `${da_dove} ha toccato ${a.quanti} volte le esche in ${min} (porte ${a.porte.slice(0, 8).join(", ")})${a.utenti.length ? `, provando i nomi: ${a.utenti.join(", ")}` : ""}.`
+          : `${a.quanti} tentativi falliti su ${NOME_FONTE[a.fonte]} da ${da_dove} in ${min}${a.utenti.length ? ` (nomi provati: ${a.utenti.join(", ")})` : ""}.`;
     avvisi.push({ chiave, aggregato: a, testo });
   }
   return avvisi;
+}
+
+export interface Picco {
+  /** Il numero più alto raggiunto dentro una finestra (per il filtro: porte diverse). */
+  quanti: number;
+  /** Quando quella finestra si è chiusa. */
+  quando: string;
+}
+
+/**
+ * Per ogni strada e indirizzo, il momento peggiore: quanti tentativi nella finestra più piena del periodo letto.
+ * Riccardo, 09/12/2026: un indirizzo con migliaia di contatti di due giorni prima risultava «sotto soglia», perché lo
+ * stato guardava solo gli ultimi dieci minuti. Con il picco la pagina dice anche chi la soglia l'HA superata.
+ */
+export function picchi(tentativi: readonly Tentativo[], finestraMin: number): Map<string, Picco> {
+  const perChiave = new Map<string, Tentativo[]>();
+  for (const t of tentativi) {
+    const k = `${t.fonte}|${t.indirizzo ?? ""}`;
+    const lista = perChiave.get(k);
+    if (lista) lista.push(t);
+    else perChiave.set(k, [t]);
+  }
+  const ms = finestraMin * 60_000;
+  const esito = new Map<string, Picco>();
+  for (const [k, lista] of perChiave) {
+    lista.sort((a, b) => a.il.localeCompare(b.il));
+    const tempi = lista.map((t) => new Date(t.il).getTime());
+    const filtro = lista[0].fonte === "filtro";
+    let i = 0;
+    let meglio: Picco = { quanti: 0, quando: lista[0].il };
+    for (let j = 0; j < lista.length; j += 1) {
+      while (tempi[j] - tempi[i] > ms) i += 1;
+      const q = filtro ? new Set(lista.slice(i, j + 1).map((t) => t.porta)).size : j - i + 1;
+      if (q > meglio.quanti) meglio = { quanti: q, quando: lista[j].il };
+    }
+    esito.set(k, meglio);
+  }
+  return esito;
 }
 
 // ── File ─────────────────────────────────────────────────────────────────────

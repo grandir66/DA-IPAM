@@ -34,7 +34,7 @@ export const ESCHE = {
 };
 
 /** Le esche che, con `ESCHE_MOTORE=opencanary`, fa OpenCanary (stesso elenco di `src/lib/protezione/esche-elenco.ts`). */
-export const SERVE_OPENCANARY = ["ftp", "telnet", "ssh", "mysql", "rdp", "web"];
+export const SERVE_OPENCANARY = ["ftp", "telnet", "ssh", "mysql", "rdp", "web", "git", "proxy", "mssql", "redis", "vnc", "mongodb", "snmp", "ntp", "sip", "tftp"];
 
 const MAX_BYTE = 4096;
 const MAX_MS = 20_000;

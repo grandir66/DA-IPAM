@@ -53,6 +53,48 @@ class Api(unittest.TestCase):
         righe = self.chiedi("/v1/coppie?dopo=0")[1]["righe"]
         self.assertTrue(all(r["byte_ritorno"] is None and r["risposta"] is None for r in righe))  # «non so», mai 0
 
+    def test_avvisi_e_campi_di_suricata_nello_stato(self):
+        percorso = os.path.join(self.dir.name, "c.db")
+        db = archivio.apri(percorso)
+        archivio.scrivi_avvisi(db, "2026-12-09 10:00:00", [
+            {"durata_s": 300, "sid": 9000001, "gid": 1, "rev": 2, "gravita": 1, "client": "192.0.2.10", "server": "198.51.100.20",
+             "proto": 6, "porta": 80, "verso": "to_server", "app_proto": "http", "volte": 4}])
+        archivio.metti_stato(db, "versione_suricata", "8.0.8")
+        archivio.metti_stato(db, "suricata_visti", 5000)
+        archivio.metti_stato(db, "suricata_persi", 25)
+        archivio.metti_stato(db, "eve_scartati", 2)
+        archivio.metti_stato(db, "anomalie_flusso", json.dumps({"STREAM_3WHS_ACK_IN_WRONG_DIR": 2}))
+        db.close()
+        codice, a = self.chiedi("/v1/avvisi?dopo=0")
+        self.assertEqual((codice, a["ultimo_seq"], a["altri"], a["buco"]), (200, 1, False, False))
+        self.assertEqual(a["righe"], [{"seq": 1, "inizio": "2026-12-09 10:00:00", "durata_s": 300, "sid": 9000001, "gid": 1, "rev": 2,
+                                       "gravita": 1, "client": "192.0.2.10", "server": "198.51.100.20", "proto": 6, "porta": 80,
+                                       "verso": "to_server", "app_proto": "http", "volte": 4}])
+        s = self.chiedi("/v1/stato")[1]
+        self.assertEqual((s["versione_suricata"], s["suricata_visti"], s["suricata_persi"], s["eve_scartati"], s["anomalie_flusso"]),
+                         ("8.0.8", 5000, 25, 2, {"STREAM_3WHS_ACK_IN_WRONG_DIR": 2}))
+
+    def test_stato_suricata_spento_attivo_fermo(self):
+        db = archivio.apri(os.path.join(self.dir.name, "c.db"))
+        anteriore = os.environ.get("SURICATA")
+        try:
+            os.environ.pop("SURICATA", None)
+            self.assertEqual(api.stato_suricata(db), "spento")
+            self.assertEqual(self.chiedi("/v1/stato")[1]["suricata"], "spento")
+            os.environ["SURICATA"] = "0"
+            self.assertEqual(api.stato_suricata(db), "spento")
+            os.environ["SURICATA"] = "1"
+            self.assertEqual(api.stato_suricata(db), "fermo")  # acceso, mai una `stats`
+            archivio.metti_stato(db, "suricata_stats_ts", 1000.0)
+            self.assertEqual(api.stato_suricata(db, adesso=1000.0 + 899), "attivo")
+            self.assertEqual(api.stato_suricata(db, adesso=1000.0 + 901), "fermo")
+        finally:
+            db.close()
+            if anteriore is None:
+                os.environ.pop("SURICATA", None)
+            else:
+                os.environ["SURICATA"] = anteriore
+
     def test_coppie_col_cursore(self):
         codice, c = self.chiedi("/v1/coppie?dopo=0&limite=2")
         self.assertEqual((codice, len(c["righe"]), c["ultimo_seq"], c["altri"], c["buco"]), (200, 2, 2, True, False))

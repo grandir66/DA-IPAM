@@ -2,10 +2,10 @@
 ---
 # Suricata del collector (profilo avanzato, Debian 13). Si passa con --include sopra /etc/suricata/suricata.yaml.
 # Solo ascolto: la scheda NON sta qui, la passa --af-packet=${SCHEDA} dall'unita' systemd.
-# Provata il 09/12/2026 su una VM di prova. Nessun valore riservato su disco: eve.json ha solo alert, anomaly, stats.
+# Provata il 09/12/2026 su una VM di prova. Nessun valore riservato su disco: eve-*.json ha solo alert, anomaly, stats.
 default-log-dir: /var/lib/collector-traffico/suricata
 # Gruppo collector: la cartella dati (/var/lib/collector-traffico, 750 collector:collector) si attraversa solo col gruppo,
-# e cosi' il collector legge eve.json. Col gruppo suricata l'uscita eve-log non si apriva (prova del 09/12).
+# e cosi' il collector legge eve-*.json. Col gruppo suricata l'uscita eve-log non si apriva (prova del 09/12).
 run-as:
   user: suricata
   group: collector
@@ -19,7 +19,11 @@ outputs:
   - eve-log:
       enabled: yes
       filetype: regular
-      filename: eve.json
+      # Rotazione a tempo fatta da Suricata (niente SIGHUP: il collector non e' lo stesso utente). Il nome porta l'ora (UTC,
+      # TZ=UTC nell'unita'); il collector legge e cancella tutti gli eve-*.json tranne il piu' recente.
+      # Sintassi da docs.suricata.io 8.0 (eve-log, «Rotate log file»); da provare con un Suricata vero.
+      filename: eve-%Y%m%d-%H%M%S.json
+      rotate-interval: 5m
       types:
         - alert:
             payload: no

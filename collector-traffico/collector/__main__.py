@@ -4,6 +4,7 @@ Configurazione da variabili d'ambiente (systemd le carica da /etc/collector-traf
 MIRROR_IF, RETI_INTERNE (aggiunte, separate da virgola), MIRROR_DOPPIO=1, NOME, DATI, CONF,
 FLUSSI (no | netflow | sflow | netflow,sflow) ed ESPORTATORI (gli apparati ammessi a mandare flussi, separati da virgola),
 SONDE_NOTE (indirizzi che scandiscono per mestiere, separati da virgola: il loro traffico non si conta),
+SURICATA (1 = avvisi di Suricata da DATI/suricata, solo con PROFILO=avanzato),
 PROFILO (avanzato = registri di Zeek in DATI/zeek; leggero = file di pmacct in DATI/in).
 """
 from __future__ import annotations
@@ -16,7 +17,7 @@ import sys
 import threading
 import time
 
-from . import api, apparati, archivio, piega, zeek_adattatore
+from . import api, apparati, archivio, eve_adattatore, piega, zeek_adattatore
 
 OGNI_S = 30
 # Un file più giovane di così può essere ancora in scrittura da parte di pmacct.
@@ -136,6 +137,16 @@ def versione_motore(profilo: str) -> tuple[str, str]:
     return ("zeek" if profilo == "avanzato" else "pmacct"), (m.group(1) if m else "")
 
 
+def versione_suricata() -> str:
+    """Da `suricata -V`, letta una volta all'avvio; stringa vuota se il comando non c'è."""
+    try:
+        uscita = subprocess.run(["/usr/bin/suricata", "-V"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    m = re.search(r"(\d+\.\d+(?:\.\d+)?)", uscita)
+    return m.group(1) if m else ""
+
+
 def main() -> int:
     dati = os.environ.get("DATI", "/var/lib/collector-traffico")
     conf = os.environ.get("CONF", "/etc/collector-traffico")
@@ -172,6 +183,8 @@ def main() -> int:
     archivio.metti_stato(db, "profilo", profilo)
     archivio.metti_stato(db, "motore", motore)
     archivio.metti_stato(db, "versione_motore", versione)
+    archivio.metti_stato(db, "versione_suricata", versione_suricata())
+    cartella_suricata = os.path.join(dati, "suricata")
     srv = api.crea_server(
         percorso_db, gettone, os.environ.get("NOME", os.uname().nodename), avviato,
         indirizzo=os.environ.get("ASCOLTA", "0.0.0.0"), porta=int(os.environ.get("PORTA", api.PORTA)),
@@ -191,6 +204,12 @@ def main() -> int:
                                     esportatori=esportatori, solo_fonti=flussi)
             else:
                 scritte = giro(db, cartella_in, reti, doppio, tetto_esterni=tetto_esterni, sonde=sonde, esportatori=esportatori)
+            # Gli avvisi di Suricata hanno il loro giro: un guasto lì non ferma Zeek e le coppie.
+            if profilo == "avanzato" and os.environ.get("SURICATA", "0") == "1" and os.path.isdir(cartella_suricata):
+                try:
+                    eve_adattatore.gira(db, cartella_suricata)
+                except Exception as e:
+                    print(f"collector: giro degli avvisi fallito ({type(e).__name__})", file=sys.stderr, flush=True)
             if scritte:
                 print(f"collector: {scritte} coppie archiviate", flush=True)
             if profilo == "avanzato":

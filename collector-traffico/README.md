@@ -49,6 +49,14 @@ Ogni richiesta vuole il gettone; senza: 401.
 - `GET /v1/coppie?dopo=<seq>&limite=<1..1000>` → `{righe, ultimo_seq, altri, buco}`. Ogni riga:
   `seq, inizio, durata_s, client, server, proto, porta, byte, pacchetti, flussi, esterni, fonte`.
   `buco: true` vuol dire che chi legge era rimasto indietro di più di 7 giorni e delle righe sono andate perse.
+- `GET /v1/avvisi?dopo=<seq>&limite=<1..1000>` → stessa forma. Avvisi di Suricata aggregati per firma e coppia nella
+  finestra (vuota senza Suricata). Ogni riga: `seq, inizio, durata_s, sid, gid, rev, gravita, client, server, proto,
+  porta, verso, app_proto, volte`. Mai il testo della firma né il contenuto dei pacchetti. Potatura a 7 giorni.
+- `GET /v1/stato` in più (v0.6.0): `suricata` (`attivo`, `fermo` = acceso ma senza `stats` da 15 minuti, `spento`),
+  `versione_suricata`, `suricata_visti`, `suricata_persi`, `eve_scartati` (righe EVE rotte), `anomalie_flusso`
+  (`{nome: volte}` dell'ultima finestra, i 20 più frequenti).
+- Suricata ruota da solo `eve-AAAAMMGG-HHMMSS.json` ogni 5 minuti; il collector legge e cancella tutti tranne il più
+  recente (`collector/eve_adattatore.py`), senza mandare segnali a Suricata.
 
 ## Prove
 

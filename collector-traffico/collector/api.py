@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import hmac
 import json
+import os
 import ssl
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
@@ -21,6 +23,7 @@ LETTURE = {"/v1/coppie": archivio.leggi_coppie, "/v1/fatti": archivio.leggi_fatt
            "/v1/connessioni": archivio.leggi_connessioni,
            "/v1/apparati": archivio.leggi_apparati,  # flussi esportati dagli apparati, per coppia di interfacce
            "/v1/nat": archivio.leggi_nat,  # traduzioni NAT raccontate dagli apparati (uscita e pubblicazioni)
+           "/v1/avvisi": archivio.leggi_avvisi,  # avvisi di Suricata per firma e coppia (vuota senza Suricata)
            "/v1/accessi": archivio.leggi_accessi}  # vuota finché sul collector ACCESSI non è 1
 
 
@@ -29,6 +32,29 @@ def _intero(valori: dict, nome: str, ripiego: int) -> int:
         return int(valori.get(nome, [ripiego])[0])
     except (TypeError, ValueError):
         raise ValueError(nome)
+
+
+# Suricata scrive `stats` ogni 60 secondi: se in 15 minuti non ne è arrivato uno, da acceso è fermo.
+STATS_RECENTI_S = 900
+
+
+def stato_suricata(db, adesso: float | None = None) -> str:
+    """"spento" (SURICATA=0 o assente), "attivo" (acceso e `stats` recenti), "fermo" (acceso e niente da 15 minuti)."""
+    if os.environ.get("SURICATA", "0") != "1":
+        return "spento"
+    try:
+        ultimo = float(archivio.leggi_stato(db, "suricata_stats_ts", "0") or 0)
+    except ValueError:
+        ultimo = 0.0
+    return "attivo" if (time.time() if adesso is None else adesso) - ultimo <= STATS_RECENTI_S else "fermo"
+
+
+def _anomalie(db) -> dict:
+    try:
+        v = json.loads(archivio.leggi_stato(db, "anomalie_flusso", "{}") or "{}")
+    except ValueError:
+        return {}
+    return v if isinstance(v, dict) else {}
 
 
 def crea_server(percorso_db: str, gettone: str, nome: str, avviato: str,
@@ -87,6 +113,13 @@ def crea_server(percorso_db: str, gettone: str, nome: str, avviato: str,
                             # flussi dagli apparati (01/12): chi manda, e quante righe sono arrivate da chi non è dichiarato
                             "apparati": archivio.stato_apparati(db),
                             "flussi_rifiutati": int(archivio.leggi_stato(db, "flussi_rifiutati", "0") or 0),
+                            # Suricata (09/12): acceso o no, pacchetti visti e persi, righe EVE scartate
+                            "suricata": stato_suricata(db),
+                            "versione_suricata": archivio.leggi_stato(db, "versione_suricata", ""),
+                            "suricata_visti": int(archivio.leggi_stato(db, "suricata_visti", "0") or 0),
+                            "suricata_persi": int(archivio.leggi_stato(db, "suricata_persi", "0") or 0),
+                            "eve_scartati": int(archivio.leggi_stato(db, "eve_scartati", "0") or 0),
+                            "anomalie_flusso": _anomalie(db),
                         })
                     elif url.path in LETTURE:
                         q = parse_qs(url.query)

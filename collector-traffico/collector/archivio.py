@@ -73,6 +73,16 @@ CREATE TABLE IF NOT EXISTS apparato (
   versione INTEGER NOT NULL DEFAULT 0, campionamento INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (indirizzo, fonte));
 """
+CREATE_AVVISI = """
+CREATE TABLE IF NOT EXISTS avviso (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, inizio TEXT NOT NULL, durata_s INTEGER NOT NULL,
+  sid INTEGER NOT NULL, gid INTEGER NOT NULL, rev INTEGER NOT NULL, gravita INTEGER NOT NULL,
+  client TEXT NOT NULL, server TEXT NOT NULL, proto INTEGER NOT NULL, porta INTEGER NOT NULL,
+  verso TEXT NOT NULL, app_proto TEXT NOT NULL DEFAULT '', volte INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_avviso_inizio ON avviso (inizio);
+"""
+COLONNE_AVVISO = ("seq", "inizio", "durata_s", "sid", "gid", "rev", "gravita", "client", "server", "proto", "porta",
+                  "verso", "app_proto", "volte")
 COLONNE_NAT = ("seq", "inizio", "durata_s", "apparato", "fonte", "verso", "interno", "pubblico", "proto", "porta", "porta_interna", "byte", "pacchetti", "flussi")
 COLONNE_APPARATO = ("seq", "inizio", "durata_s", "apparato", "fonte", "if_in", "if_out", "proto", "porta", "byte", "pacchetti", "flussi")
 COLONNE_ACCESSO = ("seq", "inizio", "client", "server", "protocollo", "utente", "dominio", "esito", "volte")
@@ -106,6 +116,7 @@ def apri(percorso: str) -> sqlite3.Connection:
     db.executescript(CREATE_CONNESSIONI)
     db.executescript(CREATE_ACCESSI)
     db.executescript(CREATE_APPARATI)
+    db.executescript(CREATE_AVVISI)
     # Archivio nato prima di NetFlow e sFlow: la colonna si aggiunge, le righe vecchie sono mirror.
     if "fonte" not in [c[1] for c in db.execute("PRAGMA table_info(coppia)")]:
         db.execute("ALTER TABLE coppia ADD COLUMN fonte TEXT NOT NULL DEFAULT 'mirror'")
@@ -337,6 +348,20 @@ def stato_apparati(db: sqlite3.Connection) -> list[dict]:
     return [dict(zip(colonne, r)) for r in db.execute(f"SELECT {', '.join(colonne)} FROM apparato ORDER BY indirizzo, fonte")]
 
 
+def scrivi_avvisi(db: sqlite3.Connection, inizio: str, righe: list[dict]) -> None:
+    """Gli avvisi di Suricata di una finestra, già aggregati (vedi `eve_adattatore.piega`)."""
+    nomi = COLONNE_AVVISO[3:]
+    with transazione(db):
+        db.executemany(
+            f"INSERT INTO avviso (inizio, durata_s, {', '.join(nomi)}) VALUES (?, ?{', ?' * len(nomi)})",
+            [(inizio, r.get("durata_s", FINESTRA_S), *(r[n] for n in nomi)) for r in righe],
+        )
+
+
+def leggi_avvisi(db: sqlite3.Connection, dopo: int, limite: int):
+    return _leggi(db, "avviso", COLONNE_AVVISO, dopo, limite)
+
+
 def aggiungi_stato(db: sqlite3.Connection, chiave: str, quanto: int) -> None:
     """Un contatore in `stato` che cresce (es. le righe di flussi rifiutate)."""
     if quanto:
@@ -356,6 +381,7 @@ def sfoltisci(db: sqlite3.Connection, giorni: int = 7) -> int:
         db.execute("DELETE FROM apparato_flussi WHERE inizio < datetime('now', ?)", (f"-{int(giorni)} days",))
         db.execute("DELETE FROM nat WHERE inizio < datetime('now', ?)", (f"-{int(giorni)} days",))
         db.execute("DELETE FROM apparato WHERE ultimo_visto < datetime('now', ?)", (f"-{int(giorni)} days",))
+        db.execute("DELETE FROM avviso WHERE inizio < datetime('now', ?)", (f"-{int(giorni)} days",))
         db.execute("DELETE FROM accesso WHERE inizio < datetime('now', ?)", (f"-{min(int(giorni), GIORNI_ACCESSI)} days",))
     return tolte
 

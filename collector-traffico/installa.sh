@@ -225,7 +225,8 @@ elif [ "$PROFILO" = avanzato ]; then
     install -m 644 "$APP/suricata/sonda.yaml" "$APP/suricata/disable.conf" "$APP/suricata/modify.conf" "$CONF/suricata/"
     # Il pacchetto Debian non crea l'utente (di suo Suricata gira da root): lo creiamo noi, sonda.yaml lo usa in run-as.
     id suricata >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin suricata
-    install -d -m 750 -o suricata -g collector "$DATI/suricata"
+    # 2770: il collector (gruppo) cancella gli eve-*.json che Suricata ha ruotato da solo (niente segnali fra utenti)
+    install -d -m 2770 -o suricata -g collector "$DATI/suricata"
     systemctl enable -q suricata-collector.service suricata-regole.timer
     systemctl restart suricata-regole.timer
     # Prima scarica delle regole: senza rete l'installazione NON fallisce, ci riprova il timer (Suricata parte allora).

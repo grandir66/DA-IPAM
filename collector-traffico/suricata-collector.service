@@ -13,7 +13,9 @@ ExecStartPre=/bin/sh -c 'test -n "${MIRROR_IF}"'
 ExecStartPre=/sbin/sysctl -q -w net.ipv6.conf.${MIRROR_IF}.disable_ipv6=1
 ExecStartPre=/sbin/ip link set dev ${MIRROR_IF} arp off promisc on up
 ExecStart=/usr/bin/suricata -c /etc/suricata/suricata.yaml --include /etc/collector-traffico/suricata/sonda.yaml --af-packet=${MIRROR_IF}
-# eve.json: proprietario suricata, gruppo collector (la cartella e' 750), che lo legge senza poterlo scrivere.
+# eve-*.json: proprietario suricata, gruppo collector. UMask 0027 = file 640 (il gruppo li legge); la cartella e' 2770,
+# cosi' il collector puo' cancellarli dopo la lettura. Suricata ruota da solo (rotate-interval); l'ora nel nome e' UTC.
+Environment=TZ=UTC
 UMask=0027
 Restart=on-failure
 RestartSec=10

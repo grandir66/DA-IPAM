@@ -12,7 +12,7 @@ memoria e li cifra subito con la chiave pubblica del cliente: l'appliance non li
 **Spec:** `docs/superpowers/specs/2026-12-08-appliance-suricata.md` (§6, §7 bis, §7 ter).
 **Livello di controllo:** **completo** per i passi S7, S8, S9 (zona rossa: credenziali e dati personali) e per S3
 (prima scrittura sul collector); **leggero** per gli altri. Deciso da Riccardo l'08/12 («Sì, approvato»).
-**Stato:** in corso · **Ultimo aggiornamento:** 2026-12-09 16:10
+**Stato:** in corso · **Ultimo aggiornamento:** 2026-12-09 17:20
 
 ## Vincoli globali
 
@@ -42,7 +42,7 @@ memoria e li cifra subito con la chiave pubblica del cliente: l'appliance non li
 
 | ID | Stato | Passo | Agente | Dipende da | Fatto quando | Verifica |
 |---|---|---|---|---|---|---|
-| S0 | [ ] | Chiudere la prova: lettura delle 24 ore, Zeek su Debian 13, Suricata e Zeek insieme | orchestratore | — | i numeri sono nella spec §7 bis; VM 117 e seconda copia tolte | `qm status 117` → non esiste; tabella nella spec |
+| S0 | [x] | Chiudere la prova: lettura delle 24 ore, Zeek su Debian 13, Suricata e Zeek insieme | orchestratore | — | i numeri sono nella spec §7 bis; VM 117 e seconda copia tolte | `qm status 117` → non esiste; tabella nella spec |
 | S1 | [ ] | Suricata nell'installatore e nel profilo avanzato | implementer | S0 | su una Debian 13 pulita parte, su una Debian 12 lo salta dicendolo | `bash tests/prova-installa.sh` sul banco |
 | S2 | [ ] | Adattatore EVE, tabella `avviso`, `/v1/avvisi` | implementer | S1 | gli avvisi della cattura di prova escono dall'API, aggregati | `python3 -m unittest tests.test_eve_adattatore tests.test_api` |
 | S3 | [ ] | Gettone di scrittura, regole: `/v1/regole/*`, `/v1/firme` | implementer + reviewer | S2 | un documento sbagliato lascia le regole di prima e lo dice | `python3 -m unittest tests.test_regole`; prova vista rossa |
@@ -76,7 +76,9 @@ solo i file `riservati*`). Tutti gli altri in fila. Solo l'orchestratore scrive 
    non si scrivono una per una, e il freno sul disco vale anche per `eve.json`.
 ---
 
-### [ ] Task S0 — Chiudere la prova
+### [x] Task S0 — Chiudere la prova
+
+Verifica: `qm status 117` su DA-PX-03 → «Configuration file … 117.conf does not exist»; `tc filter show dev tap114i1 egress` → vuoto (09/12 17:15). Zeek 9.0.2 c'è per Debian 13; insieme a Suricata: 7% di una vCPU, 1 GB, perdite 0 e 0,19%.
 
 **Cosa fare** (macchine: nodo `root@192.168.40.3`, VM di prova `root@192.168.4.197`):
 
@@ -479,6 +481,8 @@ collector-traffico/README.md src/lib/traffico` → resta solo la frase nuova.
 **Commit:** nessun codice; `TASKS.md`, `CONTEXT.md`, `docs/scheda-mappa.md`.
 
 ## Registro
+- 2026-12-09 17:15 Task S0 → [x] (lettura di 27 ore in spec §7 bis; Zeek su Debian 13 verificato; 50 minuti insieme; VM 117 e seconda copia tolte)
+- 2026-12-09 Scostamento: la ricarica a caldo è sostituita dal riavvio (caso 6); l'ultimo passo vale per tutti i collector (Riccardo, 09/12).
 
 ## Consuntivo
 ### Fatto

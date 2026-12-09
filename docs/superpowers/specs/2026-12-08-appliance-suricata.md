@@ -574,7 +574,14 @@ al minuto. La causa non è stata cercata. Finché non è capita, dopo un cambio 
 Suricata invece di ricaricarlo (costa circa 25 secondi di ascolto perso), oppure ricarica e controlla il ritmo
 delle anomalie nel minuto dopo.
 
-### Regole e avvisi di serie, dalla prova (proposta del 09/12, da confermare)
+### Zeek e Suricata insieme (09/12/2026, 50 minuti sulla copia vera)
+
+Sulla VM 117 (Debian 13, 4 vCPU, 4 GB) col collector vero installato da `installa.sh` (Zeek 9.0.2 dal repository
+`Debian_13`) accanto a Suricata 8.0.8: Zeek 4,0% di una vCPU e 207 MB; Suricata 2,2% e 756 MB; ascolto 0,7%;
+collector 52 MB. In tutto circa il 7% di una vCPU e 1 GB. Zeek 0 pacchetti persi, Suricata lo 0,19%.
+Due vCPU e 4 GB bastano con largo margine sul traffico dell'ufficio.
+
+### Regole e avvisi di serie, dalla prova (confermati da Riccardo il 09/12)
 
 Tre gruppi, decisi sul collector (1) e in IPAM (2 e 3):
 

@@ -20,10 +20,17 @@ Timer:      da-ipam-update.timer → scripts/auto-update.sh → scripts/update.s
 
 ## Come si pubblica: un push su `dev`
 
-L'hub segue `dev`. Il timer `da-ipam-update` guarda `origin/dev` ogni 15 minuti; se il commit
+L'hub segue `dev`. Il timer `da-ipam-update` guarda `origin/dev` ogni 15 minuti (con l'intervallo minimo qui sotto); se il commit
 è nuovo fa install, build in una cartella a parte, scambio, riavvio e controllo di
 `/api/health`, e se qualcosa fallisce torna alla build di prima. **Un push su `dev` è un
 deploy sull'hub**: non c'è un comando a mano da lanciare.
+
+**Intervallo minimo** (`DA_INVENT_INTERVALLO_MIN_S`, oggi 120 minuti): dopo un aggiornamento
+i commit nuovi si rimandano («rimando <commit>» nel registro di `da-ipam-update`). Un commit
+di sola documentazione passa senza riavvio. Per non aspettare si fa come il pulsante
+«Aggiorna ora»: `sudo -u <utente dell'app> touch /opt/da-ipam/data/aggiornamento-richiesto`
+e `systemctl start --no-block da-ipam-update.service`. Lo si aspetta con la versione di
+`/api/health`, non col tempo.
 
 ```bash
 npm run version:release -- --staged-only

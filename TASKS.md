@@ -30,6 +30,17 @@ Riccardo, 09/12, guardando «Chi ha provato a entrare» (un indirizzo della rete
   - Non provato: gli avvisi (nessun canale di notifica acceso sull'hub), il blocco che sopravvive a un riavvio, le durate 24 ore e 7 giorni, la cancellazione delle credenziali alla scadenza, RDP/MySQL/SSH/VNC/MongoDB con una password vera (solo la porta), `npm run build` in locale (l'ha fatta l'hub). Trappola vista: l'esca FTP registra il login, non la connessione nuda.
 - [ ] Da fare poi: gli avvisi dei tentativi non compaiono nella pagina Allarmi (solo email/webhook e lo stato in pagina); il blocco automatico conta per strada, non somma le strade dello stesso indirizzo.
 
+## 2026-12-09 — SIEM: log dei backup (DTS, poi Domarc)
+
+Riccardo (09/12): «sul wazuh di dts imposterò un invio di tutti i log dei backup; dovresti analizzare cosa arriva e creare parse ottimizzati… veeam, pbs, qnap, synology e un mio software da-repl che dovremo ottimizzare per la gestione; questi dati dovranno poi fornire una UI per ipam, che dovremo estendere anche per i backup di domarc».
+
+- [x] 09/12, sola lettura: oggi nessun log di backup arriva (né Veeam né PBS né DA-REPL); di Synology solo gli accessi ai file. **Nell'IPAM del hub 533 il cliente DTS (71734) punta allo stesso indexer di Domarc (`da-wazuh.domarc.it:9200`)**: o DTS scrive davvero lì, o la configurazione è sbagliata. Da chiarire con Riccardo prima di analizzare.
+- [x] Già esistenti in DA-Wazuh: `moduli/pbs`, `moduli/qnap`, `moduli/synology`, `moduli/da-pxrepl` (decoder e regole). Veeam non c'è. Il modulo backup di DA-Radar legge gli esiti dalle mail (ex DA-Backup): la UI di IPAM non deve rifarlo, si collega via HTTP o si divide il compito.
+- [ ] Domande a Riccardo (09/12), poi piano.
+- [ ] Analisi dei campioni veri per sistema → decoder/regole in DA-Wazuh (un modulo per sistema, gruppi `backup` + `<sistema>`).
+- [ ] DA-REPL: formato di log pensato per Wazuh (JSON, un evento per job con esito, durata, byte, destinazione).
+- [ ] UI in IPAM: area Backup del SIEM con una riga per job (ultimo esito, ritardo, andamento), poi anche Domarc.
+
 ## 2026-12-09 — Giro delle domande aperte: le risposte di Riccardo
 
 Raccolte dall'orchestratore in una chat sola, una domanda alla volta. Ogni riga va al suo fronte; chi riapre quel fronte parte da qui.

@@ -6,19 +6,19 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
-## 2026-12-09 — Honeypot: soglie dalla pagina, blocco automatico, password provate, dieci esche in più
+## 2026-12-09 — Honeypot: soglie dalla pagina, blocco automatico, password provate, nove esche in più
 
 ### Aggiunto
 - **Soglie regolabili dalla pagina** «Chi ha provato a entrare»: per ogni strada da quanti tentativi parte l'avviso, la finestra in minuti, l'accensione degli avvisi. Riccardo, 09/12: «la pagina deve prevedere di abilitare le soglie che in questo momento non sono visibili». Prima erano costanti nel codice e una riga di testo in fondo.
 - **Blocco automatico** (spento di serie): chi supera la soglia di blocco finisce da solo fra i bloccati e ci resta finché una persona non lo sblocca, anche dopo un riavvio (oppure 24 ore o 7 giorni). Riccardo, 09/12: «quell'indirizzo IP viene automaticamente bannato … solo manualmente potrò mettere quel device in una whitelist». Sostituisce la regola del 25/11 «il blocco lo decide una persona». Non si bloccano mai da soli la macchina e i suoi container, NetBird, il gateway, i «sempre ammessi», i fidati e gli indirizzi da cui qualcuno è entrato in DA-IPAM negli ultimi 30 giorni.
 - **Fidati scritti a mano**: un campo per aggiungere un indirizzo o una rete ai «mai bloccati»; i due elenchi (Bloccati, Fidati) ora si vedono sempre.
 - **Credenziali provate sulle esche** (spento di serie): nome, password e programma usato da chi prova a entrare in un'esca di OpenCanary. Riccardo, 09/12: «per vedere chi prova a entrare e con che sistema, utente e password». La password sta cifrata con la chiave dell'installazione, la vede solo un amministratore con «Mostra le password» (l'apertura va nel registro della protezione) e si cancella dopo 30 giorni, regolabili. ADR 0046, che supera il punto 7 dell'ADR 0041 per le sole esche.
-- **Dieci esche in più**, solo con OpenCanary: Git, Proxy web, SQL Server, Redis, VNC, MongoDB e, su UDP, SNMP, NTP, SIP, TFTP. Ognuna si accende dalla scheda Esche, che ora dice chi risponde e cosa registra.
+- **Nove esche in più**, solo con OpenCanary: Git, Proxy web, SQL Server, Redis, VNC, MongoDB e, su UDP, NTP, SIP, TFTP. Ognuna si accende dalla scheda Esche, che ora dice chi risponde e cosa registra.
 
 ### Corretto
 - Un indirizzo con 28.959 contatti alle esche in un giorno risultava «sotto soglia» due giorni dopo: lo stato guardava solo gli ultimi dieci minuti. Ora c'è la colonna «Il più in N min» e lo stato «▲ ha superato la soglia».
 - Il conto dei tentativi in pagina si fermava a 20.000 righe (19.833 mostrati invece di 28.959).
-- Prova dal vivo sull'hub: l'esca SQL Server non partiva (versione non accettata da OpenCanary, ora 2014) e l'esca SNMP restava muta perché al venv di OpenCanary manca Scapy. L'installatore ora la mette, e accendere SNMP senza Scapy viene rifiutato con il comando da rilanciare.
+- Prova dal vivo sull'hub: l'esca SQL Server non partiva (versione non accettata da OpenCanary, ora 2014) e l'esca SNMP è stata tolta: il modulo vuole Scapy, che dentro il servizio blindato (solo socket di rete e locali) non si carica e fa cadere tutte le esche. Per averla bisognerebbe allentare la blindatura di tutto OpenCanary: non lo vale.
 
 ## 2026-12-09 — «Esporta» anche su Aggiornamenti, Endpoint e Mail Security, SIEM, Scansioni, Inventario
 

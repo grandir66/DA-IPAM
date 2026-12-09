@@ -80,10 +80,10 @@ test("esche: le nuove esistono solo con OpenCanary, nessuna porta doppia, e la r
   assert.equal(new Set(NOMI_ESCHE.map((n) => ESCHE[n].ascolta)).size, NOMI_ESCHE.length);
   // 80, 443, 22 e 8080 sono di DA-IPAM: mai un'esca lì.
   for (const n of NOMI_ESCHE) assert.equal([22, 80, 443, 8080].includes(ESCHE[n].porta), false, n);
-  const nostro = scriviConfEsche({ accese: ["ftp", "redis", "snmp"], lente: false, motore: "nostro" });
+  const nostro = scriviConfEsche({ accese: ["ftp", "redis", "ntp"], lente: false, motore: "nostro" });
   assert.match(nostro, /^ESCHE=ftp$/m);
-  const oc = leggiConfEsche(scriviConfEsche({ accese: ["ftp", "redis", "snmp"], lente: false, motore: "opencanary", password: true }));
-  assert.deepEqual(oc.accese, ["ftp", "redis", "snmp"]);
+  const oc = leggiConfEsche(scriviConfEsche({ accese: ["ftp", "redis", "ntp"], lente: false, motore: "opencanary", password: true }));
+  assert.deepEqual(oc.accese, ["ftp", "redis", "ntp"]);
   assert.equal(oc.password, true);
   assert.equal(leggiConfEsche("ESCHE=ftp\n").password, false);
   assert.ok(SOLO_OPENCANARY.includes("tftp"));

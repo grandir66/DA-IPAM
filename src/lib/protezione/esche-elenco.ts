@@ -3,7 +3,7 @@
  * servizio (`scripts/esche/da-ipam-esche.mjs`) e nell'esecutore: una prova li tiene uguali.
  * Va anche nel browser: niente moduli di Node qui.
  */
-export const NOMI_ESCHE = ["ftp", "telnet", "smb", "ssh", "mysql", "rdp", "web", "git", "proxy", "mssql", "redis", "vnc", "mongodb", "snmp", "ntp", "sip", "tftp"] as const;
+export const NOMI_ESCHE = ["ftp", "telnet", "smb", "ssh", "mysql", "rdp", "web", "git", "proxy", "mssql", "redis", "vnc", "mongodb", "ntp", "sip", "tftp"] as const;
 export type NomeEsca = (typeof NOMI_ESCHE)[number];
 
 /**
@@ -25,7 +25,6 @@ export const ESCHE: Readonly<Record<NomeEsca, { porta: number; ascolta: number; 
   redis: { porta: 6379, ascolta: 26379, nome: "Redis", cosa: "risponde ai comandi, chiede l'accesso", registra: "i comandi; la password di AUTH" },
   vnc: { porta: 5900, ascolta: 25900, nome: "VNC", cosa: "chiede la password, rifiuta", registra: "la password, se è fra le più comuni" },
   mongodb: { porta: 27017, ascolta: 27018, nome: "Database MongoDB", cosa: "saluta come un server, poi nega l'accesso", registra: "nome" },
-  snmp: { porta: 161, ascolta: 20161, nome: "SNMP", cosa: "riceve le richieste e non risponde", registra: "la community provata", udp: true },
   ntp: { porta: 123, ascolta: 20123, nome: "NTP", cosa: "riceve il comando «monlist»", registra: "solo il contatto", udp: true },
   sip: { porta: 5060, ascolta: 25060, nome: "Telefonia (SIP)", cosa: "riceve le richieste e non risponde", registra: "solo il contatto", udp: true },
   tftp: { porta: 69, ascolta: 20069, nome: "TFTP", cosa: "riceve la richiesta di un file", registra: "il nome del file chiesto", udp: true },
@@ -43,9 +42,9 @@ export function eNomeEsca(v: string): v is NomeEsca {
  */
 export const MOTORI_ESCHE = ["nostro", "opencanary"] as const;
 export type MotoreEsche = (typeof MOTORI_ESCHE)[number];
-export const SERVE_OPENCANARY: readonly NomeEsca[] = ["ftp", "telnet", "ssh", "mysql", "rdp", "web", "git", "proxy", "mssql", "redis", "vnc", "mongodb", "snmp", "ntp", "sip", "tftp"];
+export const SERVE_OPENCANARY: readonly NomeEsca[] = ["ftp", "telnet", "ssh", "mysql", "rdp", "web", "git", "proxy", "mssql", "redis", "vnc", "mongodb", "ntp", "sip", "tftp"];
 /** Le esche che esistono solo con OpenCanary: col servizio di DA-IPAM restano spente. */
-export const SOLO_OPENCANARY: readonly NomeEsca[] = ["git", "proxy", "mssql", "redis", "vnc", "mongodb", "snmp", "ntp", "sip", "tftp"];
+export const SOLO_OPENCANARY: readonly NomeEsca[] = ["git", "proxy", "mssql", "redis", "vnc", "mongodb", "ntp", "sip", "tftp"];
 
 export interface ConfEsche {
   accese: NomeEsca[];

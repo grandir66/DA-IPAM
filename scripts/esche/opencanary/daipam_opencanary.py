@@ -46,7 +46,6 @@ ESCHE = {
     "vnc": {"porta": 5900, "ascolta": 25900, "modulo": "vnc"},
     "mongodb": {"porta": 27017, "ascolta": 27018, "modulo": "mongodb"},
     # Su UDP: la tabella delle esche le porta con una riga sua.
-    "snmp": {"porta": 161, "ascolta": 20161, "modulo": "snmp"},
     "ntp": {"porta": 123, "ascolta": 20123, "modulo": "ntp"},
     "sip": {"porta": 5060, "ascolta": 25060, "modulo": "sip"},
     "tftp": {"porta": 69, "ascolta": 20069, "modulo": "tftp"},
@@ -56,7 +55,7 @@ PER_PORTA_ALTA = {v["ascolta"]: n for n, v in ESCHE.items()}
 # Moduli che esistono in OpenCanary e che qui restano sempre spenti: https (443 è dell'hub), smb (vuole Samba vero:
 # lo fa il servizio nostro), portscan (iptables e registro del kernel; qui c'è nftables), llmnr (manda richieste lui
 # sulla rete), tcpbanner (nessun caso d'uso ancora).
-SPENTI = ["https", "llmnr", "portscan", "smb", "tcpbanner"]
+SPENTI = ["https", "llmnr", "portscan", "smb", "snmp", "tcpbanner"]
 
 # Righe che dicono solo «la connessione va avanti» (versione mandata, inizio del login FTP): non sono un contatto in più.
 SOLO_RUMORE = {2001, 4001}

@@ -67,11 +67,11 @@ ESCHE_NOTE="ftp:21:20021 telnet:23:20023 smb:445:20445 ssh:2222:22222 mysql:3306
 TABELLA_ESCHE="inet daipam_esche"
 # Motore OpenCanary (Riccardo, 08/12/2026): con ESCHE_MOTORE=opencanary queste esche le fa OpenCanary, sulle stesse
 # porte alte; SMB resta al servizio nostro. Elenco uguale a SERVE_OPENCANARY in src/lib/protezione/esche-elenco.ts.
-ESCHE_OPENCANARY="ftp telnet ssh mysql rdp web git proxy mssql redis vnc mongodb snmp ntp sip tftp"
+ESCHE_OPENCANARY="ftp telnet ssh mysql rdp web git proxy mssql redis vnc mongodb ntp sip tftp"
 # Esche che sa fare SOLO OpenCanary (Riccardo, 09/12/2026): stesse porte di ESCHE in esche-elenco.ts e in
 # daipam_opencanary.py (una prova le confronta). Col motore nostro non si accendono. Le ultime sono su UDP.
 ESCHE_NOTE_OC="git:9418:29418 proxy:3128:23128 mssql:1433:21433 redis:6379:26379 vnc:5900:25900 mongodb:27017:27018"
-ESCHE_NOTE_UDP="snmp:161:20161 ntp:123:20123 sip:5060:25060 tftp:69:20069"
+ESCHE_NOTE_UDP="ntp:123:20123 sip:5060:25060 tftp:69:20069"
 OPENCANARY_DIR="${DAIPAM_OPENCANARY_DIR:-/opt/opencanary}"
 OPENCANARY_CONF="${DAIPAM_OPENCANARY_CONF:-/etc/opencanaryd/opencanary.conf}"
 TABELLA_BLOCCO="inet daipam_blocco"
@@ -587,12 +587,6 @@ case "$COMANDO" in
       if [ -n "$ESCHE_OC" ] && { [ ! -x "$OPENCANARY_DIR/bin/twistd" ] || [ ! -f "$OPENCANARY_DIR/bin/opencanary.tac" ]; }; then
         errore "OpenCanary non è installato in $OPENCANARY_DIR: scripts/esche/opencanary/installa-opencanary.sh"
       fi
-      # L'esca SNMP di OpenCanary legge le richieste con Scapy: senza, il modulo non parte e l'esca resta muta
-      # pur risultando accesa (visto sull'hub il 09/12/2026). L'installatore la mette; qui si rifiuta se manca.
-      case ",$ESCHE_OC," in *[,\ ]snmp[,\ ]*)
-        "$OPENCANARY_DIR/bin/python" -c 'import scapy' >/dev/null 2>&1 \
-          || errore "l'esca SNMP vuole la libreria Scapy, che in $OPENCANARY_DIR manca: rilanciare scripts/esche/opencanary/installa-opencanary.sh" ;;
-      esac
       if [ -n "$ESCHE_OC" ]; then systemctl stop da-ipam-esche.service >/dev/null 2>&1 || true; installa_servizio_opencanary; else systemctl disable --now da-ipam-opencanary.service >/dev/null 2>&1 || true; fi
       if [ -n "$ESCHE_NOSTRE" ]; then installa_servizio_esche; else systemctl disable --now da-ipam-esche.service >/dev/null 2>&1 || true; fi
       TMP="$(mktemp "${TMPDIR:-/tmp}/daipam-esche.XXXXXX")" || errore "mktemp fallito"

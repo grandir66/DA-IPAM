@@ -96,6 +96,19 @@ export function decrypt(ciphertext: string): string {
 }
 
 /**
+ * Riga di registro per una decifrazione non riuscita. Col vault solo chiuso il valore non è
+ * corrotto: dirlo «corrotto» mandava a cercare un guasto che non c'era (TASKS, 15/11).
+ */
+function avvisaDecifrazioneFallita(err: unknown): void {
+  const messaggio = (err as Error)?.message ?? String(err);
+  if (messaggio === MESSAGGIO_BLOCCATO) {
+    console.warn("[crypto] Valore non letto: vault bloccato (sbloccarlo da Impostazioni › Vault)");
+    return;
+  }
+  console.warn("[crypto] Decifrazione fallita per ciphertext corrotto:", messaggio);
+}
+
+/**
  * Decrypt con protezione: ritorna null su ciphertext corrotto/malformato
  * invece di lanciare eccezione. Da usare nei path non-critici.
  */
@@ -103,7 +116,7 @@ export function safeDecrypt(ciphertext: string): string | null {
   try {
     return decrypt(ciphertext);
   } catch (err) {
-    console.warn("[crypto] Decifrazione fallita per ciphertext corrotto:", (err as Error).message);
+    avvisaDecifrazioneFallita(err);
     return null;
   }
 }
@@ -122,7 +135,7 @@ export function safeDecifraAccesso(ciphertext: string): string | null {
   try {
     return decifraAccesso(ciphertext);
   } catch (err) {
-    console.warn("[crypto] Decifrazione fallita per ciphertext corrotto:", (err as Error).message);
+    avvisaDecifrazioneFallita(err);
     return null;
   }
 }

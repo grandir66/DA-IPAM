@@ -1,107 +1,72 @@
 ---
 name: deploy-prod
-description: Deploy DA-INVENT in produzione (VM 533, Proxmox PX-04) — GitOps stile, git pull + build + restart
+description: Come arriva il codice sull'hub DA-IPAM (VM 533) — un push su dev, il timer da-ipam-update fa il resto; main è un rilascio alle appliance dei clienti
 ---
 
-# Deploy produzione (Proxmox VM 533)
+# Deploy sull'hub DA-IPAM (VM 533)
 
-DA-INVENT gira sulla **VM 533**, dal 19/10 sul nodo `DA-PX-03` (prima `DA-PX-04`, `192.168.40.4`: da lì `pvesh` raggiunge il cluster). SSH diretto: `ssh root@192.168.4.8`.
-A partire dal 2026-05-12 `/opt/da-invent` è un **git repo** (GitOps).
-
-**Dal 25/10 il servizio è `da-ipam`, non `da-invent`** (`/opt/da-invent` è un collegamento a `/opt/da-ipam`). Il timer `da-ipam-update` scarica il ramo `dev` ogni 15 minuti, ricostruisce e riavvia: **un push su `dev` è un deploy sull'hub**. Prima di un lavoro a servizio fermo si ferma il timer (07/11: 0.9.996 è arrivata da sola).
+Riscritta il 09/12/2026: la versione di prima descriveva `da-invent` e un deploy a mano con
+`git reset --hard` sul server, che non si usano più dal 25/10.
 
 ```text
-Host hub:       192.168.4.8 (VM 533)
-SSH:            ssh -J root@192.168.40.4 root@192.168.4.8
-App path:       /opt/da-invent  (git repo, branch feature/remote-agents o main)
-Service:        systemctl status da-ipam
-DB tenant:      /opt/da-invent/data/tenants/<tenantId>.db
-DB hub:         /opt/da-invent/data/hub.db
-.env:           /opt/da-invent/.env.local  (contiene ENCRYPTION_KEY — NON commitato)
-Venv pywinrm:   /root/.da-invent-venv  (Kerberos)
-Backup safety:  /opt/da-invent.pre-gitops/  (snapshot pre-conversione GitOps, rimuovere dopo 7gg di stabilità)
+Hub:        192.168.4.8, VM 533 sul nodo DA-PX-03
+SSH:        ssh root@192.168.4.8   (oppure -J root@192.168.40.4 se non si arriva diretti)
+Servizio:   da-ipam            (systemctl status da-ipam)
+Cartella:   /opt/da-ipam       (/opt/da-invent è un collegamento qui)
+Ambiente:   /opt/da-ipam/.env.local   (fuori da git; i segreti stanno in domarc.kdbx su Link)
+Dati:       /opt/da-ipam/data/hub.db, /opt/da-ipam/data/tenants/<tenant>.db
+Timer:      da-ipam-update.timer → scripts/auto-update.sh → scripts/update.sh --restart
 ```
 
-## Comando standard — deploy ultimo HEAD su current branch
+## Come si pubblica: un push su `dev`
+
+L'hub segue `dev`. Il timer `da-ipam-update` guarda `origin/dev` ogni 15 minuti; se il commit
+è nuovo fa install, build in una cartella a parte, scambio, riavvio e controllo di
+`/api/health`, e se qualcosa fallisce torna alla build di prima. **Un push su `dev` è un
+deploy sull'hub**: non c'è un comando a mano da lanciare.
 
 ```bash
-ssh -J root@192.168.40.4 root@192.168.4.8 \
-  "cd /opt/da-invent && git fetch && git reset --hard origin/\$(git rev-parse --abbrev-ref HEAD) && npm ci && npm run build && systemctl restart da-ipam"
+npm run version:release -- --staged-only
+git push origin HEAD:dev
 ```
 
-Spiegazione:
+- Si pubblica da un worktree di `origin/dev`, mai dall'albero di lavoro condiviso.
+- Sul server **non** si fa `git reset --hard` né si edita codice: una patch d'emergenza fatta
+  là va in commit e push prima di chiudere.
+- Per un lavoro a servizio fermo si ferma prima il timer
+  (`systemctl stop da-ipam-update.timer`), altrimenti un aggiornamento arriva da solo.
+- «Aggiorna ora» nell'interfaccia (o `DA_INVENT_FORZA_AGGIORNAMENTO=1`) forza un giro subito.
 
-- `git fetch` aggiorna refs dal remote
-- `git reset --hard origin/<current-branch>` allinea local a remote (sovrascrive
-  cambi locali — accettabile perché .env.local, data/, .next/, node_modules/
-  sono gitignored e non vengono toccati)
-- `npm ci` reinstalla node_modules deterministici se package-lock cambia
-- `npm run build` rigenera .next (lento, 2-5 min)
-- `systemctl restart` riavvia il service
+## `main` = rilascio alle appliance dei clienti
 
-## Comando rapido (solo restart, senza build)
+Le appliance dei clienti seguono `main`. Il push su `main` **si conferma con Riccardo** e si
+fa solo con `scripts/rilascia-main.sh` (commit firmato, controllo coi firmatari di
+`deploy/firmatari-rilasci`). `main` su GitHub è protetto.
+
+## Verifica dopo il push
+
+Si aspetta il **proprio commit**, non un numero di versione (altre sessioni pubblicano su
+`dev` nello stesso tempo):
 
 ```bash
-ssh -J root@192.168.40.4 root@192.168.4.8 "systemctl restart da-ipam && sleep 4 && systemctl is-active da-ipam"
+ssh root@192.168.4.8 "cd /opt/da-ipam && git log --oneline -5 && systemctl is-active da-ipam && curl -fsSk https://localhost/api/health"
 ```
 
-## Verifica post-deploy
+Registro del servizio e dell'aggiornamento:
 
 ```bash
-ssh -J root@192.168.40.4 root@192.168.4.8 \
-  "curl -fsSk https://localhost/api/version && echo && systemctl is-active da-ipam && cd /opt/da-invent && git log --oneline -3"
+ssh root@192.168.4.8 "journalctl -u da-ipam -n 100 --no-pager; journalctl -u da-ipam-update -n 50 --no-pager"
 ```
 
-Output atteso: `{"version":"0.2.X","name":"da-invent"}` + `active` + 3 commit più recenti.
+## Migrazioni dello schema
 
-## Cambio branch (es. da main a feature/remote-agents)
+Lo schema si applica all'avvio (`db-hub-schema.ts`, `db-tenant-schema.ts`, `applyMigrations()`
+idempotente). Per un cambio che può perdere dati: snapshot della VM 533 prima
+(`qm snapshot 533 pre-<attività>-<AAAAMMGG>` sul nodo), un ADR, poi il push normale.
 
-```bash
-ssh -J root@192.168.40.4 root@192.168.4.8 \
-  "cd /opt/da-invent && git fetch && git checkout feature/remote-agents && git reset --hard origin/feature/remote-agents && npm ci && npm run build && systemctl restart da-ipam"
-```
+## Quando non si usa
 
-## Deploy a tag specifico (rollback / pinning)
-
-```bash
-ssh -J root@192.168.40.4 root@192.168.4.8 \
-  "cd /opt/da-invent && git fetch --tags && git checkout v0.2.426 && npm ci && npm run build && systemctl restart da-ipam"
-```
-
-## Comandi diagnostici frequenti
-
-```bash
-# Shell sulla VM
-ssh -J root@192.168.40.4 root@192.168.4.8
-
-# Log servizio in tempo reale
-ssh -J root@192.168.40.4 root@192.168.4.8 "journalctl -u da-ipam -n 100 --no-pager -f"
-
-# Stato git produzione
-ssh -J root@192.168.40.4 root@192.168.4.8 "cd /opt/da-invent && git log --oneline -10 && git status -sb"
-
-# Query SQLite read-only (hub)
-ssh -J root@192.168.40.4 root@192.168.4.8 "sqlite3 /opt/da-invent/data/hub.db 'SELECT code, ragione_sociale FROM tenants;'"
-
-# Verifica backup nightly
-ssh -J root@192.168.40.4 root@192.168.4.8 "ls -lh /var/backups/da-invent/\$(date +%F)/"
-```
-
-## Migrazione schema DB
-
-Lo schema viene applicato all'avvio dal codice (`db-hub-schema.ts`,
-`db-tenant-schema.ts`) tramite `applyMigrations()` idempotente.
-
-Per ALTER irreversibili o cambi che potrebbero perdere dati:
-
-1. Backup manuale: `POST /api/admin/backup-now` (auth admin)
-2. Annota la procedura in `docs/adr/`
-3. Esegui il deploy normale — lo schema si auto-applica
-
-## Quando NON usare questa skill
-
-- **Modifica .env.local in produzione**: non si fa via skill. SSH manuale,
-  edit con `vi`, restart. Documenta la modifica.
-- **Restore DB**: usa [docs/playbooks/DR.md](../../../docs/playbooks/DR.md).
-- **Rotazione ENCRYPTION_KEY**: usa [docs/playbooks/CHANGE-ENCRYPTION-KEY.md](../../../docs/playbooks/CHANGE-ENCRYPTION-KEY.md).
-- **Setup nuovo hub da zero**: usa [docs/playbooks/DEPLOY-NEW-HUB.md](../../../docs/playbooks/DEPLOY-NEW-HUB.md).
+- Modifica di `.env.local` sull'hub: a mano, con copia `.env.local.bak-<data>` prima e riavvio.
+- Ripristino del database: [docs/playbooks/DR.md](../../../docs/playbooks/DR.md).
+- Rotazione di `ENCRYPTION_KEY`: [docs/playbooks/CHANGE-ENCRYPTION-KEY.md](../../../docs/playbooks/CHANGE-ENCRYPTION-KEY.md).
+- Hub nuovo da zero: [docs/playbooks/DEPLOY-NEW-HUB.md](../../../docs/playbooks/DEPLOY-NEW-HUB.md).

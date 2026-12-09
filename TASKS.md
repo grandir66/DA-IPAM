@@ -16,6 +16,10 @@ Raccolte dall'orchestratore in una chat sola, una domanda alla volta. Ogni riga 
 - [ ] **Honeypot** — OpenCanary sull'hub 533: «Resta». Controllato dall'orchestratore il 09/12 sull'hub: servizio `da-ipam-opencanary` attivo, tre esche (SSH 2222, RDP 3389, web 8081), la 445 resta nostra, eventi dritti a DA-IPAM senza registro su file. Non guardato: se DA-IPAM conserva la password tentata o solo il fatto. Lo snapshot `pre-opencanary-20261208` (VM 533, DA-PX-03) si toglie fra qualche giorno.
 - [ ] **Zabbix** — «Aggiorna via SSH»: «Prova su una Linux nostra» che non sia un 3CX; niente prova dal cliente per ora.
 - [ ] **Password** — si parte dalle «Pulizie piccole» (registro che dice «ciphertext corrotto» a vault solo chiuso, skill `deploy-prod`, voce doppia nella cartella locale, `ACCESSI.md` coi puntatori `kdbx:`); il passo dopo lo richiede la sessione.
+  - [x] (09/12, sessione «IPAM · Password») registro: col vault solo chiuso `safeDecrypt` scrive «vault bloccato», non più «ciphertext corrotto» (`crypto.ts`, cifratura non toccata; prove `crypto-chiave` e `pausa` verdi)
+  - [x] skill `deploy-prod` riscritta: push su `dev` = deploy dal timer `da-ipam-update`, `/opt/da-ipam`, `main` solo con `rilascia-main.sh`
+  - [x] `ACCESSI.md` nella radice del clone (git-ignorato, il repo è pubblico) coi puntatori `kdbx:`; spezzare `app/da-ipam/originale-da-IPAM-accessi.md` resta da fare
+  - [ ] voce doppia: `79993-ipam-2-vault-passphrase` nella cartella locale contro `clienti/79993/appliance/79993-ipam-2-*` nel kdbx; la toglie Riccardo, non l'agente
 - Già chiuse e tolte dal giro: le cinque domande di Coerenza KPI (risposta del 06/12, fatte in v0.9.1486); ASSEGNAZIONE UTENTI non aspetta niente.
 
 

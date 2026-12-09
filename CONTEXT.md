@@ -95,7 +95,17 @@ collegarsi, Utenti, Sistemi remoti, Moduli e container, Esche, Tentativi e blocc
   mentono durante un aggiornamento che poi torna indietro.
 - **Hub in osservazione dal 26/11**: si rilegge dal 03/12, vedi `TASKS.md`. Il 26/11, acceso sull'hub per nove ore con una politica quasi vuota, ha chiuso SSH a tutte le sessioni che lavorano lì: **prima di accenderlo su una macchina su cui lavorano altri, mettere in elenco chi ci entra** (dalle reti locali SSH passa solo se è nel gruppo SSH). Le risposte alle scansioni a pacchetti grezzi non si contano più (corretto il 26/11) e non erano un danno per le scansioni. **L'indirizzo «da cui arrivo» dietro NetBird, una VPN o un NAT è quello dell'instradatore**, comune a tutti quelli che passano di lì.
 - Ogni installazione nasce col filtro spento e lo accende una persona; la seconda verifica resta facoltativa;
-  il blocco di un indirizzo lo decide una persona (decisioni di Riccardo, piano §9).
+  il blocco di un indirizzo lo decideva una persona (piano §9): **superato il 09/12, ADR 0046**.
+- **Honeypot, 09/12 (ADR 0046)**: soglie, avvisi, blocco automatico e conservazione delle password si regolano da
+  «Chi ha provato a entrare» (chiave hub `protezione_soglie`; `soglie.ts` è puro, entra nel browser). **Blocco
+  automatico e password nascono spenti.** Il blocco chiude all'indirizzo tutta la macchina, non solo le esche; i
+  fidati si scrivono solo a mano; non si bloccano mai da soli macchina, container, NetBird, gateway, «sempre ammessi»
+  e chi è entrato in DA-IPAM negli ultimi 30 giorni. Le password provate sulle esche di OpenCanary stanno cifrate in
+  `audit/credenziali-esche-*.jsonl`; OpenCanary le lascia in chiaro in `attesa/` solo fino al giro, che legge e
+  cancella sempre. **Trappole**: il servizio di OpenCanary è blindato (solo socket di rete e locali), quindi niente
+  moduli che vogliono Scapy o iptables (SNMP, portscan): Scapy nel venv fa cadere tutte le esche; la configurazione
+  di OpenCanary si rigenera solo con «Applica» dalla pagina, non riavviando il servizio; l'esca FTP registra il login,
+  non la connessione.
 
 - **Manuale per pagina (26/11)**: il «?» in alto a destra di ogni pagina (`components/shared/pulsante-manuale.tsx`, messo dal guscio) apre `docs/manuale/pagine/<nome>.md`, letto da disco a ogni apertura; `/manual` si apre su `docs/manuale/INDICE.md`, il manuale unico è in `docs/archivio/`. **Chi cambia una pagina riscrive la sua guida** e rifà le schermate con `node scripts/manuale/schermate.cjs <nome>` (IPAM 192.168.4.8 in sola lettura, IP/MAC/email/nomi PC finti; colonne con persone o debolezze in `nascondi`; /protezione senza schermate). `copertura.test.ts` fallisce se una pagina nuova non ha guida. Le àncore `{#parte}` seguono `useParteGuida` e `?tab=`. **Chi li tiene allineati (08/12)**: il manuale e l'artefatto «Funzioni di DA-IPAM» (sorgente fuori dal repo, `~/Progetti/Domarc/marketing/funzioni-da-ipam/index.html`, array `AREE`) si aggiornano nella sessione «funzioni e manuale» (ramo `macbook/funzioni-manuale`), a richiesta di Riccardo o quando chiede «allinea»; nessuno li aggiorna da solo. Stato in `TASKS.md`, «Funzioni e manuale allineati al prodotto».
 

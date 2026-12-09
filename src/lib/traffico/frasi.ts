@@ -217,3 +217,39 @@ export function statoFirma(f: { accesa: boolean; spenta_da_noi: boolean; accesa_
   return f.accesa ? "accesa" : "spenta_di_serie";
 }
 export const NOME_STATO_FIRMA = { accesa: "Accesa", spenta_di_serie: "Spenta di serie", spenta_da_noi: "Spenta da noi", riaccesa_da_noi: "Riaccesa da noi" } as const;
+
+// ---- valori riservati (10/12): password e comunità in chiaro, cifrate dal collector. Mai un valore in queste frasi.
+/** I tipi che il collector sa mandare (`riservati.py`). L'elenco delle chiavi vale anche per `riservati.ts`: un tipo nuovo si scarta finché non è qui. */
+export const NOME_TIPO_RISERVATO: Record<string, string> = {
+  snmp_vecchio: "Comunità SNMP (v1 e v2c)",
+  chiaro_ftp: "Password FTP in chiaro",
+  chiaro_posta: "Password di posta in chiaro (POP3, IMAP, SMTP)",
+  chiaro_http_basic: "Password HTTP Basic in chiaro",
+  chiaro_ldap: "Password LDAP semplice in chiaro",
+};
+
+/** Come sta un collector rispetto alla chiave dei valori riservati. */
+export type StatoRiservatiCollector = "spento" | "acceso" | "da_accendere" | "da_spegnere";
+export const NOME_STATO_RISERVATI_COLLECTOR: Record<StatoRiservatiCollector, string> = {
+  spento: "Spento",
+  acceso: "Acceso",
+  da_accendere: "Da accendere (non ha ancora la chiave)",
+  da_spegnere: "Da spegnere (non ha ancora confermato)",
+};
+
+/** Lo stato generale: `da_completare` = acceso, ma almeno un collector non ha ancora la chiave; `in_spegnimento` = spento in IPAM, ma almeno un collector non l'ha confermato. */
+export type StatoRiservati = "spento" | "acceso" | "da_completare" | "in_spegnimento";
+export const NOME_STATO_RISERVATI: Record<StatoRiservati, string> = {
+  spento: "Spento",
+  acceso: "Acceso",
+  da_completare: "Acceso, ma non su tutti i collector",
+  in_spegnimento: "Spento, ma non su tutti i collector",
+};
+
+/** Le azioni che finiscono nel registro delle richieste, e i loro esiti. */
+export const NOME_AZIONE_RICHIESTA: Record<string, string> = {
+  mostra: "Valore mostrato",
+  accensione: "Accensione",
+  spegnimento: "Spegnimento",
+};
+export const NOME_ESITO_RICHIESTA: Record<string, string> = { riuscita: "Riuscita", fallita: "Non riuscita" };

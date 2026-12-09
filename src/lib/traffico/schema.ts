@@ -233,5 +233,47 @@ export function assicuraTabelleTraffico(db: Database.Database): void {
   for (const [nome, tipo] of nuove) {
     if (!colonne.includes(nome)) db.exec(`ALTER TABLE traffico_collector ADD COLUMN ${nome} ${tipo}`);
   }
+  // ZONA ROSSA (10/12): valori riservati (password e comunità in chiaro, CIFRATI dal collector con la chiave pubblica di IPAM).
+  // `traffico_riservati_chiavi` tiene la chiave privata (cifrata con `encrypt`) in una tabella a parte e NON in tenant_settings,
+  // che viaggia intera negli export: questa tabella non è nel registro del trasferimento. `traffico_riservati_richieste` è il
+  // registro: i trigger rifiutano ogni UPDATE e ogni DELETE. `errore` è un testo fisso di una lista chiusa, mai un dato.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS traffico_riservati (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT NOT NULL, client TEXT NOT NULL, server TEXT NOT NULL,
+      porta INTEGER NOT NULL, impronta TEXT NOT NULL, noto INTEGER NOT NULL, troppo_lungo INTEGER NOT NULL,
+      cifrato TEXT NOT NULL, versione_chiave INTEGER NOT NULL, collector_id INTEGER NOT NULL,
+      volte INTEGER NOT NULL, prima_vista TEXT NOT NULL, ultima_vista TEXT NOT NULL,
+      -- L'ultimo giorno letto e il conteggio di quel giorno, come lo dà il collector (cumulativo): una riga riletta con più
+      -- ripetizioni aggiunge la differenza, non il totale.
+      giorno_ultimo TEXT NOT NULL DEFAULT '', volte_giorno INTEGER NOT NULL DEFAULT 0,
+      UNIQUE (tipo, client, server, porta, impronta, versione_chiave, collector_id));
+    CREATE INDEX IF NOT EXISTS idx_traffico_riservati_impronta ON traffico_riservati (impronta);
+    CREATE INDEX IF NOT EXISTS idx_traffico_riservati_vista ON traffico_riservati (ultima_vista);
+    CREATE TABLE IF NOT EXISTS traffico_riservati_chiavi (
+      id INTEGER PRIMARY KEY CHECK (id = 1), chiave_enc TEXT NOT NULL, sale_enc TEXT NOT NULL,
+      versione INTEGER NOT NULL, creata_il TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS traffico_riservati_richieste (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, quando TEXT NOT NULL, azione TEXT NOT NULL,
+      utente_id INTEGER NOT NULL, utente_nome TEXT NOT NULL, motivo TEXT NOT NULL, esito TEXT NOT NULL,
+      tipo TEXT NOT NULL DEFAULT '', client TEXT NOT NULL DEFAULT '', server TEXT NOT NULL DEFAULT '',
+      porta INTEGER NOT NULL DEFAULT 0, impronta TEXT NOT NULL DEFAULT '', errore TEXT NOT NULL DEFAULT '');
+    CREATE TRIGGER IF NOT EXISTS traffico_riservati_richieste_no_update BEFORE UPDATE ON traffico_riservati_richieste
+      BEGIN SELECT RAISE(ABORT, 'registro delle richieste: non si modifica'); END;
+    CREATE TRIGGER IF NOT EXISTS traffico_riservati_richieste_no_delete BEFORE DELETE ON traffico_riservati_richieste
+      BEGIN SELECT RAISE(ABORT, 'registro delle richieste: non si cancella'); END;
+  `);
+  const nuoveRiservati: [string, string][] = [
+    ["cursore_riservati", "INTEGER NOT NULL DEFAULT 0"],
+    // Cosa riporta il collector in /v1/stato (versione della chiave, 0 = spento) e cosa ne pensa IPAM:
+    // NULL | 'acceso' | 'da_accendere' | 'da_spegnere'. L'errore è un testo fisso, mai un dato.
+    ["riservati_versione", "INTEGER"],
+    ["riservati_stato", "TEXT"],
+    ["riservati_errore", "TEXT"],
+    ["riservati_falliti", "INTEGER"],
+    ["riservati_scartati", "INTEGER"],
+  ];
+  for (const [nome, tipo] of nuoveRiservati) {
+    if (!colonne.includes(nome)) db.exec(`ALTER TABLE traffico_collector ADD COLUMN ${nome} ${tipo}`);
+  }
   pronte.add(db);
 }

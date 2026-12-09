@@ -79,7 +79,7 @@ export interface RispostaCollector<T> {
  * Una richiesta HTTPS al collector, con l'impronta controllata PRIMA di mandare il gettone. Restituisce stato e corpo
  * senza giudicarli: chi chiama decide cosa è un errore. Nessun errore contiene il gettone.
  */
-async function chiama<T>(c: CollectorAccesso, percorso: string, metodo: "GET" | "PUT", corpo?: unknown): Promise<RispostaCollector<T>> {
+async function chiama<T>(c: CollectorAccesso, percorso: string, metodo: "GET" | "PUT" | "DELETE", corpo?: unknown): Promise<RispostaCollector<T>> {
   const u = urlCollector(c.url);
   if (!u) throw new CollectorErrore("Indirizzo del collector non valido");
   const dati = corpo === undefined ? null : Buffer.from(JSON.stringify(corpo), "utf8");
@@ -139,4 +139,12 @@ export async function collectorGet<T>(c: CollectorAccesso, percorso: string): Pr
  */
 export function collectorPut<T>(c: CollectorAccesso, percorso: string, corpo: unknown): Promise<RispostaCollector<T>> {
   return chiama<T>(c, percorso, "PUT", corpo);
+}
+
+/**
+ * DELETE al collector (gettone di SCRITTURA). Stesso controllo dell'impronta; come `collectorPut` non lancia sugli stati
+ * HTTP (204, 401, 404, 500…): li restituisce.
+ */
+export function collectorDelete<T = unknown>(c: CollectorAccesso, percorso: string): Promise<RispostaCollector<T>> {
+  return chiama<T>(c, percorso, "DELETE");
 }

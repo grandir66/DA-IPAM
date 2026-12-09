@@ -23,6 +23,7 @@ import { accessiAccesi, registraAccessi, sfoltisciAccessi, type AccessoCollector
 import { ripulisciRumore, rumoreDiSonda } from "./sonde";
 import { aggiornaStatoRegoleCon } from "./regole";
 import { registraAvvisi, registraFirme, sfoltisciAvvisi, type AvvisoCollector, type FirmaCollector } from "./avvisi";
+import { registraRiservati, riallineaRiservati, riservatiAccesiDb, sfoltisciRiservati, type RiservatoCollector, type Scrittori } from "./riservati";
 
 export const PAGINA = 1000;
 export const PAGINE_PER_GIRO = 20;
@@ -75,6 +76,10 @@ export interface StatoCollector {
   versione_suricata?: string;
   suricata_visti?: number;
   suricata_persi?: number;
+  /** Valori riservati (collector 0.8.0): `acceso` solo con la chiave di IPAM, `versione` della chiave. Mai la chiave né il sale. */
+  riservati?: { acceso?: boolean; versione?: number };
+  riservati_falliti?: number;
+  riservati_scartati?: number;
 }
 export interface ApparatoCollector {
   indirizzo: string;
@@ -222,6 +227,7 @@ export function eliminaCollector(id: number): boolean {
     d.prepare("DELETE FROM traffico_esterni WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_connessioni WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_accessi WHERE collector_id = ?").run(id);
+    d.prepare("DELETE FROM traffico_riservati WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_avvisi_finestre WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_apparati WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_apparati_porte WHERE collector_id = ?").run(id);
@@ -511,6 +517,43 @@ async function leggiSuricata(
   });
 }
 
+/**
+ * Valori riservati (10/12, ZONA ROSSA): lo stato di cosa il collector dice di avere, sempre; le righe cifrate SOLO a interruttore
+ * acceso e con `riservati.acceso` nello stato del collector. Cursore e righe nella stessa transazione; un errore non sposta il cursore.
+ * Nessun valore passa di qui in chiaro: le righe sono già cifrate con la chiave pubblica di IPAM.
+ */
+async function leggiRiservati(
+  d: Database.Database, leggi: Lettore, accesso: CollectorAccesso, c: { id: number; cursore_riservati: number }, stato: StatoCollector | undefined,
+): Promise<void> {
+  const intero = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null);
+  const r = stato?.riservati;
+  if (r && typeof r === "object") {
+    d.prepare("UPDATE traffico_collector SET riservati_versione = ?, riservati_falliti = ?, riservati_scartati = ? WHERE id = ?")
+      .run(r.acceso === true ? intero(r.versione) ?? 0 : 0, intero(stato?.riservati_falliti), intero(stato?.riservati_scartati), c.id);
+  }
+  if (!riservatiAccesiDb(d) || r?.acceso !== true) return;
+  let cursore = c.cursore_riservati;
+  for (let n = 0; n < PAGINE_PER_GIRO; n++) {
+    let p: Pagina<RiservatoCollector>;
+    try {
+      p = await leggi<Pagina<RiservatoCollector>>(accesso, `/v1/riservati?dopo=${cursore}&limite=${PAGINA}`);
+    } catch (e) {
+      if (e instanceof CollectorErrore && e.stato === 404) return;
+      throw e;
+    }
+    if (!p || !Array.isArray(p.righe) || !Number.isInteger(p.ultimo_seq)) throw new Error("Risposta del collector senza righe");
+    const continua = d.transaction((): boolean => {
+      if (!riservatiAccesiDb(d)) return false; // spento mentre si leggeva: la pagina non si tiene
+      registraRiservati(d, c.id, p.righe);
+      d.prepare("UPDATE traffico_collector SET cursore_riservati = ? WHERE id = ?").run(p.ultimo_seq, c.id);
+      return true;
+    })();
+    if (!continua) return;
+    cursore = p.ultimo_seq;
+    if (!p.altri) break;
+  }
+}
+
 /** Gli apparati che mandano flussi, come li dichiara il collector in `/v1/stato`. Chi sparisce da lì resta, con l'ultima volta che si è visto. */
 function registraApparati(d: Database.Database, collectorId: number, stato: StatoCollector | undefined): void {
   if (typeof stato?.flussi_rifiutati === "number" && Number.isInteger(stato.flussi_rifiutati)) {
@@ -555,18 +598,30 @@ function motivo(e: unknown): string {
   return m.replace(/\b\d{1,3}(\.\d{1,3}){3}(:\d+)?\b/g, "…").slice(0, 200);
 }
 
+/** A fine giro: la chiave ai collector che non l'hanno (o il `DELETE` a chi non ha confermato) e i valori oltre i 30 giorni. Non lancia. */
+async function fineGiroRiservati(d: Database.Database, scrittori: Scrittori): Promise<void> {
+  await riallineaRiservati(d, scrittori);
+  sfoltisciRiservati(d);
+  if (!riservatiAccesiDb(d)) d.prepare("DELETE FROM traffico_riservati").run(); // spento: nessuna riga si tiene
+}
+
 export async function sincronizzaTraffico(
   leggi: Lettore = collectorGet,
   dopoFinestra?: DopoFinestra,
   /** Le sonde note; il job passa `sondeNote()`. Vuoto di serie: una prova non dipende dagli indirizzi della macchina. */
   sonde: Set<string> = new Set(),
+  /** Per le prove: chi scrive ai collector (la chiave dei valori riservati, lo spegnimento). Di serie il client vero. */
+  scrittori: Scrittori = {},
 ): Promise<{ collector: number; righe: number; errori: number }> {
   const d = dbTraffico();
   ripulisciRumore(d, sonde);
-  const attivi = d.prepare("SELECT id, url, gettone_enc, impronta, cursore_coppie, cursore_fatti, cursore_nomi, cursore_identita, cursore_esterni, cursore_nomi_ip, cursore_connessioni, cursore_accessi, cursore_apparati, cursore_nat, cursore_avvisi, cursore_firme FROM traffico_collector WHERE attivo = 1 ORDER BY id").all() as
-    { id: number; cursore_avvisi: number; cursore_firme: number; cursore_apparati: number; cursore_nat: number; url: string; gettone_enc: string; impronta: string; cursore_coppie: number; cursore_fatti: number; cursore_nomi: number; cursore_identita: number; cursore_esterni: number; cursore_nomi_ip: number; cursore_connessioni: number; cursore_accessi: number }[];
+  const attivi = d.prepare("SELECT id, url, gettone_enc, impronta, cursore_coppie, cursore_fatti, cursore_nomi, cursore_identita, cursore_esterni, cursore_nomi_ip, cursore_connessioni, cursore_accessi, cursore_apparati, cursore_nat, cursore_avvisi, cursore_firme, cursore_riservati FROM traffico_collector WHERE attivo = 1 ORDER BY id").all() as
+    { id: number; cursore_riservati: number; cursore_avvisi: number; cursore_firme: number; cursore_apparati: number; cursore_nat: number; url: string; gettone_enc: string; impronta: string; cursore_coppie: number; cursore_fatti: number; cursore_nomi: number; cursore_identita: number; cursore_esterni: number; cursore_nomi_ip: number; cursore_connessioni: number; cursore_accessi: number }[];
   const esito = { collector: attivi.length, righe: 0, errori: 0 };
-  if (attivi.length === 0) return esito;
+  if (attivi.length === 0) {
+    await fineGiroRiservati(d, scrittori);
+    return esito;
+  }
   // Abitudini e anomalie: reti, host e matrice si leggono una volta per giro.
   const registra = dopoFinestra ?? creaRegistratore();
   const registraFatti = creaRegistratoreFatti(sonde);
@@ -589,6 +644,7 @@ export async function sincronizzaTraffico(
       await leggiFattiENomi(d, leggi, accesso, c, registraFatti, registraIdentita, registraEsterni, sonde);
       registraApparati(d, c.id, stato);
       await leggiSuricata(d, leggi, accesso, c, stato, sonde);
+      await leggiRiservati(d, leggi, accesso, c, stato);
       const tagliata = stato?.finestra_tagliata;
       if (typeof tagliata === "string" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(tagliata)) {
         d.prepare("UPDATE traffico_collector SET ultimo_buco = ? WHERE id = ? AND (ultimo_buco IS NULL OR ultimo_buco < ?)").run(tagliata, c.id, tagliata);
@@ -605,6 +661,7 @@ export async function sincronizzaTraffico(
       d.prepare("UPDATE traffico_collector SET ultimo_errore = ? WHERE id = ?").run(motivo(e), c.id);
     }
   }
+  await fineGiroRiservati(d, scrittori);
   sfoltisciUnaVoltaAlGiorno(d);
   return esito;
 }

@@ -12,7 +12,7 @@ memoria e li cifra subito con la chiave pubblica del cliente: l'appliance non li
 **Spec:** `docs/superpowers/specs/2026-12-08-appliance-suricata.md` (§6, §7 bis, §7 ter).
 **Livello di controllo:** **completo** per i passi S7, S8, S9 (zona rossa: credenziali e dati personali) e per S3
 (prima scrittura sul collector); **leggero** per gli altri. Deciso da Riccardo l'08/12 («Sì, approvato»).
-**Stato:** approvato · **Ultimo aggiornamento:** 2026-12-08 16:00
+**Stato:** in corso · **Ultimo aggiornamento:** 2026-12-09 16:10
 
 ## Vincoli globali
 
@@ -70,6 +70,10 @@ solo i file `riservati*`). Tutti gli altri in fila. Solo l'orchestratore scrive 
 5. **L'hub di IPAM fa scattare le firme** coi suoi controlli (3.749 avvisi gravi in 10 minuti nella prova): senza le
    sonde note la pagina è piena di noi stessi. → S4.
 
+6. **La ricarica a caldo delle regole fa impazzire le anomalie di flusso** (vista una volta il 09/12 dopo 27 ore
+   di ascolto: da ~850 a ~100.000 al minuto, 8 MB di registro al minuto; un riavvio le ha fermate). → S3: dopo
+   un cambio di regole si **riavvia** `suricata-collector` invece di ricaricarlo; S2: le anomalie si contano e
+   non si scrivono una per una, e il freno sul disco vale anche per `eve.json`.
 ---
 
 ### [ ] Task S0 — Chiudere la prova
@@ -114,7 +118,7 @@ oppure Zeek compilato). Il resto del piano non parte.
   provata sulla 117 (`/etc/suricata/prova-b.yaml`) meno `tls`, `quic`, `ssh`, `dhcp`.
 - `suricata/disable.conf`, di serie: `group:decoder-events.rules`, `group:stream-events.rules`,
   `group:app-layer-events.rules`, `group:http-events.rules`, `group:tls-events.rules`, `group:smtp-events.rules`,
-  `group:dns-events.rules` (sono i 361.797 avvisi su 362.129 della fase A: restano come anomalie, non come avvisi). In più i tre avvisi STUN `2016149`, `2016150`, `2033078` (26 mila in 11 ore nella fase B, traffico normale di VPN).
+  `group:dns-events.rules` (sono i 361.797 avvisi su 362.129 della fase A: restano come anomalie, non come avvisi). In più i tre avvisi STUN `2016149`, `2016150`, `2033078` (26 mila in 11 ore nella fase B, traffico normale di VPN). Nella prova del 09/12 la riga usata è stata `re:msg:"SURICATA ` più `2071656` (relay Tailscale): 404 regole spente, avvisi da ~700 a ~4 al minuto.
 - `suricata/modify.conf`: `re:. ^(drop|reject) alert` (ogni regola che blocca diventa un avviso).
 - `suricata-collector.service`: `ExecCondition` su `SURICATA=1`, `ExecStart=/usr/bin/suricata -c /etc/suricata/suricata.yaml
   --include /etc/collector-traffico/suricata/sonda.yaml --af-packet=${SCHEDA}`, `Restart=on-failure`.
@@ -200,7 +204,7 @@ GET  /v1/firme?dopo=&limite=   (gettone di lettura) → righe {seq, sid, rev, te
   `nostre` con azione diversa da `alert`, con `lua:`/`luajit:`, con `sid` sotto 1.000.000, o più di 200 regole; ogni
   testo con un a capo o un carattere di controllo.
 - `applica(documento)`: scrive i quattro file in una cartella temporanea, poi `suricata-update` con quei file,
-  poi `suricata -T`. **Se passa**: rinomina la cartella al posto di quella viva, `ruleset-reload-nonblocking`,
+  poi `suricata -T`. **Se passa**: rinomina la cartella al posto di quella viva, **riavvia** `suricata-collector` (non la ricarica a caldo: caso 6),
   aspetta `ruleset-stats`, scrive `versione_applicata`. **Se non passa**: la cartella viva non si tocca, `errore`
   porta le prime 500 lettere dell'uscita di `suricata -T`, `versione_applicata` resta quella di prima. Un'applicazione
   alla volta: un secondo `PUT` mentre gira risponde 409.

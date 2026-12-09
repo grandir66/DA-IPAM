@@ -57,6 +57,11 @@ export const ERRORE_CONFLITTO = "la sonda ha già usato questa versione: spegner
 export const ERRORE_ARCHIVIO_PIENO = "archivio pieno";
 
 /** L'unico controllo sulle versioni della chiave: intero sicuro in [1, 2_000_000_000]. */
+/** Minuti dal 2026-01-01 UTC: la base sotto cui una versione nuova non scende mai (resta sotto 2e9 per millenni). */
+let baseVersione = (): number => Math.max(0, Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 60000));
+/** Solo per le prove: sostituisce l'orologio delle versioni. */
+export function impostaBaseVersionePerProva(f: () => number): void { baseVersione = f; }
+
 export function versioneAmmessa(n: unknown): n is number {
   return typeof n === "number" && Number.isSafeInteger(n) && n >= 1 && n <= VERSIONE_MASSIMA_AMMESSA;
 }
@@ -208,7 +213,10 @@ function generaCoppia(): { privata: string; sale: string } {
 
 /** Da chiamare DENTRO una transazione: salva la coppia con la versione dopo tutte quelle già usate e azzera i cursori. */
 function salvaCoppia(d: Database.Database, c: { privata: string; sale: string }): number {
-  const versione = versioneMassima(d) + 1;
+  // Mai sotto l'orologio: una sonda già usata con un altro IPAM (o con un IPAM reinstallato) rifiuta per sempre ogni
+  // versione non maggiore della sua, e quella sua non si crede a lei. L'orologio cresce da solo e non lo decide nessuna sonda
+  // (visto il 10/12 sul banco: sonda ferma a 57377, IPAM ripartito da 1 → mai accendibile).
+  const versione = Math.max(versioneMassima(d) + 1, baseVersione());
   if (!versioneAmmessa(versione)) throw new RiservatiErrore(500, "Le versioni della chiave sono esaurite");
   d.prepare(`
     INSERT INTO traffico_riservati_chiavi (id, chiave_enc, sale_enc, versione, creata_il) VALUES (1, ?, ?, ?, datetime('now'))

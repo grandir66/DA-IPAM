@@ -8,6 +8,7 @@
 import "@/lib/__tests__/support/data-dir-isolata";
 import { TEST_DATA_DIR } from "@/lib/__tests__/support/data-dir-isolata";
 import { test, after } from "node:test";
+import * as riservatiMod from "../riservati";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -123,6 +124,9 @@ const SEGNI = [SEGRETO, COMUNITA, UTENTE];
 const forme = (v: string) => [v, Buffer.from(v).toString("base64"), Buffer.from(v).toString("hex")];
 
 // ---------------------------------------------------------------- il giro completo
+// Le prove contano le versioni da 1: l'orologio delle versioni si ferma a zero (quello vero ha la sua prova in fondo).
+riservatiMod.impostaBaseVersionePerProva(() => 0);
+
 test("giro completo: accensione, lettura, elenco senza cifrato, «Mostra» con una sola riga, spegnimento, riaccensione, e niente fuga", async () => {
   const T = nuovoTenant();
   const m = mondo([URL1, URL2]);
@@ -695,4 +699,9 @@ test("non-fuga: i valori e la chiave privata non stanno in nessun file del datab
   for (const s of SEGNI) for (const forma of forme(s)) assert.ok(!risposte.includes(forma), "un valore è finito in una risposta diversa da «Mostra»");
   assert.ok(!risposte.includes("PRIVATE KEY"));
   assert.ok(!risposte.includes('"cifrato"'));
+});
+
+test("la versione nuova non scende mai sotto l'orologio (sonda già usata con un altro IPAM)", () => {
+  const minuti = Math.floor((Date.now() - Date.UTC(2026, 0, 1)) / 60000);
+  assert.ok(minuti > 400000 && riservatiMod.versioneAmmessa(minuti), "l'orologio dà una versione ammessa");
 });

@@ -36,7 +36,9 @@ Riccardo (09/12): «sul wazuh di dts imposterò un invio di tutti i log dei back
 
 - [x] 09/12, sola lettura: oggi nessun log di backup arriva (né Veeam né PBS né DA-REPL); di Synology solo gli accessi ai file. **Nell'IPAM del hub 533 il cliente DTS (71734) punta allo stesso indexer di Domarc (`da-wazuh.domarc.it:9200`)**: o DTS scrive davvero lì, o la configurazione è sbagliata. Da chiarire con Riccardo prima di analizzare.
 - [x] Già esistenti in DA-Wazuh: `moduli/pbs`, `moduli/qnap`, `moduli/synology`, `moduli/da-pxrepl` (decoder e regole). Veeam non c'è. Il modulo backup di DA-Radar legge gli esiti dalle mail (ex DA-Backup): la UI di IPAM non deve rifarlo, si collega via HTTP o si divide il compito.
-- [ ] Domande a Riccardo (09/12), poi piano.
+- [x] Riccardo (09/12): «scriverà nel wazuh di dts 172.16.1.10». Quindi la configurazione Wazuh del cliente 71734 nell'IPAM del hub 533 è sbagliata (punta a `da-wazuh.domarc.it`). Dal hub 533 172.16.1.10 non risponde su 9200, 55000 e 1514: manca la strada, oppure il firewall la chiude. Servono: la strada dal hub (NetBird o una rotta), l'utente in sola lettura dell'indexer di DTS (voce nel kdbx) e la correzione della configurazione del cliente DTS in IPAM.
+- [ ] QNAP: gli avvisi vanno in syslog da QuLog Center → Invio log (non dal Centro notifiche, che fa solo mail, SMS, messaggi e push). Il modulo `qnap` di DA-Wazuh oggi legge solo i «conn log» (accessi): vanno aggiunti gli «event log» (eventi di sistema, Hybrid Backup Sync) sui campioni veri.
+- [ ] Domande ancora aperte: come arriva Veeam (syslog o agente), rapporto col modulo backup di Radar, formato JSON di DA-REPL.
 - [ ] Analisi dei campioni veri per sistema → decoder/regole in DA-Wazuh (un modulo per sistema, gruppi `backup` + `<sistema>`).
 - [ ] DA-REPL: formato di log pensato per Wazuh (JSON, un evento per job con esito, durata, byte, destinazione).
 - [ ] UI in IPAM: area Backup del SIEM con una riga per job (ultimo esito, ritardo, andamento), poi anche Domarc.

@@ -78,6 +78,9 @@ Raccolte dall'orchestratore in una chat sola, una domanda alla volta. Ogni riga 
   - [x] skill `deploy-prod` riscritta: push su `dev` = deploy dal timer `da-ipam-update`, `/opt/da-ipam`, `main` solo con `rilascia-main.sh`
   - [x] `ACCESSI.md` nella radice del clone (git-ignorato, il repo è pubblico) coi puntatori `kdbx:`; spezzare `app/da-ipam/originale-da-IPAM-accessi.md` resta da fare
   - [ ] voce doppia: `79993-ipam-2-vault-passphrase` nella cartella locale contro `clienti/79993/appliance/79993-ipam-2-*` nel kdbx; la toglie Riccardo, non l'agente
+  - [x] Riccardo, 09/12: dopo le pulizie si passa alle **credenziali di scansione**, e si parte dal «chiudi il passaggio al kdbx». Fatto il 09/12 sull'hub 533 (snapshot `pre-credenziali-kdbx-20261209` su DA-PX-03, copie `data/tenants/70791*.db.bak-20261209-credenziali`): «SSH -FWL» (#7, l'unica senza riferimento) portata in `clienti/70791/da-ipam/` con `scripts/da-vault-migra-verso-dalink.ts --applica`; `--verifica`: 70791 15 voci, 70791a 2, 0 diverse, 0 orfani. Tutte le 17 voci hanno ora `credential_ref`
+  - [ ] **Svuotare le colonne cifrate delle voci con riferimento: fermo, serve prima codice.** Leggono ancora le colonne di `credentials` senza passare da `segreti.ts`: `lib/credentials/trova.ts` (righe 123 e 277, le voci Windows della discovery/WinRM) e `lib/controllers/credenziale.ts` (riga 151, l'utente del controller UniFi). Oggi è un difetto nascosto (un segreto cambiato nel kdbx non arriva a quei due); a colonne vuote Windows e UniFi smetterebbero di entrare. Prima: farli leggere da `leggiSegretoDb`, poi lo svuotamento con copia. Zona rossa (lettura delle credenziali), da far decidere a Riccardo
+  - [ ] 70791a: le 2 voci (SNMP e SSH del Mikrotik) non sono legate a nessuna rete: nessuno le usa
 - Già chiuse e tolte dal giro: le cinque domande di Coerenza KPI (risposta del 06/12, fatte in v0.9.1486); ASSEGNAZIONE UTENTI non aspetta niente.
 
 

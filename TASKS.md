@@ -45,6 +45,7 @@ Riccardo (09/12): «sul wazuh di dts imposterò un invio di tutti i log dei back
 - [ ] Analisi dei campioni veri per sistema → decoder/regole in DA-Wazuh (un modulo per sistema, gruppi `backup` + `<sistema>`).
 - [ ] DA-REPL: formato di log pensato per Wazuh (JSON, un evento per job con esito, durata, byte, destinazione).
 - [ ] UI in IPAM: area Backup del SIEM con una riga per job (ultimo esito, ritardo, andamento), poi anche Domarc.
+  - Riccardo (09/12): i job li gestisce il modulo backup di Radar (Graylog + Radar); **IPAM li legge da DA-Link come i dati ESET**, non dall'indexer Wazuh. Seguito nel `TASKS.md` di DA-Policy.
 
 ## 2026-12-09 — Giro delle domande aperte: le risposte di Riccardo
 

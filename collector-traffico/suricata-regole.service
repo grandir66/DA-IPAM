@@ -1,0 +1,11 @@
+[Unit]
+Description=Collector di traffico: aggiornamento delle regole di Suricata
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/collector-traffico/collector.env
+# Senza SURICATA=1 non si scarica niente
+ExecCondition=/bin/sh -c 'test "${PROFILO}" = avanzato && test "${SURICATA}" = 1'
+ExecStart=/opt/collector-traffico/suricata/aggiorna-regole.sh

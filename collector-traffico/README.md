@@ -78,6 +78,16 @@ Piano `docs/superpowers/plans/2026-11-23-sonda-avanzata-zeek.md`, spec `…/spec
 | `collector/profili.py` | chi fa ogni controllo: nel profilo avanzato l'ascolto lascia a Zeek i suoi (e anche connessioni e nomi DNS/TLS); resta all'ascolto ciò che Zeek non vede: identità (ARP, CDP, LLDP), telnet, posta, nomi contesi, DNS anomali, SMB1, NTLM1, scrittura S7 |
 | `zeek-freno.timer` | da root ogni minuto (`collector.zeek_stato`): sopra il 70% del disco ferma Zeek e lascia `DATI/zeek-freno`, sotto il 50% lo riavvia. Da root perché `collector-traffico` gira con `NoNewPrivileges` e una Debian minima non ha polkit |
 
+- **Suricata 8 (09/12/2026, Debian 13)**: nel profilo avanzato, se la VM è Debian 13 con almeno 2 vCPU e 3800 MB,
+  `installa.sh` installa anche `suricata` 8.0.8 da `trixie-backports` (in hold) e scrive `SURICATA=1` in
+  `collector.env`; altrimenti `SURICATA=0` e dice perché (Debian 12: resta solo Zeek). `SURICATA=0` scritto a mano
+  si rispetta. Solo ascolto, sulla stessa scheda di Zeek: `suricata-collector.service`, config `suricata/sonda.yaml`
+  (`eve.json` in `/var/lib/collector-traffico/suricata/` con soli `alert`, `anomaly`, `stats`), regole spente di serie
+  in `suricata/disable.conf`, `drop`/`reject` riscritti in `alert` da `suricata/modify.conf`. `suricata-regole.timer`
+  (ogni giorno) scarica le regole (`et/open`, `sslbl/*`), prova con `suricata -T` e **riavvia** Suricata (mai ricarica a
+  caldo; se la prova fallisce rimette le regole di prima). Il freno sul disco ferma e riavvia anche Suricata, con lo
+  stesso segno `zeek-freno`, e tiene `DATI/scartati/` sotto 200 MB togliendo i file più vecchi. Zeek ora 9.0.2:
+  il repository tiene solo l'ultima versione, e se manca quella chiesta l'installatore si ferma dicendo quale c'è.
 - **Copertura** dai contatori di Zeek (`stats.log`: `pkts_link`, `pkts_dropped`), mai da `capture_loss`.
 - **`/v1/stato`** in più: `profilo`, `motore` (`zeek`|`pmacct`), `versione_motore`, `freno`, `scartati`.
 - **Risorse**: 2 vCPU, 2 GB; registri al massimo una finestra (circa 25 MB sul DA-PX-03), poi cancellati.

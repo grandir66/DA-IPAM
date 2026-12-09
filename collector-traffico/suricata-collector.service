@@ -1,0 +1,24 @@
+[Unit]
+Description=Collector di traffico: Suricata 8 (solo ascolto, profilo avanzato su Debian 13)
+After=network.target
+PartOf=collector-traffico.service
+
+[Service]
+EnvironmentFile=/etc/collector-traffico/collector.env
+# Parte solo col profilo avanzato, con SURICATA=1 e mai mentre il freno sul disco e' tirato (stesso segno di Zeek:
+# zeek-freno, tirato da zeek-freno.timer). La scheda in mirror e' MIRROR_IF in collector.env (l'installatore la scrive cosi').
+ExecCondition=/bin/sh -c 'test "${PROFILO}" = avanzato && test "${SURICATA}" = 1 && test ! -e /var/lib/collector-traffico/zeek-freno'
+# La scheda in mirror non ha indirizzo e non trasmette: niente IPv6, niente ARP.
+ExecStartPre=/bin/sh -c 'test -n "${MIRROR_IF}"'
+ExecStartPre=/sbin/sysctl -q -w net.ipv6.conf.${MIRROR_IF}.disable_ipv6=1
+ExecStartPre=/sbin/ip link set dev ${MIRROR_IF} arp off promisc on up
+ExecStart=/usr/bin/suricata -c /etc/suricata/suricata.yaml --include /etc/collector-traffico/suricata/sonda.yaml --af-packet=${MIRROR_IF}
+# eve.json: proprietario suricata, gruppo collector (la cartella e' 750), che lo legge senza poterlo scrivere.
+UMask=0027
+Restart=on-failure
+RestartSec=10
+Nice=5
+MemoryMax=2000M
+
+[Install]
+WantedBy=multi-user.target

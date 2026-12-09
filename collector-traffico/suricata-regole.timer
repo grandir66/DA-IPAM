@@ -1,0 +1,11 @@
+[Unit]
+Description=Collector di traffico: regole di Suricata, una volta al giorno
+
+[Timer]
+OnBootSec=15min
+OnCalendar=daily
+RandomizedDelaySec=3h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -79,6 +79,9 @@ if [ "$PROFILO" = avanzato ]; then
     SURICATA_OK=0; SURICATA_MOTIVO="Suricata vuole Debian 13 (questa e' la $DEBIAN_VERSIONE): resta solo Zeek"
   elif [ "$CPU" -lt 2 ] || [ "$RAM_MB" -lt 3800 ]; then
     SURICATA_OK=0; SURICATA_MOTIVO="Suricata vuole 2 vCPU e 4 GB (qui $CPU vCPU e $RAM_MB MB): resta solo Zeek"
+  elif ! grep -qw sse4_2 /proc/cpuinfo; then
+    # Prova del 09/12: col tipo di CPU di serie di Proxmox (kvm64) il pacchetto sse4.2-support non si installa e apt esce con errore.
+    SURICATA_OK=0; SURICATA_MOTIVO="Suricata vuole una CPU con SSE4.2 (su Proxmox: tipo di CPU x86-64-v2-AES o host, non kvm64): resta solo Zeek"
   else
     SURICATA_OK=1
   fi

@@ -210,11 +210,45 @@ def _canoniche(reti: list[str]) -> list[str]:
     return [str(ipaddress.ip_network(x, strict=False)) for x in reti]
 
 
+# Un file incluso SOSTITUISCE l'intero nodo `vars` di suricata.yaml: se qui manca una variabile, le regole che
+# la usano non si caricano (prova del 09/12: senza EXTERNAL_NET 44.653 regole fallite). Quindi si riscrive tutto
+# il blocco di serie di Suricata 8, e di nostro cambia solo HOME_NET.
+_VARS_DI_SERIE = """    EXTERNAL_NET: "!$HOME_NET"
+    HTTP_SERVERS: "$HOME_NET"
+    SMTP_SERVERS: "$HOME_NET"
+    SQL_SERVERS: "$HOME_NET"
+    DNS_SERVERS: "$HOME_NET"
+    TELNET_SERVERS: "$HOME_NET"
+    AIM_SERVERS: "$EXTERNAL_NET"
+    DC_SERVERS: "$HOME_NET"
+    DNP3_SERVER: "$HOME_NET"
+    DNP3_CLIENT: "$HOME_NET"
+    MODBUS_CLIENT: "$HOME_NET"
+    MODBUS_SERVER: "$HOME_NET"
+    ENIP_CLIENT: "$HOME_NET"
+    ENIP_SERVER: "$HOME_NET"
+  port-groups:
+    HTTP_PORTS: "80"
+    SHELLCODE_PORTS: "!80"
+    ORACLE_PORTS: 1521
+    SSH_PORTS: 22
+    DNP3_PORTS: 20000
+    MODBUS_PORTS: 502
+    FILE_DATA_PORTS: "[$HTTP_PORTS,110,143]"
+    FTP_PORTS: 21
+    GENEVE_PORTS: 6081
+    VXLAN_PORTS: 4789
+    TEREDO_PORTS: 3544
+    SIP_PORTS: "[5060, 5061]"
+"""
+
+
 def yaml_scelte(home_net: list[str], file_soglie: str) -> str:
     """Il file YAML incluso da Suricata. Solo reti già passate per `ipaddress` e un percorso nostro."""
     return ("%YAML 1.1\n---\n# Generato dall'applicatore delle regole: non si modifica a mano.\n"
             "vars:\n  address-groups:\n"
             f'    HOME_NET: "[{",".join(_canoniche(home_net))}]"\n'
+            + _VARS_DI_SERIE +
             f"threshold-file: {file_soglie}\n")
 
 

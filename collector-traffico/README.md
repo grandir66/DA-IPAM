@@ -189,6 +189,30 @@ anche i nomi, al più 200 diversi per host al giorno, contati per finestra di 5 
 **Secondo gruppo** (riconoscere il protocollo su qualunque porta): c'è solo il filtro per misurarlo
 (`SECONDO_GRUPPO_MISURA=1` nell'env), nessun controllo. Non si accende senza il sì di Riccardo.
 
+## Valori riservati (`riservati.py`, v0.8.0, 09/12/2026)
+
+**Spenti di serie.** Si accendono solo quando il cliente (da IPAM) manda la sua chiave pubblica. Allora `collector-ascolto`
+tiene anche il **valore** di password e comunità SNMP che passano in chiaro (FTP, POP3, IMAP `LOGIN`, SMTP `AUTH`,
+HTTP Basic, LDAP bind semplice, SNMP v1/v2c; non Telnet, non i moduli web, non hash NTLM né biglietti Kerberos) e lo
+salva **cifrato** (RSA-3072, OAEP-SHA256, con `openssl`, valore solo dallo stdin): l'appliance ha la chiave pubblica e il
+sale, **non può rileggere** ciò che ha scritto. Accanto al valore cifrato sta un'impronta HMAC con il sale (stessa
+password su più host senza leggerla) e `noto` (il valore è uno di `public`, `private`, `admin`, `password`, vuoto).
+Valori oltre ~300 byte: `troppo_lungo`, niente testo cifrato. Mai un valore nei log; se `openssl` fallisce la riga non
+si scrive e `riservati_falliti` (in `/v1/stato`) sale. Sul collector restano 7 giorni, al più 2.000 righe al giorno.
+
+- `PUT /v1/riservati/chiave` (gettone di **scrittura**) con `{"versione": n, "chiave_pubblica": "<PEM RSA >= 3072 bit>",
+  "sale": "<64 esadecimali>"}`. `versione` deve salire (409 se no); chiave non valida o sale sbagliato: 422. Salva in
+  `/var/lib/collector-traffico/riservati/` (700, file 600). Un cambio di chiave non tocca le righe già scritte:
+  portano la loro `versione_chiave`.
+- `DELETE /v1/riservati/chiave` (gettone di scrittura): toglie chiave e sale e **svuota la tabella**. 204 anche se non
+  c'era niente.
+- `GET /v1/riservati?dopo=&limite=` (gettone di lettura) → righe `seq, giorno, visto, tipo, client, server, porta,
+  impronta, noto, troppo_lungo, cifrato, versione_chiave, volte`. Vuota senza chiave. `/v1/stato` dice
+  `riservati: {acceso, versione}` e `riservati_falliti`; mai la chiave, mai il sale.
+
+Senza il file del gettone di scrittura le due rotte di scrittura rispondono 404. `collector-ascolto` rilegge chiave e
+sale quando cambiano (al più ogni 30 secondi); se mancano non legge niente.
+
 ## Chi è un indirizzo (`identita.py`, 23/11/2026)
 
 Lo stesso processo dell'ascolto legge anche come gli apparati si annunciano: ARP, DHCP (nome dell'host, classe del

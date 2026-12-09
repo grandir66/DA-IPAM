@@ -81,6 +81,21 @@ CREATE TABLE IF NOT EXISTS avviso (
   verso TEXT NOT NULL, app_proto TEXT NOT NULL DEFAULT '', volte INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_avviso_inizio ON avviso (inizio);
 """
+# Valori riservati (S7, ZONA ROSSA): solo testo CIFRATO con la chiave pubblica del cliente, mai il valore. `versione_chiave`
+# dice a IPAM con quale chiave privata si apre la riga; sta anche nella chiave unica, così dopo un cambio di chiave lo
+# stesso valore dà una riga nuova cifrata con la chiave nuova.
+CREATE_RISERVATI = """
+CREATE TABLE IF NOT EXISTS riservato (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, giorno TEXT NOT NULL, visto TEXT NOT NULL, tipo TEXT NOT NULL,
+  client TEXT NOT NULL, server TEXT NOT NULL, porta INTEGER NOT NULL, impronta TEXT NOT NULL,
+  noto INTEGER NOT NULL, troppo_lungo INTEGER NOT NULL, cifrato TEXT NOT NULL, versione_chiave INTEGER NOT NULL,
+  volte INTEGER NOT NULL,
+  UNIQUE (giorno, versione_chiave, tipo, client, server, porta, impronta));
+"""
+COLONNE_RISERVATO = ("seq", "giorno", "visto", "tipo", "client", "server", "porta", "impronta", "noto", "troppo_lungo",
+                     "cifrato", "versione_chiave", "volte")
+RISERVATI_PER_GIORNO = 2000
+GIORNI_RISERVATI = 7
 # Le firme di Suricata (`/v1/firme`): `seq` cambia solo quando cambiano rev, accesa o testo (riga cancellata e riscritta).
 CREATE_FIRME = """
 CREATE TABLE IF NOT EXISTS firma (
@@ -126,6 +141,7 @@ def apri(percorso: str) -> sqlite3.Connection:
     db.executescript(CREATE_APPARATI)
     db.executescript(CREATE_AVVISI)
     db.executescript(CREATE_FIRME)
+    db.executescript(CREATE_RISERVATI)
     # Archivio nato prima di NetFlow e sFlow: la colonna si aggiunge, le righe vecchie sono mirror.
     if "fonte" not in [c[1] for c in db.execute("PRAGMA table_info(coppia)")]:
         db.execute("ALTER TABLE coppia ADD COLUMN fonte TEXT NOT NULL DEFAULT 'mirror'")
@@ -312,6 +328,89 @@ def leggi_accessi(db: sqlite3.Connection, dopo: int, limite: int):
     return _leggi(db, "accesso", COLONNE_ACCESSO, dopo, limite)
 
 
+def _chiave_riservati_corrente(db: sqlite3.Connection, versione: int) -> bool:
+    r = db.execute("SELECT 1 FROM stato WHERE chiave = 'riservati_versione' AND valore = ?", (str(int(versione)),)).fetchone()
+    return r is not None
+
+
+_CHIAVE_RISERVATO = "giorno = ? AND versione_chiave = ? AND tipo = ? AND client = ? AND server = ? AND porta = ? AND impronta = ?"
+
+
+def scrivi_riservato(db: sqlite3.Connection, riga: dict, versione: int, tetto: int | None = None) -> str:
+    """Una riga di valore riservato (il valore è GIA' cifrato). Entra solo se la chiave con cui è stata cifrata è ancora
+    quella del database (`riservati_versione`): il controllo e la scrittura stanno nella stessa transazione, così un
+    `DELETE /v1/riservati/chiave` non lascia righe nate dopo. Stessa chiave unica: una riga, `volte` che sale, `seq` nuovo.
+    Ritorna "scritta", "chiave" (non più quella corrente) o "tetto" (righe del giorno finite)."""
+    tetto = RISERVATI_PER_GIORNO if tetto is None else tetto
+    chiavi = (riga["giorno"], int(versione), riga["tipo"], riga["client"], riga["server"], int(riga["porta"]), riga["impronta"])
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        if not _chiave_riservati_corrente(db, versione):
+            esito = "chiave"
+        else:
+            prima = db.execute(f"SELECT volte, cifrato, noto, troppo_lungo FROM riservato WHERE {_CHIAVE_RISERVATO}", chiavi).fetchone()
+            if prima is None and db.execute("SELECT COUNT(*) FROM riservato WHERE giorno = ?", (riga["giorno"],)).fetchone()[0] >= tetto:
+                esito = "tetto"
+            else:
+                volte, cifrato, noto, lungo = riga["volte"], riga["cifrato"], riga["noto"], riga["troppo_lungo"]
+                if prima is not None:
+                    db.execute(f"DELETE FROM riservato WHERE {_CHIAVE_RISERVATO}", chiavi)
+                    volte, cifrato, noto, lungo = volte + prima[0], prima[1], prima[2], prima[3]
+                db.execute(
+                    "INSERT INTO riservato (giorno, visto, tipo, client, server, porta, impronta, noto, troppo_lungo, cifrato,"
+                    " versione_chiave, volte) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (riga["giorno"], riga["visto"], riga["tipo"], riga["client"], riga["server"], int(riga["porta"]),
+                     riga["impronta"], int(noto), int(lungo), cifrato, int(versione), int(volte)))
+                esito = "scritta"
+        db.commit()
+    except BaseException:
+        db.rollback()
+        raise
+    return esito
+
+
+def aggiungi_volte_riservati(db: sqlite3.Connection, versione: int, voci: list[tuple[dict, int, str]]) -> None:
+    """Le ripetizioni viste in una finestra: `volte` sale e la riga prende un `seq` nuovo (IPAM la rilegge).
+    Una riga che non c'è più (potata, o tolta con la chiave) non si ricrea."""
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        if _chiave_riservati_corrente(db, versione):
+            for k, n, visto in voci:
+                chiavi = (k["giorno"], int(versione), k["tipo"], k["client"], k["server"], int(k["porta"]), k["impronta"])
+                r = db.execute(f"SELECT {', '.join(COLONNE_RISERVATO[1:])} FROM riservato WHERE {_CHIAVE_RISERVATO}", chiavi).fetchone()
+                if r is None:
+                    continue
+                db.execute(f"DELETE FROM riservato WHERE {_CHIAVE_RISERVATO}", chiavi)
+                nuova = list(r)
+                nuova[COLONNE_RISERVATO[1:].index("visto")] = visto
+                nuova[COLONNE_RISERVATO[1:].index("volte")] += int(n)
+                db.execute(f"INSERT INTO riservato ({', '.join(COLONNE_RISERVATO[1:])}) VALUES ({', '.join('?' * (len(COLONNE_RISERVATO) - 1))})", nuova)
+        db.commit()
+    except BaseException:
+        db.rollback()
+        raise
+
+
+def svuota_riservati(db: sqlite3.Connection) -> None:
+    """Toglie tutti i valori riservati e la versione della chiave NELLA STESSA transazione (dopo di lei nessuna riga può
+    più entrare: vedi `scrivi_riservato`). `secure_delete` azzera le pagine liberate invece di lasciarle com'erano."""
+    db.execute("PRAGMA secure_delete = ON")
+    with transazione(db):
+        db.execute("DELETE FROM riservato")
+        db.execute("DELETE FROM stato WHERE chiave = 'riservati_versione'")
+
+
+def metti_versione_riservati(db: sqlite3.Connection, versione: int) -> None:
+    metti_stato(db, "riservati_versione", int(versione))
+
+
+def leggi_riservati(db: sqlite3.Connection, dopo: int, limite: int):
+    """Vuota senza chiave: senza `riservati_versione` non si dà niente, qualunque cosa ci fosse."""
+    if not leggi_stato(db, "riservati_versione"):
+        return [], max(0, int(dopo)), False, False
+    return _leggi(db, "riservato", COLONNE_RISERVATO, dopo, limite)
+
+
 def scrivi_apparati(db: sqlite3.Connection, inizio: str, fonte: str, porte: list[dict], visti: list[dict] | None = None,
                     durata_s: int = FINESTRA_S) -> int:
     """La finestra vista dagli apparati: byte per coppia di interfacce e servizio, e chi ha mandato (con l'ora della finestra)."""
@@ -426,6 +525,7 @@ def sfoltisci(db: sqlite3.Connection, giorni: int = 7) -> int:
         db.execute("DELETE FROM nat WHERE inizio < datetime('now', ?)", (f"-{int(giorni)} days",))
         db.execute("DELETE FROM apparato WHERE ultimo_visto < datetime('now', ?)", (f"-{int(giorni)} days",))
         db.execute("DELETE FROM avviso WHERE inizio < datetime('now', ?)", (f"-{int(giorni)} days",))
+        db.execute("DELETE FROM riservato WHERE giorno < date('now', ?)", (f"-{min(int(giorni), GIORNI_RISERVATI)} days",))
         db.execute("DELETE FROM accesso WHERE inizio < datetime('now', ?)", (f"-{min(int(giorni), GIORNI_ACCESSI)} days",))
     return tolte
 

@@ -14,11 +14,12 @@ import hmac
 import json
 import os
 import ssl
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-from . import VERSIONE, archivio, regole
+from . import VERSIONE, archivio, regole, riservati
 
 PORTA = 8477
 # Tutte con la stessa forma: ?dopo=<seq>&limite=<1..1000> → {righe, ultimo_seq, altri, buco}
@@ -30,7 +31,8 @@ LETTURE = {"/v1/coppie": archivio.leggi_coppie, "/v1/fatti": archivio.leggi_fatt
            "/v1/nat": archivio.leggi_nat,  # traduzioni NAT raccontate dagli apparati (uscita e pubblicazioni)
            "/v1/firme": archivio.leggi_firme,  # le firme di Suricata (da suricata.rules), con accesa/spenta
            "/v1/avvisi": archivio.leggi_avvisi,  # avvisi di Suricata per firma e coppia (vuota senza Suricata)
-           "/v1/accessi": archivio.leggi_accessi}  # vuota finché sul collector ACCESSI non è 1
+           "/v1/accessi": archivio.leggi_accessi,  # vuota finché sul collector ACCESSI non è 1
+           "/v1/riservati": archivio.leggi_riservati}  # valori CIFRATI; vuota senza la chiave del cliente (S7)
 
 
 def _intero(valori: dict, nome: str, ripiego: int) -> int:
@@ -74,18 +76,20 @@ def crea_server(percorso_db: str, gettone: str, nome: str, avviato: str,
                 indirizzo: str = "0.0.0.0", porta: int = PORTA,
                 certificato: str | None = None, chiave: str | None = None,
                 gettone_scrittura: str = "", cartella_regole: str = "",
-                cartella_stato: str = "/var/lib/collector-regole") -> ThreadingHTTPServer:
+                cartella_stato: str = "/var/lib/collector-regole", cartella_riservati: str = "") -> ThreadingHTTPServer:
     """Il server pronto (non ancora in ascolto attivo: chi chiama fa `serve_forever`).
     Senza certificato parla HTTP: serve solo alle prove.
-    Senza `gettone_scrittura` (o senza `cartella_regole`) ogni rotta di scrittura risponde 404, come se non esistesse."""
+    Senza `gettone_scrittura` (o senza `cartella_regole`) ogni rotta di scrittura risponde 404, come se non esistesse.
+    Le rotte `/v1/riservati/chiave` (S7) esistono solo con `gettone_scrittura` E `cartella_riservati`: altrimenti 404."""
     if not gettone:
         raise ValueError("gettone vuoto: l'API non parte senza")
     if gettone_scrittura and hmac.compare_digest(gettone_scrittura.encode(), gettone.encode()):
         raise ValueError("il gettone di scrittura deve essere diverso da quello di lettura")
     atteso = f"Bearer {gettone}".encode()
-    atteso_scrittura = f"Bearer {gettone_scrittura}".encode() if gettone_scrittura and cartella_regole else b""
+    atteso_scrittura = f"Bearer {gettone_scrittura}".encode() if gettone_scrittura and (cartella_regole or cartella_riservati) else b""
     percorso_richiesta = os.path.join(cartella_regole, "richiesta.json") if cartella_regole else ""
     percorso_stato = os.path.join(cartella_stato, "stato.json") if cartella_stato else ""
+    blocco_chiave = threading.Lock()  # un PUT o un DELETE della chiave alla volta
 
     class Richiesta(BaseHTTPRequestHandler):
         server_version = "collector"
@@ -115,10 +119,96 @@ def crea_server(percorso_db: str, gettone: str, nome: str, avviato: str,
                 self._rispondi(401, {"errore": "gettone mancante o sbagliato"})
                 return
             url = urlsplit(self.path)
-            if metodo == "PUT" and url.path == "/v1/regole/scelte" and not url.query:
+            if metodo == "PUT" and url.path == "/v1/regole/scelte" and not url.query and cartella_regole:
                 self._metti_scelte()
-            else:  # DELETE: il passo S7 ci metterà le sue rotte
+            elif url.path == "/v1/riservati/chiave" and not url.query and cartella_riservati and metodo == "PUT":
+                self._metti_chiave()
+            elif url.path == "/v1/riservati/chiave" and not url.query and cartella_riservati and metodo == "DELETE":
+                self._togli_chiave()
+            else:
                 self._rispondi(404, {"errore": "rotta sconosciuta"})
+
+        def _corpo(self, massimo: int, descrizione: str) -> bytes | None:
+            """Il corpo della richiesta, o None dopo aver risposto (411, 400, 413)."""
+            lunghezza = self.headers.get("Content-Length")
+            if lunghezza is None:
+                self._rispondi(411, {"errore": "serve Content-Length"})
+                return None
+            try:
+                n = int(lunghezza)
+            except ValueError:
+                n = -1
+            if n < 0:
+                self._rispondi(400, {"errore": "Content-Length non valido"})
+                return None
+            if n > massimo:
+                self._rispondi(413, {"errore": f"corpo oltre {descrizione}"})
+                return None
+            return self.rfile.read(n)
+
+        def _metti_chiave(self) -> None:
+            """`PUT /v1/riservati/chiave`: chiave pubblica RSA (>= 3072 bit) e sale. Mai echi del contenuto nelle risposte."""
+            corpo = self._corpo(riservati.MAX_CORPO, "16 KB")
+            if corpo is None:
+                return
+            try:
+                documento = json.loads(corpo.decode("utf-8"), object_pairs_hook=_senza_doppioni)
+            except (ValueError, RecursionError):
+                self._rispondi(400, {"errore": "il corpo non è JSON valido"})
+                return
+            errori = riservati.valida_documento(documento)
+            if errori:
+                self._rispondi(422, {"errore": "documento rifiutato", "motivi": errori})
+                return
+            with blocco_chiave:
+                db = archivio.apri(percorso_db)
+                try:
+                    try:
+                        presente = int(archivio.leggi_stato(db, "riservati_versione", "0") or 0)
+                    except ValueError:
+                        presente = 0
+                    presente = max(presente, riservati.versione_presente(cartella_riservati))
+                    if documento["versione"] <= presente:
+                        self._rispondi(409, {"errore": "versione non maggiore di quella presente", "versione": presente})
+                        return
+                    try:
+                        os.makedirs(cartella_riservati, mode=0o700, exist_ok=True)
+                        motivo = riservati.verifica_chiave_pubblica(documento["chiave_pubblica"].replace("\r\n", "\n"), cartella_riservati)
+                    except riservati.ErroreCifratura:
+                        self._rispondi(503, {"errore": "openssl non utilizzabile su questo collector"})
+                        return
+                    except OSError:
+                        self._rispondi(500, {"errore": "cartella della chiave non utilizzabile"})
+                        return
+                    if motivo:
+                        self._rispondi(422, {"errore": "documento rifiutato", "motivi": [motivo]})
+                        return
+                    try:
+                        riservati.salva_chiave(cartella_riservati, documento["versione"], documento["chiave_pubblica"], documento["sale"])
+                        archivio.metti_versione_riservati(db, documento["versione"])
+                    except OSError:
+                        self._rispondi(500, {"errore": "chiave non scritta"})
+                        return
+                finally:
+                    db.close()
+            self._rispondi(200, {"versione": documento["versione"], "acceso": True})
+
+        def _togli_chiave(self) -> None:
+            """`DELETE /v1/riservati/chiave`: chiave, sale e tutti i valori. Idempotente: 204 anche se non c'era niente."""
+            with blocco_chiave:
+                db = archivio.apri(percorso_db)
+                try:
+                    archivio.svuota_riservati(db)  # tabella e versione nella stessa transazione; i file dopo il commit
+                finally:
+                    db.close()
+                try:
+                    riservati.togli_file(cartella_riservati)
+                except OSError:
+                    self._rispondi(500, {"errore": "file della chiave non tolti: ripetere la richiesta"})
+                    return
+            self.send_response(204)
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
 
         def _metti_scelte(self) -> None:
             lunghezza = self.headers.get("Content-Length")
@@ -214,6 +304,9 @@ def crea_server(percorso_db: str, gettone: str, nome: str, avviato: str,
                             "suricata_persi": int(archivio.leggi_stato(db, "suricata_persi", "0") or 0),
                             "eve_scartati": int(archivio.leggi_stato(db, "eve_scartati", "0") or 0),
                             "anomalie_flusso": _anomalie(db),
+                            # valori riservati (S7): acceso solo con la chiave del cliente; i guasti di cifratura (mai righe in chiaro)
+                            "riservati": riservati.stato_pubblico(db, cartella_riservati),
+                            "riservati_falliti": int(archivio.leggi_stato(db, "riservati_falliti", "0") or 0),
                         })
                     elif url.path == "/v1/regole/stato":
                         self._rispondi(200, regole.stato_pubblico(regole.stato_visto(percorso_stato)))

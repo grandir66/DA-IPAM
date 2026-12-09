@@ -141,6 +141,9 @@ install -d -m 750 -o collector -g collector "$DATI" "$DATI/in" "$DATI/zeek"
 # collegamento messo da collector farebbe cambiare i permessi di un file di sistema): lo stato sta in una cartella di root.
 install -d -m 770 -o collector -g collector "$DATI/regole"
 install -d -m 755 -o root -g root /var/lib/collector-regole
+# Valori riservati (S7): chiave PUBBLICA e sale del cliente, scritti dall'API (collector) con PUT /v1/riservati/chiave e letti da
+# collector-ascolto (stesso utente). Solo `collector` ci entra (700). Rilanciare l'installatore NON tocca i file che ci sono.
+install -d -m 700 -o collector -g collector "$DATI/riservati"
 # Lo stato di prima stava in regole/stato.json: ora e' ignorato (si toglie; un'applicazione nuova lo riscrive nel posto giusto).
 rm -f "$DATI/regole/stato.json"
 

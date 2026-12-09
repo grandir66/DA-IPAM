@@ -6,6 +6,7 @@ Secondo processo del collector: se muore, il conteggio delle coppie continua.
 """
 from __future__ import annotations
 
+import logging
 import os
 import signal
 import struct
@@ -13,7 +14,7 @@ import subprocess
 import sys
 import time
 
-from . import accessi, archivio, connessioni, controlli, identita, piega, profili
+from . import accessi, archivio, connessioni, controlli, identita, piega, profili, riservati
 
 # Solo le porte dei controlli, più il saluto TLS su qualunque porta (primo byte del carico = 0x16).
 _BASE = (
@@ -135,7 +136,7 @@ class Ascolto:
     così le prove non hanno bisogno di un archivio."""
 
     def __init__(self, reti_interne: list[str], scrivi_fatto, scrivi_nomi, scrivi_identita=None, scrivi_nomi_ip=None, scrivi_connessioni=None,
-                 profilo: str = "leggero", scrivi_accessi=None, sonde: frozenset[str] = frozenset()):
+                 profilo: str = "leggero", scrivi_accessi=None, sonde: frozenset[str] = frozenset(), riservati=None):
         # Profilo avanzato: connessioni, nomi DNS e TLS e i controlli di `profili.DA_ZEEK` li fa Zeek (registri),
         # qui restano identità, nomi contesi e i controlli che Zeek non copre. Un controllo, una fonte.
         self._profilo = profilo
@@ -154,6 +155,11 @@ class Ascolto:
         self._connessioni = connessioni.Connessioni(self._lato, scrivi_connessioni, sonde) if scrivi_connessioni else None
         # ZONA ROSSA: nomi utente. Esiste solo se chi avvia l'ascolto passa `scrivi_accessi` (ACCESSI=1).
         self._accessi = accessi.Accessi(self._lato, scrivi_accessi) if scrivi_accessi else None
+        # ZONA ROSSA (valori riservati, S7): un oggetto `riservati.Riservati`, solo se chi avvia l'ascolto lo passa. Legge i valori
+        # in TUTTI e due i profili (Zeek e Suricata non li scrivono) e solo con la chiave del cliente: senza, non legge niente.
+        self._riservati = riservati
+        if riservati:
+            riservati.collega(self._lato)
         self._nomi_ip: dict[tuple[str, str], tuple[str, int]] = {}  # (ip, tipo) → (nome, ultima scrittura)
         self._nomi_ip_nuovi: dict[tuple[str, str], dict] = {}
         self._detti: dict[tuple, int] = {}                # (tipo, client, server) → ultima volta
@@ -228,6 +234,8 @@ class Ascolto:
             self._connessioni.chiudi_finestra(archivio.ora_utc(self._finestra), adesso)
         if self._accessi and self._finestra:
             self._accessi.chiudi_finestra(archivio.ora_utc(self._finestra))
+        if self._riservati:
+            self._riservati.chiudi_finestra(adesso)
         if self._nomi:
             self._scrivi_nomi(archivio.ora_utc(self._finestra), self._nomi)
         self._nomi = {}
@@ -296,6 +304,8 @@ class Ascolto:
         src, dst, proto, sport, dport, carico = p
         if self._accessi:
             self._accessi.pacchetto(proto, src, dst, sport, dport, carico)
+        if self._riservati:
+            self._riservati.pacchetto(adesso, proto, src, dst, sport, dport, carico)
 
         for f in controlli.controlla(proto, sport, dport, carico):
             if not profili.ascolto_lo_fa(f["tipo"], self._profilo, str(f["dettaglio"].get("protocollo", ""))):
@@ -357,7 +367,15 @@ def main() -> int:
         return 1
     reti = piega.RETI_INTERNE_DI_SERIE + [r for r in os.environ.get("RETI_INTERNE", "").split(",") if r.strip()]
     filtro = FILTRO_SECONDO_GRUPPO if os.environ.get("SECONDO_GRUPPO_MISURA", "0") == "1" else FILTRO
+    logging.basicConfig(level=logging.WARNING, format="ascolto: %(message)s")  # su stderr, quindi nel journal
     db = archivio.apri(os.path.join(dati, "collector.db"))
+
+    def _riservato_fallito() -> None:
+        try:
+            archivio.aggiungi_stato(db, "riservati_falliti", 1)
+        except Exception as e:  # il conteggio non deve fermare l'ascolto; si dice solo il tipo dell'errore
+            print(f"ascolto: conteggio dei guasti di cifratura non scritto ({type(e).__name__})", file=sys.stderr, flush=True)
+
     ascolto = Ascolto(
         reti,
         lambda visto, tipo, client, server, porta, dettaglio: archivio.scrivi_fatto(db, visto, tipo, client, server, porta, dettaglio),
@@ -370,6 +388,12 @@ def main() -> int:
         scrivi_accessi=(lambda inizio, righe: archivio.scrivi_accessi(db, inizio, righe)) if os.environ.get("ACCESSI", "0") == "1" else None,
         profilo=os.environ.get("PROFILO", "leggero"),
         sonde=piega.sonde_note(os.environ.get("SONDE_NOTE", "")),
+        # ZONA ROSSA (valori riservati): sempre costruito, ma senza `chiave.json` valido in <dati>/riservati non legge niente
+        riservati=riservati.Riservati(
+            riservati.Chiave(os.path.join(dati, "riservati")),
+            lambda riga, versione: archivio.scrivi_riservato(db, riga, versione),
+            lambda versione, voci: archivio.aggiungi_volte_riservati(db, versione, voci),
+            _riservato_fallito),
     )
     # -s: bastano i primi byte (600, per le opzioni DHCP); -U: ogni pacchetto esce subito; -n: nessuna risoluzione di nomi.
     tcpdump = subprocess.Popen(

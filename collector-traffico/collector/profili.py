@@ -50,3 +50,13 @@ def ascolto_lo_fa(tipo: str, profilo: str, parte: str = "") -> bool:
     if fonte(tipo, profilo) == "ascolto":
         return True
     return IN_PARTE.get(tipo) == parte != ""
+
+
+# Valori riservati (S7, ZONA ROSSA): i tipi di cui `ascolto` legge anche il VALORE (cifrato con la chiave del cliente).
+# Vale in tutti e due i profili, perché i valori non li scrive nessun registro: Zeek e Suricata non li hanno e il fatto
+# resta a chi lo faceva (qui sopra); `ascolto` apre quei protocolli solo per il valore e non scrive il fatto due volte.
+RISERVATI = ("chiaro_ftp", "chiaro_posta", "chiaro_http_basic", "chiaro_ldap", "snmp_vecchio")
+
+
+def ascolto_legge_valore(tipo: str) -> bool:
+    return tipo in RISERVATI

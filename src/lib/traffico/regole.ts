@@ -16,13 +16,13 @@ import { getCurrentTenantCode, getNetworks, getTenantDb } from "@/lib/db-tenant"
 import { safeDecrypt } from "@/lib/crypto";
 import { assicuraTabelleTraffico } from "./schema";
 import { collectorGet, collectorPut, CollectorErrore, type CollectorAccesso, type RispostaCollector } from "./collector-client";
-import { NOME_STATO_REGOLE, type StatoRegoleCollector } from "./frasi";
+import { NOME_FONTE_REGOLE, NOME_STATO_REGOLE, type StatoRegoleCollector } from "./frasi";
 
 type Lettore = <T>(c: CollectorAccesso, percorso: string) => Promise<T>;
 type Scrittore = <T>(c: CollectorAccesso, percorso: string, corpo: unknown) => Promise<RispostaCollector<T>>;
 
 // ---- limiti: gli stessi del collector (regole.py)
-export const FONTI_AMMESSE = ["et/open", "sslbl/ssl-fp-blacklist", "sslbl/ja3-fingerprints", "oisf/trafficid", "stamus/lateral", "ptrules/open"] as const;
+export const FONTI_AMMESSE: readonly string[] = Object.keys(NOME_FONTE_REGOLE);
 const CHIAVI = ["versione", "home_net", "fonti", "spente", "accese", "soglie", "soppressioni", "nostre"];
 export const MAX_SPENTE = 5000;
 export const MAX_SOGLIE = 2000;
@@ -108,7 +108,7 @@ export function validaScelte(documento: unknown): string[] {
   else for (const x of reti) if (!reteValida(x)) err.push(`home_net: rete non valida o troppo larga (${breve(x)})`);
 
   if (!Array.isArray(d.fonti) || d.fonti.length === 0) err.push("fonti: serve un elenco non vuoto");
-  else for (const f of d.fonti) if (typeof f !== "string" || !(FONTI_AMMESSE as readonly string[]).includes(f)) err.push(`fonti: fonte non ammessa (${breve(f)})`);
+  else for (const f of d.fonti) if (typeof f !== "string" || !FONTI_AMMESSE.includes(f)) err.push(`fonti: fonte non ammessa (${breve(f)})`);
 
   const insiemi: Record<string, Set<string>> = {};
   for (const nome of ["spente", "accese"]) {

@@ -199,3 +199,21 @@ export const NOME_STATO_REGOLE: Record<StatoRegoleCollector, string> = {
   senza_suricata: "Senza Suricata",
   non_accetta: "Non accetta modifiche",
 };
+
+/** Le fonti di regole ammesse, con il nome che si legge a schermo. L'elenco delle chiavi vale anche per `regole.ts`. */
+export const NOME_FONTE_REGOLE: Record<string, string> = {
+  "et/open": "Regole aperte di Emerging Threats",
+  "sslbl/ssl-fp-blacklist": "Certificati cattivi (SSL Blacklist)",
+  "sslbl/ja3-fingerprints": "Impronte di programmi dannosi (JA3)",
+  "oisf/trafficid": "Riconoscimento dei programmi dal traffico",
+  "stamus/lateral": "Movimenti laterali (Stamus)",
+  "ptrules/open": "Regole aperte di Positive Technologies",
+};
+
+/** Come sta una firma rispetto alle scelte (pagina «Regole», «Cerca una firma»). */
+export function statoFirma(f: { accesa: boolean; spenta_da_noi: boolean; accesa_da_noi: boolean }): "accesa" | "spenta_di_serie" | "spenta_da_noi" | "riaccesa_da_noi" {
+  if (f.spenta_da_noi) return "spenta_da_noi";
+  if (f.accesa_da_noi) return "riaccesa_da_noi";
+  return f.accesa ? "accesa" : "spenta_di_serie";
+}
+export const NOME_STATO_FIRMA = { accesa: "Accesa", spenta_di_serie: "Spenta di serie", spenta_da_noi: "Spenta da noi", riaccesa_da_noi: "Riaccesa da noi" } as const;

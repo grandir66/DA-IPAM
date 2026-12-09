@@ -134,6 +134,11 @@ export interface RigaAvviso {
   app_proto: string; prima_vista: string; ultima_vista: string; volte: number; stato: StatoAvviso; testo: string | null; gruppo: GruppoAvviso;
 }
 export interface ElencoAvvisi { righe: RigaAvviso[]; totale: number; pagina: number; perPagina: number; giorni: number }
+/** Le tre viste della pagina «Avvisi di rete»: da guardare, informative, chiusi (stati `falso_positivo` e `chiuso`). */
+export type VistaAvvisi = "da_guardare" | "informative" | "chiusi";
+const APERTI = new Set<StatoAvviso>(["nuovo", "visto"]);
+const inVista = (r: { gruppo: GruppoAvviso; stato: StatoAvviso }, v: VistaAvvisi): boolean =>
+  v === "chiusi" ? !APERTI.has(r.stato) : APERTI.has(r.stato) && r.gruppo === (v === "da_guardare" ? "avviso" : "informativa");
 
 const PER_PAGINA = 50;
 
@@ -143,7 +148,7 @@ const PER_PAGINA = 50;
  */
 export function elencoAvvisi(
   d: Database.Database,
-  o: { giorni: number; gruppo?: GruppoAvviso; gravita?: number; cerca?: string; pagina?: number },
+  o: { giorni: number; gruppo?: GruppoAvviso; vista?: VistaAvvisi; gravita?: number; cerca?: string; pagina?: number },
 ): ElencoAvvisi {
   const giorni = Math.max(1, Math.min(GIORNI_AVVISI, Math.trunc(o.giorni)));
   const pagina = Math.max(1, Math.trunc(o.pagina ?? 1));
@@ -162,10 +167,44 @@ export function elencoAvvisi(
     WHERE ${dove.join(" AND ")} ORDER BY a.ultima_vista DESC, a.id DESC`).all(par) as Omit<RigaAvviso, "gruppo">[];
   const conGruppo = tutte
     .map((r) => ({ ...r, gruppo: gruppoAvviso({ sid: r.sid, gravita: r.gravita, testo: r.testo, clientInterno: indirizzoInterno(r.client) }) }))
-    .filter((r) => !o.gruppo || r.gruppo === o.gruppo);
+    .filter((r) => !o.gruppo || r.gruppo === o.gruppo)
+    .filter((r) => !o.vista || inVista(r, o.vista));
+  // Per vista: prima i più gravi (1 = alta), a parità i più recenti. Senza vista resta l'ordine per ultima vista.
+  if (o.vista) conGruppo.sort((x, y) => x.gravita - y.gravita || (x.ultima_vista < y.ultima_vista ? 1 : x.ultima_vista > y.ultima_vista ? -1 : y.id - x.id));
   return { righe: conGruppo.slice((pagina - 1) * PER_PAGINA, pagina * PER_PAGINA), totale: conGruppo.length, pagina, perPagina: PER_PAGINA, giorni };
 }
 
 export function segnaAvviso(d: Database.Database, id: number, stato: "visto" | "falso_positivo" | "chiuso"): boolean {
   return d.prepare("UPDATE traffico_avvisi SET stato = ? WHERE id = ?").run(stato, id).changes > 0;
+}
+
+export interface RiepilogoAvvisi {
+  /** Gruppo `avviso` in stato nuovo o visto. */
+  da_guardare: number;
+  /** Fra quelli da guardare, gravità 1. */
+  gravita_alta: number;
+  informative: number;
+  chiusi: number;
+  /** Percentuale di pacchetti persi sui collector con Suricata; null se nessuno ha dato i numeri. */
+  persi_percentuale: number | null;
+}
+
+/** I numeri in cima alla pagina, per il periodo (non dipendono da ricerca e pagina). */
+export function riepilogoAvvisi(d: Database.Database, giorni: number): RiepilogoAvvisi {
+  const g = Math.max(1, Math.min(GIORNI_AVVISI, Math.trunc(giorni)));
+  const righe = d.prepare(`
+    SELECT a.sid, a.gravita, a.client, a.stato, f.testo AS testo
+    FROM traffico_avvisi a LEFT JOIN traffico_firme f ON f.sid = a.sid
+    WHERE a.ultima_vista >= datetime('now', ?)`).all(`-${g} days`) as { sid: number; gravita: number; client: string; stato: StatoAvviso; testo: string | null }[];
+  const r: RiepilogoAvvisi = { da_guardare: 0, gravita_alta: 0, informative: 0, chiusi: 0, persi_percentuale: null };
+  for (const x of righe) {
+    const gruppo = gruppoAvviso({ sid: x.sid, gravita: x.gravita, testo: x.testo, clientInterno: indirizzoInterno(x.client) });
+    if (!APERTI.has(x.stato)) r.chiusi++;
+    else if (gruppo === "informativa") r.informative++;
+    else { r.da_guardare++; if (x.gravita === 1) r.gravita_alta++; }
+  }
+  const p = d.prepare(`SELECT COALESCE(SUM(suricata_persi), 0) AS persi, COALESCE(SUM(suricata_visti), 0) AS visti, COUNT(*) AS n
+    FROM traffico_collector WHERE suricata IN ('attivo', 'fermo') AND suricata_visti IS NOT NULL`).get() as { persi: number; visti: number; n: number };
+  if (p.n > 0 && p.visti > 0) r.persi_percentuale = Math.round((p.persi / p.visti) * 1000) / 10;
+  return r;
 }

@@ -164,6 +164,8 @@ const collegamentiSubItems: readonly SubItem[] = [
 // scansioni di IPAM, collector e apparati, sonda sul trunk.
 const trafficoSubItems: readonly SubItem[] = [
   { href: "/traffico", label: "Traffico", icon: ArrowLeftRight },
+  { href: "/traffico/avvisi", label: "Avvisi di rete", icon: Siren },
+  { href: "/traffico/regole", label: "Regole", icon: ListOrdered },
   { href: "/servizi-rete", label: "Porte e servizi", icon: Plug },
   { href: "/arp-table/trunk", label: "Rete rilevata", icon: Radio },
 ];
@@ -811,6 +813,8 @@ export function Sidebar() {
     if (href === "/vulnerabilities" && pathname.startsWith("/vulnerabilities/scansioni")) return false;
     // Sulle Reti dal trunk non si accende anche «Tabella ARP».
     if (href === "/arp-table" && pathname.startsWith("/arp-table/trunk")) return false;
+    // «Traffico» è la pagina madre: su «Avvisi di rete» e «Regole» (sue sorelle nel menu) non si accende.
+    if (href === "/traffico") return pathname === "/traffico";
     return pathname.startsWith(href);
   };
   const closeMobile = () => setMobileOpen(false);

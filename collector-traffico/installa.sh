@@ -137,8 +137,12 @@ systemctl disable --now pmacctd.service nfacctd.service sfacctd.service uacctd.s
 id collector >/dev/null 2>&1 || useradd --system --home-dir "$DATI" --shell /usr/sbin/nologin collector
 install -d -m 750 -o root -g collector "$CONF"
 install -d -m 750 -o collector -g collector "$DATI" "$DATI/in" "$DATI/zeek"
-# Richiesta e stato delle regole di Suricata: l'API (collector) scrive richiesta.json, l'applicatore (root) scrive stato.json.
+# Richiesta delle regole di Suricata: l'API (collector) scrive richiesta.json, e basta. Root NON scrive qui dentro (un
+# collegamento messo da collector farebbe cambiare i permessi di un file di sistema): lo stato sta in una cartella di root.
 install -d -m 770 -o collector -g collector "$DATI/regole"
+install -d -m 755 -o root -g root /var/lib/collector-regole
+# Lo stato di prima stava in regole/stato.json: ora e' ignorato (si toglie; un'applicazione nuova lo riscrive nel posto giusto).
+rm -f "$DATI/regole/stato.json"
 
 if [ "$QUI" != "$APP" ]; then
   install -d "$APP"

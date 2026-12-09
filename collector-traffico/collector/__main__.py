@@ -181,11 +181,8 @@ def main() -> int:
     cartella_regole = os.path.join(dati, "regole")
     if gettone_scrittura:
         os.makedirs(cartella_regole, exist_ok=True)
-        try:
-            if regole.chiudi_interrotta(os.path.join(cartella_regole, "stato.json")):
-                print("collector: un'applicazione di regole era rimasta a metà: segnata come interrotta", file=sys.stderr, flush=True)
-        except OSError as e:
-            print(f"collector: stato delle regole non aggiornabile ({type(e).__name__})", file=sys.stderr, flush=True)
+        # lo stato sta in una cartella di root (`/var/lib/collector-regole`): l'API lo legge e basta; un `in_applicazione`
+        # morto lo corregge l'applicatore al giro dopo, e intanto l'API lo racconta già come «interrotta»
 
     profilo = os.environ.get("PROFILO", "leggero")
     cartella_zeek = os.path.join(dati, "zeek")
@@ -205,6 +202,7 @@ def main() -> int:
         indirizzo=os.environ.get("ASCOLTA", "0.0.0.0"), porta=int(os.environ.get("PORTA", api.PORTA)),
         certificato=os.path.join(conf, "cert.pem"), chiave=os.path.join(conf, "chiave.pem"),
         gettone_scrittura=gettone_scrittura, cartella_regole=cartella_regole,
+        cartella_stato=os.environ.get("STATO_REGOLE", "/var/lib/collector-regole"),
     )
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     print(f"collector: avviato, scheda in mirror {'presente' if scheda else 'NON configurata'}, "

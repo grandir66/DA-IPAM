@@ -2,7 +2,8 @@
 
 Si scrive in un solo posto, `PUT /v1/regole/scelte`, e solo col gettone di SCRITTURA (un secondo file, a parte): l'API
 valida il documento e lo mette in `regole/richiesta.json` (scrittura atomica). Non lancia comandi: ci pensa l'applicatore
-(root, vedi `regole.py`). I due gettoni non si scambiano: quello di lettura su una rotta di scrittura dà 401 e viceversa.
+(root, vedi `regole.py`), che scrive lo stato in una cartella di root (`cartella_stato`): l'API lo legge soltanto.
+Senza Suricata acceso (PROFILO=avanzato e SURICATA=1) nessuno applicherebbe la richiesta: 409. I due gettoni non si scambiano: quello di lettura su una rotta di scrittura dà 401 e viceversa.
 
 Chi legge (IPAM) tiene il cursore: `GET /v1/coppie?dopo=<seq>`. Il collector non conosce IPAM.
 Nei log non finisce niente delle richieste (niente IP, niente gettoni).
@@ -72,7 +73,8 @@ def _senza_doppioni(coppie: list[tuple[str, object]]) -> dict:
 def crea_server(percorso_db: str, gettone: str, nome: str, avviato: str,
                 indirizzo: str = "0.0.0.0", porta: int = PORTA,
                 certificato: str | None = None, chiave: str | None = None,
-                gettone_scrittura: str = "", cartella_regole: str = "") -> ThreadingHTTPServer:
+                gettone_scrittura: str = "", cartella_regole: str = "",
+                cartella_stato: str = "/var/lib/collector-regole") -> ThreadingHTTPServer:
     """Il server pronto (non ancora in ascolto attivo: chi chiama fa `serve_forever`).
     Senza certificato parla HTTP: serve solo alle prove.
     Senza `gettone_scrittura` (o senza `cartella_regole`) ogni rotta di scrittura risponde 404, come se non esistesse."""
@@ -83,7 +85,7 @@ def crea_server(percorso_db: str, gettone: str, nome: str, avviato: str,
     atteso = f"Bearer {gettone}".encode()
     atteso_scrittura = f"Bearer {gettone_scrittura}".encode() if gettone_scrittura and cartella_regole else b""
     percorso_richiesta = os.path.join(cartella_regole, "richiesta.json") if cartella_regole else ""
-    percorso_stato = os.path.join(cartella_regole, "stato.json") if cartella_regole else ""
+    percorso_stato = os.path.join(cartella_stato, "stato.json") if cartella_stato else ""
 
     class Richiesta(BaseHTTPRequestHandler):
         server_version = "collector"
@@ -143,6 +145,9 @@ def crea_server(percorso_db: str, gettone: str, nome: str, avviato: str,
             errori = regole.valida(documento)
             if errori:
                 self._rispondi(422, {"errore": "documento rifiutato", "motivi": errori[:20]})
+                return
+            if os.environ.get("PROFILO", "leggero") != "avanzato" or os.environ.get("SURICATA", "0") != "1":
+                self._rispondi(409, {"errore": "suricata spento su questo collector"})
                 return
             stato = regole.leggi_stato(percorso_stato)
             applicata = stato.get("versione_applicata")
@@ -211,7 +216,7 @@ def crea_server(percorso_db: str, gettone: str, nome: str, avviato: str,
                             "anomalie_flusso": _anomalie(db),
                         })
                     elif url.path == "/v1/regole/stato":
-                        self._rispondi(200, regole.stato_pubblico(regole.leggi_stato(percorso_stato)))
+                        self._rispondi(200, regole.stato_pubblico(regole.stato_visto(percorso_stato)))
                     elif url.path in LETTURE:
                         q = parse_qs(url.query)
                         dopo, limite = _intero(q, "dopo", 0), _intero(q, "limite", 1000)

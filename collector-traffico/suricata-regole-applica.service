@@ -5,11 +5,16 @@ After=network-online.target
 [Service]
 Type=oneshot
 # Rilegge e ri-valida richiesta.json (non si fida dell'altro utente), prova con suricata -T e solo allora sostituisce
-# le scelte vive e RIAVVIA suricata-collector. L'esito sta in /var/lib/collector-traffico/regole/stato.json.
+# le scelte vive e RIAVVIA suricata-collector. L'esito sta in /var/lib/collector-regole/stato.json (cartella di root:
+# l'utente collector non ci scrive; in regole/ c'e' solo richiesta.json). UNA richiesta per esecuzione.
 WorkingDirectory=/opt/collector-traffico
 Environment=PYTHONDONTWRITEBYTECODE=1
 ExecStart=/usr/bin/python3 -m collector.regole applica
 PrivateTmp=yes
 ProtectHome=yes
-# suricata-update scarica e puo' durare: sopra il suo tetto (600 s) piu' la prova (180 s)
-TimeoutStartSec=1200
+# Caso peggiore di una richiesta (collector/regole.py, PEGGIORE_CASO_S = 2070 s): attesa del blocco tenuto da
+# aggiorna-regole.sh (900) + elenco fonti (30) + 6 fonti (180) + suricata-update (600) + prova -T -v (180) + ripristino
+# delle 6 fonti (180). Il valore e' TIMEOUT_UNITA_S (una prova li tiene uguali); INTERROTTA_DOPO_S e' piu' grande.
+TimeoutStartSec=2400
+# Dopo SIGTERM l'applicatore rimette regole e fonti di prima (fino a 6 comandi da 30 s): gli si lascia il tempo.
+TimeoutStopSec=300

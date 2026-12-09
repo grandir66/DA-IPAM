@@ -50,6 +50,7 @@ ESITO="$(suricata -T -c /etc/suricata/suricata.yaml "${PROVA[@]}" 2>&1)" || {
 
 # Solo ora si riavvia. Se il freno sul disco e' tirato o SURICATA=0, l'ExecCondition dell'unita' lo lascia spento.
 systemctl restart suricata-collector.service
-# La data dell'ultimo scaricamento va nello stato delle regole (/v1/regole/stato); se non si scrive, lo si dice.
+# La data dell'ultimo scaricamento va nello stato delle regole (/var/lib/collector-regole/stato.json, di root, letto da
+# /v1/regole/stato); se non si scrive, lo si dice.
 (cd /opt/collector-traffico && python3 -m collector.regole scaricato) || echo "stato.json: data dello scaricamento non scritta" >&2
 echo "regole aggiornate, Suricata riavviato."

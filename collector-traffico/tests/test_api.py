@@ -2,6 +2,7 @@ import json
 import os
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -115,15 +116,31 @@ class Api(unittest.TestCase):
 class ApiScrittura(unittest.TestCase):
     """Il gettone di scrittura (S3): PUT /v1/regole/scelte, /v1/regole/stato, /v1/firme."""
 
-    def avvia(self, gettone_scrittura="scrittura-di-prova", con_cartella=True):
+    @staticmethod
+    def _rimetti(chiave, valore):
+        if valore is None:
+            os.environ.pop(chiave, None)
+        else:
+            os.environ[chiave] = valore
+
+    def avvia(self, gettone_scrittura="scrittura-di-prova", con_cartella=True, suricata_acceso=True):
         self.dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.dir.cleanup)
         self.regole = os.path.join(self.dir.name, "regole")
         os.makedirs(self.regole)
+        self.stato_dir = os.path.join(self.dir.name, "stato")   # di root: l'API lo legge e basta
+        os.makedirs(self.stato_dir)
+        for k, v in ({"PROFILO": "avanzato", "SURICATA": "1"} if suricata_acceso else {"PROFILO": "leggero"}).items():
+            self.addCleanup(self._rimetti, k, os.environ.get(k))
+            os.environ[k] = v
+        if not suricata_acceso:
+            self.addCleanup(self._rimetti, "SURICATA", os.environ.get("SURICATA"))
+            os.environ.pop("SURICATA", None)
         self.db = os.path.join(self.dir.name, "c.db")
         archivio.apri(self.db).close()
         self.srv = api.crea_server(self.db, "lettura-di-prova", "banco", "2026-12-09 10:00:00", "127.0.0.1", 0,
-                                   gettone_scrittura=gettone_scrittura, cartella_regole=self.regole if con_cartella else "")
+                                   gettone_scrittura=gettone_scrittura, cartella_regole=self.regole if con_cartella else "",
+                                   cartella_stato=self.stato_dir)
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
         self.addCleanup(self.srv.server_close)
         self.addCleanup(self.srv.shutdown)
@@ -194,7 +211,7 @@ class ApiScrittura(unittest.TestCase):
 
     def test_versione_non_maggiore_e_409(self):
         self.avvia()
-        with open(os.path.join(self.regole, "stato.json"), "w") as f:
+        with open(os.path.join(self.stato_dir, "stato.json"), "w") as f:
             json.dump({"versione_applicata": 7}, f)
         self.assertEqual(self.chiedi("PUT", "/v1/regole/scelte", "scrittura-di-prova", self.documento(versione=7))[0], 409)
         self.assertEqual(self.chiedi("PUT", "/v1/regole/scelte", "scrittura-di-prova", self.documento(versione=6))[0], 409)
@@ -202,9 +219,32 @@ class ApiScrittura(unittest.TestCase):
 
     def test_applicazione_in_corso_e_409(self):
         self.avvia()
-        with open(os.path.join(self.regole, "stato.json"), "w") as f:
+        with open(os.path.join(self.stato_dir, "stato.json"), "w") as f:
             json.dump({"versione_applicata": 1, "in_applicazione": True}, f)
         self.assertEqual(self.chiedi("PUT", "/v1/regole/scelte", "scrittura-di-prova", self.documento(versione=2))[0], 409)
+
+    def test_senza_suricata_acceso_il_put_e_409_e_non_scrive(self):
+        self.avvia(suricata_acceso=False)
+        codice, r = self.chiedi("PUT", "/v1/regole/scelte", "scrittura-di-prova", self.documento())
+        self.assertEqual((codice, r["errore"]), (409, "suricata spento su questo collector"))
+        self.assertEqual(os.listdir(self.regole), [])
+        os.environ["PROFILO"], os.environ["SURICATA"] = "leggero", "1"   # acceso ma profilo leggero: spento lo stesso
+        self.assertEqual(self.chiedi("PUT", "/v1/regole/scelte", "scrittura-di-prova", self.documento())[0], 409)
+        os.environ["PROFILO"], os.environ["SURICATA"] = "avanzato", "0"
+        self.assertEqual(self.chiedi("PUT", "/v1/regole/scelte", "scrittura-di-prova", self.documento())[0], 409)
+        self.assertEqual(os.listdir(self.regole), [])
+
+    def test_applicazione_morta_si_racconta_interrotta(self):
+        from collector import regole
+        self.avvia()
+        percorso = os.path.join(self.stato_dir, "stato.json")
+        with open(percorso, "w") as f:
+            json.dump({"versione_applicata": 1, "in_applicazione": True}, f)
+        vecchio = time.time() - regole.INTERROTTA_DOPO_S - 5
+        os.utime(percorso, (vecchio, vecchio))
+        s = self.chiedi("GET", "/v1/regole/stato", "lettura-di-prova")[1]
+        self.assertEqual((s["in_applicazione"], "interrotta" in s["errore"]), (False, True))
+        self.assertEqual(self.chiedi("PUT", "/v1/regole/scelte", "scrittura-di-prova", self.documento(versione=2))[0], 202)
 
     def _grezza(self, intestazioni, corpo=b""):
         import http.client
@@ -239,7 +279,7 @@ class ApiScrittura(unittest.TestCase):
         self.avvia()
         codice, s = self.chiedi("GET", "/v1/regole/stato", "lettura-di-prova")
         self.assertEqual((codice, s["versione_applicata"], s["in_applicazione"], s["errore"]), (200, None, False, None))
-        with open(os.path.join(self.regole, "stato.json"), "w") as f:
+        with open(os.path.join(self.stato_dir, "stato.json"), "w") as f:
             json.dump({"versione_chiesta": 3, "versione_applicata": 2, "errore": "x", "richiesta_sha256": "interna"}, f)
         s = self.chiedi("GET", "/v1/regole/stato", "lettura-di-prova")[1]
         self.assertEqual((s["versione_chiesta"], s["versione_applicata"], s["errore"]), (3, 2, "x"))

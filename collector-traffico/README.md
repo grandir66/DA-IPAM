@@ -60,20 +60,26 @@ Ogni richiesta vuole il gettone; senza: 401.
   `seq` cambia solo se cambiano `rev`, `accesa` o `testo`. `fonte` è vuota: il file unito non dice da dove viene la regola.
 - `GET /v1/regole/stato` → `{versione_chiesta, versione_applicata, applicata_il, caricate, fallite, errore,
   ultimo_scaricamento, in_applicazione}` (valori nulli se non c'è mai stata una richiesta). `caricate`/`fallite` vengono
-  dalla riga dei conteggi di `suricata -T` (nulli se la riga non si trova).
+  dalla riga dei conteggi di `suricata -T -v` (nulli se la riga non si trova; `fallite` > 0 non fa fallire
+  l'applicazione, è solo riportato). Lo stato sta in `/var/lib/collector-regole/stato.json` (root:root, 755), il file di
+  blocco in `/run/collector-regole.lock`: root non scrive mai in `regole/`, che è di `collector` e contiene solo
+  `richiesta.json`.
 - `PUT /v1/regole/scelte` → `202 {versione, stato: "in_applicazione"}`. **Secondo gettone**, di scrittura, in
   `/etc/collector-traffico/gettone-scrittura` (generato da `installa.sh`, mai stampato): è l'unico che vale qui e non vale
   per le letture; il gettone di lettura su questa rotta dà 401. Senza quel file ogni rotta di scrittura (`PUT`, `DELETE`)
   risponde 404. L'API valida e scrive `regole/richiesta.json` (atomico) e basta: l'applicatore (`suricata-regole-applica`,
   root, partito dall'unità `.path`) ri-valida, genera i file, lancia `suricata-update` e `suricata -T`, e solo se passa
   sostituisce `/etc/collector-traffico/suricata/scelte/` e **riavvia** `suricata-collector` (mai la ricarica a caldo).
-  Se non passa le regole di prima tornano e `errore` dice perché. I file di serie (`disable.conf`, `modify.conf`: drop e
+  Se non passa (o arriva SIGTERM) le regole **e le fonti** di prima tornano e `errore` dice perché. Una richiesta per
+  esecuzione. **Contratto di rimando**: la richiesta si segna «già trattata» solo dopo un'applicazione riuscita o un rifiuto
+  di validazione; dopo un guasto di rete, di scarica o di `suricata -T` la stessa richiesta rimandata si riprova. I file di serie (`disable.conf`, `modify.conf`: drop e
   reject restano avvisi) valgono sempre, le scelte si sommano. Il timer giornaliero usa le scelte vive.
   Documento: `versione, home_net, fonti, spente, accese, soglie, soppressioni, nostre` (tutte le chiavi, nessuna in più).
   Rifiutato (422): `home_net` vuoto, non CIDR o `/0`; fonti fuori dall'elenco chiuso; `spente`/`accese` che non siano un
   sid o `group:<file>` (mai `re:`); regole `nostre` con azione diversa da `alert`, con `lua`/`luajit`/`dataset`/`datarep`/
   `filestore`, su più righe, o con sid fuori da 1.000.000-1.999.999; limiti di numero e di valore. 400 se non è JSON, 409 se
-  la `versione` non supera quella applicata o se un'applicazione è in corso, 411 senza `Content-Length`, 413 oltre 1 MB.
+  la `versione` non supera quella applicata, se un'applicazione è in corso o se Suricata è spento su questo collector
+  (`PROFILO` non `avanzato` o `SURICATA` non `1`: nessuno applicherebbe la richiesta), 411 senza `Content-Length`, 413 oltre 1 MB.
 - Suricata ruota da solo `eve-AAAAMMGG-HHMMSS.json` ogni 5 minuti; il collector legge e cancella tutti tranne il più
   recente (`collector/eve_adattatore.py`), senza mandare segnali a Suricata.
 

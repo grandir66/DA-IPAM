@@ -7,8 +7,11 @@ Vista rossa (09/12/2026): senza il controllo dell'esito di `suricata -T` in `reg
 import copy
 import json
 import os
+import shutil
+import signal
 import subprocess
 import tempfile
+import time
 import unittest
 
 from collector import archivio, regole
@@ -77,13 +80,42 @@ class Valida(unittest.TestCase):
         self.assertEqual(regole.valida(buono(nostre=[REGOLA.replace("1000001", "1999999")], versione=2**40)), [])
         self.assertEqual(regole.valida(buono(soppressioni=[{"sid": 4294967295, "per": "by_dst", "ip": "2001:db8::/32"}])), [])
 
+    def test_cifre_non_ascii_e_a_capo_finale_rifiutati(self):
+        casi = {
+            "sid con a capo": buono(spente=["123\n"]),
+            "sid in cifre arabe": buono(spente=["\u0661\u0662\u0663"]),
+            "accese con a capo": buono(accese=["2002087\n"]),
+            "group con a capo": buono(spente=["group:emerging-info.rules\n"]),
+            "sid della regola in cifre non ASCII": buono(nostre=[REGOLA.replace("1000001", "\u0661\u0660\u0660\u0660\u0660\u0660\u0661")]),
+            "rev in cifre non ASCII": buono(nostre=[REGOLA.replace("rev:1", "rev:\u0661")]),
+        }
+        for nome, doc in casi.items():
+            with self.subTest(nome):
+                self.assertTrue(regole.valida(doc), f"{nome}: doveva essere rifiutato")
+
+    def test_tempi_coerenti_con_l_unita(self):
+        unita = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "suricata-regole-applica.service")
+        with open(unita, encoding="utf-8") as f:
+            righe = [r.strip() for r in f if r.startswith("TimeoutStartSec=")]
+        self.assertEqual(righe, [f"TimeoutStartSec={regole.TIMEOUT_UNITA_S}"])
+        self.assertLessEqual(regole.PEGGIORE_CASO_S, regole.TIMEOUT_UNITA_S)
+        self.assertGreater(regole.INTERROTTA_DOPO_S, regole.TIMEOUT_UNITA_S)
+
+
+SCONOSCIUTE = object()
+
 
 class Fake:
     """Doppio di subprocess.run: registra i comandi; `suricata -T` e il resto si comandano da fuori."""
 
-    def __init__(self, rules, prova_ok=True, uscita_prova="", restart_ok=True, update_ok=True):
+    def __init__(self, rules, prova_ok=True, uscita_prova="", restart_ok=True, update_ok=True, accese=None,
+                 fonte_rotta=None, durante_prova=None):
         self.rules, self.prova_ok, self.uscita_prova = rules, prova_ok, uscita_prova
         self.restart_ok, self.update_ok = restart_ok, update_ok
+        # fonti accese ora (default: la sola di serie); SCONOSCIUTE = uscita di list-enabled-sources non riconoscibile
+        self.accese = ["et/open"] if accese is None else accese
+        self.fonte_rotta = fonte_rotta  # enable-source di questa fonte esce con 1
+        self.durante_prova = durante_prova  # chiamato dentro `suricata -T`
         self.chiamate: list[list[str]] = []
 
     def __call__(self, comando, **kw):
@@ -91,13 +123,23 @@ class Fake:
         self.chiamate.append(comando)
         prog = os.path.basename(comando[0])
         rc, out = 0, ""
-        if prog == "suricata-update" and "--no-reload" in comando:
+        if prog == "suricata-update" and comando[1] == "list-enabled-sources":
+            if self.accese is not SCONOSCIUTE:
+                out = "Enabled sources:\n" + "".join(f"  - {f}\n" for f in self.accese) if self.accese else "No enabled sources.\n"
+        elif prog == "suricata-update" and comando[1].endswith("-source"):
+            if comando[1] == "enable-source" and comando[2] == self.fonte_rotta:
+                rc, out = 1, "<Error> -- fonte non trovata"
+            elif self.accese is not SCONOSCIUTE:
+                (self.accese.append if comando[1] == "enable-source" else self.accese.remove)(comando[2])
+        elif prog == "suricata-update" and "--no-reload" in comando:
             if not self.update_ok:
                 rc, out = 1, "<Error> -- download fallito"
             else:  # il vero suricata-update riscrive il file di regole
                 with open(self.rules, "w") as f:
                     f.write("regole NUOVE\n")
         elif prog == "suricata":
+            if self.durante_prova:
+                self.durante_prova()
             rc = 0 if self.prova_ok else 1
             out = self.uscita_prova
         elif prog == "systemctl" and not self.restart_ok:
@@ -114,7 +156,9 @@ class Applica(unittest.TestCase):
         r = self.d.name
         self.p = regole.Percorsi(conf=os.path.join(r, "etc"), dati=os.path.join(r, "var"),
                                  file_regole=os.path.join(r, "suricata.rules"),
-                                 suricata_yaml=os.path.join(r, "suricata.yaml"), lock=os.path.join(r, "lock"))
+                                 suricata_yaml=os.path.join(r, "suricata.yaml"), lock=os.path.join(r, "lock"),
+                                 stato_dir=os.path.join(r, "stato"))   # cartella di root, fuori da `regole/`
+        os.makedirs(self.p.stato_dir, mode=0o755)
         os.makedirs(self.p.serie)
         os.makedirs(self.p.cartella_regole)
         for nome, testo in (("disable.conf", "re:msg:\"SURICATA \"\n2016149\n"), ("modify.conf", "re:. ^(drop|reject) alert\n"),
@@ -194,7 +238,7 @@ class Applica(unittest.TestCase):
 
     def test_i_file_di_serie_restano_applicati_e_le_fonti_si_allineano(self):
         self.chiedi(buono(versione=4, fonti=["et/open", "oisf/trafficid"]))
-        fake = Fake(self.p.file_regole, uscita_prova="1 rules successfully loaded, 0 rules failed")
+        fake = Fake(self.p.file_regole, uscita_prova="1 rules successfully loaded, 0 rules failed", accese=["stamus/lateral"])
         regole.applica(self.p, fake)
         update = [c for c in fake.chiamate if "--no-reload" in c][0]
         # suricata-update prende un file per tipo: quello unito contiene la serie e le scelte
@@ -280,13 +324,13 @@ class Applica(unittest.TestCase):
         self.assertEqual((s["versione_applicata"], "FileNotFoundError" in s["errore"]), (3, True))
         self.assertEqual(self.rules(), "regole VECCHIE\n")
 
-    def test_interrotta_dopo_15_minuti(self):
+    def test_interrotta_dopo_il_tetto_dell_unita(self):
         s = {**regole.leggi_stato(self.p.stato), "in_applicazione": True, "versione_chiesta": 4}
         regole.scrivi_atomico(self.p.stato, json.dumps(s).encode())
         ora = os.path.getmtime(self.p.stato)
-        self.assertFalse(regole.chiudi_interrotta(self.p.stato, adesso=ora + 600))
+        self.assertFalse(regole.chiudi_interrotta(self.p.stato, adesso=ora + regole.INTERROTTA_DOPO_S - 1))
         self.assertTrue(regole.leggi_stato(self.p.stato)["in_applicazione"])
-        self.assertTrue(regole.chiudi_interrotta(self.p.stato, adesso=ora + 901))
+        self.assertTrue(regole.chiudi_interrotta(self.p.stato, adesso=ora + regole.INTERROTTA_DOPO_S + 1))
         s = regole.leggi_stato(self.p.stato)
         self.assertFalse(s["in_applicazione"])
         self.assertIn("interrotta", s["errore"])
@@ -302,6 +346,238 @@ class Applica(unittest.TestCase):
         regole.applica(self.p, fake)
         for c in fake.chiamate:
             self.assertFalse(any("touch" in a or "`" in a for a in c), c)
+
+    # ---- root non si fida dell'albero di `collector` (passo S3, correzioni dalla revisione)
+
+    def senza_blocco(self, secondi=5):
+        """Una FIFO non deve bloccare: se si blocca, l'allarme fa fallire la prova invece di appenderla."""
+        def scatta(*_):
+            raise AssertionError("l'applicatore si e' bloccato")
+        vecchio = signal.signal(signal.SIGALRM, scatta)
+        signal.alarm(secondi)
+        self.addCleanup(signal.signal, signal.SIGALRM, vecchio)
+        self.addCleanup(signal.alarm, 0)
+
+    def test_collegamento_al_posto_della_richiesta_non_si_segue(self):
+        bersaglio = os.path.join(self.d.name, "bersaglio.json")
+        with open(bersaglio, "w") as f:
+            json.dump(buono(versione=4), f)          # un documento buono: se lo seguisse, lo applicherebbe
+        os.symlink(bersaglio, self.p.richiesta)
+        fake = Fake(self.p.file_regole)
+        regole.applica(self.p, fake)
+        self.assertEqual(fake.chiamate, [])
+        self.assertIn("collegamento", regole.leggi_stato(self.p.stato)["errore"])
+        self.assertEqual(self.rules(), "regole VECCHIE\n")
+
+    def test_fifo_al_posto_della_richiesta_non_blocca(self):
+        self.senza_blocco()
+        os.mkfifo(self.p.richiesta)
+        fake = Fake(self.p.file_regole)
+        regole.applica(self.p, fake)
+        self.assertEqual(fake.chiamate, [])
+        self.assertIn("non è un file regolare", regole.leggi_stato(self.p.stato)["errore"])
+
+    def test_cartella_regole_che_e_un_collegamento_si_rifiuta(self):
+        altra = os.path.join(self.d.name, "altra")
+        os.makedirs(altra)
+        with open(os.path.join(altra, "richiesta.json"), "w") as f:
+            json.dump(buono(versione=4), f)
+        os.unlink(self.p.richiesta) if os.path.exists(self.p.richiesta) else None
+        os.rmdir(self.p.cartella_regole)
+        os.symlink(altra, self.p.cartella_regole)
+        fake = Fake(self.p.file_regole)
+        regole.applica(self.p, fake)
+        self.assertEqual(fake.chiamate, [])
+        self.assertIn("collegamento", regole.leggi_stato(self.p.stato)["errore"])
+
+    def test_proprietario_non_ammesso_si_rifiuta(self):
+        self.chiedi(buono(versione=4))
+        self.p.proprietari = (os.getuid() + 1,)
+        fake = Fake(self.p.file_regole)
+        regole.applica(self.p, fake)
+        self.assertEqual(fake.chiamate, [])
+        self.assertIn("proprietario", regole.leggi_stato(self.p.stato)["errore"])
+
+    def test_richiesta_oltre_un_mega_si_rifiuta(self):
+        with open(self.p.richiesta, "wb") as f:
+            f.write(b" " * (regole.MAX_CORPO + 1))
+        fake = Fake(self.p.file_regole)
+        regole.applica(self.p, fake)
+        self.assertEqual(fake.chiamate, [])
+        self.assertIn("1 MB", regole.leggi_stato(self.p.stato)["errore"])
+
+    def test_root_non_scrive_in_regole(self):
+        self.chiedi(buono(versione=4))
+        regole.applica(self.p, Fake(self.p.file_regole, uscita_prova="1 rules successfully loaded, 0 rules failed"))
+        self.assertEqual(os.listdir(self.p.cartella_regole), ["richiesta.json"])
+        self.assertTrue(os.path.isfile(self.p.stato))
+        self.assertTrue(self.p.stato.startswith(self.p.stato_dir + os.sep))
+        self.assertFalse(self.p.stato_dir.startswith(self.p.dati))
+
+    def test_stato_fifo_o_rotto_o_enorme_da_stato_vuoto_senza_bloccare(self):
+        self.senza_blocco()
+        os.unlink(self.p.stato)
+        os.mkfifo(self.p.stato)
+        self.assertEqual(regole.leggi_stato(self.p.stato)["versione_applicata"], None)
+        os.unlink(self.p.stato)
+        for contenuto in (b"{rotto", b"[1]", b"\xff\xfe", b" " * (regole.MAX_CORPO + 1)):
+            with open(self.p.stato, "wb") as f:
+                f.write(contenuto)
+            s = regole.leggi_stato(self.p.stato)
+            self.assertEqual((s["versione_applicata"], bool(s["errore"])), (None, True), contenuto[:10])
+
+    def test_scrivi_atomico_da_i_permessi_sul_descrittore(self):
+        percorso = os.path.join(self.d.name, "x.json")
+        vero = os.chmod
+
+        def mai(*a, **k):
+            raise AssertionError("chmod per percorso")
+        os.chmod = mai
+        try:
+            regole.scrivi_atomico(percorso, b"{}", 0o640)
+        finally:
+            os.chmod = vero
+        self.assertEqual(os.stat(percorso).st_mode & 0o777, 0o640)
+        self.assertEqual(os.listdir(self.d.name).count("x.json"), 1)
+        self.assertEqual([n for n in os.listdir(self.d.name) if n.startswith(".tmp-")], [])
+
+    def test_cartella_di_stato_collegamento_o_scrivibile_si_rifiuta(self):
+        altra = os.path.join(self.d.name, "altra-stato")
+        os.makedirs(altra)
+        shutil.rmtree(self.p.stato_dir)
+        os.symlink(altra, self.p.stato_dir)
+        with self.assertRaises(regole.ErroreApplicazione):
+            regole.prepara_cartella_stato(self.p)
+        os.unlink(self.p.stato_dir)
+        os.makedirs(self.p.stato_dir, mode=0o777)
+        os.chmod(self.p.stato_dir, 0o777)
+        with self.assertRaises(regole.ErroreApplicazione):
+            regole.prepara_cartella_stato(self.p)
+        os.chmod(self.p.stato_dir, 0o755)
+        regole.prepara_cartella_stato(self.p)
+
+    def test_la_cartella_di_stato_si_crea_se_manca(self):
+        shutil.rmtree(self.p.stato_dir)
+        regole.applica(self.p, Fake(self.p.file_regole))
+        self.assertEqual(os.stat(self.p.stato_dir).st_mode & 0o777, 0o755)
+
+    # ---- SIGTERM, fonti, rimando, conteggi
+
+    def test_sigterm_durante_l_applicazione_rimette_regole_e_fonti(self):
+        self.chiedi(buono(versione=4, fonti=["et/open", "oisf/trafficid"]))
+
+        def segnale():
+            os.kill(os.getpid(), signal.SIGTERM)
+            time.sleep(2)   # il gestore solleva qui dentro
+
+        fake = Fake(self.p.file_regole, accese=["et/open", "stamus/lateral"], durante_prova=segnale)
+        with regole.gestisci_segnali():
+            regole.applica(self.p, fake)
+        self.assertEqual(self.rules(), "regole VECCHIE\n")
+        self.assertEqual(self.file_viva("versione"), "3\n")
+        self.assertFalse(os.path.exists(self.p.scelte + ".nuova"))
+        self.assertEqual(fake.riavvii(), [])
+        self.assertEqual(sorted(fake.accese), ["et/open", "stamus/lateral"])   # fonti com'erano
+        s = regole.leggi_stato(self.p.stato)
+        self.assertEqual((s["versione_applicata"], s["in_applicazione"]), (3, False))
+        self.assertIn("interrotta", s["errore"])
+        self.assertEqual(signal.getsignal(signal.SIGTERM), signal.SIG_DFL)   # gestore tolto
+
+    def test_fonte_che_non_si_accende_e_un_fallimento_e_le_fonti_tornano(self):
+        self.chiedi(buono(versione=4, fonti=["et/open", "oisf/trafficid", "stamus/lateral"]))
+        fake = Fake(self.p.file_regole, accese=["et/open", "sslbl/ja3-fingerprints"], fonte_rotta="stamus/lateral")
+        regole.applica(self.p, fake)
+        s = regole.leggi_stato(self.p.stato)
+        self.assertEqual(s["versione_applicata"], 3)
+        self.assertIn("enable-source stamus/lateral", s["errore"])
+        self.assertEqual(sorted(fake.accese), ["et/open", "sslbl/ja3-fingerprints"])   # oisf riportata com'era
+        self.assertEqual(self.rules(), "regole VECCHIE\n")
+        self.assertEqual(self.file_viva("versione"), "3\n")
+        self.assertEqual(fake.riavvii(), [])
+        self.assertFalse([c for c in fake.chiamate if "--no-reload" in c])    # non e' arrivata alla scarica
+
+    def test_fonti_accese_e_spente_tornano_dopo_un_guasto_dopo_di_loro(self):
+        self.chiedi(buono(versione=4, fonti=["et/open", "oisf/trafficid"]))
+        fake = Fake(self.p.file_regole, accese=["et/open", "stamus/lateral"], update_ok=False)
+        regole.applica(self.p, fake)
+        self.assertEqual(sorted(fake.accese), ["et/open", "stamus/lateral"])
+        ops = [(c[1], c[2]) for c in fake.chiamate if len(c) == 3 and c[1].endswith("-source")]
+        self.assertEqual(ops, [("enable-source", "oisf/trafficid"), ("disable-source", "stamus/lateral"),
+                               ("enable-source", "stamus/lateral"), ("disable-source", "oisf/trafficid")])
+
+    def test_si_toccano_solo_le_fonti_che_cambiano(self):
+        self.chiedi(buono(versione=4, fonti=["et/open"]))
+        fake = Fake(self.p.file_regole, accese=["et/open"], uscita_prova="1 rules successfully loaded, 0 rules failed")
+        regole.applica(self.p, fake)
+        self.assertEqual([c for c in fake.chiamate if len(c) == 3 and c[1].endswith("-source")], [])
+
+    def test_elenco_delle_fonti_sconosciuto_accende_le_chieste_e_lo_dice(self):
+        self.chiedi(buono(versione=4, fonti=["et/open", "oisf/trafficid"]))
+        fake = Fake(self.p.file_regole, accese=SCONOSCIUTE, uscita_prova="1 rules successfully loaded, 0 rules failed")
+        regole.applica(self.p, fake)
+        ops = {(c[1], c[2]) for c in fake.chiamate if len(c) == 3 and c[1].endswith("-source")}
+        self.assertEqual(ops, {("enable-source", "et/open"), ("enable-source", "oisf/trafficid")})
+        s = regole.leggi_stato(self.p.stato)
+        self.assertEqual(s["versione_applicata"], 4)
+        self.assertIn("non riconosciuto", s["errore"])
+
+    def test_elenco_sconosciuto_e_fonte_che_non_si_accende_fallisce(self):
+        self.chiedi(buono(versione=4, fonti=["et/open"]))
+        fake = Fake(self.p.file_regole, accese=SCONOSCIUTE, fonte_rotta="et/open")
+        regole.applica(self.p, fake)
+        s = regole.leggi_stato(self.p.stato)
+        self.assertEqual((s["versione_applicata"], "enable-source et/open" in s["errore"]), (3, True))
+
+    def test_il_riconoscimento_dell_elenco_delle_fonti(self):
+        def esegui(out, rc=0):
+            return lambda c, **kw: subprocess.CompletedProcess(c, rc, out, "")
+        riconosciuti = {
+            "Enabled sources:\n  - et/open\n  - oisf/trafficid: Traffic ID\n": {"et/open", "oisf/trafficid"},
+            "No enabled sources.\n": set(),
+        }
+        for out, atteso in riconosciuti.items():
+            self.assertEqual(regole.fonti_accese(esegui(out)), atteso)
+        for out, rc in (("", 0), ("boh\n", 0), ("Enabled sources:\n  - et open con spazio\n", 0), ("Enabled sources:\n  - et/open\n", 1)):
+            self.assertIsNone(regole.fonti_accese(esegui(out, rc)), out)
+
+    def test_dopo_un_guasto_transitorio_la_stessa_richiesta_si_riprova(self):
+        self.chiedi(buono(versione=4))
+        regole.applica(self.p, Fake(self.p.file_regole, update_ok=False))
+        self.assertNotIn("richiesta_sha256", {k: v for k, v in regole.leggi_stato(self.p.stato).items() if v})
+        fake = Fake(self.p.file_regole, uscita_prova="1 rules successfully loaded, 0 rules failed")
+        regole.applica(self.p, fake)                       # stessi byte, rimandata
+        self.assertEqual(len(fake.riavvii()), 1)
+        self.assertEqual(regole.leggi_stato(self.p.stato)["versione_applicata"], 4)
+
+    def test_dopo_un_guasto_di_prova_la_stessa_richiesta_si_riprova(self):
+        self.chiedi(buono(versione=4))
+        regole.applica(self.p, Fake(self.p.file_regole, prova_ok=False, uscita_prova="<Error> x"))
+        fake = Fake(self.p.file_regole, uscita_prova="1 rules successfully loaded, 0 rules failed")
+        regole.applica(self.p, fake)
+        self.assertEqual(len(fake.riavvii()), 1)
+
+    def test_un_rifiuto_di_validazione_non_si_riprova(self):
+        self.chiedi(buono(versione=4, spente=["re:."]))
+        fake = Fake(self.p.file_regole)
+        regole.applica(self.p, fake)
+        regole.applica(self.p, fake)
+        self.assertEqual(fake.chiamate, [])
+        self.assertTrue(regole.leggi_stato(self.p.stato)["richiesta_sha256"])
+
+    def test_una_richiesta_per_esecuzione(self):
+        self.chiedi(buono(versione=4))
+        fake = Fake(self.p.file_regole, uscita_prova="1 rules successfully loaded, 0 rules failed")
+        self.assertEqual(len(regole.applica(self.p, fake)), 1)
+
+    def test_la_prova_si_lancia_con_v_e_le_fallite_si_riportano_senza_fallire(self):
+        self.chiedi(buono(versione=4))
+        fake = Fake(self.p.file_regole, uscita_prova="Info: detect: 1 rule files processed. 64395 rules successfully loaded, 3 rules failed, 0 rules skipped")
+        regole.applica(self.p, fake)
+        prova = [c for c in fake.chiamate if os.path.basename(c[0]) == "suricata"][0]
+        self.assertIn("-v", prova)
+        s = regole.leggi_stato(self.p.stato)
+        self.assertEqual((s["versione_applicata"], s["caricate"], s["fallite"], s["errore"]), (4, 64395, 3, None))
+        self.assertEqual(len(fake.riavvii()), 1)
 
 
 RIGHE_REGOLE = """\

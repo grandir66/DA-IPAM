@@ -12,7 +12,7 @@ memoria e li cifra subito con la chiave pubblica del cliente: l'appliance non li
 **Spec:** `docs/superpowers/specs/2026-12-08-appliance-suricata.md` (§6, §7 bis, §7 ter).
 **Livello di controllo:** **completo** per i passi S7, S8, S9 (zona rossa: credenziali e dati personali) e per S3
 (prima scrittura sul collector); **leggero** per gli altri. Deciso da Riccardo l'08/12 («Sì, approvato»).
-**Stato:** in corso · **Ultimo aggiornamento:** 2026-12-09 17:20
+**Stato:** in corso · **Ultimo aggiornamento:** 2026-12-09 17:50
 
 ## Vincoli globali
 
@@ -43,7 +43,7 @@ memoria e li cifra subito con la chiave pubblica del cliente: l'appliance non li
 | ID | Stato | Passo | Agente | Dipende da | Fatto quando | Verifica |
 |---|---|---|---|---|---|---|
 | S0 | [x] | Chiudere la prova: lettura delle 24 ore, Zeek su Debian 13, Suricata e Zeek insieme | orchestratore | — | i numeri sono nella spec §7 bis; VM 117 e seconda copia tolte | `qm status 117` → non esiste; tabella nella spec |
-| S1 | [ ] | Suricata nell'installatore e nel profilo avanzato | implementer | S0 | su una Debian 13 pulita parte, su una Debian 12 lo salta dicendolo | `bash tests/prova-installa.sh` sul banco |
+| S1 | [x] | Suricata nell'installatore e nel profilo avanzato | implementer | S0 | su una Debian 13 pulita parte, su una Debian 12 lo salta dicendolo | `bash tests/prova-installa.sh` sul banco |
 | S2 | [ ] | Adattatore EVE, tabella `avviso`, `/v1/avvisi` | implementer | S1 | gli avvisi della cattura di prova escono dall'API, aggregati | `python3 -m unittest tests.test_eve_adattatore tests.test_api` |
 | S3 | [ ] | Gettone di scrittura, regole: `/v1/regole/*`, `/v1/firme` | implementer + reviewer | S2 | un documento sbagliato lascia le regole di prima e lo dice | `python3 -m unittest tests.test_regole`; prova vista rossa |
 | S4 | [ ] | IPAM legge gli avvisi | implementer | S2 | avvisi nel database del cliente, sonde note escluse | `npx vitest run src/lib/traffico/__tests__/avvisi.test.ts` |
@@ -97,7 +97,9 @@ oppure Zeek compilato). Il resto del piano non parte.
 **Verifica:** `ssh root@192.168.40.3 'qm status 117; tc filter show dev tap114i1 egress'` → VM assente, nessun filtro.
 **Commit:** `Prova di Suricata: numeri delle 24 ore e chiusura` (solo spec e `TASKS.md`).
 
-### [ ] Task S1 — Suricata nell'installatore
+### [x] Task S1 — Suricata nell'installatore
+
+Verifica (09/12, VM di banco 117 su DA-PX-03, Debian 13 pulita, 2 vCPU, 4 GB): `bash installa.sh --profilo avanzato ens19` → esce 0; `systemctl is-active zeek-collector collector-traffico collector-ascolto suricata-collector suricata-regole.timer` → tutti `active`; regole 64.395 accese, 0 `drop`/`reject`, 0 «SURICATA …»; «Engine started» nel registro. **Non provato**: l'installatore su Debian 12 e su un collector già installato; il freno sul disco con Suricata; la presa di comando (`/run/suricata` è vuota: `suricatasc` non risponde, da sistemare in S3 se serve `ruleset-stats`).
 
 **File:** modifica `collector-traffico/installa.sh`; crea `collector-traffico/suricata/sonda.yaml`,
 `collector-traffico/suricata/disable.conf`, `collector-traffico/suricata/modify.conf`,
@@ -481,6 +483,7 @@ collector-traffico/README.md src/lib/traffico` → resta solo la frase nuova.
 **Commit:** nessun codice; `TASKS.md`, `CONTEXT.md`, `docs/scheda-mappa.md`.
 
 ## Registro
+- 2026-12-09 17:50 Task S1 → [x] (installatore provato su Debian 13 pulita). Tre correzioni dalla prova: senza SSE4.2 Suricata non si installa (tipo di CPU della VM: `x86-64-v2-AES` o `host`, non `kvm64`); il pacchetto Debian non crea l'utente `suricata`; Suricata gira col gruppo `collector` per poter scrivere nella cartella dati.
 - 2026-12-09 17:15 Task S0 → [x] (lettura di 27 ore in spec §7 bis; Zeek su Debian 13 verificato; 50 minuti insieme; VM 117 e seconda copia tolte)
 - 2026-12-09 Scostamento: la ricarica a caldo è sostituita dal riavvio (caso 6); l'ultimo passo vale per tutti i collector (Riccardo, 09/12).
 

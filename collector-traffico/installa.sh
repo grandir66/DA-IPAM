@@ -236,7 +236,7 @@ elif [ "$PROFILO" = avanzato ]; then
         && "$APP/suricata/aggiorna-regole.sh"; then
       echo "Suricata: regole scaricate, servizio riavviato."
     else
-      echo "ATTENZIONE: prima scarica delle regole di Suricata non riuscita (rete?). Il servizio parte quando riesce:" >&2
+      echo "ATTENZIONE: prima scarica delle regole di Suricata non riuscita (l'errore e' qui sopra). Il servizio parte quando riesce:" >&2
       echo "ci riprova suricata-regole.timer, o a mano: systemctl start suricata-regole.service" >&2
       systemctl stop suricata-collector.service 2>/dev/null || true
     fi

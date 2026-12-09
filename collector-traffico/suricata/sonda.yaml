@@ -4,9 +4,11 @@
 # Solo ascolto: la scheda NON sta qui, la passa --af-packet=${SCHEDA} dall'unita' systemd.
 # Provata il 09/12/2026 su una VM di prova. Nessun valore riservato su disco: eve.json ha solo alert, anomaly, stats.
 default-log-dir: /var/lib/collector-traffico/suricata
+# Gruppo collector: la cartella dati (/var/lib/collector-traffico, 750 collector:collector) si attraversa solo col gruppo,
+# e cosi' il collector legge eve.json. Col gruppo suricata l'uscita eve-log non si apriva (prova del 09/12).
 run-as:
   user: suricata
-  group: suricata
+  group: collector
 security:
   lua:
     allow-rules: false

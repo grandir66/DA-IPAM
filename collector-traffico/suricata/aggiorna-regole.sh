@@ -17,15 +17,17 @@ fi
 
 suricata-update --no-reload --disable-conf "$CONF/disable.conf" --modify-conf "$CONF/modify.conf"
 
-if ! suricata -T -c /etc/suricata/suricata.yaml --include "$CONF/sonda.yaml" >/dev/null 2>&1; then
-  echo "suricata -T non passa con le regole nuove: rimetto quelle di prima." >&2
+ESITO="$(suricata -T -c /etc/suricata/suricata.yaml --include "$CONF/sonda.yaml" 2>&1)" || {
+  echo "suricata -T non passa con le regole nuove: rimetto quelle di prima. Errore:" >&2
+  # L'errore vero si stampa (09/12: nascosto, sembrava un guasto di rete ed era un permesso).
+  printf '%s\n' "$ESITO" | grep -E '^(E|Error)|Error:' | tail -5 >&2
   if [ -n "$COPIA" ]; then
     cp -p "$COPIA" "$REGOLE"
   else
     rm -f "$REGOLE"
   fi
   exit 1
-fi
+}
 
 # Solo ora si riavvia. Se il freno sul disco e' tirato o SURICATA=0, l'ExecCondition dell'unita' lo lascia spento.
 systemctl restart suricata-collector.service

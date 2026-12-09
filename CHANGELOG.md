@@ -6,6 +6,10 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-09 — L'hub non si riavvia più a ogni pubblicazione
+
+- Un'installazione può darsi un intervallo minimo fra due aggiornamenti automatici (`DA_INVENT_INTERVALLO_MIN_S` in `.env.local`, spento di serie). Sull'hub che segue `dev` con molte pubblicazioni il servizio si riavviava più volte in un'ora, e ogni riavvio rimette le pagine a freddo. «Aggiorna ora» non aspetta. Le appliance che seguono `main` non cambiano.
+
 ## 2026-12-08 — Esche: OpenCanary come motore, scelto dalla pagina
 
 ### Aggiunto

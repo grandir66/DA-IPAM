@@ -5,7 +5,7 @@
 Raccolte dall'orchestratore in una chat sola, una domanda alla volta. Ogni riga va al suo fronte; chi riapre quel fronte parte da qui.
 
 - [ ] **Pagine lente** — Riccardo: «Sì, va su main» per la modifica a `crypto.ts` (chiave calcolata una volta, v0.9.1507): entra alla prossima promozione.
-- [ ] **Pagine lente** — Riccardo: «Sì a due ore» come intervallo minimo fra due aggiornamenti automatici dell'hub 533; «Aggiorna ora» resta immediato. Vale solo per l'hub.
+- [x] **Pagine lente** — Riccardo: «Sì a due ore» come intervallo minimo fra due aggiornamenti automatici dell'hub 533; «Aggiorna ora» resta immediato. Vale solo per l'hub.
 - [ ] **SIEM** — Stormshield fuori dai «notevoli» della panoramica: «Sì, con il conto a parte». In più, Riccardo: «bisognerebbe distinguere gli eventi di Storm Shield, a prescindere che arrivino con gravità più o meno elevata. Ce ne sono alcuni che potrebbero avere un significato». Quindi: eventi Stormshield distinti per tipo e significato, non solo per livello (tavola prima del codice).
 - [ ] **SIEM** — «Active attack» da host interni. Riccardo: «30.253 è … router di core», «le altre due, 192.168.2.240 e 2.241, sono due campanelli esterni, credo, e comunque sono da indagare perché teoricamente non dovrebbero fare più di tanto». Da fare, in sola lettura: capire quale macchina sta dietro al router di core per quegli allarmi; indagare i due campanelli (registri Stormshield, coppie dei collector). **La regola 100441 di DA-Wazuh non si abbassa in blocco finché non è chiaro.**
 - [ ] **SIEM** — Tessere marcate C al cliente e PDF mensile: «Dopo, quando le aree sono ferme».

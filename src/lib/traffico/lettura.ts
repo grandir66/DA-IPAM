@@ -23,7 +23,7 @@ import { accessiAccesi, registraAccessi, sfoltisciAccessi, type AccessoCollector
 import { ripulisciRumore, rumoreDiSonda } from "./sonde";
 import { aggiornaStatoRegoleCon } from "./regole";
 import { registraAvvisi, registraFirme, sfoltisciAvvisi, type AvvisoCollector, type FirmaCollector } from "./avvisi";
-import { registraRiservati, riallineaRiservati, riservatiAccesiDb, sfoltisciRiservati, type RiservatoCollector, type Scrittori } from "./riservati";
+import { ERRORE_VERSIONE_NON_VALIDA, registraRiservati, riallineaRiservati, riservatiAccesiDb, sfoltisciRiservati, versioneAmmessa, type RiservatoCollector, type Scrittori } from "./riservati";
 
 export const PAGINA = 1000;
 export const PAGINE_PER_GIRO = 20;
@@ -528,8 +528,15 @@ async function leggiRiservati(
   const intero = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null);
   const r = stato?.riservati;
   if (r && typeof r === "object") {
-    d.prepare("UPDATE traffico_collector SET riservati_versione = ?, riservati_falliti = ?, riservati_scartati = ? WHERE id = ?")
-      .run(r.acceso === true ? intero(r.versione) ?? 0 : 0, intero(stato?.riservati_falliti), intero(stato?.riservati_scartati), c.id);
+    if (r.acceso === true && !versioneAmmessa(r.versione)) {
+      // una versione fuori limite non decide niente: si tiene quella di prima, si dice l'errore e non si leggono le righe
+      d.prepare("UPDATE traffico_collector SET riservati_falliti = ?, riservati_scartati = ?, riservati_errore = ? WHERE id = ?")
+        .run(intero(stato?.riservati_falliti), intero(stato?.riservati_scartati), ERRORE_VERSIONE_NON_VALIDA, c.id);
+      return;
+    }
+    d.prepare(`UPDATE traffico_collector SET riservati_versione = ?, riservati_falliti = ?, riservati_scartati = ?,
+        riservati_errore = CASE WHEN riservati_errore = ? THEN NULL ELSE riservati_errore END WHERE id = ?`)
+      .run(r.acceso === true ? r.versione : 0, intero(stato?.riservati_falliti), intero(stato?.riservati_scartati), ERRORE_VERSIONE_NON_VALIDA, c.id);
   }
   if (!riservatiAccesiDb(d) || r?.acceso !== true) return;
   let cursore = c.cursore_riservati;

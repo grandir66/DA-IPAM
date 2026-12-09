@@ -13,7 +13,10 @@
  *   riesce si restituisce il valore. Se il registro non si scrive, il valore non esce;
  * - l'interruttore è la presenza della chiave: acceso = c'è, spento = non c'è. A interruttore spento IPAM non legge
  *   `/v1/riservati` e non tiene righe;
- * - le eccezioni di questo modulo portano testi fissi, mai un dato; le rotte registrano nei log solo il NOME del tipo.
+ * - le eccezioni di questo modulo portano testi fissi, mai un dato; le rotte registrano nei log solo il NOME del tipo;
+ * - la sonda va trattata come possibilmente compromessa: niente di ciò che manda decide da solo qualcosa di durevole. Versioni
+ *   e date che dichiara hanno un limite (`versioneAmmessa`, finestra delle date), le righe per sonda un tetto, e IPAM non cambia
+ *   mai chiave da solo: una chiave nuova nasce solo da un'accensione chiesta da un amministratore.
  */
 import crypto from "node:crypto";
 import { isIP } from "node:net";
@@ -39,6 +42,24 @@ export const MOTIVO_MINIMO_LETTERE = 10;
 export const MOTIVO_MASSIMO = 500;
 /** La versione più alta mai usata, anche dopo lo spegnimento: una versione non si riusa (il collector la ricorda). */
 export const IMPOSTAZIONE_VERSIONE_MASSIMA = "traffico_riservati_versione_max";
+/** Una versione di chiave ammessa sta in [1, 2_000_000_000]. */
+export const VERSIONE_MASSIMA_AMMESSA = 2_000_000_000;
+/** Una versione dichiarata da una sonda conta per la prossima solo se non supera la corrente di IPAM + questo margine. */
+export const MARGINE_VERSIONE_SONDA = 1000;
+/** Righe di `traffico_riservati` per sonda: oltre, le nuove si scartano. */
+export const RIGHE_MASSIME_PER_SONDA = 20_000;
+/** Le date dichiarate dalla sonda: non oltre «adesso + 1 giorno», non più vecchie di 40 giorni. */
+const FUTURO_MASSIMO_MS = 86_400_000;
+const PASSATO_MASSIMO_MS = 40 * 86_400_000;
+/** Testi fissi dello stato di una sonda (mai un dato). */
+export const ERRORE_VERSIONE_NON_VALIDA = "versione dichiarata non valida";
+export const ERRORE_CONFLITTO = "la sonda ha già usato questa versione: spegnere e riaccendere";
+export const ERRORE_ARCHIVIO_PIENO = "archivio pieno";
+
+/** L'unico controllo sulle versioni della chiave: intero sicuro in [1, 2_000_000_000]. */
+export function versioneAmmessa(n: unknown): n is number {
+  return typeof n === "number" && Number.isSafeInteger(n) && n >= 1 && n <= VERSIONE_MASSIMA_AMMESSA;
+}
 
 type Scrittore = <T>(c: CollectorAccesso, percorso: string, corpo: unknown) => Promise<RispostaCollector<T>>;
 type Cancellatore = <T>(c: CollectorAccesso, percorso: string) => Promise<RispostaCollector<T>>;
@@ -104,6 +125,7 @@ const ERRORI_FISSI = {
   decifratura: "decifratura non riuscita",
   chiave_illeggibile: "la chiave non si legge",
   troppe_richieste: "troppe richieste",
+  non_leggibile: "valore non leggibile",
 } as const;
 
 function scriviRegistro(d: Database.Database, v: VoceRegistro): void {
@@ -154,13 +176,24 @@ function chiaveCorrente(d: Database.Database): { versione: number; privata: stri
   return r ? { versione: r.versione, privata: safeDecrypt(r.chiave_enc) } : null;
 }
 
+/** L'impostazione della versione massima: null se manca o è rovinata (fuori da [0, limite]). */
+function versioneMemorizzata(): number | null {
+  const m = Number(getTenantSetting(IMPOSTAZIONE_VERSIONE_MASSIMA) ?? 0);
+  return Number.isInteger(m) && m >= 0 && m <= VERSIONE_MASSIMA_AMMESSA ? m : null;
+}
+/**
+ * La versione più alta già usata. Parte da quella memorizzata (se rovinata: dalla corrente salvata con la chiave, o da 0) e dalla
+ * corrente; le versioni dichiarate dalle sonde contano solo se non superano quella base + 1000.
+ */
 function versioneMassima(d: Database.Database): number {
-  const memorizzata = Number(getTenantSetting(IMPOSTAZIONE_VERSIONE_MASSIMA) ?? 0);
-  const delleSonde = (d.prepare("SELECT MAX(riservati_versione) AS m FROM traffico_collector").get() as { m: number | null }).m ?? 0;
-  return Math.max(Number.isInteger(memorizzata) ? memorizzata : 0, delleSonde);
+  const corrente = versioneCorrente(d);
+  const base = Math.max(versioneMemorizzata() ?? (corrente ?? 0), corrente ?? 0);
+  const delleSonde = (d.prepare("SELECT MAX(riservati_versione) AS m FROM traffico_collector WHERE riservati_versione BETWEEN 1 AND ?")
+    .get(base + MARGINE_VERSIONE_SONDA) as { m: number | null }).m ?? 0;
+  return Math.max(base, delleSonde);
 }
 function alzaVersioneMassima(v: number): void {
-  if (Number.isInteger(v) && v > Number(getTenantSetting(IMPOSTAZIONE_VERSIONE_MASSIMA) ?? 0)) setTenantSetting(IMPOSTAZIONE_VERSIONE_MASSIMA, String(v));
+  if (versioneAmmessa(v) && v > (versioneMemorizzata() ?? 0)) setTenantSetting(IMPOSTAZIONE_VERSIONE_MASSIMA, String(v));
 }
 
 /** Una coppia di chiavi nuova. La privata esce di qui SOLO per essere cifrata e salvata dal chiamante. */
@@ -174,8 +207,9 @@ function generaCoppia(): { privata: string; sale: string } {
 }
 
 /** Da chiamare DENTRO una transazione: salva la coppia con la versione dopo tutte quelle già usate e azzera i cursori. */
-function salvaCoppia(d: Database.Database, c: { privata: string; sale: string }, versioneMinima = 0): number {
-  const versione = Math.max(versioneMassima(d), versioneMinima) + 1;
+function salvaCoppia(d: Database.Database, c: { privata: string; sale: string }): number {
+  const versione = versioneMassima(d) + 1;
+  if (!versioneAmmessa(versione)) throw new RiservatiErrore(500, "Le versioni della chiave sono esaurite");
   d.prepare(`
     INSERT INTO traffico_riservati_chiavi (id, chiave_enc, sale_enc, versione, creata_il) VALUES (1, ?, ?, ?, datetime('now'))
     ON CONFLICT(id) DO UPDATE SET chiave_enc = excluded.chiave_enc, sale_enc = excluded.sale_enc, versione = excluded.versione, creata_il = excluded.creata_il`)
@@ -208,72 +242,75 @@ function segna(d: Database.Database, id: number, stato: "acceso" | "da_accendere
   else d.prepare("UPDATE traffico_collector SET riservati_stato = ?, riservati_errore = ?, riservati_versione = ? WHERE id = ?").run(stato, errore, versione, id);
 }
 
-/** Manda la chiave a un collector. `conflitto` = versione non maggiore di quella già usata là (con la versione che dice di aver usato). */
-async function mandaChiave(d: Database.Database, id: number, doc: { versione: number; chiave_pubblica: string; sale: string }, put: Scrittore): Promise<{ esito: "ok" | "errore" } | { esito: "conflitto"; presente: number | null }> {
+/**
+ * Scrive lo stato di una sonda dopo un invio SOLO se, riletto dentro una transazione, l'interruttore è ancora acceso e la versione
+ * corrente è ancora quella che si stava mandando. Altrimenti non scrive niente di «acceso»; se la sonda ha appena ricevuto una
+ * chiave mentre IPAM si spegneva (`haRicevuto`) la segna `da_spegnere`, così il giro dello spegnimento le manda il `DELETE`.
+ * Nessun percorso di qui crea o cambia la riga della chiave.
+ */
+function applicaSeValida(d: Database.Database, id: number, versione: number, scrivi: () => void, haRicevuto = false): void {
+  d.transaction(() => {
+    const acceso = riservatiAccesiDb(d);
+    if (acceso && versioneCorrente(d) === versione) { scrivi(); return; }
+    if (!acceso && haRicevuto) segna(d, id, "da_spegnere", null);
+  }).immediate();
+}
+
+/**
+ * Manda la chiave a una sonda. Su 409 (ha già usato quella versione o una più alta) la sonda resta `da_accendere` con un errore
+ * fisso: IPAM non cambia chiave da solo, serve uno spegnimento e una nuova accensione chiesti da un amministratore.
+ */
+async function mandaChiave(d: Database.Database, id: number, doc: { versione: number; chiave_pubblica: string; sale: string }, put: Scrittore): Promise<void> {
   const accesso = accessoScritturaCollector(id);
   if (!accesso) {
-    segna(d, id, "da_accendere", "Manca il gettone di scrittura del collector");
-    return { esito: "errore" };
+    applicaSeValida(d, id, doc.versione, () => segna(d, id, "da_accendere", "Manca il gettone di scrittura del collector"));
+    return;
   }
   let r: RispostaCollector<{ versione?: unknown; acceso?: unknown }>;
   try {
     r = await put<{ versione?: unknown; acceso?: unknown }>(accesso, "/v1/riservati/chiave", doc);
   } catch (e) {
-    segna(d, id, "da_accendere", testoErrore(e));
-    return { esito: "errore" };
+    const t = testoErrore(e);
+    applicaSeValida(d, id, doc.versione, () => segna(d, id, "da_accendere", t));
+    return;
   }
+  const errore = (t: string) => applicaSeValida(d, id, doc.versione, () => segna(d, id, "da_accendere", t));
   switch (r.stato) {
     case 200:
       if (r.corpo?.acceso === true && r.corpo.versione === doc.versione) {
-        segna(d, id, "acceso", null, doc.versione);
-        return { esito: "ok" };
-      }
-      segna(d, id, "da_accendere", "Risposta del collector inattesa");
-      return { esito: "errore" };
-    case 401:
-      segna(d, id, "da_accendere", "Il collector rifiuta il gettone di scrittura");
-      return { esito: "errore" };
-    case 404:
-      segna(d, id, "da_accendere", "Il collector non accetta la chiave: gettone di scrittura assente o collector troppo vecchio");
-      return { esito: "errore" };
+        applicaSeValida(d, id, doc.versione, () => segna(d, id, "acceso", null, doc.versione), true);
+      } else errore("Risposta del collector inattesa");
+      return;
+    case 401: errore("Il collector rifiuta il gettone di scrittura"); return;
+    case 404: errore("Il collector non accetta la chiave: gettone di scrittura assente o collector troppo vecchio"); return;
     case 409: {
-      segna(d, id, "da_accendere", "Il collector ha già usato una versione uguale o più alta");
       const p = r.corpo?.versione;
-      return { esito: "conflitto", presente: typeof p === "number" && Number.isInteger(p) && p > 0 ? p : null };
+      applicaSeValida(d, id, doc.versione, () => {
+        if (!versioneAmmessa(p)) { segna(d, id, "da_accendere", ERRORE_VERSIONE_NON_VALIDA); return; }
+        segna(d, id, "da_accendere", ERRORE_CONFLITTO);
+        // la versione che la sonda dice di aver usato conta per la prossima accensione solo entro il margine
+        if (p <= doc.versione + MARGINE_VERSIONE_SONDA) alzaVersioneMassima(p);
+      });
+      return;
     }
-    case 422:
-      segna(d, id, "da_accendere", "Il collector rifiuta la chiave o il sale");
-      return { esito: "errore" };
-    default:
-      segna(d, id, "da_accendere", `Il collector risponde ${r.stato}`);
-      return { esito: "errore" };
+    case 422: errore("Il collector rifiuta la chiave o il sale"); return;
+    default: errore(`Il collector risponde ${r.stato}`);
   }
 }
 
 /**
- * Dà la chiave corrente ai collector attivi che non l'hanno (o ne hanno un'altra versione). Se un collector risponde 409
- * (ha già usato una versione uguale o più alta, magari con un altro IPAM) si genera UNA volta una chiave nuova con
- * versione maggiore e si riprova su tutti: i valori cifrati con la chiave vecchia non si potranno più mostrare
- * (`mostraRiservato` lo dice), ma nessun collector resta con una chiave diversa dalla corrente.
+ * Dà la chiave corrente ai collector attivi che non l'hanno (o ne hanno un'altra versione). Nessun cambio di chiave: una sonda che
+ * risponde 409 resta «da accendere» finché un amministratore non spegne e riaccende. Prima di ogni invio si controlla che la
+ * chiave sia ancora quella.
  */
 async function spingiChiave(d: Database.Database, put: Scrittore): Promise<void> {
-  for (let passata = 0; passata < 2; passata++) {
-    const doc = documentoChiave(d);
-    if (!doc) return;
-    const da = d.prepare(`SELECT id FROM traffico_collector WHERE attivo = 1 AND (riservati_stato IS NOT 'acceso' OR riservati_versione IS NOT ?) ORDER BY id`)
-      .all(doc.versione) as { id: number }[];
-    let conflitto = 0;
-    for (const { id } of da) {
-      const e = await mandaChiave(d, id, doc, put);
-      if (e.esito === "conflitto") conflitto = Math.max(conflitto, e.presente ?? doc.versione);
-    }
-    if (!conflitto) return;
-    if (passata === 1) return; // un solo cambio di chiave per giro: il resto al giro dopo
-    const coppia = generaCoppia();
-    d.transaction(() => {
-      salvaCoppia(d, coppia, conflitto);
-      scriviRegistro(d, { azione: "accensione", utente_id: 0, utente_nome: "sistema", motivo: "nuova chiave: un collector aveva già usato una versione uguale o più alta", esito: "riuscita" });
-    })();
+  const doc = documentoChiave(d);
+  if (!doc) return;
+  const da = d.prepare(`SELECT id FROM traffico_collector WHERE attivo = 1 AND (riservati_stato IS NOT 'acceso' OR riservati_versione IS NOT ?) ORDER BY id`)
+    .all(doc.versione) as { id: number }[];
+  for (const { id } of da) {
+    if (!riservatiAccesiDb(d) || versioneCorrente(d) !== doc.versione) return; // spento o cambiato durante il giro
+    await mandaChiave(d, id, doc, put);
   }
 }
 
@@ -373,13 +410,20 @@ const LATO_PAROLE = new Set(["esterno", "diffusione"]);
 const intero = (v: unknown, min: number, max: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
 const lato = (v: unknown): v is string => typeof v === "string" && v.length <= 64 && (LATO_PAROLE.has(v) || isIP(v) !== 0);
 
+/** Una data dichiarata dalla sonda: valida, non oltre adesso + 1 giorno, non più vecchia di 40 giorni. */
+function dataInFinestra(iso: string, adesso: number): boolean {
+  const t = Date.parse(iso);
+  return Number.isFinite(t) && t <= adesso + FUTURO_MASSIMO_MS && t >= adesso - PASSATO_MASSIMO_MS;
+}
+
 /** Una riga come la manda il collector. Una riga storta si scarta intera. */
-export function riservatoValido(r: RiservatoCollector): boolean {
+export function riservatoValido(r: RiservatoCollector, adesso: number = Date.now()): boolean {
   if (!r || typeof r !== "object") return false;
   if (typeof r.tipo !== "string" || !TIPI.has(r.tipo) || !lato(r.client) || !lato(r.server)) return false;
   if (!intero(r.porta, 1, 65535) || typeof r.impronta !== "string" || !IMPRONTA.test(r.impronta)) return false;
-  if (!intero(r.noto, 0, 1) || !intero(r.troppo_lungo, 0, 1) || !intero(r.versione_chiave, 1, 2 ** 31 - 1) || !intero(r.volte, 1, 1e9)) return false;
+  if (!intero(r.noto, 0, 1) || !intero(r.troppo_lungo, 0, 1) || !versioneAmmessa(r.versione_chiave) || !intero(r.volte, 1, 1e9)) return false;
   if (typeof r.giorno !== "string" || !GIORNO.test(r.giorno) || typeof r.visto !== "string" || !DATA.test(r.visto)) return false;
+  if (!dataInFinestra(`${r.giorno}T00:00:00Z`, adesso) || !dataInFinestra(`${r.visto.replace(" ", "T")}Z`, adesso)) return false;
   if (typeof r.cifrato !== "string") return false;
   if (r.troppo_lungo === 1) return r.cifrato === "";
   return r.cifrato.length > 0 && r.cifrato.length <= 1024 && BASE64.test(r.cifrato);
@@ -390,13 +434,14 @@ export function riservatoValido(r: RiservatoCollector): boolean {
  * versione della chiave, collector) è UNA riga: le ripetizioni si sommano giorno per giorno. Il collector manda per ogni giorno
  * il totale fin lì: una riga riletta con più ripetizioni aggiunge la differenza, non il totale (un giorno già passato non conta).
  */
-export function registraRiservati(d: Database.Database, collectorId: number, righe: RiservatoCollector[]): void {
+export function registraRiservati(d: Database.Database, collectorId: number, righe: RiservatoCollector[], o: { tetto?: number; adesso?: number } = {}): void {
   assicuraTabelleTraffico(d);
   if (!riservatiAccesiDb(d)) return;
+  const tetto = o.tetto ?? RIGHE_MASSIME_PER_SONDA;
   const ins = d.prepare(`
     INSERT INTO traffico_riservati (tipo, client, server, porta, impronta, noto, troppo_lungo, cifrato, versione_chiave, collector_id,
-      volte, prima_vista, ultima_vista, giorno_ultimo, volte_giorno)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      volte, prima_vista, ultima_vista, giorno_ultimo, volte_giorno, letta_il)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
     ON CONFLICT(tipo, client, server, porta, impronta, versione_chiave, collector_id) DO UPDATE SET
       volte = traffico_riservati.volte + CASE
         WHEN excluded.giorno_ultimo > traffico_riservati.giorno_ultimo THEN excluded.volte_giorno
@@ -408,17 +453,29 @@ export function registraRiservati(d: Database.Database, collectorId: number, rig
         ELSE traffico_riservati.volte_giorno END,
       giorno_ultimo = MAX(traffico_riservati.giorno_ultimo, excluded.giorno_ultimo),
       prima_vista = MIN(traffico_riservati.prima_vista, excluded.prima_vista),
-      ultima_vista = MAX(traffico_riservati.ultima_vista, excluded.ultima_vista)`);
+      ultima_vista = MAX(traffico_riservati.ultima_vista, excluded.ultima_vista),
+      letta_il = datetime('now')`);
+  const esiste = d.prepare("SELECT 1 FROM traffico_riservati WHERE tipo = ? AND client = ? AND server = ? AND porta = ? AND impronta = ? AND versione_chiave = ? AND collector_id = ?");
+  let presenti = (d.prepare("SELECT COUNT(*) AS n FROM traffico_riservati WHERE collector_id = ?").get(collectorId) as { n: number }).n;
+  let pieno = false;
   for (const r of righe) {
-    if (!riservatoValido(r)) continue;
-    ins.run(r.tipo, r.client, r.server, r.porta, r.impronta.toLowerCase(), r.noto, r.troppo_lungo, r.cifrato, r.versione_chiave, collectorId,
+    if (!riservatoValido(r, o.adesso)) continue;
+    const impronta = r.impronta.toLowerCase();
+    // una riga già presente si aggiorna sempre; una nuova oltre il tetto di questa sonda si scarta
+    if (esiste.get(r.tipo, r.client, r.server, r.porta, impronta, r.versione_chiave, collectorId) === undefined) {
+      if (presenti >= tetto) { pieno = true; continue; }
+      presenti++;
+    }
+    ins.run(r.tipo, r.client, r.server, r.porta, impronta, r.noto, r.troppo_lungo, r.cifrato, r.versione_chiave, collectorId,
       r.volte, r.visto, r.visto, r.giorno, r.volte);
   }
+  if (pieno) d.prepare("UPDATE traffico_collector SET riservati_errore = ? WHERE id = ?").run(ERRORE_ARCHIVIO_PIENO, collectorId);
+  else d.prepare("UPDATE traffico_collector SET riservati_errore = NULL WHERE id = ? AND riservati_errore = ?").run(collectorId, ERRORE_ARCHIVIO_PIENO);
 }
 
-/** Via i valori più vecchi di 30 giorni dall'ultima volta che si sono visti. Il registro non si sfoltisce mai. */
+/** Via i valori letti da IPAM più di 30 giorni fa (`letta_il`, l'ora di IPAM, non una data della sonda). Il registro non si sfoltisce mai. */
 export function sfoltisciRiservati(d: Database.Database): void {
-  d.prepare("DELETE FROM traffico_riservati WHERE ultima_vista < datetime('now', ?)").run(`-${GIORNI_RISERVATI} days`);
+  d.prepare("DELETE FROM traffico_riservati WHERE letta_il < datetime('now', ?)").run(`-${GIORNI_RISERVATI} days`);
 }
 
 // ---------------------------------------------------------------- l'elenco (MAI `cifrato`)
@@ -486,7 +543,10 @@ export function elencoRiservati(d: Database.Database, o: { cerca?: string; pagin
  * Il valore di una riga, a un amministratore che dice perché. Ordine: controlli → decifratura in memoria → UNA transazione che scrive
  * la riga del registro → solo se il commit riesce il valore esce. Se il registro non si scrive la funzione lancia e il valore non
  * lascia questa funzione. Un rifiuto per motivo o ruolo non lascia riga (non c'è ancora una richiesta); i fallimenti dopo i
- * controlli sì (`fallita`, con un testo fisso).
+ * controlli sì (`fallita`, con un testo fisso). Il conteggio dei «Mostra» riusciti nella finestra e la riga del registro stanno
+ * in un'unica transazione IMMEDIATE: due richieste insieme non superano il limite.
+ * Utente e valore escono così come sono, già controllati (stringhe, ≤ 320 caratteri, niente caratteri di controllo):
+ * l'interfaccia lo mostra come testo, mai come HTML.
  */
 export function mostraRiservato(d: Database.Database, id: number, chi: Attore, motivo: string): { utente: string; valore: string } {
   controllaAmministratore(chi);
@@ -506,10 +566,11 @@ export function mostraRiservato(d: Database.Database, id: number, chi: Attore, m
     throw new RiservatiErrore(codice, messaggio);
   };
 
-  // il limite si conta dal registro stesso
-  const fatti = (d.prepare(`SELECT COUNT(*) AS n FROM traffico_riservati_richieste WHERE azione = 'mostra' AND esito = 'riuscita' AND utente_id = ? AND quando >= datetime('now', ?)`)
+  // il limite si conta dal registro stesso (qui per rifiutare presto, e di nuovo dentro la transazione finale, che è quella che decide)
+  const contaFatti = (): number => (d.prepare(`SELECT COUNT(*) AS n FROM traffico_riservati_richieste WHERE azione = 'mostra' AND esito = 'riuscita' AND utente_id = ? AND quando >= datetime('now', ?)`)
     .get(chi.id, `-${FINESTRA_MOSTRA_MINUTI} minutes`) as { n: number }).n;
-  if (fatti >= MOSTRA_MASSIMI) fallita(429, ERRORI_FISSI.troppe_richieste, "Troppe richieste: riprova fra qualche minuto", ERRORI_FISSI.troppe_richieste);
+  const limite = (): never => fallita(429, ERRORI_FISSI.troppe_richieste, "Troppe richieste: riprova fra qualche minuto", ERRORI_FISSI.troppe_richieste);
+  if (contaFatti() >= MOSTRA_MASSIMI) limite();
 
   const k = chiaveCorrente(d);
   if (k && !k.privata) fallita(500, ERRORI_FISSI.chiave_illeggibile, "La chiave dei valori riservati non si legge");
@@ -532,9 +593,20 @@ export function mostraRiservato(d: Database.Database, id: number, chi: Attore, m
   } catch {
     return fallita(409, ERRORI_FISSI.decifratura, "Il valore non si è potuto decifrare");
   }
+  // utente e valore escono così come sono: stringhe corte e senza caratteri di controllo, altrimenti non si mostrano
+  const pulito = (x: string): boolean => x.length <= 320 && !/[\u0000-\u001f\u007f]/.test(x);
+  if (!pulito(utente) || !pulito(valore)) return fallita(409, ERRORI_FISSI.non_leggibile, "Il valore non è leggibile");
 
-  // la riga del registro prima del valore: se la scrittura lancia, `valore` non esce da qui
-  d.transaction(() => { scriviRegistro(d, voce("riuscita")); })();
+  // conteggio e riga del registro in UNA transazione IMMEDIATE; il valore esce solo dopo il commit
+  const sceso = d.transaction((): boolean => {
+    if (contaFatti() >= MOSTRA_MASSIMI) {
+      scriviRegistro(d, voce("fallita", ERRORI_FISSI.troppe_richieste, ERRORI_FISSI.troppe_richieste));
+      return false;
+    }
+    scriviRegistro(d, voce("riuscita"));
+    return true;
+  }).immediate();
+  if (!sceso) throw new RiservatiErrore(429, "Troppe richieste: riprova fra qualche minuto");
   return { utente, valore };
 }
 

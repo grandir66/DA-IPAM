@@ -29,6 +29,8 @@ export const TABELLE_TENUTE: readonly string[] = [
   "mdm_config",
   "zabbix_lettura_config",
   "device_classifications_custom",
+  // Il registro delle richieste sui valori riservati non si cancella mai (trigger): nemmeno col reset.
+  "traffico_riservati_richieste",
 ];
 
 export interface LabConfigResetResult {
@@ -43,15 +45,26 @@ export function resetLabNetworkConfig(tenantCode: string): LabConfigResetResult 
 
   withTenant(tenantCode, () => {
     const db = getTenantDb(tenantCode);
-    const tabelle = (
+    const tutte = (
       db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as { name: string }[]
-    ).map((r) => r.name).filter((t) => !TABELLE_TENUTE.includes(t));
+    ).map((r) => r.name);
+    const tabelle = tutte.filter((t) => !TABELLE_TENUTE.includes(t));
+    const sicuro = db.pragma("secure_delete", { simple: true });
 
     // Le FK si spengono FUORI dalla transazione (dentro è un no-op): si svuota tutto,
     // l'ordine fra padri e figli non conta.
     db.pragma("foreign_keys = OFF");
+    db.pragma("secure_delete = ON"); // chiave e valori riservati non devono restare nelle pagine liberate
     try {
       db.transaction(() => {
+        // Valori riservati: righe, chiave e sale (tabelle non tenute) si svuotano nel ciclo qui sotto, insieme a tutto il resto.
+        // Se erano accesi, il registro (che resta) lo dice. Le sonde non sono più in elenco (anche `traffico_collector` si svuota):
+        // restano accese con una chiave pubblica di cui nessuno ha più la privata, cioè cifrano valori che nessuno potrà leggere.
+        if (tutte.includes("traffico_riservati_chiavi") && tutte.includes("traffico_riservati_richieste")
+          && db.prepare("SELECT 1 FROM traffico_riservati_chiavi WHERE id = 1").get() !== undefined) {
+          db.prepare(`INSERT INTO traffico_riservati_richieste (quando, azione, utente_id, utente_nome, motivo, esito)
+            VALUES (datetime('now'), 'spegnimento', 0, 'reset', 'reset del cliente: chiave e valori riservati eliminati', 'riuscita')`).run();
+        }
         // Il registro degli impianti non si cancella dall'uso: qui si passa a un altro cliente, e la regola
         // del 19/10 è che i suoi dati non restano. Il blocco torna subito dopo.
         db.exec("DROP TRIGGER IF EXISTS va_registro_impianti_no_delete");
@@ -64,6 +77,7 @@ export function resetLabNetworkConfig(tenantCode: string): LabConfigResetResult 
         db.exec(TRIGGER_REGISTRO_NO_DELETE);
       })();
     } finally {
+      db.pragma(`secure_delete = ${sicuro ? "ON" : "OFF"}`);
       db.pragma("foreign_keys = ON");
     }
   });

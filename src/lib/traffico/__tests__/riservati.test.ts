@@ -14,11 +14,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { closeTenantDb, deleteTenantDatabase, getTenantSetting, withTenant } from "@/lib/db-tenant";
 import { closeHubDb } from "@/lib/db-hub";
+import { resetLabNetworkConfig } from "@/lib/lab-config-reset";
 import { creaCollector, dbTraffico, sincronizzaTraffico, type Lettore } from "@/lib/traffico/lettura";
 import type { CollectorAccesso, RispostaCollector } from "@/lib/traffico/collector-client";
 import {
-  accendiRiservati, attoreDaSessione, elencoRichieste, elencoRiservati, GIORNI_RISERVATI, IMPOSTAZIONE_VERSIONE_MASSIMA, mostraRiservato,
-  registraRiservati, riservatiAccesi, RiservatiErrore, sfoltisciRiservati, spegniRiservati, statoRiservati, type Attore, type RiservatoCollector, type Scrittori,
+  accendiRiservati, attoreDaSessione, elencoRichieste, elencoRiservati, ERRORE_ARCHIVIO_PIENO, ERRORE_CONFLITTO, ERRORE_VERSIONE_NON_VALIDA, GIORNI_RISERVATI,
+  IMPOSTAZIONE_VERSIONE_MASSIMA, mostraRiservato, registraRiservati, riservatiAccesi, RiservatiErrore, sfoltisciRiservati, spegniRiservati, statoRiservati,
+  versioneAmmessa, type Attore, type RiservatoCollector, type Scrittori,
 } from "@/lib/traffico/riservati";
 
 const SEGRETO = "Prova-Segreto-7731";
@@ -348,12 +350,19 @@ test("accensione: un collector che risponde 404 resta «da accendere», il giro 
     m.chiamate.length = 0;
     m.corpiPut.length = 0;
     await sincronizzaTraffico(m.leggi, undefined, new Set(), m.scrittori);
-    // il collector non riusa una versione, quindi 409: IPAM cambia chiave UNA volta e riprova su tutti
-    assert.deepEqual(m.chiamate.filter((c) => c.metodo === "PUT").map((c) => c.url), [URL1, URL1, URL2]);
-    assert.deepEqual(m.corpiPut.map((c) => (c as { versione: number }).versione), [1, 2, 2]);
-    assert.equal(vedi(statoRiservati(d)).stato, "acceso");
+    // il collector non riusa una versione, quindi 409: IPAM NON cambia chiave da solo (corretto dopo la revisione del 10/12)
+    assert.deepEqual(m.chiamate.filter((c) => c.metodo === "PUT").map((c) => c.url), [URL1]);
+    assert.deepEqual(m.corpiPut.map((c) => (c as { versione: number }).versione), [1]);
+    const dopo = vedi(statoRiservati(d));
+    assert.deepEqual([dopo.stato, dopo.versione], ["da_completare", 1]);
+    assert.deepEqual(dopo.collector.map((c) => c.stato), ["da_accendere", "acceso"]);
+    assert.equal(dopo.collector[0].errore, ERRORE_CONFLITTO);
+    assert.equal(vedi(elencoRichieste(d))[0].utente_nome, "admin@example.test", "nessuna riga «sistema»");
+    // una chiave nuova nasce solo da spegnimento e accensione chiesti da un amministratore
+    await spegniRiservati(ADMIN, "per rifare la chiave alla sonda", m.scrittori);
+    await accendiRiservati(ADMIN, "riaccensione dopo il conflitto", m.scrittori);
     assert.equal(vedi(statoRiservati(d)).versione, 2);
-    assert.equal(vedi(elencoRichieste(d))[0].utente_nome, "sistema");
+    assert.equal(vedi(statoRiservati(d)).stato, "acceso");
   });
 });
 
@@ -366,7 +375,11 @@ test("la versione proposta sale sopra quella che un collector riporta e sopra qu
     d.prepare("UPDATE traffico_collector SET riservati_versione = 7 WHERE id = ?").run(id1); // visto in /v1/stato
     m.collector.get(URL2)!.maxVersione = 10;                                                  // usata là, ora non la dice
     await accendiRiservati(ADMIN, MOTIVO, m.scrittori);
-    assert.equal(statoRiservati(d).versione, 11, "8 al primo invio, 409 dal secondo collector che ha usato la 10: chiave nuova con 11");
+    assert.equal(statoRiservati(d).versione, 8, "8 al primo invio; il secondo collector ha già usato la 10: 409, nessuna chiave nuova da sola");
+    assert.deepEqual(statoRiservati(d).collector.map((c) => c.stato), ["acceso", "da_accendere"]);
+    await spegniRiservati(ADMIN, "per rifare la chiave alla sonda", m.scrittori);
+    await accendiRiservati(ADMIN, "riaccensione dopo il conflitto", m.scrittori);
+    assert.equal(statoRiservati(d).versione, 11, "la 10 dichiarata nel 409 conta: la prossima è 11");
     assert.ok(statoRiservati(d).collector.every((c) => c.stato === "acceso" && c.versione === 11));
   });
 });
@@ -418,8 +431,9 @@ test("30 giorni: i valori più vecchi se ne vanno, il registro non si sfoltisce;
     assert.equal(conteggio("SELECT COUNT(*) AS n FROM traffico_riservati"), 0);
     registraRiservati(d, 1, [base, { ...base, client: "192.0.2.51", troppo_lungo: 1, cifrato: "" }, { ...base, client: "esterno", server: "diffusione", porta: 161, tipo: "snmp_vecchio" }]);
     assert.equal(conteggio("SELECT COUNT(*) AS n FROM traffico_riservati"), 3);
-    d.prepare("UPDATE traffico_riservati SET ultima_vista = datetime('now', ?) WHERE client = '192.0.2.50'").run(`-${GIORNI_RISERVATI + 1} days`);
-    d.prepare("UPDATE traffico_riservati SET ultima_vista = datetime('now', ?) WHERE client = '192.0.2.51'").run(`-${GIORNI_RISERVATI - 1} days`);
+    // lo sfoltimento guarda `letta_il` (l'ora di IPAM), non le date della sonda
+    d.prepare("UPDATE traffico_riservati SET letta_il = datetime('now', ?) WHERE client = '192.0.2.50'").run(`-${GIORNI_RISERVATI + 1} days`);
+    d.prepare("UPDATE traffico_riservati SET letta_il = datetime('now', ?) WHERE client = '192.0.2.51'").run(`-${GIORNI_RISERVATI - 1} days`);
     const registro = conteggio("SELECT COUNT(*) AS n FROM traffico_riservati_richieste");
     sfoltisciRiservati(d);
     assert.deepEqual((d.prepare("SELECT client FROM traffico_riservati ORDER BY client").all() as { client: string }[]).map((r) => r.client), ["192.0.2.51", "esterno"]);
@@ -432,6 +446,217 @@ test("30 giorni: i valori più vecchi se ne vanno, il registro non si sfoltisce;
     await spegniRiservati(ADMIN, "fine della prova di scarto", m.scrittori);
     registraRiservati(d, 1, [base]);
     assert.equal(conteggio("SELECT COUNT(*) AS n FROM traffico_riservati"), 0);
+  });
+});
+
+// ---------------------------------------------------------------- correzioni dalla revisione (10/12)
+test("versioneAmmessa: intero sicuro in [1, 2_000_000_000]", () => {
+  for (const v of [1, 2, 1000, 2_000_000_000]) assert.equal(versioneAmmessa(v), true);
+  for (const v of [0, -1, 1.5, 2_000_000_001, 4e9, 1e300, NaN, Infinity, "5", null, undefined, 2 ** 53]) assert.equal(versioneAmmessa(v), false);
+});
+
+test("sonda malevola: versione 4e9 nel 409 e nello stato non rende inutilizzabile la funzione", async () => {
+  const T = nuovoTenant();
+  const m = mondo([URL1, URL2]);
+  await withTenant(T, async () => {
+    const [id1, id2] = registra([URL1, URL2]);
+    const d = dbTraffico();
+    // 409 con versione 4e9 e con 1e300: errore fisso, niente chiave nuova
+    const put409 = (async (c: CollectorAccesso, percorso: string, corpo: unknown) => {
+      if (c.url === URL2) return { stato: 409, corpo: { versione: 1e300 } } as RispostaCollector<unknown>;
+      return m.put(c, percorso, corpo);
+    }) as unknown as NonNullable<Scrittori["put"]>;
+    await accendiRiservati(ADMIN, MOTIVO, { ...m.scrittori, put: put409 });
+    let st = statoRiservati(d);
+    assert.equal(st.versione, 1);
+    assert.equal(st.collector.find((c) => c.id === id2)!.errore, ERRORE_VERSIONE_NON_VALIDA);
+    assert.equal(getTenantSetting(IMPOSTAZIONE_VERSIONE_MASSIMA), "1");
+    // lo stato della sonda dichiara 4e9: si ignora, errore fisso, la versione salvata non cambia
+    m.collector.get(URL1)!.statoVersioneFalsa = 4e9;
+    await sincronizzaTraffico(m.leggi, undefined, new Set(), m.scrittori);
+    st = statoRiservati(d);
+    assert.equal(st.collector.find((c) => c.id === id1)!.errore, ERRORE_VERSIONE_NON_VALIDA);
+    assert.equal(st.collector.find((c) => c.id === id1)!.versione, 1);
+    assert.equal(conteggio("SELECT COALESCE(MAX(riservati_versione), 0) AS n FROM traffico_collector WHERE id = ?", id1), 1);
+    // una versione dichiarata alta ma legale (oltre corrente + 1000) non conta per la prossima; una entro il margine sì
+    d.prepare("UPDATE traffico_collector SET riservati_versione = 5000000 WHERE id = ?").run(id2);
+    await spegniRiservati(ADMIN, "chiusura per la prova di versione", m.scrittori);
+    d.prepare("UPDATE traffico_collector SET riservati_versione = 5000000 WHERE id = ?").run(id2);
+    await accendiRiservati(ADMIN, "riaccensione per la prova di versione", m.scrittori);
+    assert.equal(statoRiservati(d).versione, 2, "5.000.000 non conta: memorizzata 1, la prossima è 2");
+    // impostazione rovinata: si riparte dalla corrente salvata con la chiave
+    await spegniRiservati(ADMIN, "chiusura per la prova di versione 2", m.scrittori);
+    await accendiRiservati(ADMIN, "riaccensione per la prova di versione 2", m.scrittori);
+    const corrente = statoRiservati(d).versione!;
+    d.prepare("UPDATE tenant_settings SET value = '1e300' WHERE key = ?").run(IMPOSTAZIONE_VERSIONE_MASSIMA);
+    await spegniRiservati(ADMIN, "chiusura per la prova di versione 3", m.scrittori);
+    // spento e con il dato rovinato non c'è più la corrente: si riparte da 0 (nessuna sonda dichiara niente di valido)
+    d.prepare("UPDATE traffico_collector SET riservati_versione = NULL").run();
+    await accendiRiservati(ADMIN, "riaccensione per la prova di versione 3", m.scrittori);
+    assert.ok(statoRiservati(d).versione! >= 1 && statoRiservati(d).versione! <= corrente + 1);
+  });
+});
+
+test("409: nessuna chiave nuova, nessun cursore azzerato, nessuna riga «sistema» nel registro", async () => {
+  const T = nuovoTenant();
+  const m = mondo([URL1]);
+  await withTenant(T, async () => {
+    const [id1] = registra([URL1]);
+    const d = dbTraffico();
+    m.collector.get(URL1)!.maxVersione = 5;
+    await accendiRiservati(ADMIN, MOTIVO, m.scrittori);
+    d.prepare("UPDATE traffico_collector SET cursore_riservati = 42 WHERE id = ?").run(id1);
+    const chiave = (d.prepare("SELECT chiave_enc, versione FROM traffico_riservati_chiavi").get() as { chiave_enc: string; versione: number });
+    for (let i = 0; i < 3; i++) await sincronizzaTraffico(m.leggi, undefined, new Set(), m.scrittori);
+    const dopo = d.prepare("SELECT chiave_enc, versione FROM traffico_riservati_chiavi").get() as { chiave_enc: string; versione: number };
+    assert.deepEqual(dopo, chiave, "la chiave non è cambiata");
+    assert.equal(conteggio("SELECT cursore_riservati AS n FROM traffico_collector WHERE id = ?", id1), 42);
+    assert.equal(conteggio("SELECT COUNT(*) AS n FROM traffico_riservati_richieste"), 1, "solo l'accensione");
+    assert.equal(conteggio("SELECT COUNT(*) AS n FROM traffico_riservati_richieste WHERE utente_nome = 'sistema'"), 0);
+    const st = statoRiservati(d);
+    assert.equal(st.collector[0].stato, "da_accendere");
+    assert.equal(st.collector[0].errore, ERRORE_CONFLITTO);
+    assert.equal(getTenantSetting(IMPOSTAZIONE_VERSIONE_MASSIMA), "5", "la 5 dichiarata (entro il margine) conta per la prossima: sarà la 6");
+  });
+});
+
+test("«spegni» durante l'invio della chiave: interruttore spento, sonda «da spegnere», il giro dopo le manda il DELETE", async () => {
+  const T = nuovoTenant();
+  const m = mondo([URL1]);
+  await withTenant(T, async () => {
+    const [id1] = registra([URL1]);
+    const d = dbTraffico();
+    let fatto = false;
+    const putChiSpegne = (async (c: CollectorAccesso, percorso: string, corpo: unknown) => {
+      if (!fatto) { fatto = true; await spegniRiservati(ADMIN, "spegnimento durante l'invio", m.scrittori); }
+      return m.put(c, percorso, corpo); // la sonda riceve comunque la chiave
+    }) as unknown as NonNullable<Scrittori["put"]>;
+    await accendiRiservati(ADMIN, MOTIVO, { ...m.scrittori, put: putChiSpegne });
+    assert.equal(riservatiAccesi(), false);
+    assert.equal(conteggio("SELECT COUNT(*) AS n FROM traffico_riservati_chiavi"), 0, "nessun percorso ricrea la chiave");
+    assert.equal(m.collector.get(URL1)!.acceso, true, "la sonda ha la chiave");
+    assert.equal((d.prepare("SELECT riservati_stato AS s FROM traffico_collector WHERE id = ?").get(id1) as { s: string }).s, "da_spegnere");
+    m.chiamate.length = 0;
+    await sincronizzaTraffico(m.leggi, undefined, new Set(), m.scrittori);
+    assert.deepEqual(m.chiamate.filter((c) => c.metodo === "DELETE").map((c) => c.url), [URL1]);
+    assert.equal(m.collector.get(URL1)!.acceso, false);
+    assert.equal(statoRiservati(d).stato, "spento");
+  });
+});
+
+test("date decise dalla sonda: nel 9999 o più vecchie di 40 giorni la riga si scarta", async () => {
+  const T = nuovoTenant();
+  const m = mondo([URL1]);
+  await withTenant(T, async () => {
+    registra([URL1]);
+    const d = dbTraffico();
+    await accendiRiservati(ADMIN, MOTIVO, m.scrittori);
+    const ora = new Date().toISOString().slice(0, 19).replace("T", " ");
+    const base: RiservatoCollector = {
+      seq: 1, giorno: ora.slice(0, 10), visto: ora, tipo: "chiaro_ftp", client: "192.0.2.50", server: "192.0.2.60", porta: 21,
+      impronta: "c".repeat(32), noto: 0, troppo_lungo: 0, cifrato: "QUJD", versione_chiave: 1, volte: 1,
+    };
+    const giorniFa = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 19).replace("T", " ");
+    registraRiservati(d, 1, [
+      { ...base, visto: "9999-12-31 23:59:59", giorno: "9999-12-31" },
+      { ...base, client: "192.0.2.51", visto: "9999-12-31 23:59:59" },
+      { ...base, client: "192.0.2.52", giorno: "9999-12-31" },
+      { ...base, client: "192.0.2.53", visto: giorniFa(41), giorno: giorniFa(41).slice(0, 10) },
+      { ...base, client: "192.0.2.54", visto: "2026-13-45 99:99:99" },
+    ]);
+    assert.equal(conteggio("SELECT COUNT(*) AS n FROM traffico_riservati"), 0);
+    registraRiservati(d, 1, [{ ...base, client: "192.0.2.55", visto: giorniFa(39), giorno: giorniFa(39).slice(0, 10) }, base]);
+    assert.equal(conteggio("SELECT COUNT(*) AS n FROM traffico_riservati"), 2);
+    // la riga letta ha l'ora di IPAM, non quella della sonda
+    assert.equal(conteggio("SELECT COUNT(*) AS n FROM traffico_riservati WHERE letta_il >= datetime('now', '-1 minute')"), 2);
+  });
+});
+
+test("tetto di righe per sonda: la riga oltre il tetto si scarta, quelle già presenti si aggiornano, lo stato dice «archivio pieno»", async () => {
+  const T = nuovoTenant();
+  const m = mondo([URL1, URL2]);
+  await withTenant(T, async () => {
+    const [id1, id2] = registra([URL1, URL2]);
+    const d = dbTraffico();
+    await accendiRiservati(ADMIN, MOTIVO, m.scrittori);
+    const ora = new Date().toISOString().slice(0, 19).replace("T", " ");
+    const riga = (n: number, volte = 1): RiservatoCollector => ({
+      seq: n, giorno: ora.slice(0, 10), visto: ora, tipo: "chiaro_ftp", client: `192.0.2.${n}`, server: "192.0.2.60", porta: 21,
+      impronta: "d".repeat(32), noto: 0, troppo_lungo: 0, cifrato: "QUJD", versione_chiave: 1, volte,
+    });
+    registraRiservati(d, id1, [riga(1), riga(2), riga(3), riga(4)], { tetto: 3 });
+    assert.equal(conteggio("SELECT COUNT(*) AS n FROM traffico_riservati WHERE collector_id = ?", id1), 3, "la quarta si scarta");
+    assert.equal(conteggio("SELECT COUNT(*) AS n FROM traffico_riservati WHERE client = '192.0.2.4'"), 0);
+    assert.equal(statoRiservati(d).collector.find((c) => c.id === id1)!.errore, ERRORE_ARCHIVIO_PIENO);
+    // un'altra sonda ha il suo tetto
+    registraRiservati(d, id2, [riga(1)], { tetto: 3 });
+    assert.equal(conteggio("SELECT COUNT(*) AS n FROM traffico_riservati WHERE collector_id = ?", id2), 1);
+    assert.equal(statoRiservati(d).collector.find((c) => c.id === id2)!.errore, null);
+    // una riga già presente si aggiorna anche a tetto raggiunto, e senza righe nuove scartate l'errore si toglie
+    registraRiservati(d, id1, [riga(1, 9)], { tetto: 3 });
+    assert.equal(conteggio("SELECT volte AS n FROM traffico_riservati WHERE client = '192.0.2.1' AND collector_id = ?", id1), 9);
+    assert.equal(statoRiservati(d).collector.find((c) => c.id === id1)!.errore, null);
+  });
+});
+
+test("«Mostra»: u o v con caratteri di controllo, non stringhe o troppo lunghi → `fallita` «valore non leggibile», il valore non esce", async () => {
+  const T = nuovoTenant();
+  const m = mondo([URL1]);
+  await withTenant(T, async () => {
+    registra([URL1]);
+    const d = dbTraffico();
+    await accendiRiservati(ADMIN, MOTIVO, m.scrittori);
+    const f = m.collector.get(URL1)!;
+    const cattivi: { utente: string; valore: string }[] = [
+      { utente: "ok", valore: "a\u0007b" }, { utente: "a\nb", valore: "ok-valore" }, { utente: "ok", valore: "x\u007f" },
+    ];
+    cattivi.forEach((c, i) => m.vede(f, { tipo: "chiaro_ftp", client: `192.0.2.${10 + i}`, server: "192.0.2.60", porta: 21, ...c }));
+    // una forma storta: v numerico, cifrato davvero con la chiave di IPAM
+    const cifrato = crypto.publicEncrypt({ key: f.pem, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: "sha256" }, Buffer.from(JSON.stringify({ u: "ok", v: 12345 }))).toString("base64");
+    const numerica = m.vede(f, { tipo: "chiaro_ftp", client: "192.0.2.30", server: "192.0.2.60", porta: 21, utente: "ok", valore: "tmp-valore" });
+    f.righe[f.righe.indexOf(numerica)] = { ...numerica, cifrato };
+    // un valore lungo ma pulito passa (RSA-3072 non permette di cifrarne oltre ~300: il tetto di 320 è una difesa in più)
+    m.vede(f, { tipo: "chiaro_ftp", client: "192.0.2.31", server: "192.0.2.60", porta: 21, utente: "ok", valore: "w".repeat(200) });
+    await sincronizzaTraffico(m.leggi, undefined, new Set(), m.scrittori);
+    const righe = d.prepare("SELECT id, client FROM traffico_riservati ORDER BY client").all() as { id: number; client: string }[];
+    assert.equal(righe.length, 5);
+    for (const r of righe) {
+      if (r.client === "192.0.2.31") { assert.equal(mostraRiservato(d, r.id, ADMIN, MOTIVO).valore.length, 200); continue; }
+      let uscito: unknown;
+      try { uscito = mostraRiservato(d, r.id, ADMIN, MOTIVO); } catch (e) {
+        assert.ok(e instanceof RiservatiErrore && e.codice === 409, r.client);
+        assert.ok(!e.message.includes("ok-valore"));
+        continue;
+      }
+      assert.fail(`il valore è uscito per ${r.client}: ${JSON.stringify(uscito).length}`);
+    }
+    const falliti = elencoRichieste(d).filter((x) => x.azione === "mostra" && x.esito === "fallita");
+    assert.ok(falliti.length >= 4, "una riga `fallita` per ognuno");
+    assert.ok(falliti.some((x) => x.errore === "valore non leggibile"));
+  });
+});
+
+test("reset del cliente: il registro resta (non fallisce), righe e chiave spariscono, una riga `spegnimento` «reset»", async () => {
+  const T = nuovoTenant();
+  const m = mondo([URL1]);
+  await withTenant(T, async () => {
+    registra([URL1]);
+    const d = dbTraffico();
+    await accendiRiservati(ADMIN, MOTIVO, m.scrittori);
+    m.vede(m.collector.get(URL1)!, { tipo: "chiaro_ftp", client: "192.0.2.50", server: "192.0.2.60", porta: 21, utente: UTENTE, valore: SEGRETO });
+    await sincronizzaTraffico(m.leggi, undefined, new Set(), m.scrittori);
+    mostraRiservato(d, elencoRiservati(d, {}).righe[0].id, ADMIN, MOTIVO);
+    const prima = conteggio("SELECT COUNT(*) AS n FROM traffico_riservati_richieste");
+    assert.equal(conteggio("SELECT COUNT(*) AS n FROM traffico_riservati"), 1);
+    resetLabNetworkConfig(T);
+    const d2 = dbTraffico();
+    assert.equal(conteggio("SELECT COUNT(*) AS n FROM traffico_riservati"), 0);
+    assert.equal(conteggio("SELECT COUNT(*) AS n FROM traffico_riservati_chiavi"), 0);
+    assert.equal(riservatiAccesi(), false);
+    assert.equal(conteggio("SELECT COUNT(*) AS n FROM traffico_riservati_richieste"), prima + 1, "il registro resta, più la riga del reset");
+    const ultima = elencoRichieste(d2)[0];
+    assert.deepEqual([ultima.azione, ultima.utente_nome, ultima.esito], ["spegnimento", "reset", "riuscita"]);
+    assert.equal(getTenantSetting(IMPOSTAZIONE_VERSIONE_MASSIMA), "1", "la versione massima resta: non si riusa");
   });
 });
 

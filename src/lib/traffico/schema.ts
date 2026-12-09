@@ -275,5 +275,13 @@ export function assicuraTabelleTraffico(db: Database.Database): void {
   for (const [nome, tipo] of nuoveRiservati) {
     if (!colonne.includes(nome)) db.exec(`ALTER TABLE traffico_collector ADD COLUMN ${nome} ${tipo}`);
   }
+  // `letta_il`: l'ora di IPAM (mai della sonda) in cui la riga è stata letta o aggiornata; lo sfoltimento dei 30 giorni guarda questa.
+  // Le righe già presenti ripartono da adesso (una volta sola, alla creazione della colonna).
+  const colonneRis = (db.prepare("PRAGMA table_info(traffico_riservati)").all() as { name: string }[]).map((c) => c.name);
+  if (!colonneRis.includes("letta_il")) {
+    db.exec("ALTER TABLE traffico_riservati ADD COLUMN letta_il TEXT NOT NULL DEFAULT ''");
+    db.exec("UPDATE traffico_riservati SET letta_il = datetime('now') WHERE letta_il = ''");
+  }
+  db.exec("CREATE INDEX IF NOT EXISTS idx_traffico_riservati_letta ON traffico_riservati (letta_il)");
   pronte.add(db);
 }

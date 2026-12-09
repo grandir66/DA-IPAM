@@ -1,5 +1,24 @@
 # TASKS — DA-IPAM
 
+## 2026-12-09 — Giro delle domande aperte: le risposte di Riccardo
+
+Raccolte dall'orchestratore in una chat sola, una domanda alla volta. Ogni riga va al suo fronte; chi riapre quel fronte parte da qui.
+
+- [ ] **Pagine lente** — Riccardo: «Sì, va su main» per la modifica a `crypto.ts` (chiave calcolata una volta, v0.9.1507): entra alla prossima promozione.
+- [ ] **Pagine lente** — Riccardo: «Sì a due ore» come intervallo minimo fra due aggiornamenti automatici dell'hub 533; «Aggiorna ora» resta immediato. Vale solo per l'hub.
+- [ ] **SIEM** — Stormshield fuori dai «notevoli» della panoramica: «Sì, con il conto a parte». In più, Riccardo: «bisognerebbe distinguere gli eventi di Storm Shield, a prescindere che arrivino con gravità più o meno elevata. Ce ne sono alcuni che potrebbero avere un significato». Quindi: eventi Stormshield distinti per tipo e significato, non solo per livello (tavola prima del codice).
+- [ ] **SIEM** — «Active attack» da host interni. Riccardo: «30.253 è … router di core», «le altre due, 192.168.2.240 e 2.241, sono due campanelli esterni, credo, e comunque sono da indagare perché teoricamente non dovrebbero fare più di tanto». Da fare, in sola lettura: capire quale macchina sta dietro al router di core per quegli allarmi; indagare i due campanelli (registri Stormshield, coppie dei collector). **La regola 100441 di DA-Wazuh non si abbassa in blocco finché non è chiaro.**
+- [ ] **SIEM** — Tessere marcate C al cliente e PDF mensile: «Dopo, quando le aree sono ferme».
+- [ ] **SIEM** — Voci di menu delle aree senza dati: «Grigie col dato in memoria» (ricalcolo in sottofondo, nessuna lettura in più a pagina).
+- [ ] **SIEM, da ricordare a Riccardo** — accesso in sola lettura al Wazuh del terzo cliente (domanda 6 del 05/12): «Lo creo nei prossimi giorni, devi ricordarmelo. In questo momento non ho la VPN aperta verso il sistema remoto». Va riproposto a ogni giro di stato finché non c'è la voce nel kdbx.
+- [ ] **Report esportabili** — dettaglio di una rete: resta solo «Esporta», con dentro la voce «Tutti gli host, tutte le colonne». Discovery e Inventario: «Un solo Esporta» (CSV, PDF e lo scarico ITAM/NIS2 come voci). Pagine in coda (Aggiornamenti, CVE potenziali, ESET, ESVA, aree del SIEM, Scansioni): «sì, falle tutte».
+- [ ] **Funzioni e manuale** — schermate delle guide: «Solo le pagine ferme» (non SIEM, Honeypot, Esporta finché cambiano). Dépliant: la sessione «segnala solo le differenze», cosa entra lo decide Riccardo.
+- [ ] **Honeypot** — OpenCanary sull'hub 533: «Resta». Controllato dall'orchestratore il 09/12 sull'hub: servizio `da-ipam-opencanary` attivo, tre esche (SSH 2222, RDP 3389, web 8081), la 445 resta nostra, eventi dritti a DA-IPAM senza registro su file. Non guardato: se DA-IPAM conserva la password tentata o solo il fatto. Lo snapshot `pre-opencanary-20261208` (VM 533, DA-PX-03) si toglie fra qualche giorno.
+- [ ] **Zabbix** — «Aggiorna via SSH»: «Prova su una Linux nostra» che non sia un 3CX; niente prova dal cliente per ora.
+- [ ] **Password** — si parte dalle «Pulizie piccole» (registro che dice «ciphertext corrotto» a vault solo chiuso, skill `deploy-prod`, voce doppia nella cartella locale, `ACCESSI.md` coi puntatori `kdbx:`); il passo dopo lo richiede la sessione.
+- Già chiuse e tolte dal giro: le cinque domande di Coerenza KPI (risposta del 06/12, fatte in v0.9.1486); ASSEGNAZIONE UTENTI non aspetta niente.
+
+
 ## 2026-12-08 — Funzioni e manuale allineati al prodotto
 
 Riccardo, 08/12: «un fork con le funzioni dell'applicativo e la gestione del manuale da tenere aggiornato, in modo che

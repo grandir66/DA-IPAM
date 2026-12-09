@@ -48,7 +48,7 @@ memoria e li cifra subito con la chiave pubblica del cliente: l'appliance non li
 | S3 | [x] | Gettone di scrittura, regole: `/v1/regole/*`, `/v1/firme` | implementer + reviewer | S2 | un documento sbagliato lascia le regole di prima e lo dice | `python3 -m unittest tests.test_regole`; prova vista rossa |
 | S4 | [x] | IPAM legge gli avvisi | implementer | S2 | avvisi nel database del cliente, sonde note escluse | `npx vitest run src/lib/traffico/__tests__/avvisi.test.ts` |
 | S5 | [x] | IPAM gestisce le regole | implementer | S3, S4 | «applicata» compare solo dopo la rilettura dello stato | `npx vitest run src/lib/traffico/__tests__/regole.test.ts` |
-| S6 | [ ] | Pagine «Avvisi di rete» e «Regole» | implementer | S4, S5, tavola approvata | le due pagine rese a 1920 | una schermata per pagina |
+| S6 | [x] | Pagine «Avvisi di rete» e «Regole» | implementer | S4, S5, tavola approvata | le due pagine rese a 1920 | una schermata per pagina |
 | S7 | [ ] | Collector: cattura e cifratura dei valori riservati · **zona rossa** | implementer + tester + reviewer | S3 | i valori di prova non sono in chiaro in nessun file della VM | `python3 -m unittest tests.test_riservati tests.test_non_fuga`; prova vista rossa |
 | S8 | [ ] | IPAM: interruttore, archivio, «Mostra» con richiesta tracciata · **zona rossa** | implementer + tester + reviewer | S7 | senza motivo o senza riga di richiesta il valore non esce | `npx vitest run src/lib/traffico/__tests__/riservati.test.ts`; prova vista rossa |
 | S9 | [ ] | Interfaccia dei riservati, testo per il cliente, regole scritte aggiornate · **zona rossa** | implementer | S8, tavola approvata | pannello reso; `CONTEXT.md` e README dicono la regola nuova | una schermata; `rg` sulle righe vecchie |
@@ -301,7 +301,9 @@ IPAM; se non ce n'è nessuna non si manda niente e lo si dice. Ogni cambio scriv
 `collectorPut`), stato «applicata» solo dopo la rilettura.
 **Commit:** `Traffico: regole di Suricata gestite da IPAM`.
 
-### [ ] Task S6 — Pagine «Avvisi di rete» e «Regole»
+### [x] Task S6 — Pagine «Avvisi di rete» e «Regole»
+
+Verifica (09/12, commit `774fdfb5`): tavola approvata da Riccardo; `tsc` 0 errori, 108 prove verdi; una schermata a 1920 per pagina sull'hub di prova, con la VM di banco 117 registrata come sonda «Banco Suricata (prova)» (182 avvisi veri letti, 63 da guardare, 119 informative; firme lette a pagine, 40.000 su ~64.800 al primo giro). **Mancante**: riquadro nella scheda dell'host e riga del collector (fuori dalla tavola); i clic che scrivono non provati sull'hub. **Difetti visti**, in `TASKS.md`.
 
 **Prima del codice:** tavola grafica resa (non testo), oggetto per oggetto, a Riccardo. Riccardo è daltonico: la
 gravità si distingue per forma e luminanza, non per tinta. Il task parte quando la tavola è approvata.
@@ -492,6 +494,7 @@ collector-traffico/README.md src/lib/traffico` → resta solo la frase nuova.
 **Commit:** nessun codice; `TASKS.md`, `CONTEXT.md`, `docs/scheda-mappa.md`.
 
 ## Registro
+- 2026-12-09 20:50 Task S6 → [x] (schermate a 1920 sull'hub di prova con la sonda di banco).
 - 2026-12-09 19:40 Task S5 → [x] (verifica sotto il task). Tavola di S6 mostrata a Riccardo, in attesa.
 - 2026-12-09 19:00 Task S3 → [x] e Task S4 → [x] (verifiche sotto i due task). Revisione di S3 fatta, rilievi corretti.
 - 2026-12-09 18:05 Task S2 → [x] (159 prove verdi; avvisi veri da `/v1/avvisi` sulla VM di banco in tre finestre)

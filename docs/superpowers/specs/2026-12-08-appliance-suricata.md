@@ -549,6 +549,54 @@ Cosa dice:
 giorno, avvisi per firma, anomalie di flusso. **Poi si toglie**: `/root/suricata-prova-copia.sh togli` sul nodo,
 `qm stop 117 && qm destroy 117`, il file dell'immagine Debian 13 in `/var/lib/vz/template/iso/` può restare.
 
+### Fase B, lettura finale (09/12/2026, 27 ore e mezza)
+
+| Voce | Valore |
+|---|---|
+| Traffico visto | 403 milioni di pacchetti, 341 GB, 8,1 milioni di flussi |
+| Pacchetti persi | 1,75 milioni, lo 0,43% |
+| CPU | media 2,4% di una vCPU; picco 21% di una vCPU su 5 minuti (alle 23:10) |
+| RAM | massimo 843 MB |
+| Registri | 1,25 GB in 27 ore con TLS, SSH, QUIC e DHCP accesi (la configurazione del piano non li scrive) |
+| Avvisi | 400.064, da 510 firme diverse |
+
+Di quei 400 mila avvisi: 107 mila partono dalle due sonde note (hub IPAM `192.168.4.8` e da-radard `192.168.4.45`);
+200 mila sono regole di decodifica e di flusso di Suricata («SURICATA …»); 64 mila sono STUN. Tolti questi restano
+circa 28 mila avvisi, quasi tutti informativi (domini `.to`, DNS dinamico, archivi in rete, aggiornamenti).
+
+**Scrematura provata dal vivo** (09/12, sulla VM 117): spente le regole «SURICATA …», i tre STUN e il relay
+Tailscale (404 regole), escluse le due sonde note. Avvisi: da circa 700 al minuto a circa 4 al minuto.
+
+**Trappola vista una volta: la ricarica a caldo.** Dopo `suricatasc -c reload-rules` su un Suricata acceso da
+27 ore le anomalie di flusso sono salite da ~850 a ~100.000 al minuto (`stream.pkt_invalid_timestamp` per prima),
+8 MB di registro al minuto, e non sono scese da sole in 4 minuti. Un riavvio del servizio le ha riportate a ~600
+al minuto. La causa non è stata cercata. Finché non è capita, dopo un cambio di regole il collector **riavvia**
+Suricata invece di ricaricarlo (costa circa 25 secondi di ascolto perso), oppure ricarica e controlla il ritmo
+delle anomalie nel minuto dopo.
+
+### Regole e avvisi di serie, dalla prova (proposta del 09/12, da confermare)
+
+Tre gruppi, decisi sul collector (1) e in IPAM (2 e 3):
+
+1. **Spente di serie** (non producono niente): tutte le regole «SURICATA …» (restano contate come anomalie di
+   flusso), STUN `2016149` `2016150` `2033078`, relay Tailscale `2071656`.
+2. **Informative** (contate sulla scheda dell'host, nessun avviso): gravità 3, e di gravità 1-2 le famiglie
+   `ET INFO`, `ET DNS`, `ET DYN_DNS`, `ET FILE_SHARING`, `ET HUNTING`, ricerca dell'indirizzo pubblico. Le liste di
+   reputazione (`ET DROP`, `ET CINS`, `ET TOR`) sono informative quando chi apre è fuori e bussa a un nostro
+   servizio pubblicato, avviso quando chi apre è un host interno.
+3. **Avviso** (pagina «Avvisi di rete»): gravità 1-2 delle famiglie `ET EXPLOIT`, `ET MALWARE`, `ET SCAN` con
+   sorgente interna, `ATTACK_RESPONSE`, impronte `SSLBL`/`ET JA3`, più i fatti che servono all'igiene:
+   password in chiaro (`2006380`) e NTLMv1 (`2067086`).
+
+Con questo schema le 27 ore dell'ufficio avrebbero dato una decina di righe: log4j e «id check returned root» su
+una porta 6162 fra due coppie di host (probabile contenuto di un backup, da riconoscere); impronta «CoinMiner»
+da due apparati verso un servizio IoT sulla porta 8883; un relay Tor che bussa a un nostro server; controlli SSH
+verso l'esterno da un secondo host; un'impronta «Jocker» da un telefono verso Google; due coppie con password
+Basic in chiaro; un host che usa ancora NTLMv1.
+
+Altri tre indirizzi si comportano come l'hub (richieste di `.env` e di Spring Boot a tappeto): da riconoscere
+come sonde note prima di chiamarli rumore.
+
 ## 7 ter. Indicazioni di Riccardo dopo i primi numeri (08/12/2026)
 
 ### Suricata di serie nella sonda

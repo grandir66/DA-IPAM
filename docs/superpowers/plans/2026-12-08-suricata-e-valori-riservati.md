@@ -12,7 +12,7 @@ memoria e li cifra subito con la chiave pubblica del cliente: l'appliance non li
 **Spec:** `docs/superpowers/specs/2026-12-08-appliance-suricata.md` (§6, §7 bis, §7 ter).
 **Livello di controllo:** **completo** per i passi S7, S8, S9 (zona rossa: credenziali e dati personali) e per S3
 (prima scrittura sul collector); **leggero** per gli altri. Deciso da Riccardo l'08/12 («Sì, approvato»).
-**Stato:** in corso · **Ultimo aggiornamento:** 2026-12-09 18:05
+**Stato:** in corso · **Ultimo aggiornamento:** 2026-12-09 19:00
 
 ## Vincoli globali
 
@@ -45,8 +45,8 @@ memoria e li cifra subito con la chiave pubblica del cliente: l'appliance non li
 | S0 | [x] | Chiudere la prova: lettura delle 24 ore, Zeek su Debian 13, Suricata e Zeek insieme | orchestratore | — | i numeri sono nella spec §7 bis; VM 117 e seconda copia tolte | `qm status 117` → non esiste; tabella nella spec |
 | S1 | [x] | Suricata nell'installatore e nel profilo avanzato | implementer | S0 | su una Debian 13 pulita parte, su una Debian 12 lo salta dicendolo | `bash tests/prova-installa.sh` sul banco |
 | S2 | [x] | Adattatore EVE, tabella `avviso`, `/v1/avvisi` | implementer | S1 | gli avvisi della cattura di prova escono dall'API, aggregati | `python3 -m unittest tests.test_eve_adattatore tests.test_api` |
-| S3 | [ ] | Gettone di scrittura, regole: `/v1/regole/*`, `/v1/firme` | implementer + reviewer | S2 | un documento sbagliato lascia le regole di prima e lo dice | `python3 -m unittest tests.test_regole`; prova vista rossa |
-| S4 | [ ] | IPAM legge gli avvisi | implementer | S2 | avvisi nel database del cliente, sonde note escluse | `npx vitest run src/lib/traffico/__tests__/avvisi.test.ts` |
+| S3 | [x] | Gettone di scrittura, regole: `/v1/regole/*`, `/v1/firme` | implementer + reviewer | S2 | un documento sbagliato lascia le regole di prima e lo dice | `python3 -m unittest tests.test_regole`; prova vista rossa |
+| S4 | [x] | IPAM legge gli avvisi | implementer | S2 | avvisi nel database del cliente, sonde note escluse | `npx vitest run src/lib/traffico/__tests__/avvisi.test.ts` |
 | S5 | [ ] | IPAM gestisce le regole | implementer | S3, S4 | «applicata» compare solo dopo la rilettura dello stato | `npx vitest run src/lib/traffico/__tests__/regole.test.ts` |
 | S6 | [ ] | Pagine «Avvisi di rete» e «Regole» | implementer | S4, S5, tavola approvata | le due pagine rese a 1920 | una schermata per pagina |
 | S7 | [ ] | Collector: cattura e cifratura dei valori riservati · **zona rossa** | implementer + tester + reviewer | S3 | i valori di prova non sono in chiaro in nessun file della VM | `python3 -m unittest tests.test_riservati tests.test_non_fuga`; prova vista rossa |
@@ -178,7 +178,10 @@ archivio.leggi_avvisi` in `LETTURE`; in `/v1/stato` i campi `suricata` (`"attivo
 prove coprono: aggregazione, campo fuori elenco non copiato, riga rotta scartata e contata, tetto.
 **Commit:** `Collector: avvisi di Suricata nell'archivio e in /v1/avvisi`.
 
-### [ ] Task S3 — Gettone di scrittura e regole (livello completo)
+### [x] Task S3 — Gettone di scrittura e regole (livello completo)
+
+Verifica (09/12): `python3 -m unittest discover -s tests` → 219 verdi; prova vista rossa (tolto il controllo dell'esito di `suricata -T` → la prova «niente cambia» fallisce; rimesso → verde). Sulla VM di banco 117 col Suricata vero: gettone di lettura su `PUT` → 401; regola `drop` e `re:` → 422 col motivo; documento buono → applicato in ~45 s col riavvio (`caricate: 64396, fallite: 0`); insieme che non passa `suricata -T` → regole di prima, nessun riavvio, errore nello stato (capitato davvero: il file incluso cancellava `EXTERNAL_NET`); collegamento simbolico a `/etc/shadow` e FIFO al posto di `richiesta.json` → rifiutati, permessi di `/etc/shadow` invariati; stessa versione rimandata → 409. Una revisione: 1 bloccante (root scriveva lo stato in una cartella del collector) e 7 altri rilievi, tutti corretti (commit `abcf3c18`).
+**Scostamenti**: chi riceve (utente `collector`) e chi applica (root, unità `.path`) sono separati; lo stato sta in `/var/lib/collector-regole/` (di root); `re:` dal documento è sempre rifiutato; dopo l'applicazione si riavvia. **Diverso dal piano, da decidere**: una voce in `accese` riaccende una regola spenta dal `disable.conf` di serie (provato con lo STUN `2016149`); la riga che trasforma `drop`/`reject` in `alert` invece non si scavalca (0 regole che bloccano dopo ogni applicazione). **Non provato**: SIGTERM vero a metà applicazione; cambio di fonti con ripristino; il riavvio della macchina con una richiesta in sospeso. **Fuori da questo lavoro**: il server dell'API non ha tempi massimi sui socket (c'era già).
 
 **File:** crea `collector-traffico/collector/regole.py`, `collector-traffico/tests/test_regole.py`; modifica
 `collector/api.py`, `collector/archivio.py`, `installa.sh`, `README.md` (sezione «API»).
@@ -225,7 +228,9 @@ fallire togliendo il controllo dell'esito di `suricata -T`, e il fatto si scrive
 stringa del documento deve arrivare a una shell; solo liste di argomenti).
 **Commit:** `Collector: regole di Suricata da remoto, col gettone di scrittura`.
 
-### [ ] Task S4 — IPAM legge gli avvisi
+### [x] Task S4 — IPAM legge gli avvisi
+
+Verifica (09/12, commit `e474f529`): `node --import tsx --test "src/lib/traffico/__tests__/*.test.ts"` → 98 verdi (6 nuove); `tsc --noEmit` → 0 errori. Il progetto non usa vitest: le prove sono `node --test`. Le sonde note accettavano già indirizzi qualsiasi (`/api/traffico/sonde`): nessuna impostazione nuova. Il gruppo (`avviso`/`informativa`) si calcola in `gruppoAvviso`. **Non provato**: la lettura da un collector vero e le firme con righe vere.
 
 **File:** crea `src/lib/traffico/avvisi.ts`, `src/lib/traffico/__tests__/avvisi.test.ts`,
 `src/app/api/traffico/avvisi/route.ts`; modifica `src/lib/traffico/schema.ts`, `src/lib/traffico/lettura.ts`
@@ -485,6 +490,7 @@ collector-traffico/README.md src/lib/traffico` → resta solo la frase nuova.
 **Commit:** nessun codice; `TASKS.md`, `CONTEXT.md`, `docs/scheda-mappa.md`.
 
 ## Registro
+- 2026-12-09 19:00 Task S3 → [x] e Task S4 → [x] (verifiche sotto i due task). Revisione di S3 fatta, rilievi corretti.
 - 2026-12-09 18:05 Task S2 → [x] (159 prove verdi; avvisi veri da `/v1/avvisi` sulla VM di banco in tre finestre)
 - 2026-12-09 17:50 Task S1 → [x] (installatore provato su Debian 13 pulita). Tre correzioni dalla prova: senza SSE4.2 Suricata non si installa (tipo di CPU della VM: `x86-64-v2-AES` o `host`, non `kvm64`); il pacchetto Debian non crea l'utente `suricata`; Suricata gira col gruppo `collector` per poter scrivere nella cartella dati.
 - 2026-12-09 17:15 Task S0 → [x] (lettura di 27 ore in spec §7 bis; Zeek su Debian 13 verificato; 50 minuti insieme; VM 117 e seconda copia tolte)

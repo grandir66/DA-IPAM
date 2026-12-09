@@ -114,7 +114,7 @@ def configurazione(accese, nodo="da-ipam-esche", password=False):
         # OpenCanary rifiuta un banner che non comincia per 3-6 («Invalid MySQL Banner», visto sul 118 l'08/12).
         "mysql.banner": "5.7.44-0ubuntu0.18.04.1",
         "httpproxy.skin": "squid",
-        "mssql.version": "2019",
+        "mssql.version": "2014",
         "mongodb.version": "4.4.6",
         "git.max_connections": 32,
         "git.timeout": 10,

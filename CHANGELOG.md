@@ -18,6 +18,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 ### Corretto
 - Un indirizzo con 28.959 contatti alle esche in un giorno risultava «sotto soglia» due giorni dopo: lo stato guardava solo gli ultimi dieci minuti. Ora c'è la colonna «Il più in N min» e lo stato «▲ ha superato la soglia».
 - Il conto dei tentativi in pagina si fermava a 20.000 righe (19.833 mostrati invece di 28.959).
+- Prova dal vivo sull'hub: l'esca SQL Server non partiva (versione non accettata da OpenCanary, ora 2014) e l'esca SNMP restava muta perché al venv di OpenCanary manca Scapy. L'installatore ora la mette, e accendere SNMP senza Scapy viene rifiutato con il comando da rilanciare.
 
 ## 2026-12-09 — «Esporta» anche su Aggiornamenti, Endpoint e Mail Security, SIEM, Scansioni, Inventario
 

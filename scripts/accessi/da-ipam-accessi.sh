@@ -587,6 +587,12 @@ case "$COMANDO" in
       if [ -n "$ESCHE_OC" ] && { [ ! -x "$OPENCANARY_DIR/bin/twistd" ] || [ ! -f "$OPENCANARY_DIR/bin/opencanary.tac" ]; }; then
         errore "OpenCanary non è installato in $OPENCANARY_DIR: scripts/esche/opencanary/installa-opencanary.sh"
       fi
+      # L'esca SNMP di OpenCanary legge le richieste con Scapy: senza, il modulo non parte e l'esca resta muta
+      # pur risultando accesa (visto sull'hub il 09/12/2026). L'installatore la mette; qui si rifiuta se manca.
+      case ",$ESCHE_OC," in *[,\ ]snmp[,\ ]*)
+        "$OPENCANARY_DIR/bin/python" -c 'import scapy' >/dev/null 2>&1 \
+          || errore "l'esca SNMP vuole la libreria Scapy, che in $OPENCANARY_DIR manca: rilanciare scripts/esche/opencanary/installa-opencanary.sh" ;;
+      esac
       if [ -n "$ESCHE_OC" ]; then systemctl stop da-ipam-esche.service >/dev/null 2>&1 || true; installa_servizio_opencanary; else systemctl disable --now da-ipam-opencanary.service >/dev/null 2>&1 || true; fi
       if [ -n "$ESCHE_NOSTRE" ]; then installa_servizio_esche; else systemctl disable --now da-ipam-esche.service >/dev/null 2>&1 || true; fi
       TMP="$(mktemp "${TMPDIR:-/tmp}/daipam-esche.XXXXXX")" || errore "mktemp fallito"

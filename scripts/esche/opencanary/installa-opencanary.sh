@@ -1,5 +1,5 @@
 #!/bin/bash
-# DA-IPAM — installa OpenCanary per le esche (Riccardo, 08/12/2026). Un venv suo, versione fissata, niente servizio:
+# DA-IPAM — installa OpenCanary per le esche (Riccardo, 08/12/2026). Un venv suo, versione fissata (con Scapy, che serve all'esca SNMP), niente servizio:
 # l'unità la mette `da-ipam-accessi.sh esche` quando dalla pagina si sceglie il motore OpenCanary.
 # Uso (root): installa-opencanary.sh [cartella]   predefinita /opt/opencanary
 set -u
@@ -15,6 +15,6 @@ if ! python3 -c 'import venv, ensurepip' 2>/dev/null; then
   NEEDRESTART_MODE=l DEBIAN_FRONTEND=noninteractive apt-get install -y -q python3-venv >/dev/null || errore "python3-venv non installato"
 fi
 [ -x "$DIR/bin/python" ] || python3 -m venv "$DIR" || errore "venv non creato in $DIR"
-"$DIR/bin/pip" install -q --disable-pip-version-check "opencanary==$VERSIONE" || errore "pip non ha installato opencanary $VERSIONE"
+"$DIR/bin/pip" install -q --disable-pip-version-check "opencanary==$VERSIONE" "scapy==2.6.1" || errore "pip non ha installato opencanary $VERSIONE"
 [ -x "$DIR/bin/twistd" ] && [ -f "$DIR/bin/opencanary.tac" ] || errore "installazione incompleta: manca twistd o opencanary.tac"
 echo "installa-opencanary: OpenCanary $VERSIONE in $DIR"

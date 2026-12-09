@@ -186,5 +186,29 @@ export function assicuraTabelleTraffico(db: Database.Database): void {
     if (!c.includes("apparati")) db.exec(`ALTER TABLE ${tabella} ADD COLUMN apparati TEXT`);
     if (!c.includes("risposta")) db.exec(`ALTER TABLE ${tabella} ADD COLUMN risposta INTEGER`);
   }
+  // Suricata (09/12): avvisi di rete e firme, cursori e stato del motore per collector. Tutto additivo.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS traffico_avvisi (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, sid INTEGER NOT NULL, gid INTEGER NOT NULL, gravita INTEGER NOT NULL,
+      client TEXT NOT NULL, server TEXT NOT NULL, proto INTEGER NOT NULL, porta INTEGER NOT NULL, verso TEXT NOT NULL,
+      app_proto TEXT NOT NULL DEFAULT '', prima_vista TEXT NOT NULL, ultima_vista TEXT NOT NULL,
+      volte INTEGER NOT NULL, stato TEXT NOT NULL DEFAULT 'nuovo', UNIQUE (sid, gid, client, server, proto, porta));
+    CREATE INDEX IF NOT EXISTS idx_traffico_avvisi_vista ON traffico_avvisi (ultima_vista);
+    -- Appoggio per il massimo fra collector: i volte di una finestra per collector; si tengono pochi giorni.
+    CREATE TABLE IF NOT EXISTS traffico_avvisi_finestre (
+      inizio TEXT NOT NULL, sid INTEGER NOT NULL, gid INTEGER NOT NULL, client TEXT NOT NULL, server TEXT NOT NULL,
+      proto INTEGER NOT NULL, porta INTEGER NOT NULL, collector_id INTEGER NOT NULL, volte INTEGER NOT NULL,
+      PRIMARY KEY (inizio, sid, gid, client, server, proto, porta, collector_id)) WITHOUT ROWID;
+    CREATE TABLE IF NOT EXISTS traffico_firme (
+      sid INTEGER PRIMARY KEY, rev INTEGER NOT NULL, testo TEXT NOT NULL, categoria TEXT NOT NULL,
+      gravita INTEGER NOT NULL, fonte TEXT NOT NULL, accesa INTEGER NOT NULL, aggiornata TEXT NOT NULL);
+  `);
+  if (!colonne.includes("cursore_avvisi")) db.exec("ALTER TABLE traffico_collector ADD COLUMN cursore_avvisi INTEGER NOT NULL DEFAULT 0");
+  if (!colonne.includes("cursore_firme")) db.exec("ALTER TABLE traffico_collector ADD COLUMN cursore_firme INTEGER NOT NULL DEFAULT 0");
+  // Stato di Suricata da /v1/stato. NULL = collector di prima, senza Suricata.
+  if (!colonne.includes("suricata")) db.exec("ALTER TABLE traffico_collector ADD COLUMN suricata TEXT");
+  if (!colonne.includes("versione_suricata")) db.exec("ALTER TABLE traffico_collector ADD COLUMN versione_suricata TEXT");
+  if (!colonne.includes("suricata_visti")) db.exec("ALTER TABLE traffico_collector ADD COLUMN suricata_visti INTEGER");
+  if (!colonne.includes("suricata_persi")) db.exec("ALTER TABLE traffico_collector ADD COLUMN suricata_persi INTEGER");
   pronte.add(db);
 }

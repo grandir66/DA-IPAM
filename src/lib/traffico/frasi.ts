@@ -47,6 +47,18 @@ export const GRAVITA: Record<number, { segno: string; testo: string }> = {
   3: { segno: "▲", testo: "alta" },
 };
 
+/** Avvisi di rete di Suricata (09/12): nomi dei gruppi, degli stati e delle gravità. Niente import dal database. */
+export const NOME_GRUPPO_AVVISO: Record<"avviso" | "informativa", string> = { avviso: "Avvisi", informativa: "Informative" };
+export const NOME_STATO_AVVISO: Record<"nuovo" | "visto" | "falso_positivo" | "chiuso", string> = {
+  nuovo: "Nuovo", visto: "Visto", falso_positivo: "Falso positivo", chiuso: "Chiuso",
+};
+export const GRAVITA_AVVISO: Record<number, { segno: string; testo: string }> = {
+  1: { segno: "▲", testo: "alta" },
+  2: { segno: "△", testo: "media" },
+  3: { segno: "○", testo: "bassa" },
+  4: { segno: "○", testo: "informativa" },
+};
+
 export function formattaByte(n: number): string {
   if (!Number.isFinite(n) || n < 0) return "—";
   const unita = ["B", "KB", "MB", "GB", "TB"];

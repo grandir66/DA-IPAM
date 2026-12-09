@@ -21,6 +21,7 @@ import { registraNomiIp, sfoltisciEsterni, type EsternoCollector, type NomeIpCol
 import { registraConnessioni, sfoltisciConnessioni, type ConnessioneCollector } from "./connessioni";
 import { accessiAccesi, registraAccessi, sfoltisciAccessi, type AccessoCollector } from "./accessi";
 import { ripulisciRumore, rumoreDiSonda } from "./sonde";
+import { registraAvvisi, registraFirme, sfoltisciAvvisi, type AvvisoCollector, type FirmaCollector } from "./avvisi";
 
 export const PAGINA = 1000;
 export const PAGINE_PER_GIRO = 20;
@@ -68,6 +69,11 @@ export interface StatoCollector {
   /** Flussi dagli apparati (01/12): chi manda, e quante righe sono arrivate da chi non è dichiarato. Un collector di prima non li manda. */
   apparati?: ApparatoCollector[];
   flussi_rifiutati?: number;
+  /** Suricata (collector 0.6.0): `attivo`, `spento` o `fermo`. Un collector di prima non lo manda: senza Suricata. */
+  suricata?: string;
+  versione_suricata?: string;
+  suricata_visti?: number;
+  suricata_persi?: number;
 }
 export interface ApparatoCollector {
   indirizzo: string;
@@ -140,6 +146,11 @@ export interface CollectorTraffico {
   versione_motore: string | null;
   /** 1 = Zeek fermo perché il disco è oltre il 70%. */
   freno: number | null;
+  /** Stato di Suricata come lo dice il collector; null = collector di prima. */
+  suricata: string | null;
+  versione_suricata: string | null;
+  suricata_visti: number | null;
+  suricata_persi: number | null;
 }
 interface RigaCollectorDb extends Omit<CollectorTraffico, "attivo"> {
   attivo: number;
@@ -156,7 +167,7 @@ export function dbTraffico(): Database.Database {
   return d;
 }
 
-const CAMPI = "id, nome, sede, url, impronta, attivo, cursore_coppie, ultimo_contatto, ultimo_errore, ultimo_buco, copertura, creato, profilo, motore, versione_motore, freno, flussi_rifiutati";
+const CAMPI = "id, nome, sede, url, impronta, attivo, cursore_coppie, ultimo_contatto, ultimo_errore, ultimo_buco, copertura, creato, profilo, motore, versione_motore, freno, flussi_rifiutati, suricata, versione_suricata, suricata_visti, suricata_persi";
 /** Un testo corto che viene da /v1/stato: solo lettere, cifre, punti e trattini, mai altro. */
 function testoStato(v: unknown): string | null {
   return typeof v === "string" && /^[a-z0-9.\-]{1,32}$/i.test(v) ? v : null;
@@ -204,6 +215,7 @@ export function eliminaCollector(id: number): boolean {
     d.prepare("DELETE FROM traffico_esterni WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_connessioni WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_accessi WHERE collector_id = ?").run(id);
+    d.prepare("DELETE FROM traffico_avvisi_finestre WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_apparati WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_apparati_porte WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_apparati_tipi WHERE collector_id = ?").run(id);
@@ -445,6 +457,47 @@ async function leggiFattiENomi(
   }
 }
 
+/**
+ * Avvisi di Suricata e firme (09/12): si leggono solo se il collector dice di avere Suricata (`attivo` o `fermo`: un
+ * motore fermo può avere righe ancora da leggere). Un collector vecchio (404, o senza il campo) non è un errore.
+ * Cursore e righe nella stessa transazione; un errore ferma questa lettura senza spostare il cursore.
+ */
+async function leggiSuricata(
+  d: Database.Database, leggi: Lettore, accesso: CollectorAccesso,
+  c: { id: number; cursore_avvisi: number; cursore_firme: number }, stato: StatoCollector | undefined, sonde: Set<string>,
+): Promise<void> {
+  const intero = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null);
+  d.prepare("UPDATE traffico_collector SET suricata = ?, versione_suricata = ?, suricata_visti = ?, suricata_persi = ? WHERE id = ?")
+    .run(testoStato(stato?.suricata), testoStato(stato?.versione_suricata), intero(stato?.suricata_visti), intero(stato?.suricata_persi), c.id);
+  if (stato?.suricata !== "attivo" && stato?.suricata !== "fermo") return;
+  const aPagine = async <T,>(percorso: string, da: number, scrivi: (p: Pagina<T>) => void) => {
+    let cursore = da;
+    for (let n = 0; n < PAGINE_PER_GIRO; n++) {
+      let p: Pagina<T>;
+      try {
+        p = await leggi<Pagina<T>>(accesso, `${percorso}?dopo=${cursore}&limite=${PAGINA}`);
+      } catch (e) {
+        if (e instanceof CollectorErrore && e.stato === 404) return;
+        throw e;
+      }
+      if (!p || !Array.isArray(p.righe) || !Number.isInteger(p.ultimo_seq)) throw new Error("Risposta del collector senza righe");
+      d.transaction(() => scrivi(p))();
+      cursore = p.ultimo_seq;
+      if (!p.altri) break;
+    }
+  };
+  // Le firme prima: l'avviso si mostra col suo testo.
+  await aPagine<FirmaCollector>("/v1/firme", c.cursore_firme, (p) => {
+    registraFirme(d, p.righe);
+    d.prepare("UPDATE traffico_collector SET cursore_firme = ? WHERE id = ?").run(p.ultimo_seq, c.id);
+  });
+  await aPagine<AvvisoCollector>("/v1/avvisi", c.cursore_avvisi, (p) => {
+    registraAvvisi(d, c.id, p.righe, sonde);
+    d.prepare("UPDATE traffico_collector SET cursore_avvisi = ?, ultimo_buco = CASE WHEN ? = 1 THEN datetime('now') ELSE ultimo_buco END WHERE id = ?")
+      .run(p.ultimo_seq, p.buco ? 1 : 0, c.id);
+  });
+}
+
 /** Gli apparati che mandano flussi, come li dichiara il collector in `/v1/stato`. Chi sparisce da lì resta, con l'ultima volta che si è visto. */
 function registraApparati(d: Database.Database, collectorId: number, stato: StatoCollector | undefined): void {
   if (typeof stato?.flussi_rifiutati === "number" && Number.isInteger(stato.flussi_rifiutati)) {
@@ -477,6 +530,7 @@ function sfoltisciUnaVoltaAlGiorno(d: Database.Database): void {
   sfoltisciEsterni(d);
   sfoltisciConnessioni(d);
   sfoltisciAccessi(d);
+  sfoltisciAvvisi(d);
   // Il volume si giudica sul giorno chiuso: ieri contro i 14 giorni prima.
   calcolaVolumi(d, new Date(Date.now() - 86_400_000).toISOString().slice(0, 10));
   setTenantSetting("traffico_ultima_pulizia", oggi);
@@ -496,8 +550,8 @@ export async function sincronizzaTraffico(
 ): Promise<{ collector: number; righe: number; errori: number }> {
   const d = dbTraffico();
   ripulisciRumore(d, sonde);
-  const attivi = d.prepare("SELECT id, url, gettone_enc, impronta, cursore_coppie, cursore_fatti, cursore_nomi, cursore_identita, cursore_esterni, cursore_nomi_ip, cursore_connessioni, cursore_accessi, cursore_apparati, cursore_nat FROM traffico_collector WHERE attivo = 1 ORDER BY id").all() as
-    { id: number; cursore_apparati: number; cursore_nat: number; url: string; gettone_enc: string; impronta: string; cursore_coppie: number; cursore_fatti: number; cursore_nomi: number; cursore_identita: number; cursore_esterni: number; cursore_nomi_ip: number; cursore_connessioni: number; cursore_accessi: number }[];
+  const attivi = d.prepare("SELECT id, url, gettone_enc, impronta, cursore_coppie, cursore_fatti, cursore_nomi, cursore_identita, cursore_esterni, cursore_nomi_ip, cursore_connessioni, cursore_accessi, cursore_apparati, cursore_nat, cursore_avvisi, cursore_firme FROM traffico_collector WHERE attivo = 1 ORDER BY id").all() as
+    { id: number; cursore_avvisi: number; cursore_firme: number; cursore_apparati: number; cursore_nat: number; url: string; gettone_enc: string; impronta: string; cursore_coppie: number; cursore_fatti: number; cursore_nomi: number; cursore_identita: number; cursore_esterni: number; cursore_nomi_ip: number; cursore_connessioni: number; cursore_accessi: number }[];
   const esito = { collector: attivi.length, righe: 0, errori: 0 };
   if (attivi.length === 0) return esito;
   // Abitudini e anomalie: reti, host e matrice si leggono una volta per giro.
@@ -521,6 +575,7 @@ export async function sincronizzaTraffico(
       }
       await leggiFattiENomi(d, leggi, accesso, c, registraFatti, registraIdentita, registraEsterni, sonde);
       registraApparati(d, c.id, stato);
+      await leggiSuricata(d, leggi, accesso, c, stato, sonde);
       const tagliata = stato?.finestra_tagliata;
       if (typeof tagliata === "string" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(tagliata)) {
         d.prepare("UPDATE traffico_collector SET ultimo_buco = ? WHERE id = ? AND (ultimo_buco IS NULL OR ultimo_buco < ?)").run(tagliata, c.id, tagliata);

@@ -30,12 +30,16 @@ interface Esito {
   err: string;
 }
 
-function lancia(argomenti: string[], conf?: string): Promise<Esito> {
+/**
+ * `esche` può dover installare OpenCanary la prima volta (Riccardo, 10/12/2026): ha cinque minuti, gli altri
+ * comandi venti secondi.
+ */
+function lancia(argomenti: string[], conf?: string, millisecondi = 20000): Promise<Esito> {
   return new Promise((resolve) => {
     execFile(
       "bash",
       [script(), ...argomenti],
-      { timeout: 20000, maxBuffer: 2 * 1024 * 1024, // Ambiente scritto a mano: allo script arrivano solo il PATH e, se serve, il file della politica.
+      { timeout: millisecondi, maxBuffer: 2 * 1024 * 1024, // Ambiente scritto a mano: allo script arrivano solo il PATH e, se serve, il file della politica.
       env: { NODE_ENV: process.env.NODE_ENV, PATH: process.env.PATH ?? "/usr/sbin:/usr/bin:/sbin:/bin", ...(conf ? { DAIPAM_ACCESSI_CONF: conf } : {}) } },
       (err, stdout, stderr) => resolve({ codice: err ? (typeof err.code === "number" ? err.code : 1) : 0, out: stdout, err: stderr.trim() }),
     );
@@ -217,7 +221,7 @@ export async function applicaEsche(c: ConfEsche): Promise<EsitoAzione> {
   const dopo = scriviConfEsche(c);
   fs.mkdirSync(DIR, { recursive: true, mode: 0o755 });
   fs.writeFileSync(FILE_ESCHE, dopo, { mode: 0o644 });
-  const r = await lancia(["esche"]);
+  const r = await lancia(["esche"], undefined, 300000);
   if (r.codice !== 0) {
     if (prima) fs.writeFileSync(FILE_ESCHE, prima, { mode: 0o644 });
     else fs.rmSync(FILE_ESCHE, { force: true });

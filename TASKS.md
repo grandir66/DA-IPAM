@@ -34,6 +34,13 @@ Riccardo è dal cliente 70151 e vuole l'IPAM all'ultima versione, poi il collega
 - [ ] Rilascio firmato: lo lancia Riccardo dal Mac (`bash scripts/rilascia-main.sh --applica`, serve la passphrase della chiave dei rilasci).
 - [ ] Dopo: 70151 alla versione nuova (`/api/health` via NetBird), poi Metalrota e 79993-ipam-2. Nessuno snapshot delle VM dei clienti fatto da qui: il Proxmox di 70151 non risponde dall'ufficio.
 
+## 2026-12-10 — OpenCanary si installa da solo
+
+Riccardo, 10/12: «Open Canary fa in modo che venga installato automaticamente dentro di IPAM.»
+
+- [x] `da-ipam-accessi.sh esche`: se OpenCanary serve e manca lancia `installa-opencanary.sh` invece di rifiutarsi; l'esecutore dà a `esche` cinque minuti (gli altri comandi venti secondi); avviso in pagina, guida e changelog.
+- Scelta: si installa quando lo si sceglie dalla pagina, non a ogni installazione o aggiornamento (serve PyPI; chi non usa le esche non lo scarica). Se Riccardo lo vuole già pronto su tutte le installazioni, va chiamato da `scripts/install.sh` e dall'aggiornamento.
+
 ## 2026-12-09 — Honeypot OpenCanary: soglie, blocco automatico, password, protocolli
 
 Riccardo, 09/12, guardando «Chi ha provato a entrare» (un indirizzo della rete con migliaia di contatti alle esche e lo stato «sotto soglia»):

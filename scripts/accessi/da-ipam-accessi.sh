@@ -584,8 +584,12 @@ case "$COMANDO" in
       chmod 755 "$(dirname "$ESCHE_CONF")" && chmod 644 "$ESCHE_CONF" || errore "non ho reso leggibile $ESCHE_CONF al servizio delle esche"
       # Prima OpenCanary (può mancare: allora niente cambia), poi il servizio nostro; quello che non serve si ferma.
       # Passando a OpenCanary il servizio nostro tiene ancora le porte alte: si ferma prima, riparte dopo con le sue.
+      # Se manca si installa qui, da solo (Riccardo, 10/12/2026): la prima volta ci vogliono un paio di minuti e
+      # serve la rete verso PyPI. Se non riesce niente è cambiato e l'errore dice perché.
       if [ -n "$ESCHE_OC" ] && { [ ! -x "$OPENCANARY_DIR/bin/twistd" ] || [ ! -f "$OPENCANARY_DIR/bin/opencanary.tac" ]; }; then
-        errore "OpenCanary non è installato in $OPENCANARY_DIR: scripts/esche/opencanary/installa-opencanary.sh"
+        INSTALLA="$(cd "$(dirname "$0")/.." && pwd)/esche/opencanary/installa-opencanary.sh"
+        [ -f "$INSTALLA" ] || errore "OpenCanary non è installato in $OPENCANARY_DIR e manca $INSTALLA"
+        ESITO_OC="$(bash "$INSTALLA" "$OPENCANARY_DIR" 2>&1)" || errore "OpenCanary non si è installato da solo: $(printf '%s' "$ESITO_OC" | tail -n 1)"
       fi
       if [ -n "$ESCHE_OC" ]; then systemctl stop da-ipam-esche.service >/dev/null 2>&1 || true; installa_servizio_opencanary; else systemctl disable --now da-ipam-opencanary.service >/dev/null 2>&1 || true; fi
       if [ -n "$ESCHE_NOSTRE" ]; then installa_servizio_esche; else systemctl disable --now da-ipam-esche.service >/dev/null 2>&1 || true; fi

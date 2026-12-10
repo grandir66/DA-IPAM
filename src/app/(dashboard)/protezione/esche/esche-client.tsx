@@ -49,6 +49,7 @@ export function EscheClient({ contatti }: { contatti: Partial<Record<number, { q
   const scambia = (n: NomeEsca) => setBozza({ ...bozza, accese: bozza.accese.includes(n) ? bozza.accese.filter((x) => x !== n) : [...bozza.accese, n] });
   const applica = async () => {
     setInCorso(true);
+    if (bozza.motore === "opencanary" && quadro.conf.motore !== "opencanary") toast.info("Se OpenCanary non c'è ancora lo installo adesso: ci vogliono un paio di minuti.");
     try {
       const r = await fetch("/api/protezione/esche", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(bozza) });
       const d = await r.json().catch(() => ({}));

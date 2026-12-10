@@ -6,6 +6,10 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-10 — Esche: OpenCanary si installa da solo
+
+- Scegliendo «Fai rispondere OpenCanary» e premendo «Applica» su una macchina dove OpenCanary non c'è, DA-IPAM lo installa da sé (versione fissata, in `/opt/opencanary`) invece di rifiutarsi e chiedere un tecnico. Riccardo, 10/12: «fa in modo che venga installato automaticamente dentro di IPAM». Si installa solo quando lo si sceglie, non su tutte le installazioni: serve la rete verso PyPI e un paio di minuti. Se l'installazione non riesce le esche restano com'erano e il messaggio dice perché.
+
 ## 2026-12-10 — La scheda di uno switch con molti MAC non ferma più il server
 
 - **Corretto**: aprendo la scheda di uno switch di centro (migliaia di MAC visti sulle porte) la lettura «MAC per porta» cercava l'ultimo giro di ogni fonte da capo per ogni riga e confrontava i MAC senza indici: su un'installazione con 170.000 righe costava 25-30 secondi, durante i quali tutto il programma restava fermo per chiunque. Ora l'ultimo giro si calcola una volta e nome e indirizzo si legano in memoria: 17 millisecondi sullo stesso database. Un MAC presente su due host non raddoppia più la riga.

@@ -3,16 +3,15 @@
  * cercandolo nel database di ogni cliente attivo (un'installazione ne ha uno solo; la funzione è scritta comunque così).
  * Import STATICO di db-tenant (regola 14 del repo).
  */
-import fs from "node:fs";
 import { getActiveTenants } from "@/lib/db-hub";
-import { unisci } from "@/lib/percorsi";
+import { esiste, unisci } from "@/lib/percorsi";
 import { cartellaTenant, withTenant } from "@/lib/db-tenant";
 import { invitoDaCodice, type Invito } from "./inviti";
 
 /** I clienti in cui cercare: quelli attivi dell'hub, più DEFAULT se il suo database esiste già (non lo si crea da qui). */
 function clienti(): string[] {
   const codici = getActiveTenants().map((t) => t.codice_cliente);
-  if (!codici.includes("DEFAULT") && fs.existsSync(unisci(cartellaTenant(), "DEFAULT.db"))) codici.push("DEFAULT");
+  if (!codici.includes("DEFAULT") && esiste(unisci(cartellaTenant(), "DEFAULT.db"))) codici.push("DEFAULT");
   return codici;
 }
 

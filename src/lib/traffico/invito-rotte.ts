@@ -11,9 +11,8 @@
  */
 import { createHash, X509Certificate } from "node:crypto";
 import { execFile } from "node:child_process";
-import fs from "node:fs";
 import { z } from "zod";
-import { unisci } from "@/lib/percorsi";
+import { esiste, leggiFile, unisci } from "@/lib/percorsi";
 import { attesaRateLimitMs, checkRateLimit } from "@/lib/rate-limit";
 import { indirizzoRichiesta } from "@/lib/vetrina/freno";
 import { collectorGet, ImprontaCambiata, normalizzaImpronta } from "./collector-client";
@@ -53,7 +52,7 @@ export const CERT_DEL_PROXY = "/opt/appliance-stack/nginx/cert/server.crt";
  */
 function certificatoPubblico(): string | null {
   for (const file of [process.env.TLS_CERT, process.env.IPAM_CERT_PUBBLICO, CERT_DEL_PROXY]) {
-    if (file && fs.existsSync(file)) return file;
+    if (file && esiste(file)) return file;
   }
   return null;
 }
@@ -67,7 +66,7 @@ export function improntaChiaveIpam(): string | null {
   const file = certificatoPubblico();
   if (!file) return null;
   try {
-    const der = new X509Certificate(fs.readFileSync(file)).publicKey.export({ type: "spki", format: "der" });
+    const der = new X509Certificate(leggiFile(file)).publicKey.export({ type: "spki", format: "der" });
     return createHash("sha256").update(der).digest("base64");
   } catch {
     return null;
@@ -120,7 +119,7 @@ export async function scriptInvito(codice: string, req: Request): Promise<Respon
   const testo = conInvito(codice, (invito) => {
     let modello: string;
     try {
-      modello = fs.readFileSync(unisci(cartellaCollector(), "proxmox", "installa-da-ipam.sh"), "utf8");
+      modello = leggiFile(unisci(cartellaCollector(), "proxmox", "installa-da-ipam.sh")).toString("utf8");
     } catch {
       console.error("[traffico] invito: manca collector-traffico/proxmox/installa-da-ipam.sh");
       return null;

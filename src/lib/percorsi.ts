@@ -41,3 +41,12 @@ export function esiste(percorso: string): boolean {
 export function elencaCartella(percorso: string): string[] {
   return fs.readdirSync(percorso);
 }
+
+/**
+ * `fs.readFileSync` di un percorso che arriva da un argomento, per lo stesso motivo (10/12/2026): letto nel modulo con
+ * un percorso variabile (il certificato di IPAM, lo script della sonda) la build dell'hub è salita a 14 GB ed è stata
+ * uccisa per memoria. Lancia come `readFileSync` se il file non c'è.
+ */
+export function leggiFile(percorso: string): Buffer {
+  return fs.readFileSync(percorso);
+}

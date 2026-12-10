@@ -1,6 +1,18 @@
 # TASKS — DA-IPAM
 
 
+## 2026-12-10 — SIEM, area Firewall: Palo Alto leggibile
+
+Primo cliente con Panorama (0.9.1543): 785 eventi in 7 giorni, tutti «Palo Alto SYSTEM: critical event.» (descrizione della regola di serie di Wazuh). Stavano tutti in «Altri firewall» e il clic sulla riga non apriva niente.
+
+- [x] Famiglie Palo Alto come Stormshield (`src/lib/siem/paloalto.ts`): Minacce, Accessi amministratori, Configurazione (notevoli a qualunque livello), VPN GlobalProtect, Sistema, Traffico. La famiglia la decide `data.type` del decoder di serie più i gruppi (`globalprotect`, `config_changed`, gruppi di accesso). Palo Alto esce da «Altri firewall». Le tessere sono in una riga per marca, e una marca senza eventi non si mostra.
+- [x] Testo vero sotto la descrizione: SYSTEM `modulo · eventid: descrizione`, CONFIG `comando percorso → esito`. Utente da `data.admin`, oggetto dall'apparato (`device_name`/`fw_name`). L'export porta «descrizione — testo».
+- [x] Dettaglio al clic su una riga, in tutte le aree: `/api/siem?vista=evento&id=` dà il testo ricevuto (`full_log`, al più 20.000 caratteri), il decoder, i gruppi e i campi di `data` in piano. Prove: `src/lib/siem/__tests__/paloalto.test.ts`.
+- [ ] Non visto a schermo: dopo il deploy sull'hub, una schermata a 1920 dell'area Firewall con una riga aperta.
+- [ ] Da confermare sui dati veri del cliente: valori di `data.type` e testi SYSTEM (le raffiche delle 01:08). Riccardo deve incollare 8 righe originali alla sessione principale.
+- [ ] «Regole più frequenti» ripete la stessa riga quando la regola è unica: valutare la classifica per testo (`data.description`) nell'area Firewall.
+- [ ] Proposta: appena collegato Wazuh, «in calcolo» al posto di «0 su 0 · nessun agente» finché non è finita la prima sincronizzazione.
+
 ## 2026-12-10 — SIEM a zero dopo la prima sincronizzazione Wazuh, errori senza nome
 
 Su un cliente appena collegato a Wazuh (0.9.1543), il pulsante «Sincronizza ora» ha letto 26 agenti e 61.501 CVE. La pagina SIEM però mostrava «Agenti attivi 0 su 0» e «CVE 0», e il messaggio diceva «4 errori» senza nominarli.

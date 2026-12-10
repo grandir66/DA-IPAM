@@ -12,6 +12,7 @@
  */
 
 import { FAMIGLIE_STORMSHIELD, filtroFamiglia, filtroNotevoliStormshield, type TonoFamiglia } from "./stormshield";
+import { FAMIGLIE_PALOALTO, GRUPPI_PALOALTO, filtroFamigliaPaloAlto, filtroNotevoliPaloAlto } from "./paloalto";
 
 /**
  * I gruppi degli eventi Stormshield. Nella panoramica non entrano fra i «notevoli»: hanno un conto a parte
@@ -30,7 +31,7 @@ export interface VoceArea {
   /** Clausola in più, in AND con i gruppi: le famiglie Stormshield si scelgono dal messaggio (09/12). */
   filtro?: unknown;
   /** Tessera della famiglia nella pagina dell'area (09/12): riga sotto il numero e tono (colore + forma). */
-  tessera?: { nota: string; tono: TonoFamiglia };
+  tessera?: { nota: string; tono: TonoFamiglia; marca: string };
 }
 
 export interface AreaSiem {
@@ -129,12 +130,17 @@ export const AREE_SIEM: readonly AreaSiem[] = [
     { id: "pacchetti", nome: "Pacchetti installati", gruppi: ["dpkg", "yum", "msi"] },
   ]),
   // Stormshield per significato (09/12, tavola approvata): una voce per famiglia, al posto della voce unica.
-  { ...area("firewall", "Firewall", "Gli eventi dei firewall per quello che vogliono dire: Stormshield diviso in famiglie, non per livello.", [
-    ...FAMIGLIE_STORMSHIELD.map((f) => ({ id: f.id, nome: f.nome, gruppi: [...GRUPPI_STORMSHIELD], filtro: filtroFamiglia(f.id), tessera: { nota: f.nota, tono: f.tono } })),
+  // Palo Alto per significato (10/12): stesso schema, famiglie dal tipo di log; esce da «Altri firewall».
+  { ...area("firewall", "Firewall", "Gli eventi dei firewall per quello che vogliono dire: Stormshield e Palo Alto divisi in famiglie, non per livello.", [
+    ...FAMIGLIE_STORMSHIELD.map((f) => ({ id: f.id, nome: f.nome, gruppi: [...GRUPPI_STORMSHIELD], filtro: filtroFamiglia(f.id), tessera: { nota: f.nota, tono: f.tono, marca: "Stormshield" } })),
+    ...FAMIGLIE_PALOALTO.map((f) => ({ id: f.id, nome: `Palo Alto · ${f.nome}`, gruppi: [...GRUPPI_PALOALTO], filtro: filtroFamigliaPaloAlto(f.id), tessera: { nota: f.nota, tono: f.tono, marca: "Palo Alto" } })),
     { id: "fortigate", nome: "FortiGate", gruppi: ["fortigate"] },
     { id: "pfsense", nome: "pfSense e OPNsense", gruppi: ["pfsense", "opnsense"] },
-    { id: "altri", nome: "Altri firewall", gruppi: ["sonicwall", "paloalto", "checkpoint", "cisco_asa", "firewall"] },
-  ]), importanti: { filtro: filtroNotevoliStormshield(), testo: "Stormshield «Da guardare» e accessi al firewall, a qualunque livello" } },
+    { id: "altri", nome: "Altri firewall", gruppi: ["sonicwall", "checkpoint", "cisco_asa", "firewall"], escludi: [...GRUPPI_PALOALTO] },
+  ]), importanti: {
+    filtro: { bool: { should: [filtroNotevoliStormshield(), filtroNotevoliPaloAlto()], minimum_should_match: 1 } },
+    testo: "Stormshield «Da guardare» e accessi al firewall; Palo Alto minacce, accessi amministratori e configurazione. A qualunque livello",
+  } },
   area("rete", "Rete", "Router, switch, Wi-Fi e DHCP.", [
     { id: "mikrotik", nome: "MikroTik", gruppi: ["mikrotik", "mikrotikmikrotik"] },
     { id: "unifi", nome: "UniFi", gruppi: ["unifi", "unifi_wifi", "unifi_wired"] },

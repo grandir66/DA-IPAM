@@ -21,7 +21,7 @@ import { createWazuhIndexerClient } from "@/lib/integrations/wazuh-indexer-api";
 import { tenantDb } from "@/lib/integrations/wazuh-alerts-db";
 import { AREE_SIEM, LIVELLO_NOTEVOLE, areaPerId, esclusiDi, filtroDi, gruppiDi, periodoPerId } from "@/lib/siem/aree";
 import { SIGNIFICATO_TIPI } from "@/lib/siem/stormshield";
-import { clausolaNascosti, corpoEventiArea, corpoPanoramica, leggiEventi, leggiPanoramica, type EventoSiem } from "@/lib/siem/indexer";
+import { clausolaNascosti, corpoEventiArea, dettaglioEvento, corpoPanoramica, leggiEventi, leggiPanoramica, type EventoSiem } from "@/lib/siem/indexer";
 import { corpoAnomalie, leggiAnomalie } from "@/lib/siem/anomalie";
 import { agentiSiem, allarmiAperti, cveFiltrate, GRAVITA_CVE, hostPerAgente, hostPerIp, riepilogoCve, type GravitaCve } from "@/lib/siem/dati";
 
@@ -111,6 +111,22 @@ export async function GET(request: Request) {
         const importanti = { n: r.importanti.n, soglia: area.importanti ? null : (area.soglia ?? LIVELLO_NOTEVOLE), testo: area.importanti?.testo ?? null, eventi: r.importanti.eventi.map(conHost) };
         const messaggi = r.messaggi.map((m) => ({ ...m, significato: SIGNIFICATO_TIPI[m.tipo] ?? null }));
         return NextResponse.json({ periodo: periodo.id, area: { id: area.id, nome: area.nome, descrizione: area.descrizione, voci: area.voci.map(({ id, nome, tessera }) => ({ id, nome, ...(tessera ? { tessera } : {}) })), nascosti: area.nascosti?.nome ?? null }, voce, livello, ...r, eventi, importanti, messaggi });
+      } catch (e) {
+        return NextResponse.json({ error: `Indexer di Wazuh non letto: ${e instanceof Error ? e.message : "errore"}` }, { status: 502 });
+      }
+    }
+
+    // Dettaglio di un evento al clic sulla riga (10/12/2026): il testo ricevuto da Wazuh e i campi del decoder, che la
+    // tabella non mostra (Palo Alto: «critical event.» per tutti, il testo vero stava solo qui).
+    if (vista === "evento") {
+      const id = (q.get("id") ?? "").slice(0, 200);
+      if (!id) return NextResponse.json({ error: "id mancante" }, { status: 400 });
+      if (!indexer) return NextResponse.json({ error: "Indexer di Wazuh non configurato." }, { status: 404 });
+      try {
+        const r = await indexer.aggregaAlert({ size: 1, query: { ids: { values: [id] } }, _source: ["timestamp", "full_log", "rule.id", "rule.level", "rule.description", "rule.groups", "agent.name", "location", "decoder.name", "data"] });
+        const doc = ((r.hits as { hits?: Array<{ _source?: Record<string, unknown> }> } | undefined)?.hits ?? [])[0]?._source;
+        if (!doc) return NextResponse.json({ error: "Evento non trovato: forse l'indice è già stato ruotato." }, { status: 404 });
+        return NextResponse.json(dettaglioEvento(doc));
       } catch (e) {
         return NextResponse.json({ error: `Indexer di Wazuh non letto: ${e instanceof Error ? e.message : "errore"}` }, { status: 502 });
       }

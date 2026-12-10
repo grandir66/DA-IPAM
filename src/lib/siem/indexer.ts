@@ -135,6 +135,9 @@ export const CAMPI_EVENTO = [
   "data.eset.deviceDisplayName", "data.eset.networkCommunication.remoteIpAddress", "data.eset.objectName", "data.eset.displayName",
   // File server Synology (DTS, 05/12): utente, IP e percorso stanno sotto data.synology.
   "data.synology.user", "data.synology.srcip", "data.synology.path", "data.synology.action",
+  // Palo Alto (10/12): il testo vero sta nei campi del decoder, la descrizione della regola di serie è «critical event.».
+  "data.type", "data.description", "data.module", "data.event_id", "data.device_name", "data.fw_name",
+  "data.command", "data.configuration_path", "data.result", "data.admin", "data.client",
 ];
 
 export const EVENTI_PER_PAGINA = 100;
@@ -218,6 +221,10 @@ export interface EventoSiem {
   utente: string | null;
   oggetto: string | null;
   tattiche: string[];
+  /** Testo vero dell'evento quando la descrizione della regola non lo dice (Palo Alto, 10/12). */
+  messaggio: string | null;
+  /** `_id` del documento nell'indexer, per il dettaglio al clic (10/12). */
+  id: string | null;
 }
 
 // ESET e LECS scrivono «null» come testo vero (08/12: «null» nella colonna Host): vale come campo vuoto.
@@ -235,7 +242,22 @@ function scendi(o: unknown, percorso: string): unknown {
   return cur;
 }
 
-export function eventoDaDocumento(src: Agg): EventoSiem {
+/**
+ * Il testo vero di un evento Palo Alto (10/12/2026): SYSTEM porta la descrizione del firewall, CONFIG il comando, il
+ * percorso e l'esito. Se coincide con la descrizione della regola non si ripete.
+ */
+function messaggioDi(s: (p: string) => string | null): string | null {
+  const tipo = s("data.type");
+  let m: string | null;
+  if (tipo === "CONFIG") m = [s("data.command"), s("data.configuration_path"), s("data.result") && `→ ${s("data.result")}`].filter(Boolean).join(" ") || null;
+  else m = s("data.description");
+  if (m) m = m.replace(/^"(.*)"$/, "$1").trim();
+  if (!m || m === s("rule.description")) return null;
+  const prima = [s("data.module"), s("data.event_id")].filter((x) => x && x !== "general").join(" · ");
+  return prima && tipo !== "CONFIG" ? `${prima}: ${m}` : m;
+}
+
+export function eventoDaDocumento(src: Agg, id: string | null = null): EventoSiem {
   const s = (p: string) => testo(scendi(src, p));
   const location = s("location");
   const cartella = [s("data.win.eventdata.shareName"), s("data.win.eventdata.relativeTargetName")].filter(Boolean).join("\\");
@@ -259,9 +281,11 @@ export function eventoDaDocumento(src: Agg): EventoSiem {
     agenteId: apparato ? null : s("agent.id"),
     agente: apparato ?? s("agent.name"),
     ip: s("data.srcip") ?? s("data.lecs.src_ip") ?? s("data.lecs.host") ?? ipEntita ?? s("data.eset.networkCommunication.remoteIpAddress") ?? s("data.synology.srcip") ?? s("data.win.eventdata.ipAddress") ?? s("data.office365.ClientIP") ?? (location && IPV4.test(location) && !LOCALE.test(location) ? location : null),
-    utente: s("data.srcuser") ?? s("data.dstuser") ?? s("data.synology.user") ?? s("data.win.eventdata.targetUserName") ?? s("data.office365.UserId") ?? s("data.win.eventdata.subjectUserName"),
-    oggetto: destinazione ?? s("data.lecs.entity_hostname") ?? (entita && !ipEntita ? entita : null) ?? s("data.eset.objectName") ?? s("data.eset.displayName") ?? s("syscheck.path") ?? s("data.synology.path") ?? (cartella || null) ?? s("data.win.eventdata.objectName") ?? s("data.office365.ObjectId") ?? s("data.url"),
+    utente: s("data.srcuser") ?? s("data.dstuser") ?? s("data.synology.user") ?? s("data.win.eventdata.targetUserName") ?? s("data.office365.UserId") ?? s("data.win.eventdata.subjectUserName") ?? s("data.admin"),
+    oggetto: destinazione ?? s("data.lecs.entity_hostname") ?? (entita && !ipEntita ? entita : null) ?? s("data.eset.objectName") ?? s("data.eset.displayName") ?? s("syscheck.path") ?? s("data.synology.path") ?? (cartella || null) ?? s("data.win.eventdata.objectName") ?? s("data.office365.ObjectId") ?? s("data.url") ?? s("data.device_name") ?? s("data.fw_name"),
     tattiche: Array.isArray(tattiche) ? tattiche.filter((t): t is string => typeof t === "string") : [],
+    messaggio: messaggioDi(s),
+    id,
   };
 }
 
@@ -280,17 +304,17 @@ export interface RisultatoEventi {
 }
 
 export function leggiEventi(risposta: Agg): RisultatoEventi {
-  const hits = (risposta.hits ?? {}) as { total?: { value?: unknown } | number; hits?: Array<{ _source?: Agg }> };
+  const hits = (risposta.hits ?? {}) as { total?: { value?: unknown } | number; hits?: Array<{ _id?: string; _source?: Agg }> };
   const ag = (risposta.aggregations ?? {}) as Agg;
   return {
     totale: typeof hits.total === "number" ? hits.total : num(hits.total?.value),
-    eventi: (hits.hits ?? []).map((h) => eventoDaDocumento(h._source ?? {})),
+    eventi: (hits.hits ?? []).map((h) => eventoDaDocumento(h._source ?? {}, h._id ?? null)),
     agenti: agentiEApparati(ag),
     regole: secchi(ag.regole).map((b) => ({ nome: String(b.key), n: b.doc_count })),
     livelli: secchi(ag.livelli).map((b) => ({ id: String(b.key), n: b.doc_count })),
     importanti: {
       n: num((ag.importanti as Agg | undefined)?.doc_count),
-      eventi: ((((ag.importanti as Agg | undefined)?.ultimi as Agg | undefined)?.hits as { hits?: Array<{ _source?: Agg }> } | undefined)?.hits ?? []).map((h) => eventoDaDocumento(h._source ?? {})),
+      eventi: ((((ag.importanti as Agg | undefined)?.ultimi as Agg | undefined)?.hits as { hits?: Array<{ _id?: string; _source?: Agg }> } | undefined)?.hits ?? []).map((h) => eventoDaDocumento(h._source ?? {}, h._id ?? null)),
     },
     tipi: Object.entries((((ag.tipi as Agg | undefined)?.buckets) ?? {}) as Record<string, Agg>).map(([id, b]) => ({
       id, n: num(b.doc_count), andamento: secchi(b.tempo).map((x) => x.doc_count),
@@ -330,3 +354,31 @@ export function areaHaDati(r: RiepilogoArea | undefined): boolean {
 }
 
 export type { AreaSiem };
+
+export interface DettaglioEvento {
+  testo: string | null;
+  decoder: string | null;
+  gruppi: string[];
+  campi: Array<[string, string]>;
+}
+
+/** Il dettaglio di un evento: testo ricevuto (al più 20.000 caratteri) e campi di `data` in piano (al più 200). */
+export function dettaglioEvento(doc: Agg): DettaglioEvento {
+  const campi: Array<[string, string]> = [];
+  const scorri = (o: unknown, prefisso: string) => {
+    if (campi.length >= 200 || o === null || o === undefined) return;
+    if (Array.isArray(o)) { campi.push([prefisso, o.map((x) => (typeof x === "object" ? JSON.stringify(x) : String(x))).join(", ").slice(0, 2000)]); return; }
+    if (typeof o === "object") { for (const [k, v] of Object.entries(o as Agg)) scorri(v, prefisso ? `${prefisso}.${k}` : k); return; }
+    const v = String(o);
+    if (v.trim() !== "") campi.push([prefisso, v.slice(0, 2000)]);
+  };
+  scorri(doc.data, "");
+  const testoRicevuto = testo(doc.full_log);
+  const gruppi = scendi(doc, "rule.groups");
+  return {
+    testo: testoRicevuto ? testoRicevuto.slice(0, 20_000) : null,
+    decoder: testo(scendi(doc, "decoder.name")),
+    gruppi: Array.isArray(gruppi) ? gruppi.filter((g): g is string => typeof g === "string") : [],
+    campi,
+  };
+}

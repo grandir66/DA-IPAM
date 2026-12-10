@@ -237,6 +237,7 @@ export function eliminaCollector(id: number): boolean {
     d.prepare("DELETE FROM traffico_apparati_tipi WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_nat WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_fonti WHERE collector_id = ?").run(id);
+    d.prepare("DELETE FROM traffico_inviti WHERE collector_id = ?").run(id);
     return d.prepare("DELETE FROM traffico_collector WHERE id = ?").run(id).changes > 0;
   })();
 }

@@ -11,7 +11,7 @@ indirizzo, impronta e i due gettoni; IPAM la richiama sull'impronta dichiarata p
 **Spec:** richiesta di Riccardo del 10/12/2026 in `TASKS.md` («sta roba perversa»); tavola approvata il 10/12
 (cinque oggetti: modulo, comando, avanzamento, elenco, registra a mano).
 **Livello di controllo:** completo (tocca l'autenticazione: rotte senza sessione). Proposto il 10/12, da confermare.
-**Stato:** bozza · **Ultimo aggiornamento:** 2026-12-10
+**Stato:** in esecuzione (approvato da Riccardo il 10/12, livello completo) · **Ultimo aggiornamento:** 2026-12-10
 
 ## Vincoli globali
 
@@ -47,14 +47,16 @@ indirizzo, impronta e i due gettoni; IPAM la richiama sull'impronta dichiarata p
 
 | ID | Stato | Passo | Agente | Dipende da | Fatto quando | Verifica |
 |---|---|---|---|---|---|---|
-| S1 | [ ] | Inviti: tabella e funzioni | uno | — | prove verdi | `node --import tsx --test src/lib/traffico/__tests__/inviti.test.ts` |
-| S2 | [ ] | Rotte aperte e registrazione | uno | S1 | prove verdi, percorso aperto solo dove detto | prove di rotta + `auth-config` |
-| S3 | [ ] | Avanzamento dell'installazione | uno | S2 | la pagina legge i passi | prova di `passoInvito` |
+| S1 | [x] | Inviti: tabella e funzioni | uno | — | prove verdi | `node --import tsx --test src/lib/traffico/__tests__/inviti.test.ts` |
+| S2 | [~] | Rotte aperte e registrazione | uno | S1 | prove verdi, percorso aperto solo dove detto | prove di rotta + `auth-config` |
+| S3 | [x] | Avanzamento dell'installazione | uno | S2 | la pagina legge i passi | prova di `passoInvito` |
 | S4 | [ ] | Script per il nodo e per la Debian | uno | S2 | `bash -n`, prova a vuoto, prova vera su un nodo nostro | sonda nuova registrata da sola |
 | S5 | [ ] | Pagina: modulo, comando, avanzamento, elenco | uno | S1-S3 | resa a 1920 uguale alla tavola | schermata |
 | S6 | [ ] | Revisione del ramo, documenti, ADR | revisore | S1-S5 | rilievi chiusi | cancello completo una volta |
 
-### [ ] Task 1 — Inviti: tabella e funzioni
+### [x] Task 1 — Inviti: tabella e funzioni
+
+**Verifica (10/12):** `node --import tsx --test src/lib/traffico/__tests__/inviti.test.ts` → prima rosso (modulo assente), poi 9 su 9; `lettura.test.ts` 10 su 10.
 
 **File:** crea `src/lib/traffico/inviti.ts`, `src/lib/traffico/__tests__/inviti.test.ts`; modifica
 `src/lib/traffico/schema.ts` (tabella), `src/lib/traffico/lettura.ts` (cancellazione dell'invito col collector).
@@ -85,7 +87,7 @@ Validazione in `creaInvito`: nome 1-80; indirizzo IPv4 con maschera 8-30; gatewa
 
 **Commit:** `Traffico: inviti a uso singolo per installare una sonda`.
 
-### [ ] Task 2 — Rotte aperte e registrazione
+### [~] Task 2 — Rotte aperte e registrazione
 
 **File:** crea `src/app/api/traffico/sonde/invito/[codice]/script/route.ts`, `…/pacchetto/route.ts`,
 `…/passo/route.ts`, `…/registra/route.ts`, `src/app/api/traffico/sonde/inviti/route.ts` (con sessione: crea, elenca),
@@ -116,7 +118,9 @@ sessione rifiutano chi non è admin.
 
 **Commit:** `Traffico: la sonda si registra da sola con un invito`.
 
-### [ ] Task 3 — Avanzamento dell'installazione
+### [x] Task 3 — Avanzamento dell'installazione
+
+**Verifica (10/12):** scritto insieme al Task 1; prove «avanzamento» e «situazione» in `inviti.test.ts`, verdi.
 
 **File:** modifica `src/lib/traffico/inviti.ts` (testi dei passi), prove in `inviti.test.ts`.
 
@@ -179,6 +183,8 @@ accesso». `CHANGELOG.md`, `TASKS.md`. Cancello completo una volta, in sottofond
 (che decide Riccardo).
 
 ## Registro
+
+- 10/12 — Task 1 e 3 chiusi insieme: `passoInvito` e i testi dei passi stanno nello stesso modulo. In più rispetto al piano: colonna `errore_passo` (il passo in cui è nato l'errore), un solo invito aperto per indirizzo, rifiuto se a quell'indirizzo c'è già una sonda, nome limitato a lettere, cifre, spazio, punto e trattino (finisce in uno script).
 
 ## Consuntivo
 ### Fatto

@@ -291,5 +291,13 @@ export function assicuraTabelleTraffico(db: Database.Database): void {
     db.exec("UPDATE traffico_riservati SET letta_il = datetime('now') WHERE letta_il = ''");
   }
   db.exec("CREATE INDEX IF NOT EXISTS idx_traffico_riservati_letta ON traffico_riservati (letta_il)");
+  // Inviti per installare una sonda (10/12/2026, ADR 0047): del codice c'è solo l'hash. Date ISO scritte da `inviti.ts`.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS traffico_inviti (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, codice_hash TEXT NOT NULL UNIQUE, tipo TEXT NOT NULL, nome TEXT NOT NULL,
+      indirizzo TEXT NOT NULL, gateway TEXT NOT NULL, vlan_fuori TEXT NOT NULL DEFAULT '', esportatori TEXT NOT NULL DEFAULT '',
+      creato TEXT NOT NULL, scade TEXT NOT NULL, creato_da TEXT NOT NULL DEFAULT '', stato TEXT NOT NULL DEFAULT 'aperto',
+      passo INTEGER NOT NULL DEFAULT 0, errore TEXT, errore_passo INTEGER, aggiornato TEXT NOT NULL, collector_id INTEGER);
+  `);
   pronte.add(db);
 }

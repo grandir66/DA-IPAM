@@ -13,6 +13,7 @@
  */
 
 import { aggiornaIpFidati } from "./ip-fidati";
+import { dimenticaMemoriaBreve } from "../memoria-breve";
 import { getCurrentTenantCode, getAllHostsFlat, getHostByIp, getHostByMac } from "../db-tenant";
 import { normalizeMac } from "../utils";
 import { getWazuhConfig } from "./wazuh-config";
@@ -349,6 +350,12 @@ function finalize(result: WazuhSyncResult, startedAt: Date): WazuhSyncResult {
   const end = new Date();
   result.finishedAt = end.toISOString();
   result.durationMs = end.getTime() - startedAt.getTime();
+  // Il SIEM tiene agenti e CVE due minuti e alla prima apertura scaduta dà ancora il valore vecchio (10/12/2026, cliente
+  // appena collegato: «Agenti attivi 0 su 0» dopo una sincronizzazione da 26 agenti). Dopo il giro si ricalcolano.
+  dimenticaMemoriaBreve(`siem-agenti:${result.tenantCode}`);
+  dimenticaMemoriaBreve(`siem-cve:${result.tenantCode}`);
+  // Gli errori si scrivono nel giornale: la pagina ne mostrava solo il numero.
+  if (result.errors.length) console.warn(`[wazuh-sync] ${result.tenantCode}: ${result.errors.length} errori — ${result.errors.join(" | ")}`);
   return result;
 }
 

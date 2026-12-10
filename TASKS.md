@@ -1,6 +1,15 @@
 # TASKS — DA-IPAM
 
 
+## 2026-12-10 — SIEM a zero dopo la prima sincronizzazione Wazuh, errori senza nome
+
+Su un cliente appena collegato a Wazuh (0.9.1543), il pulsante «Sincronizza ora» ha letto 26 agenti e 61.501 CVE. La pagina SIEM però mostrava «Agenti attivi 0 su 0» e «CVE 0», e il messaggio diceva «4 errori» senza nominarli.
+
+- [x] Causa degli zeri: agenti e CVE stanno in memoria per 2 minuti (`siem-agenti:`/`siem-cve:`). Il preriscaldamento li aveva calcolati prima della prima sincronizzazione; alla prima apertura dopo la scadenza la pagina mostra il valore vecchio e lo ricalcola dietro. Sincronizzazione e SIEM usano lo stesso database: i permessi dell'indexer non c'entrano. Verificato in sola lettura sul cliente: un'ora dopo `/api/siem?vista=panoramica` dà 26 agenti (25 attivi) e 57.834 righe di CVE, e lo stato degli allarmi ha `lastRunAt` valorizzato.
+- [x] Correzione: `finalize` di `wazuh-sync.ts` toglie le due voci dalla memoria, così la pagina successiva ricalcola. Gli errori vanno nel giornale (`[wazuh-sync] … errori — …`) e la scheda Wazuh li elenca in un avviso che resta 30 secondi.
+- [ ] I 4 errori di quel giro non si possono più leggere: non erano salvati né scritti nel giornale. Si vedranno alla prossima «Sincronizza ora» dopo l'aggiornamento. Candidati, non verificati: «IP fidati non letti» (il ruolo API in sola lettura potrebbe non poter leggere i file delle regole) ed errori per singolo agente.
+- [ ] I 4 agenti senza host (`senzaHost: 4`) sono un'altra cosa: non sono errori, ma agenti che non hanno trovato un host corrispondente.
+
 ## 2026-12-10 — Promozione di `dev` su `main` per 70151 (Riccardo: «Promuovi la 1542»)
 
 Riccardo è dal cliente 70151 e vuole l'IPAM all'ultima versione, poi il collegamento col Wazuh locale (passi già scritti nel dossier GAO-DEBUG dell'area clienti, `TASKS.md`, sezione 3 del 17/11).

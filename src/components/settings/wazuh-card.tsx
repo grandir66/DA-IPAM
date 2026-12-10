@@ -279,7 +279,18 @@ export function WazuhCard() {
         const portsMsg = d.portRows ? `, ${d.portRows} porte` : "";
         const hotfixMsg = d.hotfixRows ? `, ${d.hotfixRows} hotfix` : "";
         const netMsg = d.netaddrRows ? `, ${d.netaddrRows} IP` : "";
-        toast.success(`Sync OK: ${d.matchedHosts}/${d.totalAgents} matchati, ${d.softwareRows} sw, ${d.vulnRows} cve${portsMsg}${hotfixMsg}${netMsg}${enrichMsg}${errMsg}`);
+        const testo = `Sync OK: ${d.matchedHosts}/${d.totalAgents} matchati, ${d.softwareRows} sw, ${d.vulnRows} cve${portsMsg}${hotfixMsg}${netMsg}${enrichMsg}${errMsg}`;
+        // Gli errori si nominano (10/12/2026): prima la pagina diceva solo «4 errori».
+        if (d.errors?.length) toast.warning(testo, {
+          description: (
+            <ul className="list-disc pl-4">
+              {d.errors.slice(0, 6).map((e, i) => <li key={i}>{e}</li>)}
+              {d.errors.length > 6 && <li>… e altri {d.errors.length - 6}</li>}
+            </ul>
+          ),
+          duration: 30_000,
+        });
+        else toast.success(testo);
       } else {
         toast.error(d.error ?? "Sync fallito");
       }

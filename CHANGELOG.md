@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-10 — SIEM: agenti e CVE si ricalcolano dopo la sincronizzazione; gli errori hanno un nome
+
+- Dopo la prima sincronizzazione di un cliente appena collegato, la pagina SIEM mostrava «0 agenti, 0 CVE»: aveva in memoria per due minuti il conto fatto prima, e alla prima apertura dava ancora quello. Ora la sincronizzazione toglie dalla memoria quei due conti.
+- «Sincronizza ora» diceva «4 errori» senza dire quali, e gli errori non finivano nemmeno nel giornale. Ora la scheda Wazuh li elenca e il giornale li registra.
+
 ## 2026-12-10 — Collector 0.8.1: i flussi degli apparati non si scartano più
 
 - Sulla sonda che riceve i flussi di tre apparati ogni file da 5 minuti pesava 25-42 MB e superava il tetto di 24 MB: in sei ore ne erano stati scartati 72 su 72, e in IPAM gli apparati risultavano muti. Il tetto c'era perché leggere il file intero costava troppa memoria: ora si legge una riga alla volta (metà memoria) e il tetto è 56 MB.

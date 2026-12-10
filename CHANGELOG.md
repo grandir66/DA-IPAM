@@ -25,6 +25,10 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 - Dopo la prima sincronizzazione di un cliente appena collegato, la pagina SIEM mostrava «0 agenti, 0 CVE»: aveva in memoria per due minuti il conto fatto prima, e alla prima apertura dava ancora quello. Ora la sincronizzazione toglie dalla memoria quei due conti.
 - «Sincronizza ora» diceva «4 errori» senza dire quali, e gli errori non finivano nemmeno nel giornale. Ora la scheda Wazuh li elenca e il giornale li registra.
 
+## 2026-12-10 — Collector 0.8.2: il tetto dei file di flussi si regola per sonda
+
+- Un router di core che manda 180.000 record ogni cinque minuti fa file da 70 MB, sopra il tetto di 56: venivano scartati tutti. Il tetto ora si alza per quella sonda con `FILE_MASSIMO_MB`, insieme al tetto di memoria del servizio.
+
 ## 2026-12-10 — Traffico: il gettone delle regole si mette dalla pagina
 
 - Chi registrava una sonda dalla pagina non poteva darle il gettone di scrittura, e quindi non poteva mandarle le regole di Suricata da IPAM (lo si faceva solo con uno script). Ora c'è il campo nel modulo e, per le sonde già registrate, la colonna «Regole da IPAM».

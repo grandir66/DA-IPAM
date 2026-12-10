@@ -285,6 +285,7 @@ interfacce d'ingresso e d'uscita (ifIndex SNMP):
   rete privata è l'interno (0.4.1);
 - dalla 0.5.0 `GET /v1/esterni` porta `fonte` e le destinazioni esterne arrivano anche dai flussi degli apparati
 - dalla 0.5.1 un file della cartella `in/` più grande di 56 MB (24 MB fino alla 0.8.0; dalla 0.8.1 il file si legge una riga alla volta e costa metà memoria) va in `scartati/` (contatore `file_scartati` nello stato, riga nel log) invece di far morire il servizio per memoria a ogni avvio
+- dalla 0.8.2 quel tetto si cambia per una sonda con `FILE_MASSIMO_MB=` in `collector.env` (di serie 56). Elaborare un file costa circa due volte il suo peso in memoria: sopra i 56 MB va alzato anche il tetto del servizio, con un file `/etc/systemd/system/collector-traffico.service.d/memoria.conf` (`[Service]` e `MemoryMax=768M` per file fino a 160 MB), poi `systemctl daemon-reload` e riavvio. Misura su un router di core con 180.000 record a finestra: file da 71 MB
 - dalla 0.5.2 le destinazioni dai flussi arrivano anche col profilo avanzato (Zeek): nella 0.5.0 il giro dei flussi non riceveva il tetto e non le scriveva
   (prima solo dalla copia): per ogni destinazione vince l'apparato che ne ha visti più byte, come per le coppie; IPAM
   prende il massimo fra copia e flussi. Un archivio di prima prende la colonna da solo (le righe vecchie sono `mirror`);

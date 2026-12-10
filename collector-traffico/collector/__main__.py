@@ -28,7 +28,16 @@ FERMO_DA_S = 5
 # 10/12: il tetto di 24 MB scartava tutti i file della sonda che riceve tre apparati (25-42 MB l'uno, 72 su 72 in sei ore).
 # Ora il file si legge una riga alla volta: misurato su un file vero da 38 MB, 74 MB di picco invece di 149. A 56 MB
 # il picco resta sui 110 MB, dentro il tetto del servizio.
-FILE_MASSIMO_BYTE = 56 * 1024 * 1024
+# 10/12, secondo caso: un router di core che manda 180.000 record a finestra fa file da 70 MB. Il tetto si alza per
+# quella sonda con FILE_MASSIMO_MB in collector.env, insieme al tetto di memoria del servizio (README, «Flussi»).
+def _tetto_mb() -> int:
+    try:
+        return max(1, int(os.environ.get("FILE_MASSIMO_MB", "56")))
+    except ValueError:
+        return 56
+
+
+FILE_MASSIMO_BYTE = _tetto_mb() * 1024 * 1024
 _ORA_NEL_NOME = re.compile(r"(\d{8})-(\d{6})")
 
 

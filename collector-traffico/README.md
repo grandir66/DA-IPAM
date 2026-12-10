@@ -163,7 +163,7 @@ Piano `docs/superpowers/plans/2026-11-23-sonda-avanzata-zeek.md`, spec `…/spec
 
 Un secondo processo lancia `tcpdump` con un filtro nel kernel (solo le porte dei controlli, più il saluto
 TLS su qualunque porta), legge i primi 256 byte dei pacchetti e li passa a `collector/controlli.py`.
-Gira come utente `collector` con il solo permesso di catturare. In archivio va **il fatto, mai il valore**:
+Gira come utente `collector` con il solo permesso di catturare. In archivio va **il fatto**; il valore solo dove il cliente ha acceso i valori riservati, cifrato con la sua chiave (vedi «Valori riservati»). Senza quella chiave, **mai il valore**:
 
 | `tipo` | Scatta quando |
 |---|---|

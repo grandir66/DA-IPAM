@@ -51,7 +51,7 @@ memoria e li cifra subito con la chiave pubblica del cliente: l'appliance non li
 | S6 | [x] | Pagine «Avvisi di rete» e «Regole» | implementer | S4, S5, tavola approvata | le due pagine rese a 1920 | una schermata per pagina |
 | S7 | [x] | Collector: cattura e cifratura dei valori riservati · **zona rossa** | implementer + tester + reviewer | S3 | i valori di prova non sono in chiaro in nessun file della VM | `python3 -m unittest tests.test_riservati tests.test_non_fuga`; prova vista rossa |
 | S8 | [x] | IPAM: interruttore, archivio, «Mostra» con richiesta tracciata · **zona rossa** | implementer + tester + reviewer | S7 | senza motivo o senza riga di richiesta il valore non esce | `npx vitest run src/lib/traffico/__tests__/riservati.test.ts`; prova vista rossa |
-| S9 | [~] | Interfaccia dei riservati, testo per il cliente, regole scritte aggiornate · **zona rossa** | implementer | S8, tavola approvata | pannello reso; `CONTEXT.md` e README dicono la regola nuova | una schermata; `rg` sulle righe vecchie |
+| S9 | [x] | Interfaccia dei riservati, testo per il cliente, regole scritte aggiornate · **zona rossa** | implementer | S8, tavola approvata | pannello reso; `CONTEXT.md` e README dicono la regola nuova | una schermata; `rg` sulle righe vecchie |
 | S10 | [ ] | Sui collector dell'ufficio e sull'hub di prova | orchestratore | S6, S9 | un giorno intero senza errori di lettura, perdite sotto l'1% | `/v1/stato` dei collector; pagina su `192.168.4.8` |
 
 Si possono dare a due agenti insieme, perché non toccano gli stessi file: **S4 con S3**, e **S8 con S6** (S8 tocca
@@ -450,7 +450,7 @@ i valori e lascia il registro; (8) righe più vecchie di 30 giorni tolte.
 **Revisione:** una, del ramo, su `riservati.ts` e sulle tre rotte.
 **Commit:** `Traffico: valori riservati con richiesta motivata e registro (spenti di serie)`.
 
-### [~] Task S9 — Interfaccia dei riservati, testo per il cliente, regole scritte
+### [x] Task S9 — Interfaccia dei riservati, testo per il cliente, regole scritte
 
 Stato (10/12, commit `61f5502b`, `d598bf60`): **fatta la pagina** `/traffico/riservati` secondo la tavola approvata da Riccardo il 10/12 (8 oggetti: voce di menu per soli amministratori, stato e interruttore col motivo, sonde, elenco senza valori, «Stesso su», «Mostra» col motivo, valore coperto con «Tieni premuto», «Copia» e chiusura a 60 secondi, registro) e la guida `docs/manuale/pagine/valori-riservati.md` coi «Limiti da sapere». Verifica: `tsc` 0 errori, prove del traffico 127 verdi; una revisione sul valore nel browser (niente di bloccante, due rilievi minori corretti); sull'hub di prova a 1920 con la sonda di banco e solo traffico inventato: 7 righe, valore assente dal DOM quando è coperto, visibile solo a tasto premuto, di nuovo coperto al rilascio, 0 errori di pagina, spegnimento riuscito. **Resta per chiudere S9**: il testo per il cliente `docs/clienti/valori-riservati-informativa.md`; le guide di `/traffico/avvisi` e `/traffico/regole` (senza, `copertura.test.ts` fa fallire il cancello completo). **Decisione**: la chiave privata resta sull'hub (Riccardo, 10/12).
 
@@ -502,6 +502,7 @@ collector-traffico/README.md src/lib/traffico` → resta solo la frase nuova.
 **Commit:** nessun codice; `TASKS.md`, `CONTEXT.md`, `docs/scheda-mappa.md`.
 
 ## Registro
+- 2026-12-10 03:00 Task S9 → [x]. Informativa per il cliente, guide di Avvisi e Regole (copertura del manuale 6 verdi), regola nuova in CONTEXT e README.
 - 2026-12-10 02:30 Task S9 → [~]. Pagina e guida fatte e viste sull'hub di prova; mancano l'informativa per il cliente e le guide di Avvisi e Regole.
 - 2026-12-10 02:00 Task S8 → [x]. Prova vista rossa sul registro; revisione fatta, 7 rilievi corretti; provato dall'hub di prova con la sonda di banco.
 - 2026-12-10 00:10 Task S7 → [x]. Non-fuga vista rossa (cifra sostituita → valore nel -wal → rossa; rimessa → verde). Revisione fatta, 6 rilievi corretti. Provato sulla VM di banco.

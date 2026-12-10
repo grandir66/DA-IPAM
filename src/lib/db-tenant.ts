@@ -6660,18 +6660,43 @@ export function registraVistiMappaPorte(righe: ReadonlyArray<{ device_id: number
 }
 
 export function getMacPortEntriesByDevice(deviceId: number): (MacPortEntry & { host_ip?: string; host_name?: string })[] {
-  return db().prepare(`
-    SELECT mpe.*,
-      COALESCE(h.ip, (SELECT ae.ip FROM arp_entries ae WHERE ${MAC_HEX("ae.mac")} = ${MAC_HEX("mpe.mac")} AND ae.ip IS NOT NULL ORDER BY ae.timestamp DESC LIMIT 1)) as host_ip,
-      COALESCE(h.custom_name, h.hostname) as host_name
-    FROM mac_port_entries mpe
-    LEFT JOIN hosts h ON ${MAC_HEX("h.mac")} = ${MAC_HEX("mpe.mac")}
+  const d = db();
+  // Solo l'ultimo giro di ogni fonte: le righe non viste restano (invecchiano) ma non si mostrano come attuali.
+  // Stessa idea di NEIGHBORS_LATEST_ROUND_SQL.
+  const righe = d.prepare(`
+    SELECT mpe.* FROM mac_port_entries mpe
+    JOIN (SELECT source, MAX(timestamp) AS ultimo FROM mac_port_entries WHERE device_id = ? GROUP BY source) u
+      ON u.source IS mpe.source AND u.ultimo = mpe.timestamp
     WHERE mpe.device_id = ?
-      -- Solo l'ultimo giro di ogni fonte: le righe non viste restano (invecchiano)
-      -- ma non si mostrano come attuali. Stessa idea di NEIGHBORS_LATEST_ROUND_SQL.
-      AND mpe.timestamp = (SELECT MAX(m2.timestamp) FROM mac_port_entries m2 WHERE m2.device_id = mpe.device_id AND m2.source = mpe.source)
     ORDER BY mpe.port_name
-  `).all(deviceId) as (MacPortEntry & { host_ip?: string; host_name?: string })[];
+  `).all(deviceId, deviceId) as MacPortEntry[];
+  if (righe.length === 0) return [];
+  // Nome e indirizzo si legano qui e non in SQL: il confronto dei MAC normalizzati non usa indici, e con migliaia di
+  // MAC su uno switch di centro costava 4 secondi. L'ultimo giro per fonte si calcola una volta, non per ogni riga:
+  // la sottoquery correlata da sola ne costava 21 (misure del 10/12/2026 su 170.000 righe).
+  const chiave = (mac: string | null | undefined) => (mac ?? "").replace(/[:.-]/g, "").toUpperCase();
+  const host = new Map<string, { ip: string | null; nome: string | null }>();
+  for (const h of d.prepare(
+    "SELECT mac, ip, COALESCE(custom_name, hostname) AS nome FROM hosts WHERE mac IS NOT NULL AND mac <> '' ORDER BY id",
+  ).iterate() as IterableIterator<{ mac: string; ip: string | null; nome: string | null }>) {
+    const k = chiave(h.mac);
+    if (k && !host.has(k)) host.set(k, { ip: h.ip, nome: h.nome });
+  }
+  const mancanti = new Set(righe.map((r) => chiave(r.mac)).filter((k) => k && !host.get(k)?.ip));
+  const daArp = new Map<string, string>();
+  if (mancanti.size > 0) {
+    for (const a of d.prepare(
+      "SELECT mac, ip FROM arp_entries WHERE ip IS NOT NULL AND mac IS NOT NULL ORDER BY timestamp DESC",
+    ).iterate() as IterableIterator<{ mac: string; ip: string }>) {
+      const k = chiave(a.mac);
+      if (mancanti.has(k) && !daArp.has(k)) daArp.set(k, a.ip);
+    }
+  }
+  return righe.map((r) => {
+    const k = chiave(r.mac);
+    const h = k ? host.get(k) : undefined;
+    return { ...r, host_ip: (h?.ip ?? daArp.get(k) ?? null) as string | undefined, host_name: (h?.nome ?? null) as string | undefined };
+  });
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

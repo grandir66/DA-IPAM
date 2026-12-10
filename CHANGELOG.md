@@ -6,6 +6,10 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-10 — Il conto dei cambiamenti non ferma più ogni pagina
+
+- **Corretto**: il numero accanto ad «Apparati» nel menù si ricalcolava a ogni apertura di pagina rileggendo tutte le fonti dei cambiamenti. Su un'installazione con un database da 500 MB costava più di 2 secondi, durante i quali il server non rispondeva alle altre richieste della pagina (elenco degli apparati, mappa, moduli: tutte ferme per lo stesso tempo). Ora il conto vale un minuto per cliente e si azzera quando si preme «Visto».
+
 ## 2026-12-10 — SIEM: Palo Alto diviso in famiglie, testo vero degli eventi, dettaglio al clic
 
 - Sul primo cliente con Palo Alto tutti gli eventi dicevano «Palo Alto SYSTEM: critical event.» e finivano in «Altri firewall»: la descrizione della regola di serie non dice cosa è successo. Ora Palo Alto ha le sue famiglie (minacce, accessi amministratori, configurazione, VPN, sistema, traffico), come Stormshield, e sotto la descrizione c'è il testo del firewall.

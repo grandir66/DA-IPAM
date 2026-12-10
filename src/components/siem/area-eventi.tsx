@@ -11,6 +11,7 @@ import { EsportaElenco, leggiTuttePagine } from "@/components/shared/esporta-ele
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { DettaglioEvento, EventoSiem } from "@/lib/siem/indexer";
 import type { TonoFamiglia } from "@/lib/siem/stormshield";
+import type { TunnelSdwan } from "@/lib/siem/paloalto";
 import { cn } from "@/lib/utils";
 import { Andamento, Cerca, Livello, PERIODI, Pagine, Scelte, StatoLettura, num, quando, useDatiSiem } from "./pezzi";
 
@@ -27,6 +28,7 @@ interface Dati {
   agenti: Array<{ nome: string; n: number }>;
   regole: Array<{ nome: string; n: number }>;
   livelli: Array<{ id: string; n: number }>;
+  tunnel?: TunnelSdwan[];
 }
 
 /** Tetto del report: ogni pagina è una lettura dell'indexer di Wazuh, duemila eventi sono venti letture. */
@@ -177,6 +179,58 @@ function AndamentoPerTipo({ voci, tipi, onScegli }: { voci: Dati["area"]["voci"]
   );
 }
 
+/** Secondi in parole brevi: «8 s», «3 min», «2 h 10 min». */
+function durata(s: number): string {
+  if (s < 90) return `${s} s`;
+  const m = Math.round(s / 60);
+  return m < 90 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+}
+
+/**
+ * I tunnel SD-WAN Palo Alto (10/12/2026): ogni caduta («down») con il suo ritorno («up») sullo stesso tunnel. Sul primo
+ * cliente tornavano su in 2-20 secondi; da guardare è il tunnel ancora giù da più di 5 minuti.
+ */
+function TunnelTraSedi({ tunnel }: { tunnel: TunnelSdwan[] }) {
+  const ora = Date.now();
+  return (
+    <Pannello titolo="Tunnel tra sedi" conteggio={num(tunnel.length)} sottotitolo="Cadute dei tunnel SD-WAN nel periodo, con quanto sono durate. In cima quelli che non sono ancora tornati su." corpoClassName="p-0">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Stato</TableHead>
+            <TableHead>Sede</TableHead>
+            <TableHead>Tunnel</TableHead>
+            <TableHead>Firewall</TableHead>
+            <TableHead className="text-right">Cadute</TableHead>
+            <TableHead className="text-right" title="Fra la caduta e il ritorno dello stesso tunnel">Durata media</TableHead>
+            <TableHead className="text-right">Più lunga</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {tunnel.map((t) => {
+            const giu = t.giuDa ? Math.round((ora - Date.parse(t.giuDa)) / 1000) : null;
+            return (
+              <TableRow key={t.tunnel}>
+                <TableCell className="whitespace-nowrap">
+                  {giu === null ? <span className="text-[13px] text-muted-foreground">● su</span>
+                    : giu > 300 ? <span className="rounded-md border border-[#5E1115] bg-[#8E1B20] px-1.5 text-[13px] font-semibold text-white">✕ giù da {durata(giu)}</span>
+                    : <span className="rounded-md border border-[#8A5A00] bg-[#FFF4D6] px-1.5 text-[13px] font-semibold text-[#8A5A00]">▲ giù da {durata(giu)}</span>}
+                </TableCell>
+                <TableCell className="text-[13.5px]">{t.sede ?? "—"}</TableCell>
+                <TableCell className="max-w-[260px] truncate font-mono text-[13px]" title={t.tunnel}>{t.tunnel}</TableCell>
+                <TableCell className="font-mono text-[13px]">{t.firewall ?? "—"}</TableCell>
+                <TableCell className="text-right font-mono text-[13px] tabular-nums">{num(t.cadute)}</TableCell>
+                <TableCell className="text-right font-mono text-[13px] tabular-nums">{t.durataMedia === null ? "—" : durata(t.durataMedia)}</TableCell>
+                <TableCell className="text-right font-mono text-[13px] tabular-nums">{t.durataMax === null ? "—" : durata(t.durataMax)}</TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+    </Pannello>
+  );
+}
+
 /** Il dettaglio di un evento sotto la sua riga (10/12/2026): testo ricevuto da Wazuh e campi del decoder. */
 function DettaglioRiga({ id }: { id: string }) {
   const { dati, errore } = useDatiSiem<DettaglioEvento>(new URLSearchParams({ vista: "evento", id }).toString());
@@ -241,6 +295,7 @@ export function AreaEventiSiem({ id }: { id: string }) {
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-9">
           {area.voci.some((v) => v.tessera) && <TipiDelFirewall titolo={area.voci.find((v) => v.id === voce)?.nome ?? "Tipi Stormshield"} messaggi={dati.messaggi} onScegli={(tipo) => { setCerca(`"${tipo}"`); setPagina(0); }} />}
+          {dati.tunnel && dati.tunnel.length > 0 && <TunnelTraSedi tunnel={dati.tunnel} />}
           <Pannello
             titolo="Eventi"
             conteggio={num(dati.totale)}

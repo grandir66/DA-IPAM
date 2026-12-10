@@ -103,7 +103,7 @@ export async function GET(request: Request) {
       const voce = q.get("voce");
       const livello = Math.max(0, Math.min(16, Number(q.get("livello") ?? "0") || 0));
       try {
-        const r = leggiEventi(await indexer.aggregaAlert(corpoEventiArea({ gruppi: gruppiDi(area, voce), escludiGruppi: esclusiDi(area, voce), dalle, livelloMin: livello, cerca: (q.get("cerca") ?? "").slice(0, 200), pagina: Number(q.get("pagina") ?? "0") || 0, nascondi: q.get("tutti") === "1" ? null : clausolaNascosti(area), nostri, voci: area.voci, passo: periodo.intervallo, soglia: area.soglia, filtroVoce: filtroDi(area, voce), importanti: area.importanti?.filtro ?? null, tipiStormshield: area.voci.some((v) => v.tessera) })));
+        const r = leggiEventi(await indexer.aggregaAlert(corpoEventiArea({ gruppi: gruppiDi(area, voce), escludiGruppi: esclusiDi(area, voce), dalle, livelloMin: livello, cerca: (q.get("cerca") ?? "").slice(0, 200), pagina: Number(q.get("pagina") ?? "0") || 0, nascondi: q.get("tutti") === "1" ? null : clausolaNascosti(area), nostri, voci: area.voci, passo: periodo.intervallo, soglia: area.soglia, filtroVoce: filtroDi(area, voce), importanti: area.importanti?.filtro ?? null, tipiStormshield: area.voci.some((v) => v.tessera), tunnelSdwan: area.voci.some((v) => v.id === "pa-tunnel") })));
         const perAgente = hostPerAgente(db);
         const perIp = hostPerIp(db, [...r.eventi, ...r.importanti.eventi].map((e) => e.ip).filter((x): x is string => !!x));
         const conHost = <E extends EventoSiem>(e: E) => ({ ...e, host: (e.ip ? perIp.get(e.ip) : undefined) ?? (e.agenteId ? perAgente.get(e.agenteId) : undefined) ?? null });

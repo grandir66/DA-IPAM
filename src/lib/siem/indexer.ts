@@ -5,6 +5,7 @@
  * Panoramica: una sola aggregazione (size 0) con un filtro per area; nessun documento scaricato.
  * Area: gli eventi più recenti dell'area (o di una sua voce), con filtro di livello e ricerca, più i primi agenti.
  */
+import { PREFISSO_TUNNEL_SDWAN, messaggioTunnel, riassuntoTunnel, type TunnelSdwan } from "./paloalto";
 import { filtroNotevoliStormshield } from "./stormshield";
 import { AREE_EVENTI, GRUPPI_STORMSHIELD, LIVELLO_NOTEVOLE, filtroNotevoli, type AreaSiem, type VoceArea } from "./aree";
 
@@ -137,7 +138,7 @@ export const CAMPI_EVENTO = [
   "data.synology.user", "data.synology.srcip", "data.synology.path", "data.synology.action",
   // Palo Alto (10/12): il testo vero sta nei campi del decoder, la descrizione della regola di serie è «critical event.».
   "data.type", "data.description", "data.module", "data.event_id", "data.device_name", "data.fw_name",
-  "data.command", "data.configuration_path", "data.result", "data.admin", "data.client",
+  "data.object", "data.command", "data.configuration_path", "data.result", "data.admin", "data.client",
 ];
 
 export const EVENTI_PER_PAGINA = 100;
@@ -165,6 +166,8 @@ export function corpoEventiArea(args: {
   importanti?: unknown | null;
   /** Conta per messaggio del firewall Stormshield (tabella dei tipi della famiglia, 09/12). */
   tipiStormshield?: boolean;
+  /** Coppie giù→su dei tunnel SD-WAN Palo Alto (area Firewall, 10/12). */
+  tunnelSdwan?: boolean;
 }): Agg {
   const filtri: unknown[] = [intervallo(args.dalle), { terms: { "rule.groups": [...args.gruppi] } }];
   if (args.filtroVoce) filtri.push(args.filtroVoce);
@@ -193,6 +196,9 @@ export function corpoEventiArea(args: {
       ...(args.tipiStormshield ? { messaggi: { filter: { exists: { field: "data.stormshield.msg" } }, aggs: { tipo: { terms: { field: "data.stormshield.msg", size: 25 }, aggs: {
         sorgenti: { cardinality: { field: "data.stormshield.srcip" } },
         esito: { terms: { field: "data.stormshield.action", size: 3 } },
+      } } } } } : {}),
+      ...(args.tunnelSdwan ? { tunnel: { filter: { prefix: { "data.event_id": PREFISSO_TUNNEL_SDWAN } }, aggs: { per: { terms: { field: "data.object", size: 40 }, aggs: {
+        righe: { top_hits: { size: 100, sort: [{ timestamp: { order: "desc" } }], _source: ["timestamp", "data.event_id", "data.description", "data.device_name"] } },
       } } } } } : {}),
       importanti: { filter: args.importanti ?? { range: { "rule.level": { gte: args.soglia ?? LIVELLO_NOTEVOLE } } }, aggs: { ultimi: { top_hits: { size: 8, sort: [{ timestamp: { order: "desc" } }], _source: CAMPI_EVENTO } } } },
       ...(args.voci?.length ? { tipi: { filters: { filters: Object.fromEntries(args.voci.map((v) => [v.id, filtroVoce(v)])) }, aggs: {
@@ -252,6 +258,8 @@ function messaggioDi(s: (p: string) => string | null): string | null {
   if (tipo === "CONFIG") m = [s("data.command"), s("data.configuration_path"), s("data.result") && `→ ${s("data.result")}`].filter(Boolean).join(" ") || null;
   else m = s("data.description");
   if (m) m = m.replace(/^"(.*)"$/, "$1").trim();
+  const evento = s("data.event_id");
+  if (tipo === "SYSTEM" && evento?.startsWith(PREFISSO_TUNNEL_SDWAN)) return messaggioTunnel(evento, s("data.description"), s("data.object"));
   if (!m || m === s("rule.description")) return null;
   const prima = [s("data.module"), s("data.event_id")].filter((x) => x && x !== "general").join(" · ");
   return prima && tipo !== "CONFIG" ? `${prima}: ${m}` : m;
@@ -301,6 +309,8 @@ export interface RisultatoEventi {
   tipi: Array<{ id: string; n: number; andamento: number[] }>;
   /** Per messaggio Stormshield (solo area Firewall): eventi, sorgenti distinte, passati e bloccati. */
   messaggi: Array<{ tipo: string; n: number; sorgenti: number; passati: number; bloccati: number }>;
+  /** Tunnel SD-WAN Palo Alto (solo area Firewall): prima quelli ancora giù, poi per cadute. */
+  tunnel: TunnelSdwan[];
 }
 
 export function leggiEventi(risposta: Agg): RisultatoEventi {
@@ -324,6 +334,9 @@ export function leggiEventi(risposta: Agg): RisultatoEventi {
       const esito = (k: string) => secchi(x.esito).find((e) => String(e.key) === k)?.doc_count ?? 0;
       return { tipo: String(b.key), n: b.doc_count, sorgenti: num((x.sorgenti as { value?: unknown } | undefined)?.value), passati: esito("pass"), bloccati: esito("block") };
     }),
+    tunnel: secchi(((ag.tunnel ?? {}) as Agg).per)
+      .map((b) => riassuntoTunnel(String(b.key), (((((b as unknown as Agg).righe as Agg | undefined)?.hits as { hits?: Array<{ _source?: Agg }> } | undefined)?.hits) ?? []).map((h) => (h._source ?? {}) as Parameters<typeof riassuntoTunnel>[1][number])))
+      .sort((a, b) => Number(!!b.giuDa) - Number(!!a.giuDa) || b.cadute - a.cadute),
   };
 }
 

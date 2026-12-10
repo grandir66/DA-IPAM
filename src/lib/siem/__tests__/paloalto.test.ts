@@ -39,3 +39,25 @@ describe("Palo Alto nel SIEM", () => {
     assert.equal(d.decoder, "paloalto");
   });
 });
+
+describe("tunnel SD-WAN Palo Alto (10/12)", () => {
+  const riga = (t: string, id: string) => ({ timestamp: t, data: { event_id: id, description: "\"Tunnel tun-sede-a is down|cluster-x|branch|Sede Alfa\"", device_name: "fw-sede-a" } });
+
+  it("il testo dice giù o su e la sede, e l'evento sta nella famiglia dei tunnel", async () => {
+    const e = eventoDaDocumento({ rule: { level: 11, description: "Palo Alto SYSTEM: critical event." }, data: { type: "SYSTEM", content_threat_type: "vpn", event_id: "sdwan-tunnel-status-down", object: "tun-sede-a", module: "general", description: "\"Tunnel tun-sede-a is down|cluster-x|branch|Sede Alfa\"" } });
+    assert.equal(e.messaggio, "Tunnel SD-WAN giù · Sede Alfa (tun-sede-a)");
+    const { filtroFamigliaPaloAlto } = await import("../paloalto");
+    assert.match(JSON.stringify(filtroFamigliaPaloAlto("pa-sistema")), /sdwan-tunnel-status-/);
+  });
+
+  it("coppie giù→su: cadute, durata media e massima; un giù senza su resta aperto", async () => {
+    const { riassuntoTunnel } = await import("../paloalto");
+    const r = riassuntoTunnel("tun-sede-a", [
+      riga("2026-12-10T09:00:20Z", "sdwan-tunnel-status-up"), riga("2026-12-10T09:00:00Z", "sdwan-tunnel-status-down"),
+      riga("2026-12-10T10:00:00Z", "sdwan-tunnel-status-down"), riga("2026-12-10T10:00:04Z", "sdwan-tunnel-status-up"),
+      riga("2026-12-10T11:00:00Z", "sdwan-tunnel-status-down"),
+    ]);
+    assert.deepEqual(r, { tunnel: "tun-sede-a", sede: "Sede Alfa", firewall: "fw-sede-a", cadute: 3, durataMedia: 12, durataMax: 20, giuDa: "2026-12-10T11:00:00Z" });
+    assert.equal(riassuntoTunnel("t", [riga("2026-12-10T09:00:00Z", "sdwan-tunnel-status-up")]).giuDa, null);
+  });
+});

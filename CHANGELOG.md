@@ -9,6 +9,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 ## 2026-12-10 — SIEM: Palo Alto diviso in famiglie, testo vero degli eventi, dettaglio al clic
 
 - Sul primo cliente con Palo Alto tutti gli eventi dicevano «Palo Alto SYSTEM: critical event.» e finivano in «Altri firewall»: la descrizione della regola di serie non dice cosa è successo. Ora Palo Alto ha le sue famiglie (minacce, accessi amministratori, configurazione, VPN, sistema, traffico), come Stormshield, e sotto la descrizione c'è il testo del firewall.
+- Sul cliente tutti quei «critical event.» erano tunnel SD-WAN delle sedi che cadono e tornano su in pochi secondi. Ora si leggono «Tunnel SD-WAN giù · sede» e hanno una famiglia loro. Un pannello mette in coppia ogni caduta col suo ritorno, ne dà la durata e mette in cima il tunnel rimasto giù, l'unico che va guardato.
 - Un clic su una riga di qualunque area apre il testo ricevuto da Wazuh e tutti i campi del decoder: prima non c'era modo di vederli dalla pagina.
 
 ## 2026-12-10 — SIEM: agenti e CVE si ricalcolano dopo la sincronizzazione; gli errori hanno un nome

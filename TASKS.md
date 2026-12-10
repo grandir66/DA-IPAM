@@ -9,7 +9,9 @@ Primo cliente con Panorama (0.9.1543): 785 eventi in 7 giorni, tutti «Palo Alto
 - [x] Testo vero sotto la descrizione: SYSTEM `modulo · eventid: descrizione`, CONFIG `comando percorso → esito`. Utente da `data.admin`, oggetto dall'apparato (`device_name`/`fw_name`). L'export porta «descrizione — testo».
 - [x] Dettaglio al clic su una riga, in tutte le aree: `/api/siem?vista=evento&id=` dà il testo ricevuto (`full_log`, al più 20.000 caratteri), il decoder, i gruppi e i campi di `data` in piano. Prove: `src/lib/siem/__tests__/paloalto.test.ts`.
 - [ ] Non visto a schermo: dopo il deploy sull'hub, una schermata a 1920 dell'area Firewall con una riga aperta.
-- [ ] Da confermare sui dati veri del cliente: valori di `data.type` e testi SYSTEM (le raffiche delle 01:08). Riccardo deve incollare 8 righe originali alla sessione principale.
+- [x] Dati veri (8 righe incollate da Riccardo): tutti i «critical event.» sono tunnel SD-WAN delle sedi (`SYSTEM`, sottotipo `vpn`, eventid `sdwan-tunnel-status-down`/`-up`, descrizione «testo|cluster|ruolo|sede», nome del firewall in fondo). Il tunnel torna su dopo 2-20 secondi. Nuova famiglia «Tunnel tra sedi», testo «Tunnel SD-WAN giù · sede (tunnel)» e pannello «Tunnel tra sedi» (coppie giù→su per tunnel, cadute, durata media e massima). In cima i tunnel ancora giù: ▲ fino a 5 minuti, ✕ oltre.
+- [ ] Non verificato: che la raffica delle 01:08 sia fatta degli stessi eventi su molti tunnel. Le coppie si leggono sulle ultime 100 righe per tunnel, 40 tunnel al massimo.
+- [ ] Proposta per il Wazuh del cliente (serve il sì di Riccardo): abbassare sotto il 10 il livello dei «tunnel su» e delle cadute brevi, così non riempiono gli eventi di livello 11.
 - [ ] «Regole più frequenti» ripete la stessa riga quando la regola è unica: valutare la classifica per testo (`data.description`) nell'area Firewall.
 - [ ] Proposta: appena collegato Wazuh, «in calcolo» al posto di «0 su 0 · nessun agente» finché non è finita la prima sincronizzazione.
 

@@ -1,5 +1,5 @@
 "use client";
-import { joinCsvRow } from "@/lib/csv-utils";
+import { EsportaElenco, type ColonnaEsporta } from "@/components/shared/esporta-elenco";
 import { parseDbDate } from "@/lib/db-date";
 
 import { Fragment, useEffect, useState, useCallback, useMemo, useRef, type ReactElement, type ReactNode } from "react";
@@ -63,12 +63,12 @@ import { FORMA_IGNOTA, FORME, passaFiltroForma } from "@/lib/classification/form
 import { gruppiFunzioni } from "@/lib/classification/funzioni";
 import { parseDetectedDeviceFromDetectionJson } from "@/lib/device-fingerprint-classification";
 import {
-  Search, RefreshCw, Columns3, Download, ExternalLink,
+  Search, RefreshCw, Columns3, ExternalLink,
   Pencil, X, Loader2, Save, PlusCircle, Sparkles, Activity, PackagePlus, Server,
   Wrench, Package, Boxes, Router as RouterIcon, Cable, Shield, ShieldAlert, HardDrive, Monitor,
   Terminal as TerminalIcon, Globe,
   Phone, Printer, Camera, Cpu, Database, Smartphone, Link2,
-  Lock, KeyRound, Trash2, ShieldCheck, MoreVertical, Wifi,
+  Lock, KeyRound, Trash2, ShieldCheck, MoreVertical, Wifi, UserCheck,
   BatteryCharging, Network, ArrowUp, ArrowDown, Merge, Split, Filter, EyeOff, Copy,
   Check,
 } from "lucide-react";
@@ -199,6 +199,9 @@ interface ColumnDef {
 // le 19 colonne dati visibili di default seguono la sequenza concordata.
 // Nota: `device_name` e `librenms_id` non sono più colonne a sé — confluiscono nelle
 // icone cliccabili della cella "Profilo".
+/** Le colonne del PDF di «Esporta»: quelle che stanno in una pagina A4 orizzontale. Il CSV le porta tutte. */
+const COLONNE_PDF_APPARATI = ["ip", "hostname", "status", "device_manufacturer", "classification", "os_info", "mac", "network_name", "utente_abituale", "vuln_counts", "last_seen"];
+
 const COLUMNS: ColumnDef[] = [
   // 3-21 — visibili di default, nell'ordine richiesto
   { id: "profilo",             label: "Profilo",         defaultVisible: true,  group: "base" },
@@ -809,6 +812,26 @@ export default function DiscoveryPage() {
     if (t === "windows") return "5985";
     if (t === "snmp" || t === "snmp_v3") return "161";
     return "";
+  }
+
+  const [confermando, setConfermando] = useState(false);
+  async function confermaProposte() {
+    setConfermando(true);
+    try {
+      const r = await fetch("/api/assegnatari/abbinamenti", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ daApparati: Array.from(selectedIds) }),
+      });
+      const d = (await r.json().catch(() => ({}))) as { assegnati?: number; daVedere?: number; saltati?: unknown[]; error?: string };
+      if (!r.ok) { toast.error(`Errore: ${d.error ?? "conferma non riuscita"}`); return; }
+      const resto = (d.daVedere ?? 0) + (d.saltati?.length ?? 0);
+      if ((d.assegnati ?? 0) === 0 && resto === 0) toast.info("Nessuna proposta fra le righe scelte");
+      else toast.success(`${d.assegnati ?? 0} confermate${resto > 0 ? ` · ${resto} da vedere in Abbinamenti` : ""}`);
+      void fetchData();
+    } finally {
+      setConfermando(false);
+    }
   }
 
   async function handleDeleteHost() {
@@ -1587,19 +1610,28 @@ export default function DiscoveryPage() {
   // Filtri rapidi a zero: da parte, dietro «Altre categorie».
   const [mostraVuote, setMostraVuote] = useState(false);
 
-  // ---------- CSV export ----------
-  const exportCsv = () => {
-    const visibleDefs = colonneMostrate;
-    // «Altri IP» in fondo (l'ordine delle colonne è di Riccardo): gli IP accorpati non hanno riga propria.
-    const header = joinCsvRow([...visibleDefs.map((c) => c.label), "Altri IP"]);
-    const rows = sortedRows.map((h) => joinCsvRow([...visibleDefs.map((c) => getCellText(h, c.id)), altriIpCsv(h.cluster)]));
-    const csv = [header, ...rows].join("\n");
-    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = "discovery.csv"; a.click();
-    URL.revokeObjectURL(url);
+  // ---------- Esporta (Riccardo, 08/12/2026: «tutti i device presenti nella scheda apparati, non solo quelli promossi») ----------
+  // Il PDF porta le colonne che stanno in una pagina; il CSV le porta tutte, anche quelle nascoste a schermo.
+  // «Altri IP» in fondo: gli IP accorpati non hanno riga propria.
+  const colonnaReport = (id: string): ColonnaEsporta<EnrichedHost> => ({
+    titolo: COLUMNS.find((c) => c.id === id)?.label ?? id,
+    mono: id === "ip" || id === "mac",
+    // «Profilo» a schermo è una fila di icone e per l'ordinamento un punteggio: nel report si scrive a parole.
+    valore: (h) => (id === "profilo" ? profiloAParole(h) : getCellText(h, id)),
+  });
+  const profiloAParole = (h: EnrichedHost): string => {
+    const voci = ["Rilevato"];
+    if (h.device_id) voci.push("Dispositivo configurato");
+    if (h.asset_id) voci.push("Asset");
+    if (librenmsMap.get(`${h.network_id}:${h.ip}`)) voci.push("LibreNMS");
+    if (h.multihomed) voci.push("Più interfacce");
+    const mesh = meshMap.get(h.id);
+    if (mesh?.present && ((mesh.conn ?? 0) & 1) === 1) voci.push("MeshCentral in linea");
+    return voci.join(" · ");
   };
+  const altriIpReport: ColonnaEsporta<EnrichedHost> = { titolo: "Altri IP", valore: (h) => altriIpCsv(h.cluster) };
+  const colonneReportPdf = COLONNE_PDF_APPARATI.map(colonnaReport);
+  const colonneReportCsv = [...COLUMNS.map((c) => colonnaReport(c.id)), altriIpReport];
 
   // ---------- render helpers ----------
   // Testo della cella per CSV, ordinamento e filtri del tasto destro: «Profilo» dipende dalle
@@ -2444,9 +2476,18 @@ export default function DiscoveryPage() {
               </Button>
 
               {/* Export CSV */}
-              <Button variant="outline" size="icon" onClick={exportCsv} title="Esporta CSV">
-                <Download className="h-4 w-4" />
-              </Button>
+              <EsportaElenco<EnrichedHost>
+                compatto
+                titolo="Apparati"
+                nomeFile="apparati"
+                colonne={colonneReportPdf}
+                colonneCsv={colonneReportCsv}
+                righe={sortedRows}
+                filtri={[
+                  qDebounced.trim() && `Ricerca: «${qDebounced.trim()}»`,
+                  sortedRows.length !== hostVisibili.length && `Filtri accesi: ${sortedRows.length.toLocaleString("it-IT")} apparati su ${hostVisibili.length.toLocaleString("it-IT")}`,
+                ]}
+              />
 
               {/* Refresh */}
               <Button variant="outline" size="icon" onClick={fetchData} disabled={loading} title="Aggiorna">
@@ -2694,6 +2735,14 @@ export default function DiscoveryPage() {
                   onClick={() => setBersaglioAbituale({ hostIds: Array.from(selectedIds), etichetta: `${selectedIds.size} host selezionat${selectedIds.size === 1 ? "o" : "i"}`, attuale: null })}>
                   <Lock className="h-3.5 w-3.5" />
                   Utente abituale…
+                </Button>
+              )}
+              {admin && (
+                // Conferma le proposte (08/12/2026): delle righe scelte, le persone proposte dagli accessi diventano
+                // assegnatarie di host e asset insieme; i casi dubbi restano in Assegnazione › Abbinamenti.
+                <Button size="sm" variant="outline" className="gap-1.5" disabled={confermando} onClick={() => void confermaProposte()}>
+                  <UserCheck className="h-3.5 w-3.5" />
+                  Conferma le proposte
                 </Button>
               )}
               <Button size="sm" variant="outline" className="gap-1.5" onClick={openAddDevices}>

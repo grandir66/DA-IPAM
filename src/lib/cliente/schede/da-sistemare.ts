@@ -120,7 +120,8 @@ function contestoRiquadro(gravi: number, alte: number, programmi: number): strin
  * Per la Dashboard: lo stesso conto tenuto 5 minuti (lo rifà a pagina mandata). I rilievi cambiano solo dopo
  * le scansioni e il conto rilegge tutti i rilievi del cliente: 3 s sull'hub 533 il 05/12/2026.
  */
-const DURATA_DA_SISTEMARE = 5 * 60_000;
+// 15 minuti dal 07/12/2026: è il conto più pesante (3 s) e cambia solo dopo una scansione.
+const DURATA_DA_SISTEMARE = 15 * 60_000;
 
 function daSistemareInMemoria(c: ContestoCliente): Promise<DaSistemare> {
   return memoriaBreve(`da-sistemare:${c.tenantCode}`, DURATA_DA_SISTEMARE, () => daSistemare(c));

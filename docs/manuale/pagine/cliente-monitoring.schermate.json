@@ -1,2 +1,3 @@
 [ { "file": "pagina", "percorso": "/cliente/monitoring", "attesa": 3000,
-    "nascondi": ["a[href*='indows'] dd"] } ]
+    "nascondi": ["a[href*='indows'] dd", "a[href^='#famiglia-'] dd[title]:not(.font-mono)"],
+    "ritaglio": ["h1", "text=Apri in Grafana", "a[href^='#famiglia-'] >> nth=0", "a[href^='#famiglia-'] >> nth=-1"] } ]

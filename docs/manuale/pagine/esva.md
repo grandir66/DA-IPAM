@@ -1,8 +1,8 @@
 ---
 percorso: /esva
-titolo: ESVA — la posta filtrata per i domini del cliente
+titolo: Mail Security — la posta filtrata per i domini del cliente
 versione: 0.9.1447
-aggiornata: 2026-12-06
+aggiornata: 2026-12-09
 ---
 
 ## A cosa serve
@@ -13,7 +13,7 @@ quanta è stata fermata e perché, cosa è stato trattenuto in quarantena, e se 
 È **sola lettura**. Rilasciare un messaggio dalla quarantena, cambiare le liste di blocco o la configurazione di un
 dominio si fa sull'ESVA, non qui.
 
-La voce «ESVA» è nel menu solo se il modulo è acceso per il cliente. Ha quattro pagine: **Panoramica**, **Messaggi
+La voce **Mail Security** è nel menu solo se il modulo è acceso per il cliente. Ha quattro pagine: **Panoramica**, **Messaggi
 fermati**, **Quarantena**, **Domini**.
 
 ## Da dove arrivano i dati {#dati}
@@ -26,6 +26,8 @@ La testata dice da quanto sono i dati. Se DA-Link non risponde restano gli ultim
 Se la pagina dice «Sull'ESVA non c'è un dominio legato a questo cliente», il dominio va legato al cliente in DA-Link.
 
 ## Panoramica {#panoramica}
+
+![La panoramica di Mail Security](/manuale/esva/panoramica.png)
 
 Cinque riquadri, ognuno porta alla sua pagina:
 
@@ -81,5 +83,5 @@ ma l'ESVA non lo gestisce più.
 
 ## Accendere il modulo {#accendere}
 
-Da **Impostazioni › Moduli**, alla voce ESVA, «Configura» porta alla pagina: se il modulo è spento c'è il pulsante
+Da **Impostazioni › Moduli**, alla voce **Mail Security**, «Configura» porta alla pagina: se il modulo è spento c'è il pulsante
 **Accendi il modulo ESVA** (solo per gli amministratori). L'accensione fa subito la prima lettura.

@@ -6,7 +6,8 @@ import Database from "better-sqlite3";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { ALLARMI_DI_ROUTINE, AREE_EVENTI, AREE_SIEM, areaPerId, filtroNotevoli, gruppiDi } from "../aree";
-import { corpoEventiArea, corpoPanoramica, eventoDaDocumento, leggiEventi, leggiPanoramica } from "../indexer";
+import { FAMIGLIE_STORMSHIELD, filtroFamiglia } from "../stormshield";
+import { corpoAreeConDati, corpoEventiArea, corpoPanoramica, eventoDaDocumento, leggiAreeVuote, leggiEventi, leggiPanoramica } from "../indexer";
 import { clausoleNostri } from "../nostri";
 import { cveFiltrate, riepilogoCve, versioneVecchia } from "../dati";
 
@@ -136,6 +137,40 @@ it("i notevoli non contano gli allarmi di routine del firewall (06/12)", () => {
   assert.equal(f.bool.must_not.length, ALLARMI_DI_ROUTINE.length);
 });
 
+it("Stormshield fuori dai notevoli della panoramica, col suo conto (09/12)", () => {
+  const c = corpoPanoramica("2026-12-01T00:00:00Z", "day") as { aggs: Record<string, unknown> };
+  assert.match(JSON.stringify(c.aggs.notevoli), /must_not.*stormshield/);
+  assert.match(JSON.stringify(c.aggs.notevoliStormshield), /firewallstormshield/);
+  const r = leggiPanoramica({ hits: { total: { value: 10 } }, aggregations: { notevoli: { doc_count: 3 }, notevoliStormshield: { doc_count: 900 }, agenti: { value: 1 } } });
+  assert.equal(r.notevoli, 3);
+  assert.equal(r.notevoliStormshield, 900);
+});
+
+it("Stormshield per famiglie: dal messaggio, i tipi nuovi in «Da guardare», notevoli a ogni livello (09/12)", () => {
+  const fw = AREE_SIEM.find((a) => a.id === "firewall")!;
+  assert.deepEqual(FAMIGLIE_STORMSHIELD.map((f) => f.id).every((id) => fw.voci.some((v) => v.id === id && v.tessera)), true);
+  const nuovo = JSON.stringify(filtroFamiglia("da-guardare"));
+  assert.match(nuovo, /"alarm"/);
+  assert.match(nuovo, /must_not.*NTP :.*IP address spoofing|must_not.*IP address spoofing/);
+  assert.match(JSON.stringify(filtroFamiglia("rumore")), /NTP :/);
+  assert.throws(() => filtroFamiglia("boh"));
+  const imp = JSON.stringify(fw.importanti?.filtro);
+  assert.ok(!imp.includes("rule.level") && imp.includes("auth"));
+  const c = corpoEventiArea({ gruppi: ["stormshield"], dalle: "now-7d", filtroVoce: filtroFamiglia("posta"), importanti: fw.importanti!.filtro, tipiStormshield: true }) as { query: { bool: { filter: unknown[] } }; aggs: Record<string, unknown> };
+  assert.match(JSON.stringify(c.query.bool.filter), /SMTP bad line ending/);
+  assert.ok("messaggi" in c.aggs);
+  const r = leggiEventi({ hits: { total: { value: 1 }, hits: [] }, aggregations: { messaggi: { tipo: { buckets: [{ key: "Land style attack", doc_count: 280, sorgenti: { value: 1 }, esito: { buckets: [{ key: "block", doc_count: 280 }] } }] } } } });
+  assert.deepEqual(r.messaggi, [{ tipo: "Land style attack", n: 280, sorgenti: 1, passati: 0, bloccati: 280 }]);
+});
+
+it("menu: le aree senza eventi sono quelle col secchio vuoto (09/12)", () => {
+  const c = corpoAreeConDati("2026-11-09T00:00:00Z") as { size: number; aggs: { aree: { filters: { filters: Record<string, unknown> } } } };
+  assert.equal(c.size, 0);
+  assert.ok("ndr" in c.aggs.aree.filters.filters && !("agenti" in c.aggs.aree.filters.filters));
+  const vuote = leggiAreeVuote({ aggregations: { aree: { buckets: { ndr: { doc_count: 5 }, firewall: { doc_count: 9 }, backup: { doc_count: 0 } } } } });
+  assert.ok(vuote.includes("backup") && vuote.includes("posta") && !vuote.includes("ndr") && !vuote.includes("firewall"));
+});
+
 it("gli eventi dei nostri sistemi non si contano né si mostrano (07/12)", () => {
   const nostri = clausoleNostri({ ips: ["192.168.4.8", "10.0.0.0/30"], accounts: ["svc-ipam"] });
   const testo = JSON.stringify(nostri);
@@ -171,6 +206,32 @@ describe("area NDR ed EDR", () => {
   });
 });
 
+type CorpoConRilievi = {
+  aggs: {
+    importanti: { filter: { range: Record<string, { gte: number }> } };
+    tipi: { filters: { filters: Record<string, unknown> } };
+  };
+};
+
+describe("rilievi importanti e andamento per tipo", () => {
+  it("la query chiede la soglia dell'area e un andamento per voce", () => {
+    const a = areaPerId("ndr")!;
+    const c = corpoEventiArea({ gruppi: a.gruppi, dalle: "2026-12-01T00:00:00Z", voci: a.voci, passo: "day", soglia: a.soglia }) as unknown as CorpoConRilievi;
+    assert.equal(c.aggs.importanti.filter.range["rule.level"].gte, 7);
+    assert.deepEqual(Object.keys(c.aggs.tipi.filters.filters), a.voci.map((v) => v.id));
+    assert.equal((corpoEventiArea({ gruppi: ["x"], dalle: "now-1d" }) as unknown as CorpoConRilievi).aggs.importanti.filter.range["rule.level"].gte, 10);
+  });
+  it("legge rilievi e andamenti", () => {
+    const r = leggiEventi({ hits: { total: { value: 0 }, hits: [] }, aggregations: {
+      importanti: { doc_count: 2, ultimi: { hits: { hits: [{ _source: { rule: { level: 10, description: "LECS: caso alto" }, data: { lecs: { sonda: "P1-0005", host: "192.168.4.6" } }, agent: { id: "000" } } }] } } },
+      tipi: { buckets: { casi: { doc_count: 3, tempo: { buckets: [{ doc_count: 1 }, { doc_count: 2 }] } } } },
+    } });
+    assert.equal(r.importanti.n, 2);
+    assert.equal(r.importanti.eventi[0].ip, "192.168.4.6");
+    assert.deepEqual(r.tipi, [{ id: "casi", n: 3, andamento: [1, 2] }]);
+  });
+});
+
 describe("apparati via syslog", () => {
   it("un syslog del manager mostra il nome dell'apparato, non da-wazuh", async () => {
     const { eventoDaDocumento } = await import("../indexer");
@@ -192,6 +253,14 @@ describe("apparati via syslog", () => {
     assert.equal(e.agente, "ESET");
     assert.equal(e.ip, "192.168.4.8");
     assert.equal(e.oggetto, "192.168.4.8->192.168.4.1:5985");
+    const an = eventoDaDocumento({ agent: { id: "000", name: "da-wazuh" }, data: { lecs: { sonda: "P1-0005", entity: { id: "192.168.40.3", type: "src_ip" }, entity_hostname: "DA-PX-03.domarc.it" } } });
+    assert.equal(an.ip, "192.168.40.3");
+    assert.equal(an.oggetto, "DA-PX-03.domarc.it");
+    const mac = eventoDaDocumento({ agent: { id: "000", name: "da-wazuh" }, data: { lecs: { sonda: "P1-0005", entity: { id: "aa:bb:cc:dd:ee:ff", type: "src_mac" } } } });
+    assert.equal(mac.ip, null);
+    assert.equal(mac.oggetto, "aa:bb:cc:dd:ee:ff");
+    const nul = eventoDaDocumento({ agent: { id: "000", name: "da-wazuh" }, data: { eset: { deviceDisplayName: "null", objectName: "https://esempio.test" } } });
+    assert.equal(nul.agente, "ESET");
   });
   it("il riquadro agenti conta il manager per apparato", () => {
     const r = leggiEventi({ hits: { total: { value: 3000 }, hits: [] }, aggregations: {

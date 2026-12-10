@@ -32,6 +32,11 @@ import {
 } from "@/lib/vuln/scansioni-va-regole";
 
 const LETTURE_INSIEME = 4;
+/**
+ * Il lookup della sonda chiede a Greenbone i nomi delle credenziali: 0,65 s a rete, 15 reti = 5 s sull'hub 533
+ * (misura dell'08/12/2026). Il quadro non li usa: con questo parametro la sonda li salta. Una sonda vecchia lo ignora.
+ */
+const SENZA_CREDENZIALI = "&credenziali=0";
 const ATTESA_SALUTE_MS = 5000;
 
 type ScannerAttivo = NonNullable<ReturnType<typeof getActiveEdgeScanner>>;
@@ -85,9 +90,32 @@ export function reteDaLookup(l: LookupRete): ReteLetta {
 /** Tre esiti: la sonda la conosce, non la conosce, non ha risposto. Un guasto non diventa «mai». */
 async function leggiReteSullaSonda(scanner: ScannerAttivo, cidr: string): Promise<ReteLetta> {
   try {
-    return reteDaLookup(await edgeApiGet<LookupRete>(scanner, `/api/v1/networks/lookup?cidr=${encodeURIComponent(cidr)}`));
+    return reteDaLookup(await edgeApiGet<LookupRete>(scanner, `/api/v1/networks/lookup?cidr=${encodeURIComponent(cidr)}${SENZA_CREDENZIALI}`));
   } catch {
     return { sonda: "errore", ultima: null, consenso: null, consensoNoto: false };
+  }
+}
+
+/**
+ * Tutte le reti in una chiamata (`/networks/stato`, sonda dalla 0.8.314): ogni chiamata alla sonda paga il controllo
+ * del gettone, 0,19 s sull'hub 533 (08/12/2026), e la sonda le serve una alla volta. `null` = la sonda non ha la
+ * rotta o non ha risposto: si torna a leggere rete per rete, che dice anche quale rete è in errore.
+ */
+async function leggiRetiInsieme(scanner: ScannerAttivo, cidr: readonly string[]): Promise<Map<string, ReteLetta> | null> {
+  if (cidr.length === 0) return new Map();
+  try {
+    const q = cidr.map((c) => `cidr=${encodeURIComponent(c)}`).join("&");
+    const r = await edgeApiGet<{ reti?: Record<string, LookupRete> }>(scanner, `/api/v1/networks/stato?${q}`);
+    if (!r.reti || typeof r.reti !== "object") return null;
+    const lette = new Map<string, ReteLetta>();
+    for (const c of cidr) {
+      const l = r.reti[c];
+      if (!l || typeof l.found !== "boolean") return null;
+      lette.set(c, reteDaLookup(l));
+    }
+    return lette;
+  } catch {
+    return null;
   }
 }
 
@@ -212,16 +240,17 @@ export async function leggiQuadroScansioni(): Promise<QuadroScansioni> {
     };
   }
 
+  // Profili e reti insieme: non dipendono gli uni dalle altre.
   let catalogo: EdgeAssessmentProfile[] = [];
   let catalogoErrore: string | null = null;
-  try {
-    catalogo = (await listEdgeProfiles(scanner)).profiles;
-  } catch (e) {
-    catalogoErrore = messaggio(e);
-  }
+  const profili = listEdgeProfiles(scanner).then(
+    (l) => { catalogo = l.profiles; },
+    (e: unknown) => { catalogoErrore = messaggio(e); },
+  );
 
+  const insieme = await leggiRetiInsieme(scanner, base.map((r) => r.cidr));
   const lette = await aGruppi(base, LETTURE_INSIEME, async (r): Promise<ReteScansione> => {
-    const { sonda, ultima, consenso, consensoFuturo, consensoNoto, blocco } = await leggiReteSullaSonda(scanner, r.cidr);
+    const { sonda, ultima, consenso, consensoFuturo, consensoNoto, blocco } = insieme?.get(r.cidr) ?? (await leggiReteSullaSonda(scanner, r.cidr));
     return {
       ...r,
       sonda,
@@ -239,6 +268,7 @@ export async function leggiQuadroScansioni(): Promise<QuadroScansioni> {
   // Basta chiedere per una rete che la sonda conosce: la rotta c'è o non c'è per tutte.
   const conosciuta = lette.find((r) => r.sonda === "nota");
   const finestra = conosciuta ? await leggiFinestra(conosciuta.id) : null;
+  await profili;
 
   return {
     edge: { stato: "acceso", nome: scanner.name, versione, messaggio: null },

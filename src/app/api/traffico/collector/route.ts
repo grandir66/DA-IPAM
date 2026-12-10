@@ -11,6 +11,8 @@ const Nuovo = z.object({
   sede: z.string().trim().max(80).default(""),
   url: z.string().trim().min(1).max(200),
   gettone: z.string().trim().min(16).max(200),
+  /** Facoltativo: il gettone di SCRITTURA (regole di Suricata). Mai restituito. */
+  gettone_scrittura: z.string().trim().min(16).max(200).optional(),
   impronta: z.string().trim().min(64).max(100),
 });
 
@@ -44,7 +46,7 @@ export async function POST(req: Request) {
     const url = `https://${u.host}`;
     try {
       const stato = await collectorGet<StatoCollector>({ url, gettone: dati.data.gettone, impronta }, "/v1/stato");
-      const id = creaCollector({ nome: dati.data.nome, sede: dati.data.sede, url, gettone: dati.data.gettone, impronta });
+      const id = creaCollector({ nome: dati.data.nome, sede: dati.data.sede, url, gettone: dati.data.gettone, gettone_scrittura: dati.data.gettone_scrittura, impronta });
       return NextResponse.json({ id, versione: stato.versione, copertura: stato.copertura }, { status: 201, headers: NO_STORE });
     } catch (e) {
       if (e instanceof ImprontaCambiata) {

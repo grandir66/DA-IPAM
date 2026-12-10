@@ -74,7 +74,14 @@ if [ -z "$AVVIATO" ]; then
 fi
 
 # Fetch sempre, così abbiamo origin/<branch> disponibile per checkout
-git fetch --quiet origin "$BRANCH" || {
+# Tre tentativi: l'08/12/2026 «Aggiorna ora» è fallito due volte perché un altro `git fetch` sulla stessa cartella
+# teneva `refs/remotes/origin/dev.lock` in quell'istante; un secondo dopo sarebbe passato.
+fetch_ok=0
+for _ in 1 2 3; do
+  if git fetch --quiet origin "$BRANCH"; then fetch_ok=1; break; fi
+  sleep 4
+done
+[ "$fetch_ok" = 1 ] || {
   stato controllo fetch_fallito $ORIGINE || true
   echo "[auto-update] git fetch fallito, riprovo al prossimo tick."
   exit 0
@@ -203,6 +210,26 @@ if [ "$ORIGINE" != "interfaccia" ]; then
   fi
 fi
 rm -f "$RIMANDATO"
+
+# Intervallo minimo fra due aggiornamenti automatici (Riccardo, 09/12/2026: «Sì a due ore», per
+# l'hub che segue dev: con tante pubblicazioni si riavviava più volte in un'ora e ogni riavvio
+# rimette le pagine a freddo). Spento di serie: si accende con DA_INVENT_INTERVALLO_MIN_S nel
+# file .env.local di quell'installazione. «Aggiorna ora» non aspetta.
+ULTIMO="${DA_INVENT_DATA_DIR:-$APP_DIR/data}/aggiornamento-ultimo-avvio"
+if [ -z "${DA_INVENT_INTERVALLO_MIN_S:-}" ] && [ -f "$APP_DIR/.env.local" ]; then
+  DA_INVENT_INTERVALLO_MIN_S="$(grep -E '^[[:space:]]*DA_INVENT_INTERVALLO_MIN_S=' "$APP_DIR/.env.local" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d "\"'" | tr -d '[:space:]')"
+fi
+case "${DA_INVENT_INTERVALLO_MIN_S:-0}" in ''|*[!0-9]*) DA_INVENT_INTERVALLO_MIN_S=0 ;; esac
+ORA="$(date +%s)"
+if [ "$ORIGINE" != "interfaccia" ] && [ "$DA_INVENT_INTERVALLO_MIN_S" -gt 0 ] && [ -f "$ULTIMO" ]; then
+  PRIMA="$(cat "$ULTIMO" 2>/dev/null || echo 0)"
+  case "$PRIMA" in ''|*[!0-9]*) PRIMA=0 ;; esac
+  if [ $((ORA - PRIMA)) -lt "$DA_INVENT_INTERVALLO_MIN_S" ]; then
+    echo "[auto-update] ultimo aggiornamento $(( (ORA - PRIMA) / 60 )) minuti fa, intervallo minimo $(( DA_INVENT_INTERVALLO_MIN_S / 60 )): rimando $(git rev-parse --short "$REMOTE"). «Aggiorna ora» non aspetta."
+    exit 0
+  fi
+fi
+echo "$ORA" > "$ULTIMO" || true
 
 echo "[auto-update] nuovo commit su origin/$BRANCH ($(git rev-parse --short "$REMOTE")): aggiorno..."
 stato controllo aggiornamento_avviato $ORIGINE || true

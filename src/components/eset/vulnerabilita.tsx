@@ -7,6 +7,7 @@
  */
 import { Fragment, useMemo, useState } from "react";
 import { Pannello, Vuoto } from "@/components/shared/console";
+import { EsportaElenco } from "@/components/shared/esporta-elenco";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { livello, ORDINE_LIVELLO } from "@/lib/integrations/eset-parole";
 import type { DettaglioVuln, GruppoVuln, TestataEset as DatiTestata } from "@/lib/integrations/eset-pannello";
@@ -40,7 +41,35 @@ export function VulnerabilitaEset() {
       {intestazione}
       <Pannello titolo="Vulnerabilità per programma" conteggio={gruppi.length.toLocaleString("it-IT")}
         sottotitolo="Dalle più diffuse. Clic sul programma per le CVE e le macchine."
-        azioni={<Filtro valore={cerca} onCambia={setCerca} segnaposto="Cerca programma o CVE" />} corpoClassName="p-0">
+        azioni={<div className="flex items-center gap-2"><Filtro valore={cerca} onCambia={setCerca} segnaposto="Cerca programma o CVE" /><EsportaElenco compatto titolo="Endpoint Security: vulnerabilità per programma" nomeFile="eset-vulnerabilita" righe={gruppi}
+          filtri={[vista !== "tutte" && `Vista: ${{ alte: "alte e critiche", kev: "sfruttate (KEV)", senza_patch: "senza patch" }[vista]}`, cerca.trim() && `Ricerca: ${cerca.trim()}`]}
+          colonne={[
+            { titolo: "Programma", valore: (g) => g.oggetto },
+            { titolo: "Versione", valore: (g) => g.versione },
+            { titolo: "Editore", valore: (g) => g.editore },
+            { titolo: "Gravità", valore: (g) => livello(g.gravita) },
+            { titolo: "CVE", valore: (g) => (g.cve.length <= 3 ? g.cve.join(", ") : `${g.cve.slice(0, 3).join(", ")} e altre ${g.cve.length - 3}`) },
+            { titolo: "Sfruttate (KEV)", valore: (g) => g.kev, allinea: "dx" },
+            { titolo: "Con exploit", valore: (g) => g.exploit, allinea: "dx" },
+            { titolo: "Macchine", valore: (g) => g.macchine, allinea: "dx" },
+            { titolo: "Patch", valore: (g) => (g.patch ? `sì${g.porta_a ? `, porta a ${g.porta_a}` : ""}${g.riavvio === true ? ", con riavvio" : ""}` : "nessuna") },
+            { titolo: "Aperta da (giorni)", valore: (g) => (g.aperta_dal ? giorniDa(g.aperta_dal) : null), allinea: "dx" },
+          ]}
+          colonneCsv={[
+            { titolo: "Programma", valore: (g) => g.oggetto },
+            { titolo: "Versione", valore: (g) => g.versione },
+            { titolo: "Editore", valore: (g) => g.editore },
+            { titolo: "Gravità", valore: (g) => livello(g.gravita) },
+            { titolo: "Numero di CVE", valore: (g) => g.cve.length },
+            { titolo: "CVE", valore: (g) => g.cve.join(", ") },
+            { titolo: "Sfruttate (KEV)", valore: (g) => g.kev },
+            { titolo: "Con exploit", valore: (g) => g.exploit },
+            { titolo: "Macchine", valore: (g) => g.macchine },
+            { titolo: "Patch disponibile", valore: (g) => (g.patch ? "Sì" : "No") },
+            { titolo: "Porta a", valore: (g) => g.porta_a },
+            { titolo: "Riavvio", valore: (g) => (g.riavvio === true ? "Sì" : g.riavvio === false ? "No" : "") },
+            { titolo: "Aperta dal", valore: (g) => g.aperta_dal },
+          ]} /></div>} corpoClassName="p-0">
         <div className="border-b px-3.5 py-2">
           <Scelte voci={[["tutte", "Tutte"], ["alte", "Alte e critiche"], ["kev", "Sfruttate (KEV)"], ["senza_patch", "Senza patch"]]} valore={vista} onCambia={setVista} />
         </div>

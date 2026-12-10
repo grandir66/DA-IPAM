@@ -5,10 +5,13 @@ import type { ReactNode } from "react";
 export function PaginaModulo({
   titolo,
   contesto,
+  azioni,
   children,
 }: {
   titolo: string;
   contesto?: string;
+  /** Comandi della pagina, a destra del titolo (non in stampa). */
+  azioni?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -19,6 +22,7 @@ export function PaginaModulo({
         </Link>
         <h1 className="text-2xl font-bold tracking-tight">{titolo}</h1>
         {contesto && <p className="text-[13px] text-muted-foreground">{contesto}</p>}
+        {azioni && <div className="nascosto-stampa ml-auto flex items-center gap-3">{azioni}</div>}
       </div>
       {children}
     </div>

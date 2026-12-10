@@ -5,7 +5,8 @@
  * Panoramica: una sola aggregazione (size 0) con un filtro per area; nessun documento scaricato.
  * Area: gli eventi più recenti dell'area (o di una sua voce), con filtro di livello e ricerca, più i primi agenti.
  */
-import { AREE_EVENTI, filtroNotevoli, type AreaSiem } from "./aree";
+import { filtroNotevoliStormshield } from "./stormshield";
+import { AREE_EVENTI, GRUPPI_STORMSHIELD, LIVELLO_NOTEVOLE, filtroNotevoli, type AreaSiem, type VoceArea } from "./aree";
 
 type Agg = Record<string, unknown>;
 interface Bucket { key: string | number; key_as_string?: string; doc_count: number; [k: string]: unknown }
@@ -19,21 +20,45 @@ export function clausolaNascosti(area: Pick<AreaSiem, "nascosti">): unknown | nu
   return { bool: { should: [{ terms: { "data.office365.Operation": [...op] } }, ...op.map((o) => ({ wildcard: { "rule.description": { value: `*${o}*` } } }))], minimum_should_match: 1 } };
 }
 
+function filtroVoce(v: VoceArea): unknown {
+  const t = { terms: { "rule.groups": [...v.gruppi] } };
+  if (!v.escludi?.length && !v.filtro) return t;
+  return { bool: { filter: [t, ...(v.filtro ? [v.filtro] : [])], ...(v.escludi?.length ? { must_not: [{ terms: { "rule.groups": [...v.escludi] } }] } : {}) } };
+}
+
 /** `nostri`: le clausole di `clausoleNostri`, gli eventi dei nostri sistemi da non contare. */
+/** Gli eventi di un'area: i suoi gruppi, senza i nascosti e gli esclusi. */
+function filtroArea(a: AreaSiem): unknown {
+  const via = clausolaNascosti(a);
+  const fuori = [...(via ? [via] : []), ...(a.escludi?.length ? [{ terms: { "rule.groups": [...a.escludi] } }] : [])];
+  return fuori.length ? { bool: { filter: [{ terms: { "rule.groups": [...a.gruppi] } }], must_not: fuori } } : { terms: { "rule.groups": [...a.gruppi] } };
+}
+
+/**
+ * Quali aree hanno eventi (09/12/2026, Riccardo: voci di menu delle aree senza dati «grigie col dato in memoria»).
+ * Una sola lettura leggera, fatta in sottofondo dal preriscaldamento: il menu legge solo la memoria.
+ */
+export function corpoAreeConDati(dalle: string, nostri: readonly unknown[] = []): Agg {
+  const filtri: Agg = {};
+  for (const a of AREE_EVENTI) filtri[a.id] = filtroArea(a);
+  return { size: 0, query: { bool: { filter: [intervallo(dalle)], must_not: [...nostri] } }, aggs: { aree: { filters: { filters: filtri } } } };
+}
+
+/** Gli id delle aree di eventi senza nemmeno un evento nel periodo. */
+export function leggiAreeVuote(risposta: Agg): string[] {
+  const b = (((risposta.aggregations as Agg | undefined)?.aree as { buckets?: Record<string, unknown> } | undefined)?.buckets ?? {}) as Record<string, unknown>;
+  return AREE_EVENTI.filter((a) => conta(b[a.id]) === 0).map((a) => a.id);
+}
+
 export function corpoPanoramica(dalle: string, passo: "hour" | "day", nostri: readonly unknown[] = []): Agg {
   const aree: Agg = {};
   for (const a of AREE_EVENTI) {
     const voci: Agg = {};
-    for (const v of a.voci) {
-      const t = { terms: { "rule.groups": [...v.gruppi] } };
-      voci[v.id] = v.escludi?.length ? { bool: { filter: [t], must_not: [{ terms: { "rule.groups": [...v.escludi] } }] } } : t;
-    }
-    const via = clausolaNascosti(a);
-    const fuori = [...(via ? [via] : []), ...(a.escludi?.length ? [{ terms: { "rule.groups": [...a.escludi] } }] : [])];
+    for (const v of a.voci) voci[v.id] = filtroVoce(v);
     aree[a.id] = {
-      filter: fuori.length ? { bool: { filter: [{ terms: { "rule.groups": [...a.gruppi] } }], must_not: fuori } } : { terms: { "rule.groups": [...a.gruppi] } },
+      filter: filtroArea(a),
       aggs: {
-        notevoli: { filter: filtroNotevoli() },
+        notevoli: { filter: a.importanti?.filtro ?? filtroNotevoli() },
         tempo: { date_histogram: { field: "timestamp", fixed_interval: passo === "hour" ? "1h" : "1d", min_doc_count: 0, extended_bounds: { min: dalle, max: "now" } } },
         voci: { filters: { filters: voci } },
         regole: { terms: { field: "rule.description", size: 3 } },
@@ -45,7 +70,10 @@ export function corpoPanoramica(dalle: string, passo: "hour" | "day", nostri: re
     track_total_hits: true,
     query: { bool: { filter: [intervallo(dalle)], must_not: [...nostri] } },
     aggs: {
-      notevoli: { filter: filtroNotevoli() },
+      // Stormshield ha il suo conto (09/12): i notevoli della panoramica sono quelli degli altri sistemi.
+      notevoli: { filter: { bool: { filter: [filtroNotevoli()], must_not: [{ terms: { "rule.groups": [...GRUPPI_STORMSHIELD] } }] } } },
+      // Per significato, a qualunque livello (09/12): le famiglie «Da guardare» e «Accessi al firewall».
+      notevoliStormshield: { filter: { bool: { filter: [filtroNotevoliStormshield(), { terms: { "rule.groups": [...GRUPPI_STORMSHIELD] } }] } } },
       agenti: { cardinality: { field: "agent.id" } },
       ...aree,
     },
@@ -63,7 +91,9 @@ export interface RiepilogoArea {
 
 export interface RisultatoPanoramica {
   eventi: number;
+  /** Senza Stormshield, che ha il suo conto in `notevoliStormshield`. */
   notevoli: number;
+  notevoliStormshield: number;
   agenti: number;
   aree: RiepilogoArea[];
 }
@@ -88,7 +118,7 @@ export function leggiPanoramica(risposta: Agg): RisultatoPanoramica {
       regole: secchi(x.regole).map((b) => ({ nome: String(b.key), n: b.doc_count })),
     };
   });
-  return { eventi: totale, notevoli: conta(ag.notevoli), agenti: num((ag.agenti as { value?: unknown } | undefined)?.value), aree };
+  return { eventi: totale, notevoli: conta(ag.notevoli), notevoliStormshield: conta(ag.notevoliStormshield), agenti: num((ag.agenti as { value?: unknown } | undefined)?.value), aree };
 }
 
 /** Campi letti di ogni evento: solo quelli che la tabella mostra (mai `full_log` intero, che può essere enorme). */
@@ -101,7 +131,7 @@ export const CAMPI_EVENTO = [
   "data.office365.UserId", "data.office365.ClientIP", "data.office365.ObjectId", "data.office365.Operation",
   "syscheck.path", "syscheck.event",
   // NDR ed EDR (07/12): LECS ed ESET arrivano dal manager con i loro campi; sonda, IP e oggetto stanno lì.
-  "data.lecs.sonda", "data.lecs.src_ip", "data.lecs.dest_ip", "data.lecs.dest_port", "data.lecs.dest_hostname", "data.lecs.host",
+  "data.lecs.sonda", "data.lecs.src_ip", "data.lecs.dest_ip", "data.lecs.dest_port", "data.lecs.dest_hostname", "data.lecs.host", "data.lecs.entity", "data.lecs.entity_hostname",
   "data.eset.deviceDisplayName", "data.eset.networkCommunication.remoteIpAddress", "data.eset.objectName", "data.eset.displayName",
   // File server Synology (DTS, 05/12): utente, IP e percorso stanno sotto data.synology.
   "data.synology.user", "data.synology.srcip", "data.synology.path", "data.synology.action",
@@ -121,14 +151,26 @@ export function corpoEventiArea(args: {
   escludiGruppi?: readonly string[];
   /** Gli eventi dei nostri sistemi (`clausoleNostri`): non si mostrano mai. */
   nostri?: readonly unknown[];
+  /** Le voci dell'area: per ognuna l'andamento nel tempo (07/12, Riccardo: «l'andamento nel tempo dei vari tipi»). */
+  voci?: readonly VoceArea[];
+  passo?: "hour" | "day";
+  /** Livello dei «rilievi importanti» (di serie LIVELLO_NOTEVOLE). */
+  soglia?: number;
+  /** Clausola della voce scelta (famiglie Stormshield, 09/12). */
+  filtroVoce?: unknown | null;
+  /** Rilievi importanti per significato: vince su `soglia` (Firewall, 09/12). */
+  importanti?: unknown | null;
+  /** Conta per messaggio del firewall Stormshield (tabella dei tipi della famiglia, 09/12). */
+  tipiStormshield?: boolean;
 }): Agg {
   const filtri: unknown[] = [intervallo(args.dalle), { terms: { "rule.groups": [...args.gruppi] } }];
+  if (args.filtroVoce) filtri.push(args.filtroVoce);
   if (args.livelloMin && args.livelloMin > 0) filtri.push({ range: { "rule.level": { gte: args.livelloMin } } });
   const must: unknown[] = [];
   const testo = (args.cerca ?? "").trim();
   if (testo) {
     // simple_query_string non dà errore sulla sintassi sbagliata: una ricerca con un apice non rompe la pagina.
-    must.push({ simple_query_string: { query: testo, default_operator: "and", lenient: true, fields: ["rule.description", "agent.name", "predecoder.hostname", "data.lecs.sonda", "data.lecs.src_ip", "data.lecs.dest_ip", "data.srcip", "data.srcuser", "data.dstuser", "data.win.eventdata.targetUserName", "data.office365.UserId", "syscheck.path", "location", "data.synology.user", "data.synology.path", "data.synology.srcip"] } });
+    must.push({ simple_query_string: { query: testo, default_operator: "and", lenient: true, fields: ["rule.description", "agent.name", "predecoder.hostname", "data.lecs.sonda", "data.lecs.src_ip", "data.lecs.dest_ip", "data.lecs.entity.id", "data.lecs.entity_hostname", "data.srcip", "data.srcuser", "data.dstuser", "data.win.eventdata.targetUserName", "data.office365.UserId", "syscheck.path", "location", "data.synology.user", "data.synology.path", "data.synology.srcip", "data.stormshield.msg", "data.stormshield.srcip", "data.stormshield.srcname"] } });
   }
   const pagina = Math.max(0, Math.min(args.pagina ?? 0, 49));
   return {
@@ -145,6 +187,14 @@ export function corpoEventiArea(args: {
     aggs: {
       // Il manager (agente 000) raccoglie anche il syslog degli apparati (ESVA…): lì si conta per apparato.
       agenti: { terms: { field: "agent.name", size: 10 }, aggs: { id: { terms: { field: "agent.id", size: 1 } } } },
+      ...(args.tipiStormshield ? { messaggi: { filter: { exists: { field: "data.stormshield.msg" } }, aggs: { tipo: { terms: { field: "data.stormshield.msg", size: 25 }, aggs: {
+        sorgenti: { cardinality: { field: "data.stormshield.srcip" } },
+        esito: { terms: { field: "data.stormshield.action", size: 3 } },
+      } } } } } : {}),
+      importanti: { filter: args.importanti ?? { range: { "rule.level": { gte: args.soglia ?? LIVELLO_NOTEVOLE } } }, aggs: { ultimi: { top_hits: { size: 8, sort: [{ timestamp: { order: "desc" } }], _source: CAMPI_EVENTO } } } },
+      ...(args.voci?.length ? { tipi: { filters: { filters: Object.fromEntries(args.voci.map((v) => [v.id, filtroVoce(v)])) }, aggs: {
+        tempo: { date_histogram: { field: "timestamp", fixed_interval: args.passo === "hour" ? "1h" : "1d", min_doc_count: 0, extended_bounds: { min: args.dalle, max: "now" } } },
+      } } } : {}),
       apparati: { filter: { term: { "agent.id": "000" } }, aggs: {
         nomi: { terms: { field: "predecoder.hostname", size: 10 } },
         sonde: { terms: { field: "data.lecs.sonda", size: 10 } },
@@ -170,7 +220,8 @@ export interface EventoSiem {
   tattiche: string[];
 }
 
-const testo = (x: unknown): string | null => (typeof x === "string" && x.trim() !== "" ? x : null);
+// ESET e LECS scrivono «null» come testo vero (08/12: «null» nella colonna Host): vale come campo vuoto.
+const testo = (x: unknown): string | null => (typeof x === "string" && x.trim() !== "" && x.trim() !== "null" ? x : null);
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
 /** Una sorgente syslog «127.0.0.1» è il manager stesso (integrazioni locali): non dice da dove viene l'evento. */
 const LOCALE = /^127\./;
@@ -195,6 +246,10 @@ export function eventoDaDocumento(src: Agg): EventoSiem {
   const sonda = s("data.lecs.sonda");
   const eset = scendi(src, "data.eset") ? (s("data.eset.deviceDisplayName") ?? "ESET") : null;
   const apparato = s("agent.id") === "000" ? (sonda ? `LECS ${sonda}` : eset ?? s("predecoder.hostname")) : null;
+  // Le anomalie LECS (08/12) non hanno src_ip/host: l'indirizzo sta in entity.id (tipo src_ip o dst_ip, a volte src_mac)
+  // e il nome DNS in entity_hostname.
+  const entita = s("data.lecs.entity.id");
+  const ipEntita = entita && /_ip$/.test(s("data.lecs.entity.type") ?? "") ? entita : null;
   const destinazione = s("data.lecs.dest_ip") ? [s("data.lecs.dest_hostname") ?? s("data.lecs.dest_ip"), s("data.lecs.dest_port")].filter(Boolean).join(":") : null;
   return {
     quando: s("timestamp") ?? "",
@@ -203,9 +258,9 @@ export function eventoDaDocumento(src: Agg): EventoSiem {
     descrizione: s("rule.description") ?? "",
     agenteId: apparato ? null : s("agent.id"),
     agente: apparato ?? s("agent.name"),
-    ip: s("data.srcip") ?? s("data.lecs.src_ip") ?? s("data.lecs.host") ?? s("data.eset.networkCommunication.remoteIpAddress") ?? s("data.synology.srcip") ?? s("data.win.eventdata.ipAddress") ?? s("data.office365.ClientIP") ?? (location && IPV4.test(location) && !LOCALE.test(location) ? location : null),
+    ip: s("data.srcip") ?? s("data.lecs.src_ip") ?? s("data.lecs.host") ?? ipEntita ?? s("data.eset.networkCommunication.remoteIpAddress") ?? s("data.synology.srcip") ?? s("data.win.eventdata.ipAddress") ?? s("data.office365.ClientIP") ?? (location && IPV4.test(location) && !LOCALE.test(location) ? location : null),
     utente: s("data.srcuser") ?? s("data.dstuser") ?? s("data.synology.user") ?? s("data.win.eventdata.targetUserName") ?? s("data.office365.UserId") ?? s("data.win.eventdata.subjectUserName"),
-    oggetto: destinazione ?? s("data.eset.objectName") ?? s("data.eset.displayName") ?? s("syscheck.path") ?? s("data.synology.path") ?? (cartella || null) ?? s("data.win.eventdata.objectName") ?? s("data.office365.ObjectId") ?? s("data.url"),
+    oggetto: destinazione ?? s("data.lecs.entity_hostname") ?? (entita && !ipEntita ? entita : null) ?? s("data.eset.objectName") ?? s("data.eset.displayName") ?? s("syscheck.path") ?? s("data.synology.path") ?? (cartella || null) ?? s("data.win.eventdata.objectName") ?? s("data.office365.ObjectId") ?? s("data.url"),
     tattiche: Array.isArray(tattiche) ? tattiche.filter((t): t is string => typeof t === "string") : [],
   };
 }
@@ -216,6 +271,12 @@ export interface RisultatoEventi {
   agenti: Array<{ nome: string; n: number }>;
   regole: Array<{ nome: string; n: number }>;
   livelli: Array<{ id: string; n: number }>;
+  /** Eventi dalla soglia dell'area in su: quanti e gli ultimi 8. */
+  importanti: { n: number; eventi: EventoSiem[] };
+  /** Per voce dell'area: totale e andamento nel tempo. */
+  tipi: Array<{ id: string; n: number; andamento: number[] }>;
+  /** Per messaggio Stormshield (solo area Firewall): eventi, sorgenti distinte, passati e bloccati. */
+  messaggi: Array<{ tipo: string; n: number; sorgenti: number; passati: number; bloccati: number }>;
 }
 
 export function leggiEventi(risposta: Agg): RisultatoEventi {
@@ -227,6 +288,18 @@ export function leggiEventi(risposta: Agg): RisultatoEventi {
     agenti: agentiEApparati(ag),
     regole: secchi(ag.regole).map((b) => ({ nome: String(b.key), n: b.doc_count })),
     livelli: secchi(ag.livelli).map((b) => ({ id: String(b.key), n: b.doc_count })),
+    importanti: {
+      n: num((ag.importanti as Agg | undefined)?.doc_count),
+      eventi: ((((ag.importanti as Agg | undefined)?.ultimi as Agg | undefined)?.hits as { hits?: Array<{ _source?: Agg }> } | undefined)?.hits ?? []).map((h) => eventoDaDocumento(h._source ?? {})),
+    },
+    tipi: Object.entries((((ag.tipi as Agg | undefined)?.buckets) ?? {}) as Record<string, Agg>).map(([id, b]) => ({
+      id, n: num(b.doc_count), andamento: secchi(b.tempo).map((x) => x.doc_count),
+    })),
+    messaggi: secchi(((ag.messaggi ?? {}) as Agg).tipo).map((b) => {
+      const x = b as unknown as Agg;
+      const esito = (k: string) => secchi(x.esito).find((e) => String(e.key) === k)?.doc_count ?? 0;
+      return { tipo: String(b.key), n: b.doc_count, sorgenti: num((x.sorgenti as { value?: unknown } | undefined)?.value), passati: esito("pass"), bloccati: esito("block") };
+    }),
   };
 }
 

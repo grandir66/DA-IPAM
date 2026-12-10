@@ -1,0 +1,1 @@
+{"timestamp":"2026-12-09T10:05:01.100000+0000","event_type":"alert","src_ip":"192.0.2.10","src_port":51001,"dest_ip":"198.51.100.20","dest_port":80,"proto":"TCP","direction":"to_server","alert":{"gid":1,"signature_id":9000001,"rev":4,"severity":1}}

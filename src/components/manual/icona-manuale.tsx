@@ -8,7 +8,7 @@ import {
   PackagePlus, PanelLeftClose, PanelLeftOpen, Pause, Pencil, Phone, Pin, Play, Plug, Plus, PlusCircle, Power,
   Printer, Radar, Radio, RadioTower, RefreshCw, Rocket, RotateCcw, RotateCw, Save, Scan, Search, Send, Server,
   ServerCog, Settings, Settings2, Shield, ShieldCheck, ShieldQuestion, Smartphone, Sparkles, Split,
-  SquareChevronRight, Sun, Tag, Tags, Terminal, TerminalSquare, TestTube, Trash2, TriangleAlert, Upload, UserCheck,
+  SquareChevronRight, Sun, Tag, Tags, Terminal, TerminalSquare, TestTube, Trash2, TriangleAlert, Upload, User, UserCheck,
   UserX, Users, Wand2, Wifi, Wrench, X, Zap,
   type LucideIcon,
 } from "lucide-react";
@@ -39,7 +39,7 @@ const ICONE: Record<NomeIcona, LucideIcon> = {
   "rotate-cw": RotateCw, save: Save, scan: Scan, send: Send, server: Server, "server-cog": ServerCog,
   "settings-2": Settings2, "shield-question": ShieldQuestion, smartphone: Smartphone, sparkles: Sparkles,
   "square-chevron-right": SquareChevronRight, tag: Tag, tags: Tags, "terminal-square": TerminalSquare,
-  "test-tube": TestTube, "triangle-alert": TriangleAlert, upload: Upload, "user-check": UserCheck, "user-x": UserX,
+  "test-tube": TestTube, "triangle-alert": TriangleAlert, upload: Upload, user: User, "user-check": UserCheck, "user-x": UserX,
   users: Users, wand: Wand2, wifi: Wifi, zap: Zap,
 };
 

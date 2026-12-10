@@ -10,7 +10,7 @@ aggiornata: 2026-11-26
 È il **catalogo dei servizi** dell'azienda (posta, gestionale, sito, centralino, file server) con gli asset da cui
 ciascuno dipende. La NIS2 chiede di sapere quali servizi si fermano se un asset viene compromesso o si guasta: questa
 pagina tiene la mappa, con criticità, tempi massimi di ripristino (RTO) e di perdita dati (RPO) e i responsabili. Si
-arriva da **Inventario › Servizi NIS2** nel menu; la voce c'è solo se il modulo NIS2 è acceso. La pagina non ha schede
+arriva da **NIS2 › Servizi NIS2** nel menu; la voce c'è solo se il modulo NIS2 è acceso. La pagina non ha schede
 in cima.
 
 Le parti che si ripetono in tutte le pagine sono nelle [parti comuni dell'interfaccia](../INTERFACCIA.md).

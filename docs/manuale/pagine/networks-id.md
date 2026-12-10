@@ -1,8 +1,8 @@
 ---
 percorso: /networks/[id]
 titolo: Pagina di una subnet — host, scansioni e categorie di una rete
-versione: 0.9.1367
-aggiornata: 2026-11-26
+versione: 0.9.1532
+aggiornata: 2026-12-08
 ---
 
 ## A cosa serve
@@ -23,8 +23,9 @@ riga di numeri: quanti host, quanti ● online, quanti ○ offline, il gateway (
 il DNS. A destra:
 
 1. `tasto:external-link` **Network Changes**: apre i [Cambiamenti](pagine/network-changes.md).
-2. `tasto:download` **CSV**: scarica l'elenco degli host della rete. Lo scarica solo un amministratore: per gli altri è
-   spento.
+2. `tasto:download` **Esporta**: PDF o CSV degli host della rete, con i filtri e l'ordinamento scelti. Lo scarica solo
+   un amministratore ([Esporta](../INTERFACCIA.md#esporta)). Per avere tutti i campi di ogni host si usa **Esporta CSV host** da
+   [Subnet](pagine/networks.md#selezione).
 3. `tasto:pencil` **Modifica**: apre **Modifica Rete**, con gli stessi campi della creazione (indirizzo, nome, gateway,
    descrizione, VLAN, posizione, DNS, community SNMP, router ARP). La community SNMP la vedono solo gli
    amministratori: gli altri leggono «Configurata: la leggono gli amministratori».

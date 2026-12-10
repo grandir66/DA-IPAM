@@ -1,8 +1,8 @@
 ---
 percorso: /security-alerts
 titolo: Alert sicurezza — gli eventi di sicurezza da prendere in carico
-versione: 0.9.1367
-aggiornata: 2026-11-26
+versione: 0.9.1532
+aggiornata: 2026-12-08
 ---
 
 ## A cosa serve
@@ -61,7 +61,8 @@ quelle senza eventi** le rimette via.
 
 ## La coda degli eventi
 
-Sopra la tabella: quanti eventi, in quale periodo, quanti aperti in tutto.
+Sopra la tabella: quanti eventi, in quale periodo, quanti aperti in tutto, e `tasto:download` **Esporta** per scaricare
+quegli eventi in PDF o CSV (solo amministratori, [Esporta](../INTERFACCIA.md#esporta)).
 
 | Colonna | Che cosa dice |
 |---|---|
@@ -97,7 +98,8 @@ salute della raccolta restano fuori dal grafico e sono elencate sotto («Fuori d
 - **Dove avviene**: gli host su cui il tentativo fallito viene registrato.
 - **Da dove parte**: l'origine della richiesta, indirizzi pubblici o interni e postazioni.
 
-L'attività delle reti e degli account dichiarati come nostri (sonde, account di servizio) è esclusa.
+L'attività delle reti e degli account dichiarati come nostri (sonde, account di servizio) è esclusa. Valgono come nostri
+anche gli **IP fidati** gestiti in DA-Wazuh (vedi [Impostazioni](pagine/settings.md#alert-sicurezza)).
 
 ## Come si fa
 

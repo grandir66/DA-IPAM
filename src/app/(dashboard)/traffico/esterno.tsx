@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { LoadError } from "@/components/shared/load-error";
 import { Pagination } from "@/components/shared/pagination";
+import { EsportaElenco, dataOraReport, type ColonnaEsporta } from "@/components/shared/esporta-elenco";
 import { Pannello, TempoRelativo, TesseraNumero, Vuoto } from "@/components/shared/console";
 import { fetchJson } from "@/lib/fetch-json";
 import { formattaByte, nomePaese, protoPorta } from "@/lib/traffico/frasi";
@@ -44,6 +45,44 @@ function Volume({ r }: { r: RigaVista }) {
       {r.byte_dentro > 0 && <span className="block text-[13px] text-muted-foreground">di cui {formattaByte(r.byte_dentro)} aperti da fuori</span>}
     </>
   );
+}
+
+const serviziReport = (r: RigaVista): string => r.servizi.map((s) => protoPorta(s.proto, s.porta)).join(" ");
+const segnateReport = (r: RigaVista): string =>
+  [r.compromesse > 0 && `${r.compromesse} compromesse`, r.bloccherebbe > 0 && `${r.bloccherebbe} che il geoblocking taglierebbe`].filter(Boolean).join(", ");
+const CODA_REPORT: ColonnaEsporta<RigaVista>[] = [
+  { titolo: "Volume", allinea: "dx", valore: (r) => formattaByte(r.byte) },
+  { titolo: "Byte", allinea: "dx", valore: (r) => r.byte },
+  { titolo: "Servizi principali", mono: true, valore: serviziReport },
+  { titolo: "Ultima volta", valore: (r) => dataOraReport(r.ultima_vista) },
+];
+/** Riga del report: quella a schermo, col nome dell'host accanto (vista per host). */
+type RigaReport = RigaVista & { nome_host?: string | null };
+function colonneReport(per: Per): ColonnaEsporta<RigaReport>[] {
+  if (per === "destinazione") return [
+    { titolo: "Destinazione", valore: (r) => r.nome },
+    { titolo: "Indirizzo", mono: true, valore: (r) => r.chiave },
+    { titolo: "Paese", valore: (r) => (r.paese ? nomePaese(r.paese) : null) },
+    { titolo: "Fornitore", valore: (r) => r.fornitore },
+    { titolo: "Segnalata", valore: (r) => r.liste.map((l) => (l.tipo === "reputazione" ? `compromessa (${l.titolo})` : l.tipo === "geo" ? `geoblocking (${l.titolo})` : `eccezione (${l.titolo})`)).join(", ") },
+    { titolo: "Host interni", allinea: "dx", valore: (r) => r.host },
+    ...CODA_REPORT,
+  ];
+  if (per === "host") return [
+    { titolo: "Host", valore: (r) => r.nome_host ?? null },
+    { titolo: "IP", mono: true, valore: (r) => r.chiave },
+    { titolo: "Destinazioni", allinea: "dx", valore: (r) => r.destinazioni },
+    { titolo: "Segnate", valore: segnateReport },
+    ...CODA_REPORT,
+  ];
+  return [
+    { titolo: per === "paese" ? "Paese" : "Fornitore", valore: (r) => (r.chiave === "" ? (per === "paese" ? "Paese non noto" : "Fornitore non noto") : per === "paese" ? nomePaese(r.chiave) : r.nome ?? "Senza nome") },
+    { titolo: per === "paese" ? "Codice" : "AS", mono: true, valore: (r) => (r.chiave === "" ? null : per === "paese" ? r.chiave : `AS${r.chiave}`) },
+    { titolo: "Destinazioni", allinea: "dx", valore: (r) => r.destinazioni },
+    { titolo: "Segnate", valore: segnateReport },
+    { titolo: "Host interni", allinea: "dx", valore: (r) => r.host },
+    ...CODA_REPORT,
+  ];
 }
 
 const Trattino = () => <span className="text-muted-foreground">—</span>;
@@ -155,6 +194,26 @@ export function Esterno({ admin }: { admin: boolean }) {
               {cerca && <Button type="button" size="sm" variant="outline" onClick={() => { setCerca(""); setScritto(""); setPagina(1); }}>Togli</Button>}
             </form>
             <Pagination inTesta page={pagina} totalPages={pagine} onPageChange={setPagina} total={dati?.totale ?? 0} />
+            <EsportaElenco<RigaReport>
+              titolo={`Traffico verso l'esterno, ${NOME_PER[per].toLowerCase()}`}
+              nomeFile={`traffico-esterno-${per}`}
+              colonne={colonneReport(per)}
+              righe={async () => {
+                const q = new URLSearchParams({ giorni: String(giorni), per, tutte: "1" });
+                if (cerca) q.set("cerca", cerca);
+                if (segnate) q.set("segnate", segnate);
+                const r = await fetchJson<EsternoTraffico>(`/api/traffico/esterno?${q.toString()}`, { cache: "no-store" });
+                if (!r.ok) throw new Error(r.message);
+                return r.data.righe.map((x) => ({ ...x, nome_host: r.data.nomi_host[x.chiave]?.nome ?? null }));
+              }}
+              filtri={[
+                `Periodo: ${PERIODI.find((p) => p.giorni === giorni)?.testo ?? ""}`,
+                cerca && `Ricerca: «${cerca}»`,
+                segnate === "compromesse" && "Solo destinazioni compromesse",
+                segnate === "bloccate" && "Solo destinazioni che il geoblocking taglierebbe",
+              ]}
+              ordinamento="Volume, decrescente"
+            />
           </>
         }
         piede={!archivio?.presente && !dati?.troncato ? undefined : (

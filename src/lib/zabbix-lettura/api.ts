@@ -54,7 +54,21 @@ const ProxyCentro = z.object({
 });
 export type ProxyDelCentro = z.infer<typeof ProxyCentro>;
 
+/**
+ * L'indirizzo della dashboard Grafana del cliente (DA-Zabbix, 07/12/2026, tappa T5): «Apri in Grafana».
+ * Solo https; un valore storto o assente = niente link.
+ */
+export const IndirizzoGrafana = z
+  .string()
+  .url()
+  .refine((u) => u.startsWith("https://"))
+  .nullable()
+  .optional()
+  .catch(null)
+  .transform((u) => u ?? null);
+
 export const RispostaCliente = Testa.extend({
+  grafana: IndirizzoGrafana,
   proxy: z
     .union([ProxyCentro, z.array(ProxyCentro)])
     .nullable()

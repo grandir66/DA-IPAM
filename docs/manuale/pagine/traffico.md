@@ -1,8 +1,8 @@
 ---
 percorso: /traffico
 titolo: Traffico — chi parla con chi sulla rete, e cosa esce dall'abitudine
-versione: 0.9.1465
-aggiornata: 2026-12-03
+versione: 0.9.1532
+aggiornata: 2026-12-08
 ---
 
 ## A cosa serve
@@ -40,6 +40,9 @@ Le schede (si apre sulla prima); la riga sotto la fila dice a cosa serve quella 
 4. **Anomalie**: col segno ▲ e il numero delle nuove da guardare.
 5. **Reti viste**: indirizzi interni che parlano fuori dalle subnet censite; il numero dice quante sono ancora senza
    nome.
+
+In **Chi parla con chi**, **Verso l'esterno**, **Anomalie** e nei tre elenchi di **Cosa non va** c'è `tasto:download`
+**Esporta**: PDF o CSV di quello che stai guardando, col periodo e i filtri scelti ([Esporta](../INTERFACCIA.md#esporta)).
 
 Un **amministratore** vede in più **Accessi** (solo se accesi: chi accede a cosa, coi nomi utente) e **Collector e
 controlli** (le macchine che ascoltano e i controlli accesi, rete per rete).

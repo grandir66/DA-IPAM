@@ -20,6 +20,18 @@ class Archivio(unittest.TestCase):
         self.db.close()
         self.dir.cleanup()
 
+    def test_avvisi_cursore_e_potatura(self):
+        def avviso(sid):
+            return {"durata_s": 300, "sid": sid, "gid": 1, "rev": 1, "gravita": 2, "client": "192.0.2.1", "server": "198.51.100.1",
+                    "proto": 6, "porta": 80, "verso": "to_server", "app_proto": "", "volte": 1}
+        archivio.scrivi_avvisi(self.db, "2020-01-01 00:00:00", [avviso(9000001)])  # vecchio: la potatura lo toglie
+        archivio.scrivi_avvisi(self.db, archivio.ora_utc(), [avviso(9000002), avviso(9000003)])
+        righe, ultimo, altri, buco = archivio.leggi_avvisi(self.db, 0, 2)
+        self.assertEqual(([r["sid"] for r in righe], ultimo, altri, buco), ([9000001, 9000002], 2, True, False))
+        archivio.sfoltisci(self.db, 7)
+        righe, ultimo, altri, buco = archivio.leggi_avvisi(self.db, 0, 1000)
+        self.assertEqual(([r["sid"] for r in righe], ultimo, altri, buco), ([9000002, 9000003], 3, False, False))
+
     def test_cursore_a_pagine(self):
         archivio.scrivi_finestra(self.db, archivio.ora_utc(), [coppia(n) for n in range(1, 6)])
         righe, ultimo, altri, buco = archivio.leggi_coppie(self.db, 0, 2)

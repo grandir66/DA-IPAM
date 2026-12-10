@@ -24,17 +24,28 @@ In alto a destra c'è sempre il pulsante tondo **?**: apre la guida di quella pa
 2. **Utente**: il tuo nome e il tuo ruolo. Un clic, o `icona:more-horizontal`, apre il [menu dell'utente](#utente). Sotto c'è l'**istanza** su cui
    stai lavorando, cioè il cliente (nome e codice). Chi ha più istanze la cambia da Impostazioni › Istanza.
 3. `icona:dashboard` **Dashboard**: la prima pagina, con il riassunto dello stato della rete.
-4. **I gruppi** (Network, Sicurezza, DatIA Mon, Inventario, Console esterne e, dove il modulo è acceso, Network Services):
-   un clic sul nome apre o chiude il gruppo (`icona:chevron-right` chiuso, `icona:chevron-down` aperto). Il gruppo della pagina in cui sei resta aperto, e la voce accesa è in
+4. **Le aree e i loro gruppi.** Il menu è diviso in tre aree, ognuna col suo titolo in piccolo:
+   - **Rete**: **Indirizzi** (Subnet, Indirizzi e MAC e, col modulo acceso, DNS e DHCP), **Apparati** (Apparati,
+     Asset, Classificazione, Software, Cambiamenti), **Assegnazione** (Abbinamenti, Assegnatari, Ubicazioni: chi usa
+     un apparato e dove sta), **Collegamenti** (Topologia, Porte degli switch), **Traffico** (Traffico,
+     Porte e servizi, Rete rilevata) e **Dominio** (Active Directory, Sicurezza del dominio).
+   - **Sicurezza**: il gruppo **Sicurezza** (Findings, Scansioni, Esposizione, Honeypot e, se il SIEM non c'è, Alert
+     sicurezza), poi VA, Endpoint Security, Mail Security e SIEM.
+   - **Gestione**: i moduli, cioè DatIA Mon, Aggiornamenti, Controllo remoto, Password manager, **NIS2** (Inventario NIS2, Servizi NIS2,
+     Licenze) e Console esterne.
+
+   Un clic sul nome di un gruppo lo apre o lo chiude (`icona:chevron-right` chiuso, `icona:chevron-down` aperto). Il gruppo della pagina in cui sei resta aperto, e la voce accesa è in
    azzurro.
 5. `icona:book` **Manuale**: il manuale completo, con la pagina sul prodotto, questa guida e le guide di tutte le pagine.
 6. **Sistema**: **In esecuzione** mostra i lavori in corso (il numero rosso dice quanti) e `icona:settings` **Impostazioni** la
-   configurazione. Gli amministratori vedono anche la configurazione tecnica.
+   configurazione. Gli amministratori vedono anche la configurazione tecnica. Il gruppo **Credenziali** contiene le
+   credenziali e i controller di rete, cioè con cosa il programma entra negli apparati: servono a tutte le aree. Il
+   gruppo **Protezione**, solo per gli amministratori, riguarda la difesa dell'installazione stessa.
 
 Altre cose da sapere sul menu:
 
-- **Il numero accanto a una voce** dice quante cose aspettano te: accanto ad **Apparati** i cambiamenti da vedere,
-  accanto a **Rete** gli allarmi gravi sentiti sul trunk. «99+» vuol dire cento o più. Passa il mouse sul numero per
+- **Il numero accanto a una voce** dice quante cose aspettano te: accanto a **Cambiamenti** quelli da vedere,
+  accanto a **Rete rilevata** gli allarmi gravi sentiti sul trunk. «99+» vuol dire cento o più. Passa il mouse sul numero per
   leggere che cosa conta.
 - **Una voce grigia**, spesso con `icona:lock`, è una funzione che dipende da un modulo spento o non ancora configurato. Passa il mouse sopra la
   voce per leggere il motivo; il modulo si accende da Impostazioni › Moduli.
@@ -67,8 +78,7 @@ I ruoli che compaiono sotto il nome:
 
 ## Le schede in cima alla pagina {#schede}
 
-Molte pagine fanno parte di una **sezione** con più pagine sorelle, e in cima mostrano una fila di schede (①
-nell'immagine sotto). La scheda azzurra è quella aperta, un clic su un'altra cambia pagina. Il menu a sinistra resta
+Molte pagine fanno parte di una **sezione** con più pagine sorelle, e in cima mostrano una fila di schede. La scheda azzurra è quella aperta, un clic su un'altra cambia pagina. Il menu a sinistra resta
 sulla voce della sezione.
 
 In **Impostazioni** le schede sono divise in gruppi da una riga verticale, e alcune le vede solo un amministratore:
@@ -82,16 +92,14 @@ alla parte giusta.
 
 ![La barra della ricerca e dei filtri](/manuale/interfaccia/testata.png)
 
-1. **Le schede** della sezione (vedi sopra).
-2. `icona:search` **Cerca**: filtra l'elenco mentre scrivi. Di solito cerca nell'indirizzo, nel MAC, nel nome e nel produttore; la
+1. `icona:search` **Cerca**: filtra l'elenco mentre scrivi. Di solito cerca nell'indirizzo, nel MAC, nel nome e nel produttore; la
    guida della pagina dice dove cerca esattamente.
-3. `tasto:filter` **Filtri**: apre il pannello dei filtri (vedi sotto). Se ci sono filtri attivi, il pulsante dice quanti
+2. `tasto:filter` **Filtri**: apre il pannello dei filtri (vedi sotto). Se ci sono filtri attivi, il pulsante dice quanti
    («Filtri · 2»).
-4. `tasto:columns` **Colonne**: sceglie quali colonne vedere e in che ordine. Accanto, la tendina **Colonne: le tue** passa al volo
+3. `tasto:columns` **Colonne**: sceglie quali colonne vedere e in che ordine. Accanto, la tendina **Colonne: le tue** passa al volo
    a una vista pronta (Inventario, Sicurezza, Rete) e torna alle tue colonne.
-5. `tasto:download` **Esporta CSV**: scarica in un file CSV, che si apre con Excel, **quello che vedi**: con i filtri attivi e le
-   colonne scelte.
-6. `tasto:refresh` **Aggiorna**: ricarica i dati senza ricaricare la pagina.
+4. `tasto:download` **Esporta**: scarica l'elenco in PDF o in CSV (vedi [Esporta](#esporta)).
+5. `tasto:refresh` **Aggiorna**: ricarica i dati senza ricaricare la pagina.
 
 Sopra o sotto la barra il titolo della pagina porta i **numeri riassuntivi** (per esempio «322 apparati · 189
 online · 128 offline»). Le **pastiglie** sopra la tabella (Tutti, Postazioni, Server…) sono filtri rapidi: un clic
@@ -115,6 +123,20 @@ Ogni filtro attivo compare come pastiglia accanto a `tasto:filter`, con la sua `
 - **Mostra tutte** le accende tutte, **Predefinite** torna alla scelta di partenza.
 
 Il programma ricorda le colonne per questo browser.
+
+## Esporta {#esporta}
+
+Sugli elenchi principali c'è `tasto:download` **Esporta** (dove lo spazio è poco, solo l'icona). Si sceglie fra:
+
+- **PDF**: un report da leggere o stampare, col nome del cliente, il titolo, data e ora, i filtri accesi,
+  l'ordinamento e il numero di righe. Arriva a 5.000 righe: oltre, restringi i filtri o scarica il CSV.
+- **CSV**: lo stesso elenco in un file che si apre con Excel.
+
+Escono **tutte le righe filtrate**, non solo quelle della pagina a schermo. Le colonne del report sono decise pagina
+per pagina e possono non coincidere con quelle che vedi; password, community e chiavi non escono. Alla fine un
+messaggio dice quante righe sono state scaricate.
+
+Lo scarica solo un **amministratore**: per gli altri il pulsante è spento.
 
 ## Le tabelle {#tabelle}
 
@@ -161,7 +183,7 @@ Appena c'è una riga selezionata, sopra la tabella compare la **barra della sele
 ![La barra della selezione](/manuale/interfaccia/selezione.png)
 
 La barra dice quante righe hai selezionato e propone le azioni su tutte insieme (in Apparati: modifica multipla,
-rendi apparato, stesso device fisico, aggiorna, crea asset NIS2). `icona:x` **Deseleziona** toglie la selezione.
+utente abituale, conferma le proposte di chi usa l'apparato, rendi apparato, stesso device fisico, aggiorna, crea asset NIS2). `icona:x` **Deseleziona** toglie la selezione.
 
 ## Segni e colori {#segni}
 

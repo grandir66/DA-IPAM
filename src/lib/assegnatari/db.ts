@@ -256,6 +256,8 @@ export interface RigaElencoAssegnatari {
   ad_abilitato: number | null;
   ad_disattivato_il: string | null;
   asset: number;
+  /** Utente attivo di AD non ancora importato (08/12/2026): entra fra gli assegnatari al primo abbinamento. `id` negativo. */
+  da_importare?: number;
 }
 
 export interface ElencoAssegnatari {
@@ -270,28 +272,37 @@ export interface ElencoAssegnatari {
 }
 
 export function elencoAssegnatari(db: Database.Database, f: { origine: "ad" | "manuale" | null; cerca: string | null; soloUsciti: boolean; pagina: number; perPagina: number }): ElencoAssegnatari {
+  // Tutti gli utenti attivi di AD (Riccardo, 08/12/2026): gli assegnatari, più gli utenti abilitati non ancora importati
+  // (id negativo = -ad_users.id). L'importazione resta al primo abbinamento: niente righe scritte solo per guardare.
+  const base = `
+    SELECT a.id, a.name, a.email, a.phone, a.note, a.reparto, a.ruolo, a.origine, a.ad_abilitato, a.ad_disattivato_il,
+           COALESCE(c.n, 0) AS asset, 0 AS da_importare
+    FROM asset_assignees a
+    LEFT JOIN (SELECT asset_assignee_id, COUNT(*) AS n FROM inventory_assets WHERE asset_assignee_id IS NOT NULL GROUP BY asset_assignee_id) c
+      ON c.asset_assignee_id = a.id
+    UNION ALL
+    SELECT -u.id, COALESCE(NULLIF(u.display_name, ''), u.sam_account_name), u.email, u.phone, NULL, u.department, u.title, 'ad', 1, NULL,
+           0, 1
+    FROM ad_users u
+    WHERE u.enabled = 1
+      AND NOT EXISTS (SELECT 1 FROM asset_assignees x WHERE x.ad_integration_id = u.integration_id AND x.ad_object_guid = u.object_guid)`;
   const dove: string[] = [];
   const par: unknown[] = [];
   if (f.origine) {
-    dove.push("a.origine = ?");
+    dove.push("t.origine = ?");
     par.push(f.origine);
   }
   if (f.cerca?.trim()) {
     const s = `%${f.cerca.trim()}%`;
-    dove.push("(a.name LIKE ? OR a.email LIKE ? OR a.reparto LIKE ? OR a.ruolo LIKE ?)");
+    dove.push("(t.name LIKE ? OR t.email LIKE ? OR t.reparto LIKE ? OR t.ruolo LIKE ?)");
     par.push(s, s, s, s);
   }
-  if (f.soloUsciti) dove.push("a.ad_disattivato_il IS NOT NULL AND EXISTS (SELECT 1 FROM inventory_assets i WHERE i.asset_assignee_id = a.id)");
+  if (f.soloUsciti) dove.push("t.ad_disattivato_il IS NOT NULL AND t.asset > 0");
   const where = dove.length ? `WHERE ${dove.join(" AND ")}` : "";
-  const totale = (db.prepare(`SELECT COUNT(*) AS n FROM asset_assignees a ${where}`).get(...par) as { n: number }).n;
+  const totale = (db.prepare(`SELECT COUNT(*) AS n FROM (${base}) t ${where}`).get(...par) as { n: number }).n;
   const righe = db.prepare(
-    `SELECT a.id, a.name, a.email, a.phone, a.note, a.reparto, a.ruolo, a.origine, a.ad_abilitato, a.ad_disattivato_il,
-            COALESCE(c.n, 0) AS asset
-     FROM asset_assignees a
-     LEFT JOIN (SELECT asset_assignee_id, COUNT(*) AS n FROM inventory_assets WHERE asset_assignee_id IS NOT NULL GROUP BY asset_assignee_id) c
-       ON c.asset_assignee_id = a.id
-     ${where}
-     ORDER BY (a.ad_disattivato_il IS NOT NULL AND COALESCE(c.n, 0) > 0) DESC, lower(a.name)
+    `SELECT * FROM (${base}) t ${where}
+     ORDER BY (t.ad_disattivato_il IS NOT NULL AND t.asset > 0) DESC, t.da_importare, lower(t.name)
      LIMIT ? OFFSET ?`,
   ).all(...par, f.perPagina, (f.pagina - 1) * f.perPagina) as RigaElencoAssegnatari[];
   const usciti = db.prepare(

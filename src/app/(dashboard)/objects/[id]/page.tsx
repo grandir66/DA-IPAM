@@ -554,6 +554,7 @@ export default function ObjectDetailPage() {
         vmSu={vmSu}
         apparatoCluster={host.apparato_cluster ?? null}
         scansioneAutomatica={scansioneAutomatica}
+        isAdmin={isAdmin}
         azioni={
           <AzioniScheda
             gestito={isManaged}

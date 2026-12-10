@@ -24,6 +24,8 @@ export const ALTRI = "altri";
 export const PER = ["destinazione", "paese", "fornitore", "host"] as const;
 export type Per = (typeof PER)[number];
 export const PER_PAGINA = 50;
+/** «Esporta» (08/12/2026): l'elenco intero in una lettura sola, invece di rifare il conto a ogni pagina. */
+export const MASSIMO_REPORT = 20_000;
 const MASSIMO_RIGHE = 100000;
 
 export interface EsternoCollector {
@@ -149,7 +151,7 @@ export interface VistaEsterno {
 export function calcolaEsterno(
   righe: RigaEsterna[],
   info: (ip: string) => { nome: string | null; a_mano?: boolean; paese: string | null; asn: number | null; fornitore: string | null; liste?: SegnoLista[] },
-  filtro: { per: Per; pagina?: number; cerca?: string; segnate?: Segnate },
+  filtro: { per: Per; pagina?: number; tutte?: boolean; cerca?: string; segnate?: Segnate },
 ): VistaEsterno {
   const cerca = (filtro.cerca ?? "").trim().toLowerCase();
   const altri: TettoScattato = { host: 0, byte: 0, indirizzi: 0 };
@@ -219,7 +221,7 @@ export function calcolaEsterno(
   const pagina = Math.max(1, Math.trunc(filtro.pagina ?? 1));
   return {
     tessere: { destinazioni: tutteDest.size, paesi: paesi.size, fornitori: fornitori.size, byte, host: tuttiHost.size, compromesse: compromesse.size, bloccherebbe: bloccate.size },
-    righe: tutte.slice((pagina - 1) * PER_PAGINA, pagina * PER_PAGINA), totale: tutte.length, pagina, perPagina: PER_PAGINA,
+    righe: filtro.tutte ? tutte.slice(0, MASSIMO_REPORT) : tutte.slice((pagina - 1) * PER_PAGINA, pagina * PER_PAGINA), totale: tutte.length, pagina, perPagina: PER_PAGINA,
     altri: altri.host > 0 ? altri : null,
   };
 }
@@ -251,7 +253,7 @@ export function creaNomeDestinazione(d: Database.Database): (ip: string) => { no
   };
 }
 
-export function esternoTraffico(filtro: { giorni?: number; per: Per; pagina?: number; cerca?: string; segnate?: Segnate; solo?: FiltroDestinazioni }): EsternoTraffico {
+export function esternoTraffico(filtro: { giorni?: number; per: Per; pagina?: number; tutte?: boolean; cerca?: string; segnate?: Segnate; solo?: FiltroDestinazioni }): EsternoTraffico {
   const d = dbTraffico();
   const giorni = Math.max(1, Math.min(GIORNI_ESTERNI, Math.trunc(filtro.giorni ?? 1)));
   // un host o un servizio si filtrano già nella lettura: il tetto delle righe non deve tagliare proprio quelli

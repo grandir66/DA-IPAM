@@ -7,18 +7,30 @@
 import { useState } from "react";
 import Link from "@/components/link";
 import { IntestazionePagina, Pannello, Vuoto } from "@/components/shared/console";
+import { EsportaElenco, leggiTuttePagine } from "@/components/shared/esporta-elenco";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { EventoSiem } from "@/lib/siem/indexer";
-import { Cerca, Livello, PERIODI, Pagine, Scelte, StatoLettura, num, quando, useDatiSiem } from "./pezzi";
+import type { TonoFamiglia } from "@/lib/siem/stormshield";
+import { cn } from "@/lib/utils";
+import { Andamento, Cerca, Livello, PERIODI, Pagine, Scelte, StatoLettura, num, quando, useDatiSiem } from "./pezzi";
+
+type EventoConHost = EventoSiem & { host: { hostId: number; nome: string } | null };
 
 interface Dati {
-  area: { id: string; nome: string; descrizione: string; voci: Array<{ id: string; nome: string }>; nascosti: string | null };
+  area: { id: string; nome: string; descrizione: string; voci: Array<{ id: string; nome: string; tessera?: { nota: string; tono: TonoFamiglia } }>; nascosti: string | null };
   totale: number;
-  eventi: Array<EventoSiem & { host: { hostId: number; nome: string } | null }>;
+  eventi: EventoConHost[];
+  /** `soglia` null: importanti per significato (Firewall), spiegati da `testo`. */
+  importanti: { n: number; soglia: number | null; testo: string | null; eventi: EventoConHost[] };
+  messaggi: Array<{ tipo: string; n: number; sorgenti: number; passati: number; bloccati: number; significato: string | null }>;
+  tipi: Array<{ id: string; n: number; andamento: number[] }>;
   agenti: Array<{ nome: string; n: number }>;
   regole: Array<{ nome: string; n: number }>;
   livelli: Array<{ id: string; n: number }>;
 }
+
+/** Tetto del report: ogni pagina è una lettura dell'indexer di Wazuh, duemila eventi sono venti letture. */
+const MAX_EVENTI_REPORT = 2000;
 
 const LIVELLI: Array<["0" | "7" | "10" | "12", string]> = [["0", "Tutti i livelli"], ["7", "7 e oltre"], ["10", "10 e oltre"], ["12", "12 e oltre"]];
 
@@ -41,10 +53,117 @@ function Classifica({ titolo, voci, onScegli }: { titolo: string; voci: Array<{ 
   );
 }
 
+/** 07/12, Riccardo: «per ndr contano i rilievi importanti». Gli ultimi eventi dalla soglia dell'area in su. */
+function RilieviImportanti({ dati, onTutti }: { dati: Dati["importanti"]; onTutti: () => void }) {
+  return (
+    <Pannello titolo="Rilievi importanti" conteggio={num(dati.n)} sottotitolo={dati.soglia == null ? `${dati.testo ?? "Per significato"}; i più recenti.` : `Livello ${dati.soglia} e oltre, i più recenti.`}
+      azioni={dati.n > 0 ? <button type="button" onClick={onTutti} className="text-[13px] text-cian-testo underline underline-offset-2">Vedi tutti</button> : undefined} corpoClassName="p-2">
+      {dati.eventi.length === 0 ? <p className="p-1.5 text-[13px] text-muted-foreground">Nessun rilievo importante nel periodo.</p> : (
+        <ul className="space-y-1">
+          {dati.eventi.map((e, i) => (
+            <li key={`${e.quando}-${i}`} className="rounded-md px-1.5 py-1 hover:bg-muted">
+              <div className="flex items-start gap-2">
+                <Livello livello={e.livello} />
+                <span className="line-clamp-2 text-[13.5px]" title={e.descrizione}>{e.descrizione}</span>
+              </div>
+              <div className="mt-0.5 flex justify-between gap-2 pl-1 font-mono text-[13px] text-muted-foreground">
+                <span className="truncate">{e.host ? <Link href={`/hosts/${e.host.hostId}`} className="text-cian-testo underline underline-offset-2">{e.host.nome}</Link> : (e.ip ?? e.agente ?? "—")}</span>
+                <span className="shrink-0">{quando(e.quando)}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Pannello>
+  );
+}
+
+// Tono della famiglia con doppio segnale (Riccardo è daltonico): colore del bordo in alto E forma accanto al nome.
+const TONI: Record<TonoFamiglia, { bordo: string; testo: string; forma: string }> = {
+  rosso: { bordo: "border-t-[#8E1B20]", testo: "text-[#8E1B20]", forma: "h-2.5 w-2.5 rotate-45 bg-[#8E1B20]" },
+  ambra: { bordo: "border-t-[#8A5A00]", testo: "text-[#8A5A00]", forma: "h-0 w-0 border-x-[6px] border-b-[10px] border-x-transparent border-b-[#8A5A00]" },
+  blu: { bordo: "border-t-cian-testo", testo: "text-cian-testo", forma: "h-2.5 w-2.5 bg-cian-testo" },
+  grigio: { bordo: "border-t-[#9AA7B1]", testo: "text-muted-foreground", forma: "h-2.5 w-2.5 rounded-full bg-[#9AA7B1]" },
+};
+
+/** 09/12, tavola Stormshield oggetto 2: una tessera per famiglia, col suo numero; il clic sceglie la famiglia. */
+function TessereFamiglie({ voci, tipi, scelta, onScegli }: { voci: Dati["area"]["voci"]; tipi: Dati["tipi"]; scelta: string; onScegli: (id: string) => void }) {
+  const perId = new Map(tipi.map((t) => [t.id, t.n]));
+  const famiglie = voci.filter((v) => v.tessera);
+  return (
+    <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 xl:grid-cols-7">
+      {famiglie.map((v) => {
+        const tono = TONI[v.tessera!.tono];
+        return (
+          <button key={v.id} type="button" onClick={() => onScegli(scelta === v.id ? "" : v.id)} title={scelta === v.id ? "Torna a tutta l'area" : "Mostra solo questa famiglia"}
+            className={cn("rounded-xl border border-t-[5px] bg-card px-3 py-2.5 text-left", tono.bordo, scelta === v.id && "outline outline-[3px] outline-foreground")}>
+            <span className={cn("flex items-center gap-1.5 text-[13px] font-bold uppercase tracking-wide", tono.testo)}><span className={cn("inline-block shrink-0", tono.forma)} />{v.nome}</span>
+            <span className="mt-0.5 block font-mono text-[26px] font-bold tabular-nums">{num(perId.get(v.id) ?? 0)}</span>
+            <span className="block text-[13px] leading-snug text-muted-foreground">{v.tessera!.nota}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** 09/12, tavola Stormshield oggetto 3: i tipi (messaggi del firewall) della scelta, con cosa vogliono dire e l'esito. */
+function TipiDelFirewall({ titolo, messaggi, onScegli }: { titolo: string; messaggi: Dati["messaggi"]; onScegli: (tipo: string) => void }) {
+  if (messaggi.length === 0) return null;
+  const esito = (m: Dati["messaggi"][number]) => {
+    if (m.passati === 0 && m.bloccati === 0) return <span className="text-muted-foreground">—</span>;
+    if (m.passati === 0) return <span className="whitespace-nowrap rounded-md border border-[#1F7A4D] bg-[#E6F2EC] px-1.5 text-[13px] font-semibold text-[#1F7A4D]">✓ bloccati</span>;
+    if (m.bloccati === 0) return <span className="whitespace-nowrap rounded-md border border-[#5E1115] bg-[#8E1B20] px-1.5 text-[13px] font-semibold text-white">✕ passati</span>;
+    return <span className="whitespace-nowrap rounded-md border border-[#8A5A00] bg-[#FFF4D6] px-1.5 text-[13px] font-semibold text-[#8A5A00]">▲ {num(m.passati)} passati</span>;
+  };
+  return (
+    <Pannello titolo={titolo} conteggio={num(messaggi.length)} sottotitolo="I tipi del firewall nel periodo. Clic su un tipo: solo i suoi eventi." corpoClassName="p-0">
+      <Table>
+        <TableHeader><TableRow><TableHead>Tipo (dal firewall)</TableHead><TableHead>Cosa vuol dire</TableHead><TableHead className="text-right">Eventi</TableHead><TableHead className="text-right">Sorgenti</TableHead><TableHead>Esito</TableHead></TableRow></TableHeader>
+        <TableBody>
+          {messaggi.map((m) => (
+            <TableRow key={m.tipo} className="cursor-pointer" onClick={() => onScegli(m.tipo)}>
+              <TableCell className="font-mono text-[13px]">{m.tipo}</TableCell>
+              <TableCell className="text-[13.5px]">{m.significato ?? <span className="text-muted-foreground">—</span>}</TableCell>
+              <TableCell className="text-right font-mono text-[13px] tabular-nums">{num(m.n)}</TableCell>
+              <TableCell className="text-right font-mono text-[13px] tabular-nums">{num(m.sorgenti)}</TableCell>
+              <TableCell>{esito(m)}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </Pannello>
+  );
+}
+
+/** 07/12, Riccardo: «l'andamento nel tempo dei vari tipi». Una riga per voce dell'area: andamento e totale. */
+function AndamentoPerTipo({ voci, tipi, onScegli }: { voci: Dati["area"]["voci"]; tipi: Dati["tipi"]; onScegli: (id: string) => void }) {
+  const perId = new Map(tipi.map((t) => [t.id, t]));
+  return (
+    <Pannello titolo="Andamento per tipo" corpoClassName="p-2">
+      <ul className="space-y-0.5">
+        {voci.map((v) => {
+          const t = perId.get(v.id);
+          return (
+            <li key={v.id}>
+              <button type="button" onClick={() => onScegli(v.id)} className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-[13.5px] hover:bg-muted" title="Mostra solo questo tipo">
+                <span className="min-w-0 flex-1 truncate">{v.nome}</span>
+                {t && t.n > 0 ? <Andamento punti={t.andamento} className="h-5 w-20" /> : <span className="w-20" />}
+                <span className="w-12 shrink-0 text-right font-mono text-[13px] tabular-nums">{num(t?.n ?? 0)}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Pannello>
+  );
+}
+
 export function AreaEventiSiem({ id }: { id: string }) {
   const [periodo, setPeriodo] = useState<"24h" | "7g" | "30g">("7g");
   const [voce, setVoce] = useState("");
-  const [livello, setLivello] = useState<"0" | "7" | "10" | "12">("0");
+  // Di serie dal 10 in su (09/12/2026, Riccardo: «non serve vedere il rumore»); «Tutti i livelli» resta un clic.
+  const [livello, setLivello] = useState<"0" | "7" | "10" | "12">("10");
   const [cerca, setCerca] = useState("");
   const [pagina, setPagina] = useState(0);
   const [tutti, setTutti] = useState(false);
@@ -73,13 +192,53 @@ export function AreaEventiSiem({ id }: { id: string }) {
         <span className="ml-auto"><Cerca valore={cerca} onCerca={reimposta(setCerca)} segnaposto="utente, host, IP, file, regola…" /></span>
       </div>
       {errore && <Vuoto titolo="Eventi non aggiornati" testo={errore} />}
+      {area.voci.some((v) => v.tessera) && <TessereFamiglie voci={area.voci} tipi={dati.tipi} scelta={voce} onScegli={reimposta(setVoce)} />}
       <div className="grid gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-9">
+        <div className="space-y-4 lg:col-span-9">
+          {area.voci.some((v) => v.tessera) && <TipiDelFirewall titolo={area.voci.find((v) => v.id === voce)?.nome ?? "Tipi Stormshield"} messaggi={dati.messaggi} onScegli={(tipo) => { setCerca(`"${tipo}"`); setPagina(0); }} />}
           <Pannello
             titolo="Eventi"
             conteggio={num(dati.totale)}
             sottotitolo={carica ? "Lettura in corso…" : "I più recenti in cima; host e utente già legati a IPAM dove si trovano. Senza gli eventi che partono da IPAM e dall'Edge."}
-            azioni={<Pagine pagina={pagina} perPagina={100} totale={Math.min(dati.totale, 5000)} onPagina={setPagina} />}
+            azioni={
+              <div className="flex items-center gap-2">
+                <Pagine pagina={pagina} perPagina={100} totale={Math.min(dati.totale, 5000)} onPagina={setPagina} />
+                <EsportaElenco<EventoConHost> compatto titolo={`SIEM: eventi di ${area.nome}`} nomeFile={`siem-${id}`} ordinamento="Dal più recente"
+                  filtri={[
+                    `Periodo: ${PERIODI.find(([k]) => k === periodo)?.[1] ?? periodo}`,
+                    voce && `Tipo: ${area.voci.find((v) => v.id === voce)?.nome ?? voce}`,
+                    livello !== "0" && `Livello ${livello} e oltre`,
+                    cerca && `Ricerca: ${cerca}`,
+                    tutti && area.nascosti && `Comprese le ${area.nascosti}`,
+                    dati.totale > MAX_EVENTI_REPORT && `Solo i ${MAX_EVENTI_REPORT.toLocaleString("it-IT")} più recenti di ${dati.totale.toLocaleString("it-IT")}: restringi periodo o filtri per averli tutti`,
+                  ]}
+                  righe={() => leggiTuttePagine<EventoConHost>(
+                    (n) => { const q = new URLSearchParams(p); q.set("pagina", String(n - 1)); return `/api/siem?${q.toString()}`; },
+                    (j) => { const d = j as Dati; return { righe: d.eventi, totale: Math.min(d.totale, MAX_EVENTI_REPORT) }; },
+                    MAX_EVENTI_REPORT / 100,
+                  )}
+                  colonne={[
+                    { titolo: "Quando", valore: (e) => quando(e.quando) },
+                    { titolo: "Livello", valore: (e) => e.livello, allinea: "dx" },
+                    { titolo: "Evento", valore: (e) => e.descrizione },
+                    { titolo: "Host", valore: (e) => e.host?.nome ?? e.agente },
+                    { titolo: "IP", valore: (e) => e.ip, mono: true },
+                    { titolo: "Utente", valore: (e) => e.utente },
+                    { titolo: "Oggetto", valore: (e) => e.oggetto },
+                  ]}
+                  colonneCsv={[
+                    { titolo: "Quando", valore: (e) => quando(e.quando) },
+                    { titolo: "Livello", valore: (e) => e.livello },
+                    { titolo: "Evento", valore: (e) => e.descrizione },
+                    { titolo: "Host in IPAM", valore: (e) => e.host?.nome },
+                    { titolo: "Agente", valore: (e) => e.agente },
+                    { titolo: "IP", valore: (e) => e.ip },
+                    { titolo: "Utente", valore: (e) => e.utente },
+                    { titolo: "Oggetto", valore: (e) => e.oggetto },
+                    { titolo: "MITRE", valore: (e) => e.tattiche.join(", ") },
+                  ]} />
+              </div>
+            }
             corpoClassName="p-0 max-h-[72vh] overflow-auto"
           >
             {dati.eventi.length === 0 ? (
@@ -117,6 +276,10 @@ export function AreaEventiSiem({ id }: { id: string }) {
           </Pannello>
         </div>
         <div className="space-y-4 lg:col-span-3">
+          <RilieviImportanti dati={dati.importanti} onTutti={() => (dati.importanti.soglia == null
+            ? reimposta(setVoce)(area.voci.find((v) => v.tessera?.tono === "rosso")?.id ?? "")
+            : reimposta(setLivello)(String(dati.importanti.soglia) as "7" | "10" | "12"))} />
+          {area.voci.length > 1 && <AndamentoPerTipo voci={area.voci} tipi={dati.tipi} onScegli={reimposta(setVoce)} />}
           <Classifica titolo="Agenti con più eventi" voci={dati.agenti} onScegli={reimposta(setCerca)} />
           <Classifica titolo="Regole più frequenti" voci={dati.regole} onScegli={(n) => { setCerca(`"${n}"`); setPagina(0); }} />
         </div>

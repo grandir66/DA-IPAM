@@ -43,6 +43,8 @@ import {
 } from "./tipi";
 import { descriviUsi, totaleUsi, usiCredenzialeDb, type UsiCredenziale } from "./usi";
 import { agganciaATutteLeRetiDb } from "./lista-rete";
+import { encrypt } from "@/lib/crypto";
+import { campiVoceDb, COLONNA_DEL_CAMPO as COLONNA_DEL_CAMPO_VAULT, presenzaCampiDb, type CampoSegreto } from "./segreti";
 
 /** Le colonne scrivibili di una voce; i segreti già cifrati. */
 export interface ColonneCredenziale {
@@ -265,7 +267,7 @@ export function creaVoceDb(dbh: Database.Database, dati: DatiCredenziale): Esito
   return dbh.transaction((): EsitoVoce => {
     const voce = creaCredenzialeDb(dbh, colonne);
     const reti = agganciaATutteLeRetiDb(dbh, voce.id, voce.credential_type);
-    return { ok: true, stato: 201, vista: mascheraCredenziale(voce, reti), reti_agganciate: reti };
+    return { ok: true, stato: 201, vista: mascheraCredenziale(voce, reti, presenzaCampiDb(dbh, voce)), reti_agganciate: reti };
   })();
 }
 
@@ -281,6 +283,18 @@ export function modificaVoceDb(dbh: Database.Database, id: number, dati: Partial
   return dbh.transaction((): EsitoVoce => {
     const salvata = leggi(dbh, id);
     if (!salvata) return { ok: false, stato: 404, errore: "Credenziale non trovata" };
+    // Voce con riferimento a DA-Link (09/12/2026: le sue colonne cifrate sono vuote): i segreti salvati sono nel kdbx.
+    // Servono per il controllo dei campi richiesti e, se la modifica toglie il riferimento, per riempire le colonne
+    // dei segreti non mandati: altrimenti cambiare la sola password perderebbe l'utente. DA-Link che non risponde =
+    // modifica rifiutata, mai una voce mezza vuota.
+    const dalKdbx: Riga = {};
+    if (salvata.credential_ref && vaultRemotoAcceso()) {
+      const campi = campiVoceDb(dbh, id);
+      if (!campi.ok) return { ok: false, stato: 409, errore: `${campi.motivo}: modifica non salvata, riprova quando DA-Link risponde` };
+      for (const [campo, valore] of Object.entries(campi.campi) as Array<[CampoSegreto, string | undefined]>) {
+        if (valore) dalKdbx[COLONNA_DEL_CAMPO_VAULT[campo] as Colonna] = encrypt(valore);
+      }
+    }
     const tipoSalvato = normalizzaTipo(salvata.credential_type);
     const tipo = dati.credential_type ?? tipoSalvato;
     if (!tipo) {
@@ -308,7 +322,7 @@ export function modificaVoceDb(dbh: Database.Database, id: number, dati: Partial
     const metodoPrima = tipoSalvato ? ((salvata.auth_method ?? METODI_PER_TIPO[tipoSalvato][0]) as MetodoAccesso) : null;
     const cambiaForma = !tipoSalvato || !metodoPrima || formaSegreto(tipo, metodoDopo) !== formaSegreto(tipoSalvato, metodoPrima);
 
-    const risultante: Riga = { ...(salvata as unknown as Riga), ...aggiornamenti };
+    const risultante: Riga = { ...(salvata as unknown as Riga), ...dalKdbx, ...aggiornamenti };
     if (cambiaForma) {
       for (const col of SEGRETI) {
         if (!(col in aggiornamenti) && presente(risultante[col])) {
@@ -321,10 +335,15 @@ export function modificaVoceDb(dbh: Database.Database, id: number, dati: Partial
     if (!c.ok) return { ok: false, stato: 400, errore: c.errore };
     for (const col of c.daSvuotare) aggiornamenti[col] = null;
     togliRiferimentoSeCambianoSegreti(aggiornamenti);
+    if (aggiornamenti.credential_ref === null) {
+      for (const [col, cifrato] of Object.entries(dalKdbx) as Array<[Colonna, unknown]>) {
+        if (!(col in aggiornamenti) && presente(risultante[col])) aggiornamenti[col] = cifrato;
+      }
+    }
 
     const voce = aggiornaCredenzialeDb(dbh, id, aggiornamenti as Partial<ColonneCredenziale>);
     if (!voce) return { ok: false, stato: 404, errore: "Credenziale non trovata" };
-    return { ok: true, stato: 200, vista: mascheraCredenziale(voce, totaleUsi(usiCredenzialeDb(dbh, id))) };
+    return { ok: true, stato: 200, vista: mascheraCredenziale(voce, totaleUsi(usiCredenzialeDb(dbh, id)), presenzaCampiDb(dbh, voce)) };
   })();
 }
 

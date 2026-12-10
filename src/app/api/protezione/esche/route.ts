@@ -3,12 +3,14 @@ import { z } from "zod";
 import { requireAdmin, isAuthError } from "@/lib/api-auth";
 import { indirizzoDaIntestazioni } from "@/lib/accesso/registro-accessi";
 import { applicaEsche, escheInVigore, servizioEscheAttivo, statoFiltro } from "@/lib/protezione/esecutore";
-import { NOMI_ESCHE } from "@/lib/protezione/esche-elenco";
+import { MOTORI_ESCHE, NOMI_ESCHE } from "@/lib/protezione/esche-elenco";
 import { scriviRegistroProtezione } from "@/lib/protezione/registro-protezione";
+import { leggiSoglie } from "@/lib/protezione/soglie-impostazioni";
 
 export const dynamic = "force-dynamic";
 
-const schema = z.object({ accese: z.array(z.enum(NOMI_ESCHE)).max(NOMI_ESCHE.length), lente: z.boolean() });
+// `motore` assente = quello in vigore: una pagina vecchia aperta non rimette il motore nostro.
+const schema = z.object({ accese: z.array(z.enum(NOMI_ESCHE)).max(NOMI_ESCHE.length), lente: z.boolean(), motore: z.enum(MOTORI_ESCHE).optional() });
 
 /** Quali esche sono accese e se il servizio gira. */
 export async function GET() {
@@ -38,7 +40,7 @@ export async function POST(request: Request) {
   try {
     const stato = await statoFiltro();
     if (!stato.disponibile) return NextResponse.json({ error: stato.motivo }, { status: 409 });
-    const esito = await applicaEsche({ accese: [...new Set(letto.data.accese)], lente: letto.data.lente });
+    const esito = await applicaEsche({ accese: [...new Set(letto.data.accese)], lente: letto.data.lente, motore: letto.data.motore ?? escheInVigore().motore, password: leggiSoglie().password });
     scriviRegistroProtezione({ azione: "esche", utente: (sessione.user as { name?: string | null }).name ?? "sconosciuto", da: indirizzoDaIntestazioni(request.headers), esito: esito.ok ? "riuscita" : "fallita", dettaglio: esito.messaggio, prima: esito.prima, dopo: esito.dopo });
     return NextResponse.json({ ok: esito.ok, messaggio: esito.messaggio.replace(/^da-ipam-accessi: /, ""), conf: escheInVigore(), attivo: await servizioEscheAttivo() }, { status: esito.ok ? 200 : 409 });
   } catch (e) {

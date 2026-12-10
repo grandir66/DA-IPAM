@@ -28,6 +28,8 @@ export interface QuadroTraffico {
   collector: CollectorQuadro[];
   apprendimento: ReteInApprendimento[];
   fonti_in_apprendimento: FonteInApprendimento[];
+  /** Quanti apparati mandano flussi a una sonda. */
+  apparati: number;
   /** Anomalie ancora «nuove», per gravità. */
   nuove: { alta: number; media: number; bassa: number };
 }
@@ -59,6 +61,7 @@ export function quadroTraffico(): QuadroTraffico {
         cidr: r.network_id === RETE_NESSUNA ? "" : reti.get(r.network_id)!.cidr,
         fino_al: r.fino_al,
       })),
+    apparati: (d.prepare("SELECT COUNT(*) AS n FROM traffico_apparati").get() as { n: number }).n,
     fonti_in_apprendimento: d.prepare(`
       SELECT c.nome AS collector, f.fonte, datetime(f.prima_vista, '+${GIORNI_APPRENDIMENTO} days') AS fino_al
       FROM traffico_fonti f JOIN traffico_collector c ON c.id = f.collector_id

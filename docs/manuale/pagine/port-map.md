@@ -1,8 +1,8 @@
 ---
 percorso: /port-map
 titolo: Porte degli switch — cosa c'è in rete e su quale porta sta
-versione: 0.9.1367
-aggiornata: 2026-12-01
+versione: 0.9.1532
+aggiornata: 2026-12-08
 ---
 
 ## A cosa serve
@@ -42,6 +42,9 @@ hypervisor). In fondo, **Non più letti**: gli apparati la cui tabella non arriv
 perché sono stati tolti dalla rete. Non entrano nei conti in cima; se non ci sono più, si cancellano da
 [Apparati](pagine/discovery.md). Accanto a ognuno, quante porte hanno qualcosa attaccato, oppure ▲ **letto il** giorno dell'ultima lettura se è vecchia, oppure ▲ **nessun dato**. Un clic sceglie
 l'apparato; a destra compaiono le sue porte, in ordine.
+
+In testa a **Switch e access point**, `tasto:download` **Esporta** scarica **Uso delle porte degli switch**: tutte le
+porte di tutti gli switch, anche le vuote; gli apparati non più letti restano fuori. Solo amministratori ([Esporta](../INTERFACCIA.md#esporta)).
 
 | Colonna | Che cosa dice |
 |---|---|

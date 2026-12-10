@@ -14,7 +14,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { PackagePlus } from "lucide-react";
 import { ClassificationEvidencePanel } from "@/components/shared/classification-evidence-panel";
 import { ClassificazioneApparato, CredenzialiAssegnate } from "@/components/devices/credenziali-assegnate";
 import { DeviceCredentialsTable } from "@/components/shared/device-credentials-table";
@@ -35,6 +34,7 @@ import { IpCollegati, SullaMappa } from "./dettagli/rete";
 import { SezioneSnmp } from "./dettagli/sistema";
 import { Riquadro } from "./riquadro";
 import { RiquadroAcquisizioneModulare } from "./acquisizione-modulare";
+import { RiquadroAsset } from "./riquadro-asset";
 import type { ContestoScheda } from "./contesto";
 
 /** Aggiunge l'host a LibreNMS (POST /api/integrations/librenms/host). Stessa chiamata del pulsante di «Dettagli» > Generale. */
@@ -220,21 +220,7 @@ function GestioneHost({ ctx }: { ctx: ContestoScheda }) {
           </div>
         </Riquadro>
         <div className="space-y-4">
-          {isAsset && asset ? (
-            <Riquadro titolo="Asset NIS2" azione={<span className="font-mono text-[13px]">{asset.asset_tag ?? `#${asset.id}`}</span>}>
-              <Button variant="link" size="sm" nativeButton={false} render={<Link href={`/inventory/${asset.id}`} />}>Apri l&apos;asset completo ›</Button>
-            </Riquadro>
-          ) : (
-            <Riquadro titolo="Asset NIS2">
-              <p className="mb-3 text-sm text-muted-foreground">Questo host non è ancora nell&apos;inventario NIS2.</p>
-              {isAdmin && (
-                <Button type="button" variant="outline" onClick={() => void creaAsset()}>
-                  <PackagePlus className="mr-2 h-4 w-4" />
-                  Crea asset NIS2
-                </Button>
-              )}
-            </Riquadro>
-          )}
+          <RiquadroAsset asset={isAsset ? asset : null} isAdmin={isAdmin} creaAsset={creaAsset} ricarica={ricarica} cosa="host" />
           <CollegamentiEsterni ctx={ctx} />
         </div>
       </div>
@@ -380,34 +366,7 @@ function GestioneApparato({ ctx }: { ctx: ContestoScheda }) {
           </div>
         </div>
         <div className="space-y-4">
-          {isAsset && asset ? (
-            <Riquadro titolo="Asset NIS2" azione={<span className="font-mono text-[13px]">{asset.asset_tag ?? `#${asset.id}`}</span>}>
-              <dl className="grid grid-cols-2 gap-3">
-                <Campo label="Categoria NIS2" value={asset.categoria_nis2} />
-                <Campo label="Criticità NIS2" value={asset.criticita_nis2} />
-                <Campo label="Categoria" value={asset.categoria} />
-                <Campo label="Stato" value={asset.stato} />
-                <Campo label="Sede" value={asset.sede} />
-                <Campo label="Reparto" value={asset.reparto} />
-                <Campo label="Posizione fisica" value={asset.posizione_fisica} />
-              </dl>
-              <div className="mt-3">
-                <Button variant="link" size="sm" nativeButton={false} render={<Link href={`/inventory/${asset.id}`} />}>
-                  Apri l&apos;asset completo ›
-                </Button>
-              </div>
-            </Riquadro>
-          ) : (
-            <Riquadro titolo="Asset NIS2">
-              <p className="mb-3 text-sm text-muted-foreground">Questo apparato non è ancora nell&apos;inventario NIS2.</p>
-              {isAdmin && (
-                <Button type="button" variant="outline" onClick={() => void creaAsset()}>
-                  <PackagePlus className="mr-2 h-4 w-4" />
-                  Crea asset NIS2
-                </Button>
-              )}
-            </Riquadro>
-          )}
+          <RiquadroAsset asset={isAsset ? asset : null} isAdmin={isAdmin} creaAsset={creaAsset} ricarica={ricarica} cosa="apparato" />
           <CollegamentiEsterni ctx={ctx} />
         </div>
       </div>

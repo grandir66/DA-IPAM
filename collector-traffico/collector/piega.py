@@ -36,11 +36,17 @@ def numero_proto(valore: object) -> int:
     return _PROTO.get(testo, 0)
 
 
-def da_pmacct(testo: str) -> list[dict]:
+def da_pmacct(testo) -> list[dict]:
     """Il file del plugin `print` di pmacct (un oggetto JSON per riga) nelle righe di `piega`.
-    Una riga che non si legge si salta: un file troncato non deve fermare il giro."""
+    Una riga che non si legge si salta: un file troncato non deve fermare il giro.
+    `testo`: una stringa, oppure il file aperto. Col file si legge una riga alla volta (10/12: sulla sonda che riceve
+    i flussi di tre apparati ogni file pesava 25-42 MB; tenerlo intero in memoria, e poi diviso in righe, costava tre
+    volte il file, e il tetto messo per non morire di memoria li scartava tutti)."""
     righe: list[dict] = []
-    for linea in testo.splitlines():
+    # Gli stessi indirizzi tornano in migliaia di righe: una copia sola di ogni stringa.
+    visti: dict[str, str] = {}
+    uno = visti.setdefault
+    for linea in (testo.splitlines() if isinstance(testo, str) else testo):
         linea = linea.strip()
         if not linea.startswith("{"):
             continue
@@ -51,9 +57,10 @@ def da_pmacct(testo: str) -> list[dict]:
         if not isinstance(o, dict) or "ip_src" not in o or "ip_dst" not in o:
             continue
         try:
+            src, dst = str(o["ip_src"]), str(o["ip_dst"])
             r = {
-                "src": str(o["ip_src"]),
-                "dst": str(o["ip_dst"]),
+                "src": uno(src, src),
+                "dst": uno(dst, dst),
                 "proto": numero_proto(o.get("ip_proto", 0)),
                 "sport": int(o.get("port_src", 0) or 0),
                 "dport": int(o.get("port_dst", 0) or 0),
@@ -62,15 +69,17 @@ def da_pmacct(testo: str) -> list[dict]:
             }
             # Solo nei flussi esportati dagli apparati (nfacctd, sfacctd): chi l'ha mandato e da dove a dove.
             if "peer_ip_src" in o:
-                r["apparato"] = str(o["peer_ip_src"])
+                app = str(o["peer_ip_src"])
+                r["apparato"] = uno(app, app)
                 r["if_in"] = int(o.get("iface_in", 0) or 0)
                 r["if_out"] = int(o.get("iface_out", 0) or 0)
                 r["versione"] = int(o.get("export_proto_version", 0) or 0)
                 r["campionamento"] = int(o.get("sampling_rate", 0) or 0)
                 # Indirizzi e porte dopo il NAT, se l'apparato li manda (firewall): vuoti o assenti = non tradotto.
                 if "post_nat_ip_src" in o or "post_nat_ip_dst" in o:
-                    r["nat_src"] = str(o.get("post_nat_ip_src") or "")
-                    r["nat_dst"] = str(o.get("post_nat_ip_dst") or "")
+                    ns, nd = str(o.get("post_nat_ip_src") or ""), str(o.get("post_nat_ip_dst") or "")
+                    r["nat_src"] = uno(ns, ns)
+                    r["nat_dst"] = uno(nd, nd)
                     r["nat_sport"] = int(o.get("post_nat_port_src", 0) or 0)
                     r["nat_dport"] = int(o.get("post_nat_port_dst", 0) or 0)
             righe.append(r)

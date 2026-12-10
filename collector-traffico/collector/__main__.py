@@ -4,6 +4,7 @@ Configurazione da variabili d'ambiente (systemd le carica da /etc/collector-traf
 MIRROR_IF, RETI_INTERNE (aggiunte, separate da virgola), MIRROR_DOPPIO=1, NOME, DATI, CONF,
 FLUSSI (no | netflow | sflow | netflow,sflow) ed ESPORTATORI (gli apparati ammessi a mandare flussi, separati da virgola),
 SONDE_NOTE (indirizzi che scandiscono per mestiere, separati da virgola: il loro traffico non si conta),
+SURICATA (1 = avvisi di Suricata da DATI/suricata, solo con PROFILO=avanzato),
 PROFILO (avanzato = registri di Zeek in DATI/zeek; leggero = file di pmacct in DATI/in).
 """
 from __future__ import annotations
@@ -16,7 +17,7 @@ import sys
 import threading
 import time
 
-from . import api, apparati, archivio, piega, zeek_adattatore
+from . import api, apparati, archivio, eve_adattatore, piega, regole, zeek_adattatore
 
 OGNI_S = 30
 # Un file più giovane di così può essere ancora in scrittura da parte di pmacct.
@@ -24,7 +25,10 @@ FERMO_DA_S = 5
 # 05/12: un file di flussi da 71 MB (picco dei firewall del 04/12 alle 09:02) superava il tetto di memoria del servizio
 # (256 MB): il processo moriva a ogni avvio sullo stesso file e per 16 ore non ha elaborato più niente. Un file più
 # grande di così si mette da parte in `scartati/`, si conta nello stato e si dice nel log; gli altri vanno avanti.
-FILE_MASSIMO_BYTE = 24 * 1024 * 1024
+# 10/12: il tetto di 24 MB scartava tutti i file della sonda che riceve tre apparati (25-42 MB l'uno, 72 su 72 in sei ore).
+# Ora il file si legge una riga alla volta: misurato su un file vero da 38 MB, 74 MB di picco invece di 149. A 56 MB
+# il picco resta sui 110 MB, dentro il tetto del servizio.
+FILE_MASSIMO_BYTE = 56 * 1024 * 1024
 _ORA_NEL_NOME = re.compile(r"(\d{8})-(\d{6})")
 
 
@@ -87,7 +91,7 @@ def giro(db, cartella_in: str, reti: list[str], doppio: bool, adesso: float | No
                       file=sys.stderr, flush=True)
                 continue
             with open(percorso, encoding="utf-8", errors="replace") as f:
-                righe = piega.da_pmacct(f.read())
+                righe = piega.da_pmacct(f)
             if fonte != "mirror" and any("apparato" in r for r in righe):
                 if esportatori is not None:
                     righe, rifiutate = apparati.solo_ammessi(righe, esportatori)
@@ -136,6 +140,30 @@ def versione_motore(profilo: str) -> tuple[str, str]:
     return ("zeek" if profilo == "avanzato" else "pmacct"), (m.group(1) if m else "")
 
 
+def versione_suricata() -> str:
+    """Da `suricata -V`, letta una volta all'avvio; stringa vuota se il comando non c'è."""
+    try:
+        uscita = subprocess.run(["/usr/bin/suricata", "-V"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    m = re.search(r"(\d+\.\d+(?:\.\d+)?)", uscita)
+    return m.group(1) if m else ""
+
+
+def crea_api(dati: str, percorso_db: str, gettone: str, gettone_scrittura: str, avviato: str, *,
+             certificato: str | None, chiave: str | None, indirizzo: str, porta: int):
+    """Il server dell'API come lo vuole la produzione. La cartella dei valori riservati è `<dati>/riservati`: la stessa
+    che crea `installa.sh` e che legge `collector-ascolto`; senza passarla le rotte della chiave rispondono sempre 404
+    (la revisione del 09/12: la funzione non si sarebbe potuta accendere)."""
+    return api.crea_server(
+        percorso_db, gettone, os.environ.get("NOME", os.uname().nodename), avviato,
+        indirizzo=indirizzo, porta=porta, certificato=certificato, chiave=chiave,
+        gettone_scrittura=gettone_scrittura, cartella_regole=os.path.join(dati, "regole"),
+        cartella_stato=os.environ.get("STATO_REGOLE", "/var/lib/collector-regole"),
+        cartella_riservati=os.path.join(dati, "riservati"),
+    )
+
+
 def main() -> int:
     dati = os.environ.get("DATI", "/var/lib/collector-traffico")
     conf = os.environ.get("CONF", "/etc/collector-traffico")
@@ -161,6 +189,18 @@ def main() -> int:
         print("collector: gettone vuoto, non parto", file=sys.stderr)
         return 1
 
+    # Gettone di SCRITTURA (regole di Suricata da IPAM): un file a parte. Manca o è vuoto = nessuna rotta di scrittura (404).
+    try:
+        with open(os.path.join(conf, "gettone-scrittura"), encoding="utf-8") as f:
+            gettone_scrittura = f.read().strip()
+    except OSError:
+        gettone_scrittura = ""
+    cartella_regole = os.path.join(dati, "regole")
+    if gettone_scrittura:
+        os.makedirs(cartella_regole, exist_ok=True)
+        # lo stato sta in una cartella di root (`/var/lib/collector-regole`): l'API lo legge e basta; un `in_applicazione`
+        # morto lo corregge l'applicatore al giro dopo, e intanto l'API lo racconta già come «interrotta»
+
     profilo = os.environ.get("PROFILO", "leggero")
     cartella_zeek = os.path.join(dati, "zeek")
     percorso_db = os.path.join(dati, "collector.db")
@@ -172,16 +212,18 @@ def main() -> int:
     archivio.metti_stato(db, "profilo", profilo)
     archivio.metti_stato(db, "motore", motore)
     archivio.metti_stato(db, "versione_motore", versione)
-    srv = api.crea_server(
-        percorso_db, gettone, os.environ.get("NOME", os.uname().nodename), avviato,
-        indirizzo=os.environ.get("ASCOLTA", "0.0.0.0"), porta=int(os.environ.get("PORTA", api.PORTA)),
-        certificato=os.path.join(conf, "cert.pem"), chiave=os.path.join(conf, "chiave.pem"),
-    )
+    archivio.metti_stato(db, "versione_suricata", versione_suricata())
+    cartella_suricata = os.path.join(dati, "suricata")
+    srv = crea_api(dati, percorso_db, gettone, gettone_scrittura, avviato, certificato=os.path.join(conf, "cert.pem"),
+                   chiave=os.path.join(conf, "chiave.pem"), indirizzo=os.environ.get("ASCOLTA", "0.0.0.0"),
+                   porta=int(os.environ.get("PORTA", api.PORTA)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     print(f"collector: avviato, scheda in mirror {'presente' if scheda else 'NON configurata'}, "
           f"flussi dagli apparati {'/'.join(flussi) if flussi else 'spenti'} ({len(esportatori)} dichiarati)", flush=True)
 
     ultimo_sfoltimento = 0.0
+    file_regole = os.environ.get("FILE_REGOLE", "/var/lib/suricata/rules/suricata.rules")
+    ultima_data_regole = ""
     while True:
         try:
             if profilo == "avanzato":
@@ -191,6 +233,25 @@ def main() -> int:
                                     esportatori=esportatori, solo_fonti=flussi)
             else:
                 scritte = giro(db, cartella_in, reti, doppio, tetto_esterni=tetto_esterni, sonde=sonde, esportatori=esportatori)
+            # Gli avvisi di Suricata hanno il loro giro: un guasto lì non ferma Zeek e le coppie.
+            if profilo == "avanzato" and os.environ.get("SURICATA", "0") == "1" and os.path.isdir(cartella_suricata):
+                try:
+                    eve_adattatore.gira(db, cartella_suricata)
+                except Exception as e:
+                    print(f"collector: giro degli avvisi fallito ({type(e).__name__})", file=sys.stderr, flush=True)
+            # Le firme: si rilegge suricata.rules solo quando cambia la sua data di modifica.
+            if profilo == "avanzato" and os.environ.get("SURICATA", "0") == "1":
+                try:
+                    data = str(os.stat(file_regole).st_mtime_ns)
+                    if data != ultima_data_regole:
+                        priorita = regole.priorita_classtype(os.environ.get("CLASSIFICATION", "/etc/suricata/classification.config"))
+                        nuove, spente = archivio.aggiorna_firme(db, regole.leggi_firme(file_regole, priorita))
+                        ultima_data_regole = data
+                        print(f"collector: firme riallineate ({nuove} nuove o cambiate, {spente} sparite)", flush=True)
+                except FileNotFoundError:
+                    pass  # ancora nessuna scarica di regole
+                except Exception as e:
+                    print(f"collector: lettura delle firme fallita ({type(e).__name__})", file=sys.stderr, flush=True)
             if scritte:
                 print(f"collector: {scritte} coppie archiviate", flush=True)
             if profilo == "avanzato":

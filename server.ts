@@ -11,6 +11,7 @@ import { resolveDataDir } from "./src/lib/data-dir";
 import { controlloVolume } from "./src/lib/volume-richiesto";
 import { indirizzoAscolto } from "./src/lib/ascolto";
 import { avviaPrecarica, preparaChiavePrecarica } from "./src/lib/precarica-avvio";
+import { dimenticaElenchi } from "./src/lib/memoria-breve";
 
 // ── Tipo d'installazione (ADR 0037): prima dei segreti, di Next e dello scheduler.
 // Assente = installazione com'è oggi; un valore sconosciuto non parte.
@@ -67,6 +68,16 @@ const port = parseInt(process.env.PORT || "3001", 10);
 // Chiave del preriscaldamento della Dashboard: nel processo prima che parta Next (05/12/2026).
 preparaChiavePrecarica();
 const app = next({ dev, hostname, port });
+
+// Gli elenchi tenuti un minuto in memoria (Subnet, Apparati, Traffico) si buttano appena una richiesta che scrive
+// ha risposto: chi ha modificato qualcosa rivede subito l'elenco vero (08/12/2026).
+function dopoUnaScrittura(req: { method?: string; url?: string }, res: { on(evento: "finish", f: () => void): unknown }): void {
+  const metodo = req.method ?? "GET";
+  if (metodo === "GET" || metodo === "HEAD" || metodo === "OPTIONS") return;
+  const url = req.url ?? "";
+  if (!url.startsWith("/api/") || url.startsWith("/api/interno/") || url.startsWith("/api/auth/")) return;
+  res.on("finish", dimenticaElenchi);
+}
 const handle = app.getRequestHandler();
 
 app.prepare().then(() => {
@@ -80,6 +91,7 @@ app.prepare().then(() => {
         key: readFileSync(tlsKey),
       };
       const httpsServer = createSecureServer(options, (req, res) => {
+        dopoUnaScrittura(req, res);
         handle(req, res);
       });
       attachSshTerminalWs(httpsServer); // terminale SSH web (/ws/ssh)
@@ -112,6 +124,7 @@ app.prepare().then(() => {
 
   function startHttp() {
     const httpServer = createServer((req, res) => {
+      dopoUnaScrittura(req, res);
       handle(req, res);
     });
     attachSshTerminalWs(httpServer); // terminale SSH web (/ws/ssh)

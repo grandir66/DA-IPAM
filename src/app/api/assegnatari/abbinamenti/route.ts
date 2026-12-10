@@ -9,7 +9,7 @@ import { requireAdmin, requireAuth, isAuthError } from "@/lib/api-auth";
 import { withTenantFromSession } from "@/lib/api-tenant";
 import { schemaAssegnatariAdPresente } from "@/lib/db-tenant";
 import { dbCliente } from "@/lib/assegnatari/db";
-import { CATEGORIE_NUOVO_ASSET, confermaAbbinamenti, elencoAbbinamenti } from "@/lib/assegnatari/abbinamenti";
+import { CATEGORIE_NUOVO_ASSET, confermaAbbinamenti, confermaDaApparati, elencoAbbinamenti } from "@/lib/assegnatari/abbinamenti";
 
 const SCHEMA_ASSENTE = "Lo schema degli assegnatari da AD non è aggiornato su questa istanza: vedi il journal del servizio";
 
@@ -51,11 +51,27 @@ const Corpo = z.object({
   })).min(1).max(2000),
 });
 
+const DaApparati = z.object({ daApparati: z.array(z.number().int().positive()).min(1).max(5000) });
+
 export async function POST(request: Request) {
   return withTenantFromSession(async () => {
     const auth = await requireAdmin();
     if (isAuthError(auth)) return auth;
-    const p = Corpo.safeParse(await request.json().catch(() => null));
+    const corpo: unknown = await request.json().catch(() => null);
+    // Da Apparati (08/12/2026): solo le righe scelte, si confermano le proposte chiare.
+    const da = DaApparati.safeParse(corpo);
+    if (da.success) {
+      try {
+        const db = dbCliente();
+        if (!schemaAssegnatariAdPresente(db)) return NextResponse.json({ error: SCHEMA_ASSENTE }, { status: 503 });
+        const utente = auth.user?.id ? Number(auth.user.id) : null;
+        return NextResponse.json(confermaDaApparati(db, da.data.daApparati, utente));
+      } catch (e) {
+        console.error("[assegnatari] conferma da Apparati:", e);
+        return NextResponse.json({ error: "Conferma non riuscita: niente è stato scritto" }, { status: 500 });
+      }
+    }
+    const p = Corpo.safeParse(corpo);
     if (!p.success) return NextResponse.json({ error: p.error.issues[0]?.message ?? "Selezione non valida" }, { status: 400 });
     try {
       const db = dbCliente();

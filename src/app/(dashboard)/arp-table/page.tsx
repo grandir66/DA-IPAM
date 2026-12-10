@@ -35,12 +35,25 @@ import type { Network } from "@/types";
 import { useClientTableSort } from "@/hooks/use-table-sort";
 import { SortableTableHead } from "@/components/shared/sortable-table-head";
 import { SoloAdmin } from "@/components/shared/solo-admin";
+import { EsportaElenco, dataOraReport, type ColonnaEsporta } from "@/components/shared/esporta-elenco";
 
 /** Tetto della lista: oltre, la pagina lo dice (UI-5) invece di tagliare in silenzio. */
 const ARP_LIMIT = 500;
 
 /** Da chi arriva una riga, a parole: le sigle (ARP, DHCP) restano nella colonna. */
 const FONTE_A_PAROLE: Record<string, string> = { arp: "router", switch: "switch", dhcp: "DHCP", host: "scansioni" };
+const ORDINE_REPORT: Record<string, string> = { mac_display: "MAC", ip: "IP", source: "Fonte", network_name: "Rete", hostname: "Nome", vendor: "Produttore", last_seen: "Visto l'ultima volta", previous_ip: "IP precedente" };
+const COLONNE_REPORT: ColonnaEsporta<MacIpMapping>[] = [
+  { titolo: "MAC", mono: true, valore: (m) => m.mac_display },
+  { titolo: "IP", mono: true, valore: (m) => m.ip },
+  { titolo: "IP precedente", mono: true, valore: (m) => m.previous_ip },
+  { titolo: "Nome", valore: (m) => m.hostname },
+  { titolo: "Produttore", valore: (m) => m.vendor },
+  { titolo: "Rete", valore: (m) => m.network_name },
+  { titolo: "Letto da", valore: (m) => [FONTE_A_PAROLE[m.source] ?? m.source, m.source_device_name].filter(Boolean).join(": ") },
+  { titolo: "Visto la prima volta", valore: (m) => dataOraReport(m.first_seen) },
+  { titolo: "Visto l'ultima volta", valore: (m) => dataOraReport(m.last_seen) },
+];
 const GIORNO = 24 * 3600 * 1000;
 /** L'ultima lettura è più vecchia di un giorno? Fuori dal componente: legge l'ora. */
 const letturaVecchia = (s: string): boolean => Date.now() - parseDbDate(s).getTime() > GIORNO;
@@ -263,6 +276,20 @@ export default function ArpTablePage() {
                 {polling ? "Poll…" : "Forza poll router"}
               </Button>
               </SoloAdmin>
+              <EsportaElenco
+                titolo="Indirizzi e MAC"
+                nomeFile="indirizzi-mac"
+                colonne={COLONNE_REPORT}
+                righe={sortedMappings}
+                filtri={[
+                  q.trim() && `Ricerca: «${q.trim()}»`,
+                  networkId && `Rete: ${networks.find((n) => String(n.id) === networkId)?.name ?? networkId}`,
+                  source && `Fonte: ${FONTE_A_PAROLE[source] ?? source}`,
+                  soloCambiati && "Solo chi ha cambiato IP",
+                  truncated && `Elenco fermo alle prime ${ARP_LIMIT.toLocaleString("it-IT")} righe: restringi i filtri per averle tutte`,
+                ]}
+                ordinamento={sortColumn ? `${ORDINE_REPORT[sortColumn] ?? sortColumn}, ${sortDirection === "asc" ? "crescente" : "decrescente"}` : null}
+              />
               <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/arp-table/trunk" />} title="VLAN e MAC visti dal sensore sulla porta trunk">
                 VLAN dal trunk
               </Button>

@@ -1,0 +1,28 @@
+[Unit]
+Description=Collector di traffico: Suricata 8 (solo ascolto, profilo avanzato su Debian 13)
+After=network.target
+PartOf=collector-traffico.service
+
+[Service]
+EnvironmentFile=/etc/collector-traffico/collector.env
+# Parte solo col profilo avanzato, con SURICATA=1 e mai mentre il freno sul disco e' tirato (stesso segno di Zeek:
+# zeek-freno, tirato da zeek-freno.timer). La scheda in mirror e' MIRROR_IF in collector.env (l'installatore la scrive cosi').
+ExecCondition=/bin/sh -c 'test "${PROFILO}" = avanzato && test "${SURICATA}" = 1 && test ! -e /var/lib/collector-traffico/zeek-freno'
+# La scheda in mirror non ha indirizzo e non trasmette: niente IPv6, niente ARP.
+ExecStartPre=/bin/sh -c 'test -n "${MIRROR_IF}"'
+ExecStartPre=/sbin/sysctl -q -w net.ipv6.conf.${MIRROR_IF}.disable_ipv6=1
+ExecStartPre=/sbin/ip link set dev ${MIRROR_IF} arp off promisc on up
+# HOME_NET e soglie scelti da IPAM stanno in scelte/home_net.yaml (li scrive l'applicatore delle regole, solo dopo
+# `suricata -T`); se il file non c'e' si parte con la configurazione di serie. `$$` e' il dollaro per la shell di sh -c.
+ExecStart=/bin/sh -c 'H=/etc/collector-traffico/suricata/scelte/home_net.yaml; if [ -s "$$H" ]; then exec /usr/bin/suricata -c /etc/suricata/suricata.yaml --include /etc/collector-traffico/suricata/sonda.yaml --include "$$H" --af-packet=${MIRROR_IF}; else exec /usr/bin/suricata -c /etc/suricata/suricata.yaml --include /etc/collector-traffico/suricata/sonda.yaml --af-packet=${MIRROR_IF}; fi'
+# eve-*.json: proprietario suricata, gruppo collector. UMask 0027 = file 640 (il gruppo li legge); la cartella e' 2770,
+# cosi' il collector puo' cancellarli dopo la lettura. Suricata ruota da solo (rotate-interval); l'ora nel nome e' UTC.
+Environment=TZ=UTC
+UMask=0027
+Restart=on-failure
+RestartSec=10
+Nice=5
+MemoryMax=2000M
+
+[Install]
+WantedBy=multi-user.target

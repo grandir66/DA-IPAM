@@ -227,6 +227,8 @@ export interface Credential {
   encrypted_auth_key: string | null;
   auth_protocol: string | null;
   encrypted_priv_key: string | null;
+  /** da-vault passo 6: percorso del segreto in DA-Link; con DA_VAULT_DALINK=1 le colonne cifrate sono vuote (09/12/2026). */
+  credential_ref?: string | null;
   priv_protocol: string | null;
   security_level: string | null;
   /** Porta propria (tappa 1 credenziali): null = porta standard del protocollo. */

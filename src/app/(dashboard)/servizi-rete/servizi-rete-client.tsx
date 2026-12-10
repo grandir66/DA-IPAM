@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { LoadError } from "@/components/shared/load-error";
 import { Pagination } from "@/components/shared/pagination";
 import { BadgeGravita, BarraStato, DatoDettaglio, Etichetta, InCorso, Legenda, Pannello, TempoRelativo, Vuoto } from "@/components/shared/console";
+import { EsportaElenco, dataOraReport, leggiTuttePagine, type ColonnaEsporta } from "@/components/shared/esporta-elenco";
 import { BottoneCopia } from "@/components/shared/copia";
 import { BadgeTriage, EditorTriage } from "@/components/shared/triage-riga";
 import { useParteGuida } from "@/components/shared/parte-guida";
@@ -33,6 +34,20 @@ interface Rete {
 }
 
 const PER_PAGINA = 100;
+const COLONNE_REPORT: ColonnaEsporta<ServizioVista>[] = [
+  { titolo: "Host", valore: (x) => x.hostname },
+  { titolo: "IP", mono: true, valore: (x) => x.ip },
+  { titolo: "Rete", valore: (x) => x.rete },
+  { titolo: "Porta", mono: true, valore: (x) => `${x.porta}/${x.protocollo}` },
+  { titolo: "Servizio", valore: (x) => x.nome },
+  { titolo: "Prodotto", valore: (x) => [x.prodotto, x.versione].filter(Boolean).join(" ") },
+  { titolo: "Riconosciuto da", valore: (x) => (x.metodo ? METODI[x.metodo]?.testo ?? x.metodo : null) },
+  { titolo: "Segnali", valore: (x) => x.segnali.map((g) => NOME_SEGNALE[g]).join(", ") },
+  { titolo: "Certificato", valore: (x) => x.certificato },
+  { titolo: "Rilievi", allinea: "dx", valore: (x) => x.rilievi.length || null },
+  { titolo: "Visto la prima volta", valore: (x) => dataOraReport(x.primo_visto) },
+  { titolo: "Visto l'ultima volta", valore: (x) => dataOraReport(x.ultimo_visto) },
+];
 /** Quanti servizi si leggono aprendo un gruppo: il resto si vede con «Apri l'elenco». */
 const PER_GRUPPO = 25;
 
@@ -766,7 +781,17 @@ export function ServiziReteClient({
         titolo={vista === "servizio" ? "Porte e servizi" : `Per ${NOME_GRUPPO[vista].split(" ")[0].toLowerCase()}`}
         conteggio={dati.totale}
         corpoClassName="p-0"
-        azioni={
+        azioni={<>
+          <EsportaElenco<ServizioVista>
+            titolo="Porte e servizi di rete"
+            nomeFile="servizi-rete"
+            colonne={COLONNE_REPORT}
+            righe={() => leggiTuttePagine<ServizioVista>(
+              (pag) => { const sp = parametri(filtri); sp.set("page", String(pag)); sp.set("limit", "500"); return `/api/servizi-rete?${sp}`; },
+              (json) => { const d = json as Dati; return { righe: d.righe, totale: d.totale }; },
+            )}
+            filtri={scelti.map((f) => f.testo)}
+          />
           <div className="relative">
             <Search className="pointer-events-none absolute left-2 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -779,7 +804,7 @@ export function ServiziReteClient({
               }}
             />
           </div>
-        }
+        </>}
         piede={<Legenda voci={Object.entries(METODI).map(([, m]) => ({ classe: m.classe, testo: `${m.segno} ${m.testo}: ${m.spiega}` }))} />}
       >
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-3 py-2 text-[13px]">

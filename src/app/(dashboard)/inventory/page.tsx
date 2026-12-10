@@ -5,7 +5,8 @@ import { parseDbDate } from "@/lib/db-date";
 import { fetchJson } from "@/lib/fetch-json";
 import { LoadError } from "@/components/shared/load-error";
 
-import { useEffect, useState, useCallback } from "react";
+import { Suspense, useEffect, useState, useCallback } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "@/components/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -39,11 +40,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Package, Search, Pencil, ExternalLink, RefreshCw, Download, ChevronDown, X, Loader2, Save, Shield } from "lucide-react";
+import { Package, Search, Pencil, ExternalLink, RefreshCw, ChevronDown, X, Loader2, Save, Shield } from "lucide-react";
 import { toast } from "sonner";
 import type { InventoryAsset } from "@/types";
 import { InventoryViewToggle } from "@/components/inventory/inventory-view-toggle";
 import { useInventoryViewMode } from "@/lib/inventory/inventory-view-mode";
+import { EsportaElenco, scaricaDalServer, type ColonnaEsporta } from "@/components/shared/esporta-elenco";
+import { RegolaAssetRiquadro } from "@/components/inventory/regola-asset-riquadro";
 
 const CATEGORIE: (InventoryAsset["categoria"])[] = [
   "Desktop", "Laptop", "Server", "Switch", "Firewall", "NAS", "Stampante",
@@ -97,9 +100,58 @@ const INVENTORY_LIMIT_GAPS = 1000;
 
 type InventoryRow = InventoryAsset & { network_device_name?: string; host_ip?: string; assignee_name?: string };
 
+const giornoReport = (d: string | null) => (d ? parseDbDate(d).toLocaleDateString("it-IT") : "");
+const siNo = (v: number | null | undefined) => (v ? "Sì" : "No");
+
+/** Report dell'elenco: le colonne della vista NIS2, come a schermo. */
+const COLONNE_REPORT_NIS2: ColonnaEsporta<InventoryRow>[] = [
+  { titolo: "Asset tag", valore: (a) => a.asset_tag },
+  { titolo: "Prodotto", valore: (a) => a.nome_prodotto ?? a.hostname ?? a.marca },
+  { titolo: "Categoria", valore: (a) => a.categoria },
+  { titolo: "Proprietario", valore: (a) => a.assignee_name },
+  { titolo: "Classificazione dei dati", valore: (a) => a.classificazione_dati },
+  { titolo: "Categoria NIS2", valore: (a) => a.categoria_nis2 },
+  { titolo: "Criticità NIS2", valore: (a) => a.criticita_nis2 },
+  { titolo: "Nel perimetro NIS2", valore: (a) => siNo(a.in_scope_nis2) },
+  { titolo: "Stato", valore: (a) => a.stato },
+  { titolo: "Fine supporto", valore: (a) => giornoReport(a.fine_supporto) },
+];
+
+/** Report dell'elenco: le colonne della vista completa. Niente prezzi né dati contabili: quelli stanno nel tracciato ITAM. */
+const COLONNE_REPORT_ITAM: ColonnaEsporta<InventoryRow>[] = [
+  { titolo: "Asset tag", valore: (a) => a.asset_tag },
+  { titolo: "Numero di serie", valore: (a) => a.serial_number, mono: true },
+  { titolo: "Prodotto", valore: (a) => a.nome_prodotto ?? a.marca },
+  { titolo: "Marca", valore: (a) => a.marca },
+  { titolo: "Modello", valore: (a) => a.modello },
+  { titolo: "Categoria", valore: (a) => a.categoria },
+  { titolo: "Collegato a", valore: (a) => a.network_device_name ?? a.host_ip ?? a.hostname },
+  { titolo: "IP", valore: (a) => a.ip_address ?? a.host_ip, mono: true },
+  { titolo: "Assegnatario", valore: (a) => a.assignee_name },
+  { titolo: "Sede", valore: (a) => a.sede },
+  { titolo: "Stato", valore: (a) => a.stato },
+  { titolo: "Fine garanzia", valore: (a) => giornoReport(a.fine_garanzia) },
+];
+
+// useSearchParams vuole un Suspense attorno: la vista arriva dal menu (`?vista=nis2` | `?vista=completa`, 08/12/2026).
 export default function InventoryPage() {
+  return (
+    <Suspense fallback={null}>
+      <InventoryPageContenuto />
+    </Suspense>
+  );
+}
+
+function InventoryPageContenuto() {
   const eAdmin = useEAdmin();
-  const { viewMode, setViewMode, isNis2View, hydrated } = useInventoryViewMode();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { viewMode, setViewMode: ricordaVista, isNis2View, hydrated } = useInventoryViewMode(searchParams.get("vista"));
+  // Cambiando vista col selettore cambia anche l'indirizzo, così si accende la voce giusta del menu.
+  const setViewMode = (m: typeof viewMode) => {
+    ricordaVista(m);
+    router.replace(`/inventory?vista=${m === "nis2" ? "nis2" : "completa"}`);
+  };
   const [assets, setAssets] = useState<InventoryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -316,21 +368,26 @@ export default function InventoryPage() {
     }
   }
 
-  function handleExport() {
+  /** Lo scarico del server (tracciato ITAM, NIS2 o audit), coi filtri della pagina. */
+  function scaricaTracciato(formato: "itam" | "nis2" | "nis2-audit") {
     const params = new URLSearchParams();
-    if (categoria) params.set("categoria", categoria);
-    if (stato) params.set("stato", stato);
-    if (scopeNis2) params.set("in_scope_nis2", scopeNis2);
+    if (formato === "nis2-audit") {
+      params.set("in_scope_nis2", "1");
+    } else {
+      if (categoria) params.set("categoria", categoria);
+      if (stato) params.set("stato", stato);
+      if (scopeNis2) params.set("in_scope_nis2", scopeNis2);
+    }
     params.set("limit", "2000");
-    params.set("format", isNis2View ? "nis2" : "itam");
-    window.open(`/api/inventory/export?${params}`, "_blank");
+    params.set("format", formato);
+    return scaricaDalServer(`/api/inventory/export?${params}`, { nomeRipiego: `inventario-${formato}.csv` });
   }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Inventario asset</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{isNis2View ? "Inventario NIS2" : "Asset"}</h1>
           <p className="text-muted-foreground mt-1">
             {isNis2View
               ? "Vista NIS2: solo i campi rilevanti per compliance e audit."
@@ -341,6 +398,8 @@ export default function InventoryPage() {
           <InventoryViewToggle viewMode={viewMode} onViewModeChange={setViewMode} />
         )}
       </div>
+
+      {hydrated && !isNis2View && <RegolaAssetRiquadro eAdmin={eAdmin} onCreati={() => fetchAssets()} />}
 
       {isNis2View && gapSummary && gapSummary.total_in_scope > 0 && (
         <div className={`rounded-md border p-3 ${gapSummary.total_with_gaps > 0 ? "bg-amber-500/10 border-amber-500/40" : "bg-emerald-500/10 border-emerald-500/40"}`}>
@@ -368,15 +427,6 @@ export default function InventoryPage() {
             )}
             <Button variant="outline" size="sm" className="ml-auto" onClick={() => setOnlyWithGaps((v) => !v)}>
               {onlyWithGaps ? "Mostra tutti" : "Solo con gap"}
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => {
-              const params = new URLSearchParams();
-              params.set("format", "nis2-audit");
-              params.set("in_scope_nis2", "1");
-              params.set("limit", "2000");
-              window.open(`/api/inventory/export?${params}`, "_blank");
-            }} disabled={!eAdmin} title={eAdmin ? undefined : "Le esportazioni le scarica solo un amministratore"}>
-              Export audit
             </Button>
           </div>
         </div>
@@ -411,9 +461,27 @@ export default function InventoryPage() {
                 </DropdownMenuContent>
               </DropdownMenu>
               )}
-              <Button variant="outline" size="icon" onClick={handleExport} disabled={!eAdmin} title={!eAdmin ? "Le esportazioni le scarica solo un amministratore" : isNis2View ? "Esporta CSV NIS2" : "Esporta CSV ITAM"}>
-                <Download className="h-4 w-4" />
-              </Button>
+              {/* Riccardo, 09/12/2026: un solo «Esporta», con dentro anche i tracciati che prima avevano il loro pulsante. */}
+              <EsportaElenco<InventoryRow>
+                compatto
+                titolo={isNis2View ? "Inventario degli asset (NIS2)" : "Inventario degli asset"}
+                nomeFile={isNis2View ? "inventario-nis2" : "inventario"}
+                colonne={isNis2View ? COLONNE_REPORT_NIS2 : COLONNE_REPORT_ITAM}
+                righe={visibleAssets}
+                filtri={[
+                  q.trim() && `Ricerca: ${q.trim()}`,
+                  categoria && `Categoria: ${categoria}`,
+                  stato && `Stato: ${stato}`,
+                  scopeNis2 && `Perimetro NIS2: ${scopeNis2 === "1" ? "sì" : "no"}`,
+                  onlyWithGaps && "Solo con lacune",
+                  truncated && `Elenco fermato alle prime ${shownLimit} righe`,
+                ]}
+                altreVoci={[
+                  { etichetta: "Tracciato ITAM", nota: "ogni campo, anche contabile", azione: () => scaricaTracciato("itam") },
+                  { etichetta: "Tracciato NIS2", nota: "i campi del registro", azione: () => scaricaTracciato("nis2") },
+                  { etichetta: "Audit NIS2", nota: "asset nel perimetro, con le lacune", azione: () => scaricaTracciato("nis2-audit") },
+                ]}
+              />
               <div className="relative">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input

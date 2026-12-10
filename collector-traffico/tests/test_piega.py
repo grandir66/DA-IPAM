@@ -54,6 +54,17 @@ class Piega(unittest.TestCase):
         c = piega([riga("100.64.0.1", "100.64.0.2", 6, 50000, 22)], RETI + ["100.64.0.0/10"])
         self.assertEqual(c[0]["server"], "100.64.0.2")
 
+    def test_da_pmacct_dal_file_aperto_come_dal_testo(self):
+        # 10/12: i file grossi si leggono una riga alla volta; il risultato deve essere lo stesso del testo intero.
+        import io
+        testo = "\n".join([
+            '{"ip_src": "192.168.99.10", "ip_dst": "192.168.99.221", "ip_proto": "tcp", "port_src": 51000, "port_dst": 502, "bytes": 300, "packets": 3}',
+            "riga storta", "",
+            '{"peer_ip_src": "192.0.2.1", "ip_src": "192.168.99.10", "ip_dst": "198.51.100.7", "ip_proto": "udp", "port_src": 40000, "port_dst": 53, "bytes": 90, "packets": 1, "iface_in": 2, "iface_out": 3}',
+        ]) + "\n"
+        self.assertEqual(da_pmacct(io.StringIO(testo)), da_pmacct(testo))
+        self.assertEqual(len(da_pmacct(io.StringIO(testo))), 2)
+
     def test_da_pmacct(self):
         testo = ('{"event_type": "purge", "ip_src": "192.168.99.10", "ip_dst": "192.168.99.221", "ip_proto": "tcp",'
                  ' "port_src": 51000, "port_dst": 502, "packets": 3, "bytes": 300}\n'

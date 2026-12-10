@@ -1,8 +1,8 @@
 ---
 percorso: /networks
 titolo: Subnet — le reti che DA-IPAM tiene d'occhio
-versione: 0.9.1367
-aggiornata: 2026-12-01
+versione: 0.9.1532
+aggiornata: 2026-12-08
 ---
 
 ## A cosa serve
@@ -30,6 +30,9 @@ Una riga sola, da sinistra a destra:
    che lascia le reti con almeno un host che non risponde.
 5. **Da confermare** col numero, in giallo: apre le [reti viste, da confermare](#proposte). C'è solo se ce ne sono.
 6. `tasto:plus` **Aggiungi Rete**: apre la finestra [Nuova Rete](#nuova-rete).
+
+Nella stessa riga, `tasto:download` **Esporta** scarica l'elenco delle reti in PDF o CSV. Solo amministratori
+([Esporta](../INTERFACCIA.md#esporta)).
 
 ## La vista Mappa {#mappa}
 

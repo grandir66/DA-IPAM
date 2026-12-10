@@ -49,6 +49,7 @@ export async function leggiMonitoring(c: ContestoCliente): Promise<EsitoMonitori
         etaS: l.centro.etaS,
         vecchio: l.centro.vecchio,
         lettoAlle: l.centro.cliente.letto_alle ?? null,
+        grafana: l.centro.cliente.grafana ?? null,
       }),
     };
   });

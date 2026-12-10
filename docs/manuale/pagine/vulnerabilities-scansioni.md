@@ -1,8 +1,8 @@
 ---
 percorso: /vulnerabilities/scansioni
 titolo: VA — lanciare e pianificare le scansioni di vulnerabilità
-versione: 0.9.1367
-aggiornata: 2026-11-26
+versione: 0.9.1532
+aggiornata: 2026-12-09
 ---
 
 ## A cosa serve
@@ -12,8 +12,9 @@ scansione dell'istanza. Si sceglie cosa scansionare, quanto a fondo e quando; l'
 in [Findings](pagine/vulnerabilities.md). La pagina tiene conto degli **impianti** (PLC, HMI, apparati di campo,
 IoT): una scansione può fermarli, quindi di serie restano fuori e si includono solo con un consenso scritto.
 
-Si arriva dalla voce **VA** del menu, schede sotto **Nuova scansione**. La prima scheda della voce è il
-[rapporto](pagine/vulnerabilities-scansioni-rapporto.md) di ciò che le scansioni hanno trovato. Schede, tabelle e ricerca funzionano come altrove:
+Si arriva dal gruppo **VA** del menu, voce **Nuova scansione**. Nello stesso gruppo ci sono
+[Rapporto](pagine/vulnerabilities-scansioni-rapporto.md) (ciò che le scansioni hanno trovato), **Pianificate e ultime**
+e **Registro impianti**. Schede, tabelle e ricerca funzionano come altrove:
 vedi le [parti comuni dell'interfaccia](../INTERFACCIA.md).
 
 Chi è in **sola lettura** vede tutto ma non lancia né salva: i pulsanti di avvio dicono **Solo lettura** e le
@@ -23,20 +24,19 @@ caselle di orari e giorni sono grigie. Ricognizioni, consensi, inclusioni e lanc
 
 ![La testata e le schede](/manuale/vulnerabilities-scansioni/testata.png)
 
-In cima le schede della voce **VA**: [Rapporto](pagine/vulnerabilities-scansioni-rapporto.md), poi i modi di
-lanciare una scansione e le due schede di sola lettura. Sotto, la riga **Edge**: acceso, non risponde o spento, con
-il nome e la versione della sonda; se la sonda è vecchia compare ● **Sonda da aggiornare**. Se il modulo Edge è spento
-la pagina lo dice (**Le scansioni VA partono da Edge**) con **Vai al modulo Edge ›**.
+In cima i due modi di lanciare una scansione; sotto, la riga **Edge**: acceso, non risponde o spento, con il nome e la
+versione della sonda. Se la sonda è vecchia compare ● **Sonda da aggiornare**. Se il modulo Edge è spento la pagina lo
+dice (**Le scansioni VA partono da Edge**) con **Vai al modulo Edge ›**.
 
 1. `tasto:rotate-cw` **Rileggi**: rilegge profili e stato delle reti dalla sonda.
 2. **Per tipo di apparato**: un gruppo per tipo di device, anche nella stessa rete. È il modo consigliato: ogni
    famiglia di apparati ha il suo profilo.
 3. **Un profilo su più reti**: lo stesso profilo su più reti insieme.
-4. **Pianificate e ultime**: per ogni rete la pianificazione, cosa gira adesso, quando è stata fatta l'ultima
-   scansione e com'è finita. Sola lettura: si cambia dalle due schede precedenti.
-5. **Registro impianti**: consensi e scansioni sulle reti con impianti, in ordine di tempo.
 
-## Per device
+Le altre due voci del gruppo **VA** sono di sola lettura: [**Pianificate e ultime**](#pianificate) e
+[**Registro impianti**](#registro).
+
+## Per tipo di apparato
 
 In cima quattro numeri: **Device online** (con la rete scelta), **Inclusi**, **Restano fuori** e **Gruppi aperti**
 (l'Edge fa una scansione alla volta). Se un impianto ha smesso di rispondere durante un giro, la rete è bloccata e un
@@ -107,7 +107,7 @@ I gruppi partiti, con lo stato (▶ **In corso**, ● **In coda**, ✓ **Finito*
 **Esito del lancio** spiega cosa è successo, quali device sono stati **Tolti dal lancio** (confermati ma non
 scansionati) e gli **Avvisi** (gruppo partito con meno controlli).
 
-## Un profilo solo
+## Un profilo su più reti
 
 A destra il riepilogo: **Reti scelte**, **In corso**, **Pianificate**, **A finestra**.
 
@@ -119,7 +119,7 @@ A destra il riepilogo: **Reti scelte**, **In corso**, **Pianificate**, **A fines
   [Subnet](pagine/networks.md).
 - **Reti**: si cercano con `icona:search` **Cerca una rete** e si spuntano (anche **Scegli tutte le reti**). Colonne:
   **Rete**, **Host online**, **Ultima VA**, **Piano attuale**, **Profilo attuale**, **Cosa cambia**. Le reti con
-  impianti si scansionano da **Per device**; da qui solo con un consenso registrato. **Quali indirizzi** sceglie cosa
+  impianti si scansionano da **Per tipo di apparato**; da qui solo con un consenso registrato. **Quali indirizzi** sceglie cosa
   scansionare in ogni rete: **Tutto il CIDR**, **Solo /24 popolati** o **Solo IP che rispondono**.
 - **Quando**: **Immediata** (l'Edge ne fa una alla volta, le altre restano in coda), **Pianificata** (**Ogni
   settimana** o **Ogni mese**, stessa ora su tutte le reti scelte) o **A finestra** (dalle/alle, **Giorni**, e cosa
@@ -130,14 +130,41 @@ Se il lancio cambia una pianificazione già salvata compare ▲ **Cambia ciò ch
 toccate. L'esito di ogni rete si legge nel pannello **Esito**: ✓ **Avviata**, ✓ **Salvata** o ▲ col motivo;
 `tasto:rotate-cw` **Riprova su N reti** rilancia quelle fallite.
 
-## Registro impianti
+## Pianificate e ultime {#pianificate}
+
+![Pianificate e ultime](/manuale/vulnerabilities-scansioni/pianificate.png)
+
+In cima cinque numeri: **Reti**, **Bloccate, scadute o fallite**, **Pianificate**, **In corso o in coda** e **Mai
+scansionate**. Nell'elenco le reti da guardare stanno in cima.
+
+| Colonna | Che cosa dice |
+|---|---|
+| **Rete**, **Indirizzi** | La rete; un clic sul nome apre la sua pagina. |
+| **Pianificazione** | **A orario** o **A finestra** con i suoi tempi, oppure **Nessuna**. |
+| **Adesso** | ▶ **In corso**, ● **In coda**, o ▲ **Edge non ha risposto**. |
+| **Ultima scansione**, **Esito** | Quando è stata l'ultima e com'è finita (riuscita, fallita, annullata, fermata…). |
+| **Ultima buona** | L'ultima finita bene, con i giorni passati. |
+| **Prossima prevista** | Il prossimo giro secondo la pianificazione salvata. |
+| **Stato** | ✓ **A posto**, ✕ **Bloccata**, ✕ **Scaduta** (il giro previsto non c'è stato), ▲ **Ultima fallita**. |
+
+Lo **Stato** lo calcola DA-IPAM dalla pianificazione e dall'ultima scansione buona che ha nel suo archivio, non lo
+chiede alla sonda: una sonda ferma o spenta si vede lo stesso. Una scansione è **Scaduta** dopo 2 giorni di
+tolleranza se giornaliera o settimanale, dopo 7 se mensile. Quelle **A finestra** non scadono.
+
+### Chi ha cambiato cosa
+
+Sotto l'elenco, ogni pianificazione ● **Creata**, ▲ **Cambiata**, ✕ **Sospesa**, ✕ **Tolta** o ✓ **Riaccesa** e ogni
+✓ **Rete sbloccata**, con **Quando**, **Rete**, **Chi**, **Prima** e **Dopo**. Le righe partono dal 03/12/2026: i
+cambi di prima non ci sono.
+
+## Registro impianti {#registro}
 
 Consensi e scansioni sulle reti con impianti, in ordine di tempo. **Non si cancella.** **Esporta CSV**
 scarica il registro.
 
 ## Come si fa
 
-- **Fare la prima VA di una rete**: **Per device**, scegli la rete in **1. Rete**; se è **Senza proposta**, un
+- **Fare la prima VA di una rete**: **Per tipo di apparato**, scegli la rete in **1. Rete**; se è **Senza proposta**, un
   amministratore preme **Avvia ricognizione** e a fine giro **Rigenera proposta**. Poi controlla le famiglie, lascia
   spuntati i gruppi in **Lancia** e in **4. Quando** scegli **Adesso**.
 - **Scansionare di notte, fuori orario**: **4. Quando › A finestra**, dalle 22:00 alle 06:00, i giorni lavorativi,
@@ -145,8 +172,11 @@ scarica il registro.
 - **Includere un impianto con il consenso del cliente**: clic sulla famiglia **IoT e OT**, spunta il device in
   **Device a rischio**, **Includi impianti…**, scrivi chi ha autorizzato e quando, scegli **4 ore da adesso**.
 - **Mettere fuori un device delicato**: apri la sua famiglia, spunta il device, **Escludi** con una nota.
-- **Lanciare lo stesso controllo su tutte le reti**: **Un profilo solo**, **Bilanciato**, **Scegli tutte le reti**,
+- **Lanciare lo stesso controllo su tutte le reti**: **Un profilo su più reti**, **Bilanciato**, **Scegli tutte le reti**,
   **Quando › Pianificata**, **Ogni mese**.
+- **Controllare che nessuna rete abbia perso la scansione**: **Pianificate e ultime**, numero **Bloccate, scadute o
+  fallite**; le reti interessate sono in cima.
+- **Sapere chi ha cambiato una pianificazione**: **Pianificate e ultime**, riquadro **Chi ha cambiato cosa**.
 - **Dimostrare a un cliente quando sono stati toccati i suoi impianti**: **Registro impianti**,
   **Esporta CSV**.
 

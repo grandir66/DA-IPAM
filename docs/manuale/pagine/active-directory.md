@@ -1,8 +1,8 @@
 ---
 percorso: /active-directory
 titolo: Active Directory — computer, utenti, gruppi, DHCP e DNS del dominio
-versione: 0.9.1367
-aggiornata: 2026-11-26
+versione: 0.9.1532
+aggiornata: 2026-12-08
 ---
 
 ## A cosa serve
@@ -65,6 +65,9 @@ Nella schermata nomi, indirizzi e unità organizzative sono sfocati.
 3. **Attivi (90gg)**: nelle schede Computer e Utenti mostra solo chi ha fatto un accesso negli ultimi 90 giorni; un
    clic passa a **Tutti**. Accanto la frase dice quanti sono su quanti. A destra, `icona:chevron-left`
    `icona:chevron-right` sfogliano le pagine.
+Nelle schede Computer, Utenti, Gruppi e DHCP, `tasto:download` **Esporta** scarica in PDF o CSV la scheda aperta,
+tutte le pagine, con la ricerca scritta. La scheda DNS non ce l'ha. Solo amministratori ([Esporta](../INTERFACCIA.md#esporta)).
+
 4. **Collegato**: `icona:link` **Host #…** è l'host di DA-IPAM abbinato a quel computer; un clic apre la sua
    [scheda](pagine/objects-id.md). Un trattino vuol dire che il computer non è stato trovato in rete.
 

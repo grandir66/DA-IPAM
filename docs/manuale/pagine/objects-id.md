@@ -26,7 +26,9 @@ Nella schermata i nomi nel DNS sono sfocati.
    (**Host** per un indirizzo visto in rete, oppure il tipo di apparato gestito: Server Windows, switch, router…), i
    ruoli (per esempio **DC**), lo stato (**✓ online** con la latenza, o offline), poi marca, modello e firmware o,
    per una macchina virtuale, «VM n su …» con il collegamento all'hypervisor. **✓ credenziale provata** vuol dire che
-   DA-IPAM entra davvero nell'apparato; durante una scansione automatica compare il suo stato, con il collegamento al
+   DA-IPAM entra davvero nell'apparato; la pastiglia con `icona:user` è la **persona** che usa l'apparato
+   (`icona:lock` = scelta a mano, «auto» = calcolata dagli accessi): un clic la cambia, e cambia anche sull'asset;
+   durante una scansione automatica compare il suo stato, con il collegamento al
    lavoro.
 2. **DNS**: com'è l'host nel DNS di Active Directory (**✓** coincide, **∅** manca, **≠** il nome è diverso), i nomi e
    il reverse, i rilievi (per esempio «Stesso IP, più nomi») e la data dell'ultima lettura. **Apri la scheda DNS**
@@ -48,7 +50,7 @@ Rendi apparato, Aggiorna e Prova credenziali si vedono anche in sola lettura, ma
 ![Il menu Altre azioni](/manuale/objects-id/altre-azioni.png)
 
 - `icona:pencil` **Modifica** (per gli apparati gestiti): nome, classificazione e dati dell'apparato;
-- `icona:package-plus` **Crea asset NIS2**, se l'oggetto non è ancora nell'inventario;
+- `icona:package-plus` **Crea asset**, se l'oggetto non ha ancora il suo asset;
 - `icona:trash` **Togli apparato**, solo per gli amministratori: lo riporta a semplice host.
 
 ## Le schede {#schede}
@@ -58,8 +60,9 @@ Quelle che ci sono dipendono da che cosa è l'oggetto. Tutti hanno **Panoramica*
 
 - **Panoramica**: lo stato, le porte aperte e la rete (sotto).
 - **Sicurezza**: vulnerabilità, porte aperte e rilievi di quell'oggetto.
-- **Gestione**: i dati di inventario: categoria e criticità NIS2, sede, reparto, posizione fisica, quando è stato
-  scoperto e visto l'ultima volta, se è un host noto.
+- **Gestione**: identità (seriale, numero d'inventario, note), credenziali e il riquadro **Asset**: ubicazione,
+  acquisto, fornitore, fine garanzia e supporto, centro di costo, che si scrivono qui e valgono anche sull'asset. Il
+  seriale è uno solo, per l'apparato e per l'asset.
 - **Storico**: i cambiamenti di quell'oggetto nel tempo (indirizzi, MAC, porte, stati).
 
 Gli apparati gestiti hanno schede in più secondo il tipo:

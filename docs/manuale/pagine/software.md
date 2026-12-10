@@ -1,8 +1,8 @@
 ---
 percorso: /software
 titolo: Software — i programmi installati nel parco macchine
-versione: 0.9.1367
-aggiornata: 2026-11-26
+versione: 0.9.1532
+aggiornata: 2026-12-08
 ---
 
 ## A cosa serve
@@ -36,6 +36,9 @@ volta.
 4. **Solo con vulnerabilità**: l'interruttore lascia solo i programmi con almeno una vulnerabilità nota.
 
 Con un filtro acceso compare **Reset**, che li toglie tutti.
+
+`tasto:download` **Esporta** scarica in PDF o CSV tutti i programmi che passano i filtri, non solo la pagina da
+cinquanta. Solo amministratori ([Esporta](../INTERFACCIA.md#esporta)).
 
 ## La tabella
 

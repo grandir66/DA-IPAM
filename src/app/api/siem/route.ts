@@ -11,13 +11,17 @@ import { collectSelfIdentity } from "@/lib/integrations/self-identity";
 import { clausoleNostri } from "@/lib/siem/nostri";
 import { clausolaPostaAltrui, dominiEsva } from "@/lib/siem/posta";
 import { NextResponse } from "next/server";
+import { dimenticaMemoriaBreve, inMemoria, memoriaBreve } from "@/lib/memoria-breve";
+import { chiaveMenuSiem } from "@/lib/siem/menu";
+import { getCurrentTenantCode } from "@/lib/db-tenant";
 import { requireAuth, isAuthError } from "@/lib/api-auth";
 import { withTenantFromSession } from "@/lib/api-tenant";
 import { getWazuhConfig } from "@/lib/integrations/wazuh-config";
 import { createWazuhIndexerClient } from "@/lib/integrations/wazuh-indexer-api";
 import { tenantDb } from "@/lib/integrations/wazuh-alerts-db";
-import { AREE_SIEM, areaPerId, esclusiDi, gruppiDi, periodoPerId } from "@/lib/siem/aree";
-import { clausolaNascosti, corpoEventiArea, corpoPanoramica, leggiEventi, leggiPanoramica } from "@/lib/siem/indexer";
+import { AREE_SIEM, LIVELLO_NOTEVOLE, areaPerId, esclusiDi, filtroDi, gruppiDi, periodoPerId } from "@/lib/siem/aree";
+import { SIGNIFICATO_TIPI } from "@/lib/siem/stormshield";
+import { clausolaNascosti, corpoEventiArea, corpoPanoramica, leggiEventi, leggiPanoramica, type EventoSiem } from "@/lib/siem/indexer";
 import { corpoAnomalie, leggiAnomalie } from "@/lib/siem/anomalie";
 import { agentiSiem, allarmiAperti, cveFiltrate, GRAVITA_CVE, hostPerAgente, hostPerIp, riepilogoCve, type GravitaCve } from "@/lib/siem/dati";
 
@@ -39,6 +43,9 @@ export async function GET(request: Request) {
     const indexer = cfg.indexerUrl
       ? createWazuhIndexerClient({ url: cfg.indexerUrl, username: cfg.indexerUsername, password: cfg.indexerPassword, verifyTls: cfg.indexerVerifyTls })
       : null;
+
+    // Il menu (09/12): solo la memoria riempita dal preriscaldamento, nessuna lettura dell'indexer.
+    if (vista === "menu") return NextResponse.json({ vuote: inMemoria<string[] | null>(chiaveMenuSiem(getCurrentTenantCode() ?? "")) ?? null });
 
     if (vista === "agenti") return NextResponse.json(agentiSiem(db));
 
@@ -63,14 +70,25 @@ export async function GET(request: Request) {
     const nostri = [...clausoleNostri(collectSelfIdentity(db)), clausolaPostaAltrui(dominiEsva(db))];
 
     if (vista === "panoramica") {
-      const { riepilogo: agenti } = agentiSiem(db);
-      const cve = riepilogoCve(db);
+      // I due conti sul database (agenti con le loro CVE, riepilogo delle vulnerabilità) leggono tutta `wazuh_vuln`:
+      // 1,7 s a processo fermo sull'hub 533 (07/12/2026). Cambiano solo con la sincronizzazione: si tengono 2 minuti.
+      const cliente = getCurrentTenantCode() ?? "";
+      const { riepilogo: agenti } = await memoriaBreve(`siem-agenti:${cliente}`, 120_000, () => agentiSiem(db));
+      const cve = await memoriaBreve(`siem-cve:${cliente}`, 120_000, () => riepilogoCve(db));
       const base = { periodo: periodo.id, aree: AREE_SIEM.map(({ id, nome, descrizione, fonte, voci }) => ({ id, nome, descrizione, fonte, voci: voci.map(({ id: v, nome: n }) => ({ id: v, nome: n })) })), agenti, cve, allarmiAperti: allarmiAperti(db) };
       if (!indexer) return NextResponse.json({ ...base, eventi: null, erroreEventi: "Indexer di Wazuh non configurato: si mostrano solo agenti e vulnerabilità." });
       // Anomalie (06/12): sempre ultime 24 ore contro i 14 giorni prima, qualunque sia il periodo scelto. Una lettura
       // fallita non toglie il resto della pagina.
-      const ora = new Date();
-      const [pan, ano] = await Promise.allSettled([indexer.aggregaAlert(corpoPanoramica(dalle, periodo.intervallo, nostri)), indexer.aggregaAlert(corpoAnomalie(ora, nostri))]);
+      // Le due letture dell'indexer (1,9 s sull'hub 533) si tengono un minuto per cliente e periodo (07/12/2026): chi
+      // riapre la pagina la trova subito, e si rileggono a risposta mandata. Un errore non si tiene.
+      const chiavePanoramica = `siem-panoramica:${getCurrentTenantCode() ?? ""}:${periodo.id}`;
+      const { ora, pan, ano } = await memoriaBreve(chiavePanoramica, 60_000, async () => {
+        const ora = new Date();
+        const da = sinceOre(periodo.ore);
+        const [pan, ano] = await Promise.allSettled([indexer.aggregaAlert(corpoPanoramica(da, periodo.intervallo, nostri)), indexer.aggregaAlert(corpoAnomalie(ora, nostri))]);
+        if (pan.status === "rejected" || ano.status === "rejected") setTimeout(() => dimenticaMemoriaBreve(chiavePanoramica), 0);
+        return { ora, pan, ano };
+      });
       const motivo = (r: PromiseRejectedResult) => `Indexer di Wazuh non letto: ${r.reason instanceof Error ? r.reason.message : "errore"}`;
       const anomalie = ano.status === "fulfilled" ? leggiAnomalie(ano.value, ora) : null;
       const erroreAnomalie = ano.status === "rejected" ? motivo(ano) : undefined;
@@ -85,11 +103,14 @@ export async function GET(request: Request) {
       const voce = q.get("voce");
       const livello = Math.max(0, Math.min(16, Number(q.get("livello") ?? "0") || 0));
       try {
-        const r = leggiEventi(await indexer.aggregaAlert(corpoEventiArea({ gruppi: gruppiDi(area, voce), escludiGruppi: esclusiDi(area, voce), dalle, livelloMin: livello, cerca: (q.get("cerca") ?? "").slice(0, 200), pagina: Number(q.get("pagina") ?? "0") || 0, nascondi: q.get("tutti") === "1" ? null : clausolaNascosti(area), nostri })));
+        const r = leggiEventi(await indexer.aggregaAlert(corpoEventiArea({ gruppi: gruppiDi(area, voce), escludiGruppi: esclusiDi(area, voce), dalle, livelloMin: livello, cerca: (q.get("cerca") ?? "").slice(0, 200), pagina: Number(q.get("pagina") ?? "0") || 0, nascondi: q.get("tutti") === "1" ? null : clausolaNascosti(area), nostri, voci: area.voci, passo: periodo.intervallo, soglia: area.soglia, filtroVoce: filtroDi(area, voce), importanti: area.importanti?.filtro ?? null, tipiStormshield: area.voci.some((v) => v.tessera) })));
         const perAgente = hostPerAgente(db);
-        const perIp = hostPerIp(db, r.eventi.map((e) => e.ip).filter((x): x is string => !!x));
-        const eventi = r.eventi.map((e) => ({ ...e, host: (e.ip ? perIp.get(e.ip) : undefined) ?? (e.agenteId ? perAgente.get(e.agenteId) : undefined) ?? null }));
-        return NextResponse.json({ periodo: periodo.id, area: { id: area.id, nome: area.nome, descrizione: area.descrizione, voci: area.voci.map(({ id, nome }) => ({ id, nome })), nascosti: area.nascosti?.nome ?? null }, voce, livello, ...r, eventi });
+        const perIp = hostPerIp(db, [...r.eventi, ...r.importanti.eventi].map((e) => e.ip).filter((x): x is string => !!x));
+        const conHost = <E extends EventoSiem>(e: E) => ({ ...e, host: (e.ip ? perIp.get(e.ip) : undefined) ?? (e.agenteId ? perAgente.get(e.agenteId) : undefined) ?? null });
+        const eventi = r.eventi.map(conHost);
+        const importanti = { n: r.importanti.n, soglia: area.importanti ? null : (area.soglia ?? LIVELLO_NOTEVOLE), testo: area.importanti?.testo ?? null, eventi: r.importanti.eventi.map(conHost) };
+        const messaggi = r.messaggi.map((m) => ({ ...m, significato: SIGNIFICATO_TIPI[m.tipo] ?? null }));
+        return NextResponse.json({ periodo: periodo.id, area: { id: area.id, nome: area.nome, descrizione: area.descrizione, voci: area.voci.map(({ id, nome, tessera }) => ({ id, nome, ...(tessera ? { tessera } : {}) })), nascosti: area.nascosti?.nome ?? null }, voce, livello, ...r, eventi, importanti, messaggi });
       } catch (e) {
         return NextResponse.json({ error: `Indexer di Wazuh non letto: ${e instanceof Error ? e.message : "errore"}` }, { status: 502 });
       }

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAdmin, isAuthError } from "@/lib/api-auth";
 import { indirizzoDaIntestazioni } from "@/lib/accesso/registro-accessi";
 import { DURATE_BLOCCO, motivoNonBloccabile } from "@/lib/protezione/blocco";
+import { leggiStatoBloccoAuto, segnaSbloccato } from "@/lib/protezione/blocco-auto";
 import { blocca, bloccati, politicaInVigore, sblocca, statoFiltro } from "@/lib/protezione/esecutore";
 import { impostaMaiBloccati, maiBloccati } from "@/lib/protezione/mai-bloccati";
 import { tipoIndirizzo } from "@/lib/protezione/politica";
@@ -21,7 +22,7 @@ export async function GET() {
   const sessione = await requireAdmin();
   if (isAuthError(sessione)) return sessione;
   try {
-    return NextResponse.json({ bloccati: await bloccati(), mai: maiBloccati() });
+    return NextResponse.json({ bloccati: await bloccati(), mai: maiBloccati(), automatici: leggiStatoBloccoAuto().bloccati });
   } catch (e) {
     console.error("[protezione] bloccati:", e);
     return NextResponse.json({ error: "Elenco dei bloccati non letto" }, { status: 500 });
@@ -50,7 +51,10 @@ export async function POST(request: Request) {
       const dopo = dati.azione === "mai" ? [...new Set([...prima, indirizzo])] : prima.filter((x) => x !== indirizzo);
       impostaMaiBloccati(dopo);
       // Chi entra fra i «mai bloccati» esce subito dal blocco, se c'era.
-      if (dati.azione === "mai" && !indirizzo.includes("/")) await sblocca(indirizzo);
+      if (dati.azione === "mai" && !indirizzo.includes("/")) {
+        await sblocca(indirizzo);
+        segnaSbloccato(indirizzo);
+      }
       scriviRegistroProtezione({ azione: "mai_bloccati", utente, da, esito: "riuscita", prima: prima.join(","), dopo: dopo.join(",") });
       return NextResponse.json({ ok: true, messaggio: dati.azione === "mai" ? `${indirizzo} non verrà mai bloccato.` : `${indirizzo} tolto dai «mai bloccati».` });
     }
@@ -67,6 +71,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: esito.ok, messaggio: esito.ok ? `${indirizzo} bloccato per ${dati.durata}.` : esito.messaggio }, { status: esito.ok ? 200 : 409 });
     }
     const esito = await sblocca(indirizzo);
+    // Esce anche dall'elenco di chi resta bloccato, e i tentativi di prima non lo ribloccano (blocco automatico).
+    if (esito.ok) segnaSbloccato(indirizzo);
     scriviRegistroProtezione({ azione: "sblocca", utente, da, esito: esito.ok ? "riuscita" : "fallita", dettaglio: `${indirizzo}: ${esito.messaggio}` });
     return NextResponse.json({ ok: esito.ok, messaggio: esito.messaggio }, { status: esito.ok ? 200 : 409 });
   } catch (e) {

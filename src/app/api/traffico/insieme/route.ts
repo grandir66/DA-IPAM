@@ -7,7 +7,7 @@ import { eTipo } from "@/lib/traffico/tipi-traffico";
 
 const CHIAVE_RETE = /^(\d{1,9}|esterno|diffusione|nessuna|o:\d{1,3}(\.\d{1,3}){3}\/\d{1,2})$/;
 
-/** GET /api/traffico/insieme?giorni=&vista=&rete=&da=&a=&cerca=&tipo=&fonte=&raccolto=&pagina= — il traffico sulla rete intera:
+/** GET /api/traffico/insieme?giorni=&vista=&rete=&da=&a=&cerca=&tipo=&fonte=&raccolto=&pagina=&tutte=1 — il traffico sulla rete intera:
  * fra reti, per host o per coppia, coi numeri del periodo e i nomi più chiesti. */
 export async function GET(req: Request) {
   const s = await requireAuth();
@@ -36,7 +36,7 @@ export async function GET(req: Request) {
         insiemeTraffico({
           raccolto: raccolto || undefined,
           tipo: tipo || undefined, fonte: (fonte || undefined) as FonteVista | undefined,
-          vista: vista as Vista, giorni, pagina: Number.isFinite(pagina) ? pagina : 1,
+          vista: vista as Vista, giorni, pagina: Number.isFinite(pagina) ? pagina : 1, tutte: q.get("tutte") === "1",
           rete: reti.rete, da: reti.da, a: reti.a, cerca: (q.get("cerca") ?? "").slice(0, 80),
         }),
         { headers: NO_STORE },

@@ -224,7 +224,7 @@ accesso». `CHANGELOG.md`, `TASKS.md`. Cancello completo una volta, in sottofond
 - Provato sul vero: una sonda nuova su PX-NAS (VM 108) registrata da sola sull'hub e letta al primo giro.
 
 ### Mancante
-- **Strada «Debian già pronta»**: provata solo con l'IPAM finto, mai su una macchina vera.
+- (Chiuso il 10/12) Strada «Debian già pronta» provata su una Debian 13 pulita in laboratorio: sonda registrata da sola. Restano non provati un mini PC fisico con una porta in mirror vera e VMware.
 - VLAN da non copiare ed esportatori dei flussi: non usati nella prova vera (campi vuoti).
 - (Chiuso il 10/12, Riccardo: «Sì, toglili») VM 108 di prova tolta da PX-NAS con la sua copia e i file dello script; collector di prova tolto dall'hub, invito compreso.
 - Rilascio su `main`: lo decide Riccardo.
@@ -235,7 +235,7 @@ accesso». `CHANGELOG.md`, `TASKS.md`. Cancello completo una volta, in sottofond
 - Tre correzioni dopo il primo push (vedi Registro): tracciamento della build, `-L` sull'immagine, più i rilasci.
 
 ### Consigli di sviluppo
-- Provare la strada Debian su una macchina vera prima di darla a un cliente.
+- Provare la strada Debian su un mini PC fisico con una porta in mirror vera prima di darla a un cliente.
 - Per i lavori che aggiungono letture di file sul server, lanciare la build locale prima del primo push: il controllo
   del tracciamento c'è già, ma gira solo con la build.
 - Next.js 16.4.2 segnala alla build una vulnerabilità nota e chiede l'aggiornamento: da valutare a parte.

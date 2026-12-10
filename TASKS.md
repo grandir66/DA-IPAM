@@ -5,7 +5,8 @@
 
 - [x] Diagnosi: alle 14:29 UTC «Aggiorna ora» + un `update.sh` lanciato fuori dal servizio; il secondo ha messo in stash il checkout a metà del primo e il pull è fallito. Hub tornato pulito da solo (1555).
 - [x] Lucchetto anche in `update.sh` (stesso file di `auto-update.sh`, ereditato con `DA_INVENT_LUCCHETTO_PRESO`). Verificato solo `bash -n`: sul Mac non c'è `flock`.
-- [ ] Sull'hub restano 5 stash `autoupdate-*` (contenuto già nei commit): toglierli quando lo dice Riccardo.
+- [x] Tolti dall'hub 554 stash `autoupdate-*` su `dev` (Riccardo: «togli gli stash»; erano 554, non 5: avevo contato solo i primi). Recuperabili con `git fsck --unreachable` finché git non li pota (~2 settimane).
+- [ ] Restano 3 stash vecchi (maggio 2026): uno `autoupdate` su `main` e due «auto-stash» di rami `feature/*` della v0.2.475. Da decidere con Riccardo.
 
 ## 2026-12-10 — SIEM, area Firewall: Palo Alto leggibile
 

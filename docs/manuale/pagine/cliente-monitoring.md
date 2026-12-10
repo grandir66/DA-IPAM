@@ -1,8 +1,8 @@
 ---
 percorso: /cliente/monitoring
 titolo: DATIA MONITORING — il monitoraggio visto dal cliente
-versione: 0.9.1367
-aggiornata: 2026-11-26
+versione: 0.9.1532
+aggiornata: 2026-12-08
 ---
 
 ## A cosa serve
@@ -15,7 +15,8 @@ MONITORING** della pagina iniziale; il personale tecnico la apre anche da **DatI
 dal pulsante **DATIA MONITORING** della pagina [Zabbix](pagine/zabbix.md). C'è solo se il monitoraggio è acceso per te.
 
 In cima, **← La tua rete** torna alla [pagina iniziale](pagine/cliente.md); accanto al titolo, quanti apparati sono sotto
-controllo.
+controllo. Quando il centro ne dà l'indirizzo c'è anche **Apri in Grafana ↗**, che apre in un'altra scheda la dashboard
+Grafana del cliente.
 
 ![La pagina DATIA MONITORING](/manuale/cliente-monitoring/pagina.png)
 
@@ -38,6 +39,16 @@ controllo.
 - **Apparati per stato** e **Spazio più pieno**.
 
 In stampa, sotto i riquadri c'è una tabella per ogni famiglia con tutti gli apparati.
+
+## Agire su un problema (solo amministratori) {#azioni}
+
+Sotto ogni problema aperto, chi è amministratore ha tre pulsanti; il cliente non li vede e legge soltanto.
+
+- **Prendi in carico** (finché non l'ha già fatto qualcuno).
+- **Commenta**: scrivi cosa si sta facendo e premi **Scrivi**.
+- **Chiudi**, poi **Sì, chiudi**. Vale solo dove Zabbix lo permette; se il guasto c'è ancora, il problema si riapre.
+
+L'azione va in Zabbix, firmata «da DA-IPAM» col nome di chi l'ha fatta.
 
 ## Come si fa
 

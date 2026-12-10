@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getRecentStatusChanges } from "@/lib/db";
+import { getCurrentTenantCode } from "@/lib/db-tenant";
+import { memoriaBreve } from "@/lib/memoria-breve";
 import { withTenantFromSession } from "@/lib/api-tenant";
 import { requireAuth, isAuthError } from "@/lib/api-auth";
 
@@ -13,7 +15,11 @@ export async function GET(request: NextRequest) {
     if (isAuthError(auth)) return auth;
     const limit = Math.min(Math.max(Number(request.nextUrl.searchParams.get("limit") || "10"), 1), 100);
     const hours = Math.min(Math.max(Number(request.nextUrl.searchParams.get("hours") || "24"), 1), 168);
-    const data = getRecentStatusChanges(limit, hours);
+    // La lettura scorre un giorno intero di controlli (2,4 s sull'hub 533, a processo fermo: misura dell'08/12/2026
+    // dal Chrome di Riccardo) e la chiede la Dashboard a ogni apertura: si tiene un minuto, e la scalda la precarica.
+    const data = await memoriaBreve(`cambi-stato:${getCurrentTenantCode() ?? "_default"}:${limit}:${hours}`, 60_000, () =>
+      getRecentStatusChanges(limit, hours),
+    );
     return NextResponse.json(data);
   });
 }

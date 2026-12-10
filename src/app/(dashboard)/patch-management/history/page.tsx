@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "@/components/link";
 import { useSession } from "next-auth/react";
 import { ClipboardList, Loader2, RefreshCw, Search, X } from "lucide-react";
+import { EsportaElenco, leggiAOffset } from "@/components/shared/esporta-elenco";
 import { CambioPagina, ModuloNonInstallato, RIGHE_PER_PAGINA } from "@/components/patch/parti-elenco";
 import { LoadError } from "@/components/shared/load-error";
 import { Vuoto } from "@/components/shared/console";
@@ -498,6 +499,37 @@ export default function PatchHistoryPage() {
           )}
           <div className="ml-auto flex items-center gap-3 pb-1">
             <span className="text-sm font-semibold">{filteredItems.length} in questa pagina</span>
+            <EsportaElenco<OperationItem> titolo="Aggiornamenti: operazioni fatte" nomeFile="aggiornamenti-operazioni" ordinamento="Dalla più recente"
+              filtri={[
+                debouncedHost && `Computer: ${debouncedHost}`,
+                statusFilter !== "all" && `Esito: ${statusLabel(statusFilter)}`,
+                actionFilter !== "all" && `Operazione: ${actionLabel(actionFilter)}`,
+                debouncedCve && `CVE: ${debouncedCve}`,
+                sinceFilter && `Dal ${sinceFilter.split("-").reverse().join("/")}`,
+                onlyMine && "Solo le mie",
+              ]}
+              righe={() => leggiAOffset<OperationItem>((off, limite) => {
+                const p = new URLSearchParams({ limit: String(limite), offset: String(off) });
+                if (statusFilter !== "all") p.set("status", statusFilter);
+                if (actionFilter !== "all") p.set("action", actionFilter);
+                if (debouncedCve) p.set("cveId", debouncedCve);
+                if (debouncedHost) p.set("search", debouncedHost);
+                if (sinceFilter) p.set("since", sinceFilter);
+                if (onlyMine && sessionUserId != null) p.set("userId", String(sessionUserId));
+                return `/api/patch/operations?${p.toString()}`;
+              }, (j) => (j as OperationsResponse).items ?? [])}
+              colonne={[
+                { titolo: "Quando", valore: (op) => (op.startedAt ? formatAbsolute(op.startedAt) : "") },
+                { titolo: "Computer", valore: (op) => hostDisplayName(op) },
+                { titolo: "IP", valore: (op) => op.hostIp, mono: true },
+                { titolo: "Operazione", valore: (op) => actionLabel(op.action) },
+                { titolo: "Programma", valore: (op) => packageDisplay(op) },
+                { titolo: "CVE", valore: (op) => op.cveId, mono: true },
+                { titolo: "Esito", valore: (op) => statusLabel(op.status) },
+                { titolo: "Riavvio richiesto", valore: (op) => (op.rebootRequired ? "Sì" : "No") },
+                { titolo: "Durata", valore: (op) => formatDuration(op.startedAt, op.finishedAt) },
+                { titolo: "Errore", valore: (op) => op.errorMessage },
+              ]} />
             <Button variant="outline" size="sm" onClick={() => void fetchOps()} disabled={loading}>
               {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
               Aggiorna

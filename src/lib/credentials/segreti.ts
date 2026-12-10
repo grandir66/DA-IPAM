@@ -544,3 +544,17 @@ export function v3ApparatoDb(
   }
   return null;
 }
+
+/**
+ * Quali campi segreti ha una voce con riferimento a DA-Link, per la vista mascherata (`mascheraCredenziale`): dal
+ * 09/12/2026 le sue colonne cifrate sono vuote. Senza riferimento o interruttore spento: undefined (si guardano le
+ * colonne). DA-Link che non dà la voce: tutti assenti, come la lettura che fallirebbe. Mai un valore, solo sì/no.
+ */
+export function presenzaCampiDb(dbh: Database.Database, voce: { id: number; credential_ref?: string | null }): Partial<Record<CampoSegreto, boolean>> | undefined {
+  if (!voce.credential_ref || !vaultRemotoAcceso()) return undefined;
+  const c = campiVoceDb(dbh, voce.id);
+  if (!c.ok) return {};
+  const esito: Partial<Record<CampoSegreto, boolean>> = {};
+  for (const [campo, valore] of Object.entries(c.campi) as Array<[CampoSegreto, string | undefined]>) esito[campo] = !!valore;
+  return esito;
+}

@@ -186,5 +186,110 @@ export function assicuraTabelleTraffico(db: Database.Database): void {
     if (!c.includes("apparati")) db.exec(`ALTER TABLE ${tabella} ADD COLUMN apparati TEXT`);
     if (!c.includes("risposta")) db.exec(`ALTER TABLE ${tabella} ADD COLUMN risposta INTEGER`);
   }
+  // Suricata (09/12): avvisi di rete e firme, cursori e stato del motore per collector. Tutto additivo.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS traffico_avvisi (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, sid INTEGER NOT NULL, gid INTEGER NOT NULL, gravita INTEGER NOT NULL,
+      client TEXT NOT NULL, server TEXT NOT NULL, proto INTEGER NOT NULL, porta INTEGER NOT NULL, verso TEXT NOT NULL,
+      app_proto TEXT NOT NULL DEFAULT '', prima_vista TEXT NOT NULL, ultima_vista TEXT NOT NULL,
+      volte INTEGER NOT NULL, stato TEXT NOT NULL DEFAULT 'nuovo', UNIQUE (sid, gid, client, server, proto, porta));
+    CREATE INDEX IF NOT EXISTS idx_traffico_avvisi_vista ON traffico_avvisi (ultima_vista);
+    -- Appoggio per il massimo fra collector: i volte di una finestra per collector; si tengono pochi giorni.
+    CREATE TABLE IF NOT EXISTS traffico_avvisi_finestre (
+      inizio TEXT NOT NULL, sid INTEGER NOT NULL, gid INTEGER NOT NULL, client TEXT NOT NULL, server TEXT NOT NULL,
+      proto INTEGER NOT NULL, porta INTEGER NOT NULL, collector_id INTEGER NOT NULL, volte INTEGER NOT NULL,
+      PRIMARY KEY (inizio, sid, gid, client, server, proto, porta, collector_id)) WITHOUT ROWID;
+    -- Quale sonda ha visto l'avviso (10/12): resta quanto l'avviso, per il riquadro «Sonda che li ha visti».
+    CREATE TABLE IF NOT EXISTS traffico_avvisi_sonde (
+      sid INTEGER NOT NULL, gid INTEGER NOT NULL, client TEXT NOT NULL, server TEXT NOT NULL,
+      proto INTEGER NOT NULL, porta INTEGER NOT NULL, collector_id INTEGER NOT NULL, ultima TEXT NOT NULL,
+      PRIMARY KEY (sid, gid, client, server, proto, porta, collector_id)) WITHOUT ROWID;
+    INSERT OR IGNORE INTO traffico_avvisi_sonde (sid, gid, client, server, proto, porta, collector_id, ultima)
+      SELECT sid, gid, client, server, proto, porta, collector_id, MAX(inizio) FROM traffico_avvisi_finestre
+      WHERE NOT EXISTS (SELECT 1 FROM traffico_avvisi_sonde) GROUP BY sid, gid, client, server, proto, porta, collector_id;
+    CREATE TABLE IF NOT EXISTS traffico_firme (
+      sid INTEGER PRIMARY KEY, rev INTEGER NOT NULL, testo TEXT NOT NULL, categoria TEXT NOT NULL,
+      gravita INTEGER NOT NULL, fonte TEXT NOT NULL, accesa INTEGER NOT NULL, aggiornata TEXT NOT NULL);
+  `);
+  if (!colonne.includes("cursore_avvisi")) db.exec("ALTER TABLE traffico_collector ADD COLUMN cursore_avvisi INTEGER NOT NULL DEFAULT 0");
+  if (!colonne.includes("cursore_firme")) db.exec("ALTER TABLE traffico_collector ADD COLUMN cursore_firme INTEGER NOT NULL DEFAULT 0");
+  // Stato di Suricata da /v1/stato. NULL = collector di prima, senza Suricata.
+  if (!colonne.includes("suricata")) db.exec("ALTER TABLE traffico_collector ADD COLUMN suricata TEXT");
+  if (!colonne.includes("versione_suricata")) db.exec("ALTER TABLE traffico_collector ADD COLUMN versione_suricata TEXT");
+  if (!colonne.includes("suricata_visti")) db.exec("ALTER TABLE traffico_collector ADD COLUMN suricata_visti INTEGER");
+  if (!colonne.includes("suricata_persi")) db.exec("ALTER TABLE traffico_collector ADD COLUMN suricata_persi INTEGER");
+  // Regole di Suricata gestite da IPAM (09/12): le scelte del cliente (un solo documento, versione che cresce a ogni
+  // salvataggio) e, per collector, il gettone di scrittura (cifrato come quello di lettura) e lo stato dell'applicazione.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS traffico_regole_scelte (
+      id INTEGER PRIMARY KEY CHECK (id = 1), documento TEXT NOT NULL, versione INTEGER NOT NULL,
+      aggiornato_il TEXT NOT NULL, aggiornato_da TEXT NOT NULL);
+  `);
+  const nuove: [string, string][] = [
+    ["gettone_scrittura_enc", "TEXT"],
+    // NULL = non so; 0 = il collector ha risposto 404 (nessun gettone di scrittura suo); 1 = accetta scritture.
+    ["regole_scritture", "INTEGER"],
+    ["regole_versione_inviata", "INTEGER"],
+    ["regole_inviata_il", "TEXT"],
+    ["regole_versione_applicata", "INTEGER"],
+    ["regole_applicata_il", "TEXT"],
+    ["regole_caricate", "INTEGER"],
+    ["regole_fallite", "INTEGER"],
+    ["regole_errore", "TEXT"],
+    ["regole_in_applicazione", "INTEGER NOT NULL DEFAULT 0"],
+  ];
+  for (const [nome, tipo] of nuove) {
+    if (!colonne.includes(nome)) db.exec(`ALTER TABLE traffico_collector ADD COLUMN ${nome} ${tipo}`);
+  }
+  // ZONA ROSSA (10/12): valori riservati (password e comunità in chiaro, CIFRATI dal collector con la chiave pubblica di IPAM).
+  // `traffico_riservati_chiavi` tiene la chiave privata (cifrata con `encrypt`) in una tabella a parte e NON in tenant_settings,
+  // che viaggia intera negli export: questa tabella non è nel registro del trasferimento. `traffico_riservati_richieste` è il
+  // registro: i trigger rifiutano ogni UPDATE e ogni DELETE. `errore` è un testo fisso di una lista chiusa, mai un dato.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS traffico_riservati (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT NOT NULL, client TEXT NOT NULL, server TEXT NOT NULL,
+      porta INTEGER NOT NULL, impronta TEXT NOT NULL, noto INTEGER NOT NULL, troppo_lungo INTEGER NOT NULL,
+      cifrato TEXT NOT NULL, versione_chiave INTEGER NOT NULL, collector_id INTEGER NOT NULL,
+      volte INTEGER NOT NULL, prima_vista TEXT NOT NULL, ultima_vista TEXT NOT NULL,
+      -- L'ultimo giorno letto e il conteggio di quel giorno, come lo dà il collector (cumulativo): una riga riletta con più
+      -- ripetizioni aggiunge la differenza, non il totale.
+      giorno_ultimo TEXT NOT NULL DEFAULT '', volte_giorno INTEGER NOT NULL DEFAULT 0,
+      UNIQUE (tipo, client, server, porta, impronta, versione_chiave, collector_id));
+    CREATE INDEX IF NOT EXISTS idx_traffico_riservati_impronta ON traffico_riservati (impronta);
+    CREATE INDEX IF NOT EXISTS idx_traffico_riservati_vista ON traffico_riservati (ultima_vista);
+    CREATE TABLE IF NOT EXISTS traffico_riservati_chiavi (
+      id INTEGER PRIMARY KEY CHECK (id = 1), chiave_enc TEXT NOT NULL, sale_enc TEXT NOT NULL,
+      versione INTEGER NOT NULL, creata_il TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS traffico_riservati_richieste (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, quando TEXT NOT NULL, azione TEXT NOT NULL,
+      utente_id INTEGER NOT NULL, utente_nome TEXT NOT NULL, motivo TEXT NOT NULL, esito TEXT NOT NULL,
+      tipo TEXT NOT NULL DEFAULT '', client TEXT NOT NULL DEFAULT '', server TEXT NOT NULL DEFAULT '',
+      porta INTEGER NOT NULL DEFAULT 0, impronta TEXT NOT NULL DEFAULT '', errore TEXT NOT NULL DEFAULT '');
+    CREATE TRIGGER IF NOT EXISTS traffico_riservati_richieste_no_update BEFORE UPDATE ON traffico_riservati_richieste
+      BEGIN SELECT RAISE(ABORT, 'registro delle richieste: non si modifica'); END;
+    CREATE TRIGGER IF NOT EXISTS traffico_riservati_richieste_no_delete BEFORE DELETE ON traffico_riservati_richieste
+      BEGIN SELECT RAISE(ABORT, 'registro delle richieste: non si cancella'); END;
+  `);
+  const nuoveRiservati: [string, string][] = [
+    ["cursore_riservati", "INTEGER NOT NULL DEFAULT 0"],
+    // Cosa riporta il collector in /v1/stato (versione della chiave, 0 = spento) e cosa ne pensa IPAM:
+    // NULL | 'acceso' | 'da_accendere' | 'da_spegnere'. L'errore è un testo fisso, mai un dato.
+    ["riservati_versione", "INTEGER"],
+    ["riservati_stato", "TEXT"],
+    ["riservati_errore", "TEXT"],
+    ["riservati_falliti", "INTEGER"],
+    ["riservati_scartati", "INTEGER"],
+  ];
+  for (const [nome, tipo] of nuoveRiservati) {
+    if (!colonne.includes(nome)) db.exec(`ALTER TABLE traffico_collector ADD COLUMN ${nome} ${tipo}`);
+  }
+  // `letta_il`: l'ora di IPAM (mai della sonda) in cui la riga è stata letta o aggiornata; lo sfoltimento dei 30 giorni guarda questa.
+  // Le righe già presenti ripartono da adesso (una volta sola, alla creazione della colonna).
+  const colonneRis = (db.prepare("PRAGMA table_info(traffico_riservati)").all() as { name: string }[]).map((c) => c.name);
+  if (!colonneRis.includes("letta_il")) {
+    db.exec("ALTER TABLE traffico_riservati ADD COLUMN letta_il TEXT NOT NULL DEFAULT ''");
+    db.exec("UPDATE traffico_riservati SET letta_il = datetime('now') WHERE letta_il = ''");
+  }
+  db.exec("CREATE INDEX IF NOT EXISTS idx_traffico_riservati_letta ON traffico_riservati (letta_il)");
   pronte.add(db);
 }

@@ -11,7 +11,7 @@ import { RiquadroTestata, SEGNO_ATTENZIONE, SEGNO_OK } from "@/components/shared
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Segno } from "@/components/protezione/pezzi";
-import { ESCHE, NOMI_ESCHE, type ConfEsche, type NomeEsca } from "@/lib/protezione/esche-elenco";
+import { ESCHE, NOMI_ESCHE, SERVE_OPENCANARY, SOLO_OPENCANARY, type ConfEsche, type NomeEsca } from "@/lib/protezione/esche-elenco";
 
 interface Quadro {
   conf: ConfEsche;
@@ -70,14 +70,24 @@ export function EscheClient({ contatti }: { contatti: Partial<Record<number, { q
             : quadro.attivo === false ? <span className={SEGNO_ATTENZIONE}>▲ accesi, ma il servizio delle esche è fermo</span>
             : <span className={SEGNO_OK}>✓ il servizio delle esche risponde</span>}
         </RiquadroTestata>
-        <RiquadroTestata titolo="Come rispondono" grande={quadro.conf.lente ? "Lente: fanno perdere tempo a chi prova" : "Normali"}>
-          <span className="text-muted-foreground">Girano in un servizio a parte, senza privilegi. Le password provate non si conservano mai.</span>
+        <RiquadroTestata titolo="Come rispondono" grande={quadro.conf.motore === "opencanary" ? "OpenCanary" : quadro.conf.lente ? "Lente: fanno perdere tempo a chi prova" : "Normali"}>
+          <span className="text-muted-foreground">
+            {quadro.conf.motore === "opencanary"
+              ? `Le fa OpenCanary (SMB resta al servizio di DA-IPAM), senza privilegi. ${quadro.conf.password ? "Le password provate si conservano cifrate: si vedono in «Chi ha provato a entrare»." : "Le password provate non si conservano: si accende in «Chi ha provato a entrare»."}`
+              : "Girano in un servizio a parte, senza privilegi. Le password provate non si conservano mai."}
+          </span>
         </RiquadroTestata>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" disabled={inCorso || !quadro.disponibile} onClick={() => setBozza({ ...bozza, lente: !bozza.lente })}>
-          {bozza.lente ? "Torna alle risposte normali" : "Passa alle risposte lente"}
+        {/* Motore OpenCanary (Riccardo, 08/12/2026). Le risposte lente le sa fare solo il servizio di DA-IPAM. */}
+        <Button variant="outline" disabled={inCorso || !quadro.disponibile} onClick={() => setBozza(bozza.motore === "opencanary" ? { ...bozza, motore: "nostro", accese: bozza.accese.filter((n) => !SOLO_OPENCANARY.includes(n)) } : { ...bozza, motore: "opencanary" })}>
+          {bozza.motore === "opencanary" ? "Torna al servizio di DA-IPAM" : "Fai rispondere OpenCanary"}
         </Button>
+        {bozza.motore !== "opencanary" && (
+          <Button variant="outline" disabled={inCorso || !quadro.disponibile} onClick={() => setBozza({ ...bozza, lente: !bozza.lente })}>
+            {bozza.lente ? "Torna alle risposte normali" : "Passa alle risposte lente"}
+          </Button>
+        )}
         <Button disabled={inCorso || !quadro.disponibile || !cambiata} onClick={() => void applica()}>Applica</Button>
         {cambiata && <span className={SEGNO_ATTENZIONE}>▲ scelte cambiate: premi «Applica»</span>}
       </div>
@@ -85,16 +95,18 @@ export function EscheClient({ contatti }: { contatti: Partial<Record<number, { q
       <Pannello
         titolo="Finti servizi presentati alla rete"
         conteggio={NOMI_ESCHE.length}
-        sottotitolo="Nessuno ha un motivo buono per collegarsi a queste porte: chi lo fa compare in «Chi ha provato a entrare»."
+        sottotitolo="Ognuno si accende e si spegne da qui. Nessuno ha un motivo buono per collegarsi a queste porte: chi lo fa compare in «Chi ha provato a entrare»."
         corpoClassName="p-0"
-        piede={cambiata ? "▲ Le scelte sono cambiate: premi «Applica» per renderle vere." : "Un'esca non prende mai una porta già usata da un servizio vero: in quel caso «Applica» si rifiuta e dice quale."}
+        piede={cambiata ? "▲ Le scelte sono cambiate: premi «Applica» per renderle vere." : "Un'esca non prende mai una porta già usata da un servizio vero: in quel caso «Applica» si rifiuta e dice quale. Di OpenCanary non sono collegati: HTTPS e HTTP (porte di DA-IPAM), il suo SMB (vuole Samba vero), il rilevatore di scansioni (usa iptables: qui lo fa il filtro), LLMNR."}
       >
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Esca</TableHead>
               <TableHead>Porta</TableHead>
+              <TableHead>Chi risponde</TableHead>
               <TableHead>Cosa fa</TableHead>
+              <TableHead>Registra</TableHead>
               <TableHead>Adesso</TableHead>
               <TableHead>Contatti (24 ore)</TableHead>
               <TableHead />
@@ -105,17 +117,21 @@ export function EscheClient({ contatti }: { contatti: Partial<Record<number, { q
               const vera = quadro.conf.accese.includes(n);
               const scelta = bozza.accese.includes(n);
               const c = contatti[ESCHE[n].porta];
+              const oc = bozza.motore === "opencanary" && SERVE_OPENCANARY.includes(n);
+              const soloOc = SOLO_OPENCANARY.includes(n) && bozza.motore !== "opencanary";
               return (
                 <TableRow key={n}>
                   <TableCell className="font-semibold">{ESCHE[n].nome}</TableCell>
-                  <TableCell className="font-mono">{ESCHE[n].porta}/tcp</TableCell>
+                  <TableCell className="font-mono">{ESCHE[n].porta}/{ESCHE[n].udp ? "udp" : "tcp"}</TableCell>
+                  <TableCell className="text-[13px]">{soloOc ? <span className="text-muted-foreground">solo con OpenCanary</span> : oc ? "OpenCanary" : "servizio di DA-IPAM"}</TableCell>
                   <TableCell className="text-[13px] text-muted-foreground">{ESCHE[n].cosa}</TableCell>
+                  <TableCell className="text-[13px] text-muted-foreground">{oc ? ESCHE[n].registra : SOLO_OPENCANARY.includes(n) ? ESCHE[n].registra : n === "smb" || n === "rdp" || n === "ssh" ? "solo il contatto" : "nome"}</TableCell>
                   <TableCell>{vera ? <Segno tono="pieno" segno="●">accesa</Segno> : <Segno tono="vuoto" segno="○">spenta</Segno>}</TableCell>
                   <TableCell className="font-mono">{c ? `${c.quanti} da ${c.indirizzi}` : "—"}</TableCell>
                   <TableCell className="text-right">
                     <span className="inline-flex items-center gap-2">
                       {scelta !== vera && <Segno tono="avviso" segno="▲">{scelta ? "da accendere" : "da spegnere"}</Segno>}
-                      <Button size="sm" variant={scelta ? "outline" : "default"} disabled={inCorso || !quadro.disponibile} onClick={() => scambia(n)}>{scelta ? "Spegni" : "Accendi"}</Button>
+                      <Button size="sm" variant={scelta ? "outline" : "default"} disabled={inCorso || !quadro.disponibile || soloOc} onClick={() => scambia(n)}>{scelta ? "Spegni" : "Accendi"}</Button>
                     </span>
                   </TableCell>
                 </TableRow>

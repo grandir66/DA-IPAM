@@ -49,6 +49,39 @@ Ogni richiesta vuole il gettone; senza: 401.
 - `GET /v1/coppie?dopo=<seq>&limite=<1..1000>` → `{righe, ultimo_seq, altri, buco}`. Ogni riga:
   `seq, inizio, durata_s, client, server, proto, porta, byte, pacchetti, flussi, esterni, fonte`.
   `buco: true` vuol dire che chi legge era rimasto indietro di più di 7 giorni e delle righe sono andate perse.
+- `GET /v1/avvisi?dopo=<seq>&limite=<1..1000>` → stessa forma. Avvisi di Suricata aggregati per firma e coppia nella
+  finestra (vuota senza Suricata). Ogni riga: `seq, inizio, durata_s, sid, gid, rev, gravita, client, server, proto,
+  porta, verso, app_proto, volte`. Mai il testo della firma né il contenuto dei pacchetti. Potatura a 7 giorni.
+- `GET /v1/stato` in più (v0.6.0): `suricata` (`attivo`, `fermo` = acceso ma senza `stats` da 15 minuti, `spento`),
+  `versione_suricata`, `suricata_visti`, `suricata_persi`, `eve_scartati` (righe EVE rotte), `anomalie_flusso`
+  (`{nome: volte}` dell'ultima finestra, i 20 più frequenti).
+- `GET /v1/firme?dopo=<seq>&limite=<1..1000>` → stessa forma (`buco` sempre `false`). Le firme lette da
+  `suricata.rules`: `seq, sid, gid, rev, testo, categoria, gravita, fonte, accesa` (`accesa: 0` = regola commentata).
+  `seq` cambia solo se cambiano `rev`, `accesa` o `testo`. `fonte` è vuota: il file unito non dice da dove viene la regola.
+- `GET /v1/regole/stato` → `{versione_chiesta, versione_applicata, applicata_il, caricate, fallite, errore,
+  ultimo_scaricamento, in_applicazione}` (valori nulli se non c'è mai stata una richiesta). `caricate`/`fallite` vengono
+  dalla riga dei conteggi di `suricata -T -v` (nulli se la riga non si trova; `fallite` > 0 non fa fallire
+  l'applicazione, è solo riportato). Lo stato sta in `/var/lib/collector-regole/stato.json` (root:root, 755), il file di
+  blocco in `/run/collector-regole.lock`: root non scrive mai in `regole/`, che è di `collector` e contiene solo
+  `richiesta.json`.
+- `PUT /v1/regole/scelte` → `202 {versione, stato: "in_applicazione"}`. **Secondo gettone**, di scrittura, in
+  `/etc/collector-traffico/gettone-scrittura` (generato da `installa.sh`, mai stampato): è l'unico che vale qui e non vale
+  per le letture; il gettone di lettura su questa rotta dà 401. Senza quel file ogni rotta di scrittura (`PUT`, `DELETE`)
+  risponde 404. L'API valida e scrive `regole/richiesta.json` (atomico) e basta: l'applicatore (`suricata-regole-applica`,
+  root, partito dall'unità `.path`) ri-valida, genera i file, lancia `suricata-update` e `suricata -T`, e solo se passa
+  sostituisce `/etc/collector-traffico/suricata/scelte/` e **riavvia** `suricata-collector` (mai la ricarica a caldo).
+  Se non passa (o arriva SIGTERM) le regole **e le fonti** di prima tornano e `errore` dice perché. Una richiesta per
+  esecuzione. **Contratto di rimando**: la richiesta si segna «già trattata» solo dopo un'applicazione riuscita o un rifiuto
+  di validazione; dopo un guasto di rete, di scarica o di `suricata -T` la stessa richiesta rimandata si riprova. I file di serie (`disable.conf`, `modify.conf`: drop e
+  reject restano avvisi) valgono sempre, le scelte si sommano. Il timer giornaliero usa le scelte vive.
+  Documento: `versione, home_net, fonti, spente, accese, soglie, soppressioni, nostre` (tutte le chiavi, nessuna in più).
+  Rifiutato (422): `home_net` vuoto, non CIDR o `/0`; fonti fuori dall'elenco chiuso; `spente`/`accese` che non siano un
+  sid o `group:<file>` (mai `re:`); regole `nostre` con azione diversa da `alert`, con `lua`/`luajit`/`dataset`/`datarep`/
+  `filestore`, su più righe, o con sid fuori da 1.000.000-1.999.999; limiti di numero e di valore. 400 se non è JSON, 409 se
+  la `versione` non supera quella applicata, se un'applicazione è in corso o se Suricata è spento su questo collector
+  (`PROFILO` non `avanzato` o `SURICATA` non `1`: nessuno applicherebbe la richiesta), 411 senza `Content-Length`, 413 oltre 1 MB.
+- Suricata ruota da solo `eve-AAAAMMGG-HHMMSS.json` ogni 5 minuti; il collector legge e cancella tutti tranne il più
+  recente (`collector/eve_adattatore.py`), senza mandare segnali a Suricata.
 
 ## Prove
 
@@ -78,6 +111,16 @@ Piano `docs/superpowers/plans/2026-11-23-sonda-avanzata-zeek.md`, spec `…/spec
 | `collector/profili.py` | chi fa ogni controllo: nel profilo avanzato l'ascolto lascia a Zeek i suoi (e anche connessioni e nomi DNS/TLS); resta all'ascolto ciò che Zeek non vede: identità (ARP, CDP, LLDP), telnet, posta, nomi contesi, DNS anomali, SMB1, NTLM1, scrittura S7 |
 | `zeek-freno.timer` | da root ogni minuto (`collector.zeek_stato`): sopra il 70% del disco ferma Zeek e lascia `DATI/zeek-freno`, sotto il 50% lo riavvia. Da root perché `collector-traffico` gira con `NoNewPrivileges` e una Debian minima non ha polkit |
 
+- **Suricata 8 (09/12/2026, Debian 13)**: nel profilo avanzato, se la VM è Debian 13 con almeno 2 vCPU e 3800 MB,
+  `installa.sh` installa anche `suricata` 8.0.8 da `trixie-backports` (in hold) e scrive `SURICATA=1` in
+  `collector.env`; altrimenti `SURICATA=0` e dice perché (Debian 12: resta solo Zeek). `SURICATA=0` scritto a mano
+  si rispetta. Solo ascolto, sulla stessa scheda di Zeek: `suricata-collector.service`, config `suricata/sonda.yaml`
+  (`eve.json` in `/var/lib/collector-traffico/suricata/` con soli `alert`, `anomaly`, `stats`), regole spente di serie
+  in `suricata/disable.conf`, `drop`/`reject` riscritti in `alert` da `suricata/modify.conf`. `suricata-regole.timer`
+  (ogni giorno) scarica le regole (`et/open`, `sslbl/*`), prova con `suricata -T` e **riavvia** Suricata (mai ricarica a
+  caldo; se la prova fallisce rimette le regole di prima). Il freno sul disco ferma e riavvia anche Suricata, con lo
+  stesso segno `zeek-freno`, e tiene `DATI/scartati/` sotto 200 MB togliendo i file più vecchi. Zeek ora 9.0.2:
+  il repository tiene solo l'ultima versione, e se manca quella chiesta l'installatore si ferma dicendo quale c'è.
 - **Copertura** dai contatori di Zeek (`stats.log`: `pkts_link`, `pkts_dropped`), mai da `capture_loss`.
 - **`/v1/stato`** in più: `profilo`, `motore` (`zeek`|`pmacct`), `versione_motore`, `freno`, `scartati`.
 - **Risorse**: 2 vCPU, 2 GB; registri al massimo una finestra (circa 25 MB sul DA-PX-03), poi cancellati.
@@ -120,7 +163,7 @@ Piano `docs/superpowers/plans/2026-11-23-sonda-avanzata-zeek.md`, spec `…/spec
 
 Un secondo processo lancia `tcpdump` con un filtro nel kernel (solo le porte dei controlli, più il saluto
 TLS su qualunque porta), legge i primi 256 byte dei pacchetti e li passa a `collector/controlli.py`.
-Gira come utente `collector` con il solo permesso di catturare. In archivio va **il fatto, mai il valore**:
+Gira come utente `collector` con il solo permesso di catturare. In archivio va **il fatto**; il valore solo dove il cliente ha acceso i valori riservati, cifrato con la sua chiave (vedi «Valori riservati»). Senza quella chiave, **mai il valore**:
 
 | `tipo` | Scatta quando |
 |---|---|
@@ -145,6 +188,30 @@ anche i nomi, al più 200 diversi per host al giorno, contati per finestra di 5 
 
 **Secondo gruppo** (riconoscere il protocollo su qualunque porta): c'è solo il filtro per misurarlo
 (`SECONDO_GRUPPO_MISURA=1` nell'env), nessun controllo. Non si accende senza il sì di Riccardo.
+
+## Valori riservati (`riservati.py`, v0.8.0, 09/12/2026)
+
+**Spenti di serie.** Si accendono solo quando il cliente (da IPAM) manda la sua chiave pubblica. Allora `collector-ascolto`
+tiene anche il **valore** di password e comunità SNMP che passano in chiaro (FTP, POP3, IMAP `LOGIN`, SMTP `AUTH`,
+HTTP Basic, LDAP bind semplice, SNMP v1/v2c; non Telnet, non i moduli web, non hash NTLM né biglietti Kerberos) e lo
+salva **cifrato** (RSA-3072, OAEP-SHA256, con `openssl`, valore solo dallo stdin): l'appliance ha la chiave pubblica e il
+sale, **non può rileggere** ciò che ha scritto. Accanto al valore cifrato sta un'impronta HMAC con il sale (stessa
+password su più host senza leggerla) e `noto` (il valore è uno di `public`, `private`, `admin`, `password`, vuoto).
+Valori oltre ~300 byte: `troppo_lungo`, niente testo cifrato. Mai un valore nei log; se `openssl` fallisce la riga non
+si scrive e `riservati_falliti` (in `/v1/stato`) sale. Sul collector restano 7 giorni, al più 2.000 righe al giorno.
+
+- `PUT /v1/riservati/chiave` (gettone di **scrittura**) con `{"versione": n, "chiave_pubblica": "<PEM RSA >= 3072 bit>",
+  "sale": "<64 esadecimali>"}`. `versione` deve salire (409 se no); chiave non valida o sale sbagliato: 422. Salva in
+  `/var/lib/collector-traffico/riservati/` (700, file 600). Un cambio di chiave non tocca le righe già scritte:
+  portano la loro `versione_chiave`.
+- `DELETE /v1/riservati/chiave` (gettone di scrittura): toglie chiave e sale e **svuota la tabella**. 204 anche se non
+  c'era niente.
+- `GET /v1/riservati?dopo=&limite=` (gettone di lettura) → righe `seq, giorno, visto, tipo, client, server, porta,
+  impronta, noto, troppo_lungo, cifrato, versione_chiave, volte`. Vuota senza chiave. `/v1/stato` dice
+  `riservati: {acceso, versione}` e `riservati_falliti`; mai la chiave, mai il sale.
+
+Senza il file del gettone di scrittura le due rotte di scrittura rispondono 404. `collector-ascolto` rilegge chiave e
+sale quando cambiano (al più ogni 30 secondi); se mancano non legge niente.
 
 ## Chi è un indirizzo (`identita.py`, 23/11/2026)
 

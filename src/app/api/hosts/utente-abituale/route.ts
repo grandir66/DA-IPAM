@@ -9,17 +9,25 @@ import { requireAdmin, requireAuth, isAuthError } from "@/lib/api-auth";
 import { withTenantFromSession } from "@/lib/api-tenant";
 import { schemaAssegnatariAdPresente } from "@/lib/db-tenant";
 import { dbCliente, giroAccessiAcceso, soglieDelCliente } from "@/lib/assegnatari/db";
-import { ErroreScelta, impostaUtenteAbituale, utentiSceglibili } from "@/lib/assegnatari/abituale";
+import { ErroreScelta, impostaUtenteAbituale, utentiAbituali, utentiSceglibili } from "@/lib/assegnatari/abituale";
 
 const SCHEMA_ASSENTE = "Lo schema degli assegnatari da AD non è aggiornato su questa istanza: vedi il journal del servizio";
 
-export async function GET() {
+export async function GET(request: Request) {
   return withTenantFromSession(async () => {
     const auth = await requireAuth();
     if (isAuthError(auth)) return auth;
     try {
       const db = dbCliente();
       if (!schemaAssegnatariAdPresente(db)) return NextResponse.json({ error: SCHEMA_ASSENTE }, { status: 503 });
+      // `?host=ID` (08/12/2026): il valore di un host solo, per la pastiglia «persona» della scheda apparato.
+      const host = Number(new URL(request.url).searchParams.get("host"));
+      if (Number.isInteger(host) && host > 0) {
+        return NextResponse.json(
+          { valore: utentiAbituali(db).get(host) ?? null, giorni: soglieDelCliente(db).giorni },
+          { headers: { "Cache-Control": "no-store" } },
+        );
+      }
       return NextResponse.json(
         { giroAcceso: giroAccessiAcceso(db), giorni: soglieDelCliente(db).giorni, utenti: utentiSceglibili(db) },
         { headers: { "Cache-Control": "no-store" } },

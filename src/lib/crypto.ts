@@ -20,9 +20,18 @@ function getEncryptionKey(): Buffer {
   if (!key) {
     throw new Error("ENCRYPTION_KEY non configurata in .env.local");
   }
-  // Derive a 32-byte key from the provided key
-  return crypto.scryptSync(key, "da-ipam-salt", 32);
+  // Derive a 32-byte key from the provided key.
+  // La derivazione (scrypt) costa 22 ms sull'hub 533 e ferma il processo: prima si rifaceva a ogni decifratura, e il
+  // profilo del 07/12/2026 la dava al 22% del tempo di processore (10 s su 46 in 150 s: ogni lettura della
+  // configurazione di un modulo decifra una o più password). Ora si fa una volta per valore di ENCRYPTION_KEY:
+  // stesso risultato, bit per bit; se la variabile cambia si ricalcola. La chiave grezza è già in `process.env`,
+  // tenerne la derivata in memoria non espone niente di più.
+  if (!derivata || derivata.da !== key) derivata = { da: key, chiave: crypto.scryptSync(key, "da-ipam-salt", 32) };
+  // Una copia: chi la riceve (la ricifra) non deve poter azzerare o cambiare quella tenuta qui.
+  return Buffer.from(derivata.chiave);
 }
+
+let derivata: { da: string; chiave: Buffer } | null = null;
 
 /** La chiave d'installazione derivata (per la ricifra, che la calcola una volta sola). */
 export function chiaveInstallazione(): Buffer {
@@ -87,6 +96,19 @@ export function decrypt(ciphertext: string): string {
 }
 
 /**
+ * Riga di registro per una decifrazione non riuscita. Col vault solo chiuso il valore non è
+ * corrotto: dirlo «corrotto» mandava a cercare un guasto che non c'era (TASKS, 15/11).
+ */
+function avvisaDecifrazioneFallita(err: unknown): void {
+  const messaggio = (err as Error)?.message ?? String(err);
+  if (messaggio === MESSAGGIO_BLOCCATO) {
+    console.warn("[crypto] Valore non letto: vault bloccato (sbloccarlo da Impostazioni › Vault)");
+    return;
+  }
+  console.warn("[crypto] Decifrazione fallita per ciphertext corrotto:", messaggio);
+}
+
+/**
  * Decrypt con protezione: ritorna null su ciphertext corrotto/malformato
  * invece di lanciare eccezione. Da usare nei path non-critici.
  */
@@ -94,7 +116,7 @@ export function safeDecrypt(ciphertext: string): string | null {
   try {
     return decrypt(ciphertext);
   } catch (err) {
-    console.warn("[crypto] Decifrazione fallita per ciphertext corrotto:", (err as Error).message);
+    avvisaDecifrazioneFallita(err);
     return null;
   }
 }
@@ -113,7 +135,7 @@ export function safeDecifraAccesso(ciphertext: string): string | null {
   try {
     return decifraAccesso(ciphertext);
   } catch (err) {
-    console.warn("[crypto] Decifrazione fallita per ciphertext corrotto:", (err as Error).message);
+    avvisaDecifrazioneFallita(err);
     return null;
   }
 }

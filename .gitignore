@@ -100,3 +100,6 @@ wazuh-hosts*.csv
 .volume-cifrato
 data.in-chiaro-*
 .env.local.in-chiaro-*
+
+# Accessi: solo puntatori kdbx:, ma il repo è pubblico (standard ~/Progetti, 09/12/2026)
+ACCESSI.md

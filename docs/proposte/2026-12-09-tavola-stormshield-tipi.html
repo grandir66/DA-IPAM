@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Tavola — SIEM: gli eventi Stormshield per significato (09/12/2026, da approvare)</title>
+<link href="https://fonts.googleapis.com/css2?family=Signika:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#0D2537; --cian:#00A7E7; --cianT:#006C96; --gold:#FFD400; --ok:#1F7A4D; --amb:#8A5A00; --err:#8E1B20; --mut:#5B6B78; --bord:#D5DCE1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Signika, sans-serif; background:#EDEDED; color:var(--navy); width:1920px; }
+  .app { display:grid; grid-template-columns:232px 1fr; min-height:1080px; }
+  .num { position:absolute; width:34px; height:34px; border-radius:50%; background:var(--gold); color:var(--navy); border:2px solid var(--navy);
+         font-weight:700; font-size:18px; display:flex; align-items:center; justify-content:center; z-index:5; left:-12px; top:-12px; }
+  .side { background:var(--navy); color:#C9D6DF; padding:18px 0; font-size:15px; }
+  .side .logo { font-weight:700; font-size:20px; padding:0 20px 18px; color:#fff; }
+  .side .v { padding:9px 20px; } .side .sub { padding:7px 20px 7px 46px; font-size:14px; }
+  .side .sub.on { color:#fff; font-weight:600; background:#16344A; border-left:4px solid var(--gold); padding-left:42px; }
+  .side .grigio { color:#7C8C98; } .side .grigio i { font-size:11px; margin-left:6px; }
+  .main { padding:18px 24px; display:flex; flex-direction:column; gap:14px; }
+  h1 { margin:0; font-size:26px; } .sott { color:var(--mut); font-size:14.5px; margin-top:2px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; position:relative; }
+  .chip { border:1px solid var(--bord); background:#fff; border-radius:8px; padding:6px 11px; font-size:14px; }
+  .chip.on { background:var(--cian); color:var(--navy); border-color:var(--cianT); font-weight:600; }
+  .famiglie { display:grid; grid-template-columns:repeat(7,1fr); gap:10px; position:relative; }
+  .fam { background:#fff; border:1px solid var(--bord); border-radius:12px; padding:11px 13px; border-top-width:5px; }
+  .fam .et { font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; display:flex; gap:6px; align-items:center; }
+  .fam .v { font-size:28px; font-weight:700; font-family:ui-monospace, Menlo, monospace; margin-top:2px; }
+  .fam .n { font-size:13.5px; color:var(--mut); line-height:1.35; }
+  .fam.rosso { border-top-color:var(--err); } .fam.rosso .et { color:var(--err); }
+  .fam.ambra { border-top-color:var(--amb); } .fam.ambra .et { color:var(--amb); }
+  .fam.blu { border-top-color:var(--cianT); } .fam.blu .et { color:var(--cianT); }
+  .fam.grigia { border-top-color:#9AA7B1; } .fam.grigia .et { color:var(--mut); }
+  .fam.sel { outline:3px solid var(--navy); }
+  .forma { display:inline-block; width:12px; height:12px; }
+  .f-rombo { background:var(--err); transform:rotate(45deg); } .f-tri { width:0; height:0; border-left:7px solid transparent; border-right:7px solid transparent; border-bottom:12px solid var(--amb); }
+  .f-quad { background:var(--cianT); } .f-cerchio { background:#9AA7B1; border-radius:50%; }
+  .riga2 { display:grid; grid-template-columns:1.55fr 1fr; gap:14px; }
+  .pann { background:#fff; border:1px solid var(--bord); border-radius:12px; position:relative; }
+  .pann h2 { margin:0; padding:11px 14px; font-size:14px; letter-spacing:.06em; text-transform:uppercase; color:var(--cianT); border-bottom:1px solid var(--bord); display:flex; justify-content:space-between; }
+  .pann h2 span { color:var(--mut); text-transform:none; letter-spacing:0; font-weight:400; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th { text-align:left; font-size:13px; color:var(--mut); font-weight:600; padding:7px 10px; border-bottom:1px solid var(--bord); }
+  td { padding:7px 10px; border-bottom:1px solid #EEF1F3; vertical-align:top; }
+  td.m { font-family:ui-monospace, Menlo, monospace; font-size:13.5px; text-align:right; white-space:nowrap; }
+  .tipo { font-family:ui-monospace, Menlo, monospace; font-size:13px; }
+  .badge { display:inline-block; border-radius:6px; padding:1px 7px; font-size:13px; font-weight:600; border:1px solid; white-space:nowrap; }
+  .b-pass { background:#8E1B20; color:#fff; border-color:#5E1115; } .b-block { background:#E6F2EC; color:var(--ok); border-color:var(--ok); }
+  .b-misto { background:#FFF4D6; color:var(--amb); border-color:var(--amb); }
+  .nota { font-size:13.5px; color:var(--mut); padding:10px 14px; line-height:1.45; }
+  .lista li { margin:0 0 8px; font-size:14px; line-height:1.4; } .lista { padding:10px 14px 4px 32px; margin:0; }
+  .dom { background:#FFF9DB; border:1px solid #C9A800; border-radius:12px; padding:12px 16px; font-size:14.5px; position:relative; line-height:1.5; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="side">
+    <div class="logo">DA-IPAM</div>
+    <div class="v">SIEM</div>
+    <div class="sub">Panoramica</div><div class="sub">Allarmi</div>
+    <div class="sub">NDR ed EDR</div><div class="sub">Accessi</div>
+    <div class="sub grigio">Backup<i>vuota</i></div>
+    <div class="sub on">Firewall</div><div class="sub">Rete</div>
+  </div>
+  <div class="main">
+    <div><h1>SIEM · Firewall</h1><div class="sott">Gli eventi Stormshield divisi per quello che vogliono dire, non per il livello che dà Wazuh. Dati veri di Domarc, ultimi 7 giorni: 549.852 eventi, 45 tipi.</div></div>
+
+    <div class="chips"><div class="num">1</div>
+      <span class="chip on">Tutta l'area</span><span class="chip">Da guardare</span><span class="chip">Accessi al firewall</span><span class="chip">Indirizzi falsi</span>
+      <span class="chip">Protocolli vecchi o non ammessi</span><span class="chip">Posta</span><span class="chip">Rumore degli apparati</span><span class="chip">Salute del firewall</span><span class="chip">Altri firewall</span>
+    </div>
+
+    <div class="famiglie"><div class="num">2</div>
+      <div class="fam rosso sel"><div class="et"><span class="forma f-rombo"></span>Da guardare</div><div class="v">3.250</div><div class="n">attacchi riconosciuti dal firewall · 8 tipi · <b>241 passati</b></div></div>
+      <div class="fam ambra"><div class="et"><span class="forma f-tri"></span>Accessi al firewall</div><div class="v">3.272</div><div class="n">sessioni SSH riuscite sul firewall · da 4 indirizzi</div></div>
+      <div class="fam ambra"><div class="et"><span class="forma f-tri"></span>Indirizzi falsi</div><div class="v">66.146</div><div class="n">spoofing e risposte DNS che non tornano · da 3 indirizzi</div></div>
+      <div class="fam blu"><div class="et"><span class="forma f-quad"></span>Protocolli vecchi</div><div class="v">39.440</div><div class="n">SSL/TLS vecchi, ALPN non ammessi · igiene, non attacco</div></div>
+      <div class="fam blu"><div class="et"><span class="forma f-quad"></span>Posta</div><div class="v">1.537</div><div class="n">SMTP scritto male da server di posta esterni</div></div>
+      <div class="fam grigia"><div class="et"><span class="forma f-cerchio"></span>Rumore degli apparati</div><div class="v">414.687</div><div class="n">NTP, ICMP, opzioni TCP · citofoni, router, telefoni</div></div>
+      <div class="fam grigia"><div class="et"><span class="forma f-cerchio"></span>Salute del firewall</div><div class="v">12.700</div><div class="n">statistiche, VPN, sistema · cadute e fallimenti a parte</div></div>
+    </div>
+
+    <div class="riga2">
+      <div class="pann"><div class="num">3</div>
+        <h2>Da guardare <span>i tipi della famiglia scelta · clic su un tipo = elenco degli eventi</span></h2>
+        <table>
+          <tr><th>Tipo (dal firewall)</th><th>Cosa vuol dire</th><th style="text-align:right">Eventi</th><th style="text-align:right">Sorgenti</th><th>Esito</th></tr>
+          <tr><td class="tipo">timthumb.php wordpress plugin remote code execution</td><td>tentativo di far eseguire codice a un sito WordPress</td><td class="m">241</td><td class="m">1</td><td><span class="badge b-pass">✕ passati</span></td></tr>
+          <tr><td class="tipo">Filter alarm</td><td>una regola del firewall ha fermato e segnalato una connessione</td><td class="m">1.214</td><td class="m">15</td><td><span class="badge b-block">✓ bloccati</span></td></tr>
+          <tr><td class="tipo">Invalid HTTP protocol (null char in request)</td><td>richiesta web costruita per ingannare il server</td><td class="m">602</td><td class="m">193</td><td><span class="badge b-misto">▲ 85 passati</span></td></tr>
+          <tr><td class="tipo">Tunnelling using CONNECT method</td><td>traffico nascosto dentro una richiesta web</td><td class="m">361</td><td class="m">14</td><td><span class="badge b-misto">▲ 343 passati</span></td></tr>
+          <tr><td class="tipo">The URL contains some non ASCII characters</td><td>indirizzo web con caratteri anomali</td><td class="m">301</td><td class="m">90</td><td><span class="badge b-block">✓ 294 bloccati</span></td></tr>
+          <tr><td class="tipo">Land style attack</td><td>pacchetti con mittente uguale al destinatario</td><td class="m">280</td><td class="m">1</td><td><span class="badge b-block">✓ bloccati</span></td></tr>
+          <tr><td class="tipo">Possible buffer overflow in HTTP request/reply</td><td>risposta web troppo lunga, può essere un attacco</td><td class="m">249</td><td class="m">36</td><td><span class="badge b-misto">▲ 226 passati</span></td></tr>
+          <tr><td class="tipo">Possible attack on capacity (icmp)</td><td>raffica di ping per saturare</td><td class="m">2</td><td class="m">1</td><td><span class="badge b-block">✓ bloccati</span></td></tr>
+        </table>
+        <div class="nota">L'esito ha due segnali: colore <b>e</b> simbolo (✕ passati, ▲ in parte, ✓ bloccati). Il livello di Wazuh resta nell'elenco degli eventi ma non decide la famiglia.</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="pann"><div class="num">4</div>
+          <h2>Come si decide la famiglia</h2>
+          <ul class="lista">
+            <li>Dal <b>messaggio</b> del firewall (<span class="tipo">data.stormshield.msg</span>), con un elenco tenuto nel codice: i 45 tipi di Domarc sono già tutti assegnati.</li>
+            <li>Un tipo nuovo, mai visto, va in <b>«Da guardare»</b> finché non lo si assegna: meglio un falso allarme che un attacco nascosto nel rumore.</li>
+            <li>I log che non sono allarmi (accessi, statistiche, VPN) si dividono per <span class="tipo">logtype</span>.</li>
+          </ul>
+        </div>
+        <div class="pann"><div class="num">5</div>
+          <h2>Cosa conta come «notevole»</h2>
+          <ul class="lista">
+            <li><b>Da guardare</b> e <b>Accessi al firewall</b>: sempre, a qualunque livello.</li>
+            <li>Indirizzi falsi: solo se cambia la sorgente (un indirizzo nuovo).</li>
+            <li>Protocolli vecchi, Posta, Rumore, Salute: mai fra i notevoli; si vedono nell'andamento.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="dom"><div class="num">6</div>
+      <b>Da decidere:</b> (a) le sette famiglie e i loro nomi vanno bene? (b) un tipo nuovo va in «Da guardare» finché non si assegna? (c) gli accessi SSH al firewall sono sempre notevoli, anche quelli dei nostri strumenti (4 indirizzi)?
+    </div>
+  </div>
+</div>
+</body>
+</html>

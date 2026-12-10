@@ -11,6 +11,8 @@ const Modifica = z.object({
   sede: z.string().trim().max(80).optional(),
   url: z.string().trim().min(1).max(200).optional(),
   gettone: z.string().trim().min(16).max(200).optional(),
+  /** Il gettone di SCRITTURA (regole di Suricata); `null` lo toglie. Mai restituito. */
+  gettone_scrittura: z.string().trim().min(16).max(200).nullable().optional(),
   impronta: z.string().trim().min(64).max(100).optional(),
   attivo: z.boolean().optional(),
 });

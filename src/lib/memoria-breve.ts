@@ -40,8 +40,14 @@ export async function memoriaBreve<T>(chiave: string, durataMs: number, calcola:
   return valore;
 }
 
-/** Calcola adesso e mette in memoria (preriscaldamento: chi apre la pagina trova il valore pronto). */
+/**
+ * Calcola e mette in memoria (preriscaldamento: chi apre la pagina trova il valore pronto), ma solo se il valore
+ * manca o è scaduto. Dal 07/12/2026: prima rifaceva il conto a ogni giro, e i conti pesanti (da 2 a 3 s l'uno)
+ * fermavano il server per 7-10 s ogni 3 minuti, a chiunque stesse aprendo una pagina.
+ */
 export async function rinfresca<T>(chiave: string, durataMs: number, calcola: () => T | Promise<T>): Promise<void> {
+  const fresca = voci.get(chiave);
+  if (fresca && (fresca.scade > Date.now() || fresca.inCorso)) return;
   const valore = await calcola();
   const voce = voci.get(chiave) as Voce<T> | undefined;
   if (voce) {
@@ -61,4 +67,30 @@ export function giaInMemoria<T>(chiave: string): T | undefined {
 export function dimenticaMemoriaBreve(chiave?: string): void {
   if (chiave) voci.delete(chiave);
   else voci.clear();
+}
+
+/**
+ * Gli elenchi delle pagine (Subnet, Apparati, Traffico; Riccardo, 08/12/2026: «Sì, un minuto»): qui il valore non si
+ * serve mai scaduto. Dentro `durataMs` si risponde col tenuto, dopo si ricalcola prima di rispondere. Le chiavi
+ * cominciano con `elenco:` e `dimenticaElenchi()` le butta tutte: lo chiama `server.ts` a ogni richiesta che scrive,
+ * così chi ha appena modificato qualcosa rivede subito l'elenco vero.
+ */
+const PREFISSO_ELENCHI = "elenco:";
+
+export function memoriaElenco<T>(nome: string, durataMs: number, calcola: () => T): T {
+  const chiave = PREFISSO_ELENCHI + nome;
+  const voce = voci.get(chiave) as Voce<T> | undefined;
+  if (voce && voce.scade > Date.now()) return voce.valore;
+  const valore = calcola();
+  voci.set(chiave, { valore, scade: Date.now() + durataMs, inCorso: false });
+  return valore;
+}
+
+export function dimenticaElenchi(): void {
+  for (const chiave of voci.keys()) if (chiave.startsWith(PREFISSO_ELENCHI)) voci.delete(chiave);
+}
+
+/** Il valore tenuto, anche scaduto, senza calcolare niente; `undefined` se non c'è (09/12/2026: il menu del SIEM). */
+export function inMemoria<T>(chiave: string): T | undefined {
+  return voci.get(chiave)?.valore as T | undefined;
 }

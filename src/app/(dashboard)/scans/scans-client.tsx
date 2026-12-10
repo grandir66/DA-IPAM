@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { LoadError } from "@/components/shared/load-error";
+import { EsportaElenco, dataOraReport } from "@/components/shared/esporta-elenco";
 import {
   IntestazionePagina,
   Pannello,
@@ -702,7 +703,16 @@ export function ScansClient() {
         </Pannello>
       )}
 
-      <Pannello titolo="Storico" conteggio={history.length} sottotitolo="Gli ultimi giri, una riga per rete. Il controllo automatico ogni 15 minuti non compare">
+      <Pannello titolo="Storico" conteggio={history.length} sottotitolo="Gli ultimi giri, una riga per rete. Il controllo automatico ogni 15 minuti non compare"
+        azioni={<EsportaElenco<ScanHistory> compatto titolo="Scansioni: storico dei giri" nomeFile="scansioni-storico" righe={history} ordinamento="Dal più recente"
+          colonne={[
+            { titolo: "Data", valore: (s) => dataOraReport(s.timestamp) },
+            { titolo: "Tipo", valore: (s) => s.scan_type },
+            { titolo: "Rete", valore: (s) => { const r = reti.find((x) => x.id === s.network_id); return r ? `${r.name} (${r.cidr})` : null; } },
+            { titolo: "Risultato", valore: (s) => s.status },
+            { titolo: "Porte aperte", valore: (s) => formatPortsDisplay(s.ports_open), mono: true },
+            { titolo: "Durata (s)", valore: (s) => (s.duration_ms ? (s.duration_ms / 1000).toFixed(1) : null), allinea: "dx" },
+          ]} />}>
         {error ? (
           <LoadError what="lo storico" message={error} onRetry={() => void load()} />
         ) : history.length === 0 ? (

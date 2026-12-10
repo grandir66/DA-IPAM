@@ -1,0 +1,15 @@
+[
+ {
+  "file": "filtri",
+  "percorso": "/vulnerabilities/scansioni/rapporto",
+  "attesa": 5000,
+  "larghezza": 1920,
+  "ritaglio": [
+   "main [aria-label='Come raggruppare']",
+   "main select[aria-label='Rete']",
+   "main select[aria-label='Scansione']",
+   "main input[aria-label='Cerca']"
+  ],
+  "margine": 10
+ }
+]

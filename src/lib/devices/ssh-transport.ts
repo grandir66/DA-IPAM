@@ -629,7 +629,7 @@ export class ComandoScaduto extends Error {
  * oggi restano senza finché non si misura la durata vera dei loro giri. Il codice d'uscita torna com'è: su RouterOS un
  * comando sbagliato esce con 0 e scrive l'errore su stdout, e chi chiama lo riconosce dal testo.
  */
-export function execConTempo(conn: Pick<SshClient, "exec">, command: string, tempoMs: number): Promise<SshResult> {
+export function execConTempo(conn: Pick<SshClient, "exec">, command: string, tempoMs: number, stdin?: string): Promise<SshResult> {
   return new Promise((resolve, reject) => {
     let finito = false;
     let canale: { close?: () => void } | null = null;
@@ -661,6 +661,8 @@ export function execConTempo(conn: Pick<SshClient, "exec">, command: string, tem
         let stderr = "";
         stream.on("data", (d: Buffer) => { stdout += d.toString(); });
         stream.stderr.on("data", (d: Buffer) => { stderr += d.toString(); });
+        // 07/12/2026 (agente Zabbix via SSH): uno stdin per chi passa la password a `sudo -S` e lo script a `bash -s`.
+        if (stdin !== undefined) stream.end(stdin);
         stream.on("close", (code: number | undefined) => {
           if (finito) return;
           finito = true;

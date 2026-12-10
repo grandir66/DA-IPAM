@@ -33,6 +33,7 @@ type Origine = "tutte" | "ad" | "manuale";
 
 function StatoAd({ r }: { r: RigaElencoAssegnatari }) {
   if (r.ad_disattivato_il) return <BadgeSegno tipo="attenzione">Disattivato il {giornoBreve(r.ad_disattivato_il)}</BadgeSegno>;
+  if (r.da_importare) return <BadgeSegno tipo="neutro">Attivo · senza apparati</BadgeSegno>;
   if (r.origine === "ad") return <BadgeSegno tipo="ok">Attivo</BadgeSegno>;
   return <BadgeSegno tipo="neutro">Non in AD</BadgeSegno>;
 }
@@ -251,7 +252,7 @@ export default function AssetAssigneesPage() {
                                     Riassegna
                                   </Button>
                                 )}
-                                {admin && (
+                                {admin && !r.da_importare && (
                                   <>
                                     <Button variant="ghost" size="icon" aria-label={`Modifica ${r.name}`} onClick={() => openEdit(r)}><Pencil className="h-4 w-4" /></Button>
                                     <Button variant="ghost" size="icon" aria-label={`Elimina ${r.name}`} onClick={() => handleDelete(r.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>

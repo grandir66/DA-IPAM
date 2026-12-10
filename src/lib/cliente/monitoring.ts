@@ -146,6 +146,8 @@ export interface Monitoring {
   problemiRaggruppati: number;
   giorni: string[];
   totali: Record<StatoOggetto, number>;
+  /** «Apri in Grafana»: la dashboard del cliente; null = niente link. */
+  grafana: string | null;
 }
 
 const FRASI: ReadonlyArray<[RegExp, string | ((m: RegExpMatchArray) => string)]> = [
@@ -307,6 +309,8 @@ export interface IngressoMonitoring {
   etaS: number;
   vecchio: boolean;
   lettoAlle: string | null;
+  /** La dashboard Grafana del cliente, se il centro la dà (07/12/2026, tappa T5). */
+  grafana?: string | null;
 }
 
 /** Dalla lettura del centro alla pagina. */
@@ -530,5 +534,6 @@ export function componiMonitoring(i: IngressoMonitoring): Monitoring {
     problemiRaggruppati: visibili.length - problemi.length,
     giorni: i.storico?.giorni ?? [],
     totali,
+    grafana: i.grafana ?? null,
   };
 }

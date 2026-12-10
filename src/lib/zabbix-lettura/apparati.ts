@@ -82,6 +82,22 @@ export function piuVecchioDelCentro(agente: string | null | undefined, centro: s
   return a[0] < c[0] || (a[0] === c[0] && a[1] < c[1]);
 }
 
+/**
+ * Le macchine con un agente già installato e più vecchio del centro (07/12/2026, Riccardo: «deve esserci un pulsante
+ * per poter fare l'upgrade dell'agent dopo averne rilevato la presenza»). Lo script d'installazione aggiorna anche.
+ */
+export function agentiDaAggiornare(lista: ApparatoElenco[], centro: string | null | undefined): ApparatoElenco[] {
+  return lista.filter((a) => a.sistema && a.hostid && piuVecchioDelCentro(a.agenteVersione, centro));
+}
+
+/**
+ * Ha già un modello di database dell'agente 2: l'aggiornamento deve rimettere anche i componenti per i database,
+ * altrimenti restano della serie vecchia accanto all'agente nuovo (DA-SEVEN, 07/12/2026).
+ */
+export function haModelloDatabase(a: ApparatoElenco): boolean {
+  return a.modelli.some((m) => /(MSSQL|PostgreSQL|MongoDB)/i.test(m) && /agent 2/i.test(m));
+}
+
 /** Oltre questi giorni senza risposta in DA-IPAM un apparato ancora in Zabbix si segnala (proposta del 26/11). */
 export const GIORNI_NON_VISTO = 14;
 

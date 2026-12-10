@@ -1,8 +1,8 @@
 ---
 percorso: /arp-table
 titolo: Indirizzi e MAC — quale MAC ha quale indirizzo
-versione: 0.9.1367
-aggiornata: 2026-12-01
+versione: 0.9.1532
+aggiornata: 2026-12-08
 ---
 
 ## A cosa serve
@@ -40,6 +40,8 @@ Si arriva da **Network › Indirizzi e MAC**, nel blocco «Com'è collegata» (f
 5. **VLAN dal trunk**: apre le VLAN e i MAC visti dalla sonda sulla porta trunk
    ([VLAN e indirizzi](pagine/arp-table-trunk.md), sotto **Network › Rete rilevata**).
 6. `tasto:refresh` **Ricarica**: rilegge l'elenco da quello che DA-IPAM ha già in memoria, senza interrogare i router.
+7. `tasto:download` **Esporta**: PDF o CSV delle righe filtrate. Se l'elenco a schermo è troncato, il report lo
+   scrive fra i filtri: restringi per averle tutte. Solo amministratori ([Esporta](../INTERFACCIA.md#esporta)).
 
 ## La tabella
 

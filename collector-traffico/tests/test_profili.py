@@ -65,6 +65,17 @@ class Profili(unittest.TestCase):
         with self.assertRaises(ValueError):
             profili.fonte("inventato", "avanzato")
 
+    def test_valori_riservati_stesso_elenco_in_tutti_e_due_i_profili(self):
+        """S7: l'elenco dei tipi di cui `ascolto` legge anche il valore è fra i tipi noti e non cambia coi profili."""
+        self.assertEqual(profili.RISERVATI, ("chiaro_ftp", "chiaro_posta", "chiaro_http_basic", "chiaro_ldap", "snmp_vecchio"))
+        self.assertTrue(set(profili.RISERVATI) <= set(profili.TIPI))
+        for tipo in profili.TIPI:
+            self.assertEqual(profili.ascolto_legge_valore(tipo), tipo in profili.RISERVATI, tipo)
+        self.assertFalse(profili.ascolto_legge_valore("chiaro_telnet"))  # un tasto per pacchetto: fuori
+        # leggere il valore non cambia chi fa il fatto
+        self.assertEqual(profili.fonte("chiaro_ftp", "avanzato"), "zeek")
+        self.assertEqual(profili.fonte("chiaro_ftp", "leggero"), "ascolto")
+
 
 if __name__ == "__main__":
     unittest.main()

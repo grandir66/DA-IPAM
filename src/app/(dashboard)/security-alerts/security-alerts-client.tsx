@@ -10,7 +10,8 @@ import { SCHEDA_ACCESA, SCHEDA_BASE, SCHEDA_SPENTA } from "@/components/shared/f
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EsportaElenco, dataOraReport } from "@/components/shared/esporta-elenco";
+import { Card, CardContent, CardHeader, CardTitle, CardAction } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -503,7 +504,8 @@ export function SecurityAlertsClient() {
       </div>
 
       {/* ── Corpo: coda a sinistra, analisi a destra ──────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-2 lg:flex-1 lg:min-h-0">
+      {/* 09/12/2026, Riccardo: «perché la pagina degli allarmi è fatta così male». La coda si prende più spazio (era 1,7 a 1). */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)] gap-2 lg:flex-1 lg:min-h-0">
         <Card size="sm" className="lg:min-h-0 data-[size=sm]:gap-1">
           <CardHeader>
             <CardTitle className="text-sm">
@@ -517,6 +519,34 @@ export function SecurityAlertsClient() {
                 </span>
               )}
             </CardTitle>
+            <CardAction>
+              <EsportaElenco
+                titolo={daDc ? "Allarmi di sicurezza dai domain controller" : "Allarmi di sicurezza"}
+                nomeFile="allarmi-sicurezza"
+                righe={events}
+                colonne={[
+                  { titolo: "Livello", allinea: "dx", valore: (e) => e.rule_level },
+                  { titolo: "Regola", valore: (e) => e.rule_description },
+                  { titolo: "Categoria", valore: (e) => `${categories.find((c) => c.id === e.category)?.labelIt ?? e.category}${e.diagnostic ? " (diagnostica)" : ""}` },
+                  { titolo: daDc ? "DC" : "Agent", valore: (e) => e.agent_name },
+                  { titolo: "Event ID", mono: true, valore: (e) => e.event_id },
+                  { titolo: "Utente", valore: (e) => e.target_user },
+                  { titolo: "IP di origine", mono: true, valore: (e) => e.source_ip },
+                  { titolo: "Occorrenze", allinea: "dx", valore: (e) => e.occurrence_count },
+                  { titolo: "Prima volta", valore: (e) => dataOraReport(e.first_seen_at) },
+                  { titolo: "Ultima volta", valore: (e) => dataOraReport(e.last_seen_at) },
+                  { titolo: "Presa in carico", valore: (e) => (e.acknowledged ? `Sì${e.acknowledged_by ? `, da ${e.acknowledged_by}` : ""}` : "No") },
+                ]}
+                filtri={[
+                  `Periodo: ${windowLabel}`,
+                  systemLabel && `Sistema: ${systemLabel}`,
+                  category && `Categoria: ${categories.find((c) => c.id === category)?.labelIt ?? category}`,
+                  onlyOpen && "Solo aperti",
+                  truncated && `Elenco fermo ai ${ALERTS_LIMIT} più recenti: scegli una categoria per gli altri`,
+                ]}
+                ordinamento="I più recenti in alto"
+              />
+            </CardAction>
           </CardHeader>
           <CardContent className="lg:flex-1 lg:min-h-0">
             {!loading && loadError && !data ? (
@@ -562,9 +592,11 @@ export function SecurityAlertsClient() {
                             {e.rule_level}
                           </span>
                         </TableCell>
-                        <TableCell className="max-w-sm whitespace-normal">
-                          <div className="flex items-center gap-2 font-medium">
-                            <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: seriesColor(e.category) }} aria-hidden />
+                        {/* Larghezze (09/12): la regola aveva un tetto e nessun minimo, e il browser la stringeva a ~150 px
+                            con il testo su cinque righe, mentre i dettagli restavano mezzi vuoti. */}
+                        <TableCell className="min-w-[340px] max-w-[520px] whitespace-normal">
+                          <div className="flex items-start gap-2 font-medium">
+                            <span className="mt-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: seriesColor(e.category) }} aria-hidden />
                             {e.rule_description ?? "—"}
                           </div>
                           <div className="text-[13px] text-muted-foreground">
@@ -573,8 +605,8 @@ export function SecurityAlertsClient() {
                             {e.rule_id ? ` · rule ${e.rule_id}` : ""}
                           </div>
                         </TableCell>
-                        <TableCell>{e.agent_name ?? "—"}</TableCell>
-                        <TableCell className="text-[13px] whitespace-normal">
+                        <TableCell className="whitespace-nowrap">{e.agent_name ?? "—"}</TableCell>
+                        <TableCell className="max-w-[300px] text-[13px] [&>div]:truncate">
                           {e.event_id ? <div>Event ID {e.event_id}</div> : null}
                           {e.target_user ? <div>Utente: {e.target_user}</div> : null}
                           {e.source_ip ? <div>IP: {e.source_ip}</div> : null}
@@ -585,7 +617,7 @@ export function SecurityAlertsClient() {
                         <TableCell className="text-right tabular-nums">
                           <Occorrenze totale={e.occurrence_count} periodo={data?.occorrenzePeriodo?.[String(e.id)]} dal={e.first_seen_at} />
                         </TableCell>
-                        <TableCell className="text-[13px]">{formatDate(e.last_seen_at)}</TableCell>
+                        <TableCell className="whitespace-nowrap text-[13px]">{formatDate(e.last_seen_at)}</TableCell>
                         <TableCell className="text-right">
                           {e.acknowledged ? (
                             <span className="text-[13px] text-muted-foreground">

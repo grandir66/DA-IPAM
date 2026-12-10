@@ -1,0 +1,18 @@
+[
+ {
+  "file": "filtri",
+  "percorso": "/esposizione",
+  "attesa": 4000,
+  "larghezza": 1920,
+  "altezza": 1600,
+  "nascondi": [
+   "main tbody"
+  ],
+  "ritaglio": [
+   "main button:text-is('Tutte')",
+   "main th:text-is('Voto')",
+   "main th:text-is('Perché') >> nth=-1"
+  ],
+  "margine": 8
+ }
+]

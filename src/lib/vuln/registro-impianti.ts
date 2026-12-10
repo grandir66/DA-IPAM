@@ -62,7 +62,7 @@ function rifiuto(e: unknown): { ok: false; status: number; error: string; daAggi
 async function idSullaSonda(cidr: string): Promise<number | null> {
   const s = sonda();
   if (!s) return null;
-  const l = await edgeApiGet<{ found: boolean; network_id?: number }>(s, `/api/v1/networks/lookup?cidr=${encodeURIComponent(cidr)}`);
+  const l = await edgeApiGet<{ found: boolean; network_id?: number }>(s, `/api/v1/networks/lookup?cidr=${encodeURIComponent(cidr)}&credenziali=0`);
   return l.found ? (l.network_id ?? null) : null;
 }
 

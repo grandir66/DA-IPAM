@@ -39,7 +39,12 @@ export interface CredenzialeVista {
 
 const presente = (v: string | null | undefined): boolean => v != null && v !== "";
 
-export function mascheraCredenziale(c: Credential, usiTotale: number): CredenzialeVista {
+/**
+ * `dalKdbx`: per una voce con riferimento a DA-Link le colonne cifrate sono vuote (09/12/2026); quali campi ci sono lo
+ * dice il kdbx (`presenzaCampiDb` in `segreti.ts`). Assente = si guardano le colonne.
+ */
+export function mascheraCredenziale(c: Credential, usiTotale: number, dalKdbx?: Partial<Record<"username" | "password" | "private_key" | "key_passphrase" | "auth_key" | "priv_key", boolean>>): CredenzialeVista {
+  const ha = (campo: keyof NonNullable<typeof dalKdbx>, colonna: string | null | undefined): boolean => (dalKdbx ? dalKdbx[campo] === true : presente(colonna));
   return {
     id: c.id,
     name: c.name,
@@ -50,12 +55,12 @@ export function mascheraCredenziale(c: Credential, usiTotale: number): Credenzia
     security_level: c.security_level ?? null,
     auth_protocol: c.auth_protocol ?? null,
     priv_protocol: c.priv_protocol ?? null,
-    ha_username: presente(c.encrypted_username),
-    ha_password: presente(c.encrypted_password),
-    ha_chiave_privata: presente(c.encrypted_private_key),
-    ha_passphrase: presente(c.encrypted_key_passphrase),
-    ha_auth_key: presente(c.encrypted_auth_key),
-    ha_priv_key: presente(c.encrypted_priv_key),
+    ha_username: ha("username", c.encrypted_username),
+    ha_password: ha("password", c.encrypted_password),
+    ha_chiave_privata: ha("private_key", c.encrypted_private_key),
+    ha_passphrase: ha("key_passphrase", c.encrypted_key_passphrase),
+    ha_auth_key: ha("auth_key", c.encrypted_auth_key),
+    ha_priv_key: ha("priv_key", c.encrypted_priv_key),
     usi_totale: usiTotale,
     created_at: c.created_at,
     updated_at: c.updated_at,

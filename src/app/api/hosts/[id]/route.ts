@@ -5,6 +5,7 @@ import { creaApparatoDaClassificazione } from "@/lib/devices/apparato-da-classif
 import { HostUpdateSchema } from "@/lib/validators";
 import { requireAdmin, isAuthError } from "@/lib/api-auth";
 import { withTenantFromSession } from "@/lib/api-tenant";
+import { serialeDaHost } from "@/lib/inventory/un-valore";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   return withTenantFromSession(async () => {
@@ -41,6 +42,8 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     if (!host) {
       return NextResponse.json({ error: "Host non trovato" }, { status: 404 });
     }
+    // Un valore solo (08/12/2026): il seriale scritto qui lo prendono anche i suoi asset.
+    if (resto.serial_number !== undefined) serialeDaHost(getDb(), hostId, resto.serial_number ?? null);
     // Classificato con un tipo che si legge in SNMP e con una credenziale SNMP validata: nasce anche l'apparato (09/11/2026).
     let apparato: ReturnType<typeof creaApparatoDaClassificazione> | null = null;
     if (classification !== undefined && classification !== "") {

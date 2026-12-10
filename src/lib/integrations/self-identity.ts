@@ -13,7 +13,7 @@
 import * as os from "node:os";
 import type { Database } from "better-sqlite3";
 import { getSetting, setSetting } from "../db-hub";
-import { safeDecrypt } from "../crypto";
+import { campiVoceDb } from "../credentials/segreti";
 import { credenzialeLdapDb, type CredenzialeLdap, type RigaAccountLdap } from "../ad/credenziale-ldap";
 import { getIpFidati } from "./ip-fidati";
 import { normalizeAccount, normalizeIp, type SelfIdentity } from "./wazuh-alerts";
@@ -132,10 +132,10 @@ export function collectSelfIdentity(db: Database): SelfIdentity {
     }
   }
   // Voci Windows e, dalla tappa 2 (2f), l'account LDAP dell'AD come voce `ad`.
-  for (const r of tryAll<{ encrypted_username: string | null }>(
-    "SELECT encrypted_username FROM credentials WHERE credential_type IN ('windows', 'ad')",
-  )) {
-    const u = r.encrypted_username ? safeDecrypt(r.encrypted_username) : null;
+  // Da segreti.ts: una voce con riferimento a DA-Link ha la colonna vuota (09/12/2026), l'utente sta nel kdbx.
+  for (const r of tryAll<{ id: number }>("SELECT id FROM credentials WHERE credential_type IN ('windows', 'ad')")) {
+    const c = campiVoceDb(db, r.id);
+    const u = c.ok ? c.campi.username : null;
     if (u) dbAccounts.push(u);
   }
   for (const r of tryAll<{ base_url: string | null }>("SELECT base_url FROM vuln_scanners")) {

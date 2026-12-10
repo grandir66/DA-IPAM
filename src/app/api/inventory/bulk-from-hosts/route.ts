@@ -22,6 +22,8 @@ import {
   getHostById,
   getInventoryAssetByHost,
 } from "@/lib/db-tenant";
+import { dbCliente } from "@/lib/assegnatari/db";
+import { togliEscluso } from "@/lib/inventory/regola-asset";
 
 const Body = z.object({
   host_ids: z.array(z.coerce.number().int().positive()).min(1, "host_ids vuoto"),
@@ -70,6 +72,7 @@ export async function POST(request: Request) {
       const before = getInventoryAssetByHost(hostId);
       try {
         ensureInventoryAssetForHost(host);
+        togliEscluso(dbCliente(), { hostId });
         if (before) skipped++;
         else created++;
       } catch (e) {

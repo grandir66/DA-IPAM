@@ -5,13 +5,29 @@
 import { NextResponse } from "next/server";
 import { requireAuth, requireAdmin, isAuthError } from "@/lib/api-auth";
 import { withTenantFromSession } from "@/lib/api-tenant";
+import { getCurrentTenantCode } from "@/lib/db-tenant";
+import { dimenticaMemoriaBreve, giaInMemoria, memoriaBreve } from "@/lib/memoria-breve";
 import { lanciaSuReti, lancioSchema, leggiQuadroScansioni } from "@/lib/vuln/scansioni-va";
 
-export async function GET() {
+/** Quanto vale il quadro tenuto in memoria: lo chiede solo chi poi lo rilegge fresco (rapporto VA). */
+const DURATA_QUADRO_MS = 10 * 60_000;
+const chiaveQuadro = () => `quadro-va:${getCurrentTenantCode() ?? "DEFAULT"}`;
+
+export async function GET(request: Request) {
   const authCheck = await requireAuth();
   if (isAuthError(authCheck)) return authCheck;
 
-  return withTenantFromSession(async () => NextResponse.json(await leggiQuadroScansioni()));
+  // Il quadro chiede lo stato a Edge rete per rete: sull'hub 533 sono 5 secondi (misura del 07/12/2026), e intanto il
+  // rapporto VA diceva «Edge stato non letto». Con `?memoria=1` si risponde subito con l'ultimo quadro letto, segnato
+  // `_memoria`: chi lo riceve lo mostra e poi chiede quello fresco. Senza il parametro si legge sempre da Edge.
+  const daMemoria = new URL(request.url).searchParams.get("memoria") === "1";
+  return withTenantFromSession(async () => {
+    const chiave = chiaveQuadro();
+    const tenuto = daMemoria ? giaInMemoria<Awaited<ReturnType<typeof leggiQuadroScansioni>>>(chiave) : undefined;
+    if (tenuto) return NextResponse.json({ ...tenuto, _memoria: true });
+    dimenticaMemoriaBreve(chiave);
+    return NextResponse.json(await memoriaBreve(chiave, DURATA_QUADRO_MS, leggiQuadroScansioni));
+  });
 }
 
 export async function POST(req: Request) {

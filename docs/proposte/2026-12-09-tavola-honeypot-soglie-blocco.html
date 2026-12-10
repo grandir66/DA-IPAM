@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Tavola — Honeypot: soglie, blocco automatico, password, esche (09/12/2026, da approvare)</title>
+<link href="https://fonts.googleapis.com/css2?family=Signika:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#0D2537; --cian:#00A7E7; --cianT:#006C96; --gold:#FFD400; --ok:#1F7A4D; --mut:#5B6B78; --bord:#D5DCE1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Signika, sans-serif; background:#EDEDED; color:var(--navy); width:1920px; padding:24px 28px; }
+  h1 { margin:0 0 4px; font-size:26px; } .sott { margin:0 0 16px; font-size:15px; color:var(--mut); }
+  .pan { position:relative; background:#fff; border:1px solid var(--bord); border-radius:12px; padding:14px 16px; }
+  .pan h2 { margin:0 0 4px; font-size:14px; text-transform:uppercase; letter-spacing:.06em; }
+  .pan .st { margin:0 0 10px; font-size:13.5px; color:var(--mut); }
+  .n { position:absolute; left:-14px; top:-14px; width:30px; height:30px; border-radius:50%; background:var(--gold); color:var(--navy); border:2px solid var(--navy); font-weight:700; font-size:15px; display:flex; align-items:center; justify-content:center; z-index:5; }
+  .dom { background:#FFF8CC; border-color:#C9A800; margin-bottom:22px; }
+  .dom ol { margin:6px 0 0; padding-left:22px; font-size:15.5px; line-height:1.45; } .dom li { margin:8px 0; }
+  .sn { display:inline-block; border:2px solid var(--navy); border-radius:6px; padding:0 8px; font-weight:700; font-size:13px; margin-left:6px; background:#fff; }
+  .schede { display:flex; gap:8px; margin:0 0 12px; }
+  .sch { height:40px; padding:0 16px; display:flex; align-items:center; border:1px solid var(--bord); border-radius:8px; background:#F4F6F7; font-size:15px; }
+  .sch.sel { background:var(--navy); color:#fff; font-weight:700; border-color:var(--navy); }
+  .g3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin-bottom:14px; }
+  .gsbf { display:grid; grid-template-columns:860px 1fr 1fr; gap:14px; margin-bottom:14px; align-items:start; }
+  .riq .gr { font-size:22px; font-weight:700; margin:2px 0 4px; } .riq { font-size:14px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th { text-align:left; font-weight:600; color:var(--mut); border-bottom:1px solid var(--bord); padding:6px 8px; }
+  td { border-bottom:1px solid #EEF1F3; padding:6px 8px; }
+  .mono { font-family:ui-monospace,Menlo,monospace; font-size:13.5px; }
+  .seg { display:inline-flex; align-items:center; gap:5px; border:2px solid var(--navy); border-radius:6px; padding:1px 8px; font-size:13px; font-weight:600; white-space:nowrap; background:#fff; }
+  .seg.pieno { background:var(--navy); color:#fff; } .seg.avv { background:var(--gold); border-color:#C9A800; }
+  .btn { display:inline-flex; align-items:center; border:1px solid var(--bord); border-radius:8px; padding:4px 10px; font-size:13.5px; background:#fff; white-space:nowrap; }
+  .btn.pri { background:var(--cian); border-color:var(--cian); font-weight:600; }
+  .campo { display:inline-block; border:1px solid var(--mut); border-radius:6px; padding:2px 8px; min-width:52px; text-align:right; font-family:ui-monospace,Menlo,monospace; font-size:14px; background:#fff; }
+  .campo.largo { min-width:220px; text-align:left; color:var(--mut); }
+  .int { display:inline-flex; align-items:center; gap:8px; font-weight:600; font-size:14px; }
+  .lev { width:40px; height:22px; border-radius:11px; border:2px solid var(--navy); background:#fff; position:relative; display:inline-block; }
+  .lev::after { content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:var(--navy); }
+  .lev.on { background:var(--navy); } .lev.on::after { left:20px; background:#fff; }
+  .fila { display:flex; flex-wrap:wrap; gap:18px; align-items:center; padding:8px 0 0; font-size:14px; }
+  .nuovo { outline:3px solid var(--gold); outline-offset:2px; }
+  .piede { margin-top:8px; font-size:13px; color:var(--mut); }
+  .sep { margin:26px 0 12px; font-size:18px; font-weight:700; border-top:2px solid var(--navy); padding-top:12px; }
+  ul.l { list-style:none; margin:0; padding:0; font-size:14px; } ul.l li { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:4px 0; border-bottom:1px solid #EEF1F3; }
+</style>
+</head>
+<body>
+<h1>Honeypot: soglie, blocco automatico, password tentate, esche di OpenCanary</h1>
+<p class="sott">09/12/2026 · da approvare · i riquadri con il bordo giallo sono nuovi · gli indirizzi e i nomi qui sono d'esempio</p>
+
+<div class="pan dom"><span class="n">?</span>
+  <h2>Domande (Sì / No)</h2>
+  <ol>
+    <li><b>Password tentate</b>: le tengo <b>cifrate</b> con la chiave dell'installazione, le vede <b>solo un amministratore</b> premendo «Mostra» (ogni apertura va nel registro della protezione) e si <b>cancellano dopo 30 giorni</b> (regolabile). Fra quelle password può esserci quella vera di chi ha sbagliato macchina. Solo le esche di OpenCanary; mai il login vero di DA-IPAM né l'SSH vero. Va bene così? <span class="sn">Sì</span><span class="sn">No</span></li>
+    <li><b>Durata del blocco automatico</b>: resta bloccato <b>finché non lo sblocchi tu</b>, anche dopo un riavvio (Sì), oppure scade da solo dopo 7 giorni (No)? <span class="sn">Sì</span><span class="sn">No</span></li>
+    <li><b>Chi non viene mai bloccato da solo</b>: l'hub e i suoi container, NetBird/DA-Link, il gateway, i «sempre ammessi» del filtro, i fidati, e <b>ogni indirizzo da cui un amministratore è entrato negli ultimi 30 giorni</b>. Va bene? <span class="sn">Sì</span><span class="sn">No</span></li>
+    <li><b>Esche nuove</b>: adesso le sei su TCP (Git, Proxy, SQL Server, Redis, VNC, MongoDB); quelle su UDP (SNMP, NTP, SIP, TFTP) in un secondo giro, perché chiedono di cambiare lo script del filtro. Va bene? <span class="sn">Sì</span><span class="sn">No</span></li>
+  </ol>
+</div>
+
+<div class="schede"><span class="sch sel">Chi ha provato a entrare</span><span class="sch">Esche</span></div>
+
+<div class="g3">
+  <div class="pan riq"><h2>Tentativi negli ultimi 7 giorni</h2><div class="gr">29.412, oggi 6</div>Da 4 indirizzi: più della metà da 192.0.2.173.</div>
+  <div class="pan riq"><span class="n">1</span><h2>Bloccati adesso</h2><div class="gr">2 indirizzi</div><span class="seg avv">▲ 1 ha superato la soglia negli ultimi 7 giorni</span> <span style="color:var(--mut)">· blocco automatico: spento</span></div>
+  <div class="pan riq"><h2>Esche accese</h2><div class="gr">6 di 13</div>SMB, SSH finto, RDP… <u>Accendi le altre ▸</u></div>
+</div>
+
+<div class="gsbf">
+  <div class="pan nuovo"><span class="n">2</span>
+    <h2>Soglie, avvisi e blocco automatico</h2>
+    <p class="st">Quanti tentativi dallo stesso indirizzo, sulla stessa strada, dentro la finestra. Si cambiano qui e valgono dal giro dopo (2 minuti).</p>
+    <table>
+      <tr><th>Strada</th><th>Si conta</th><th>Avviso da</th><th>Blocco automatico da</th></tr>
+      <tr><td><b>Pagina web</b></td><td>login falliti</td><td><span class="campo">5</span></td><td><span class="campo">20</span></td></tr>
+      <tr><td><b>SSH</b></td><td>tentativi con un nome</td><td><span class="campo">5</span></td><td><span class="campo">20</span></td></tr>
+      <tr><td><b>Filtro di rete</b></td><td>porte diverse scartate</td><td><span class="campo">3</span></td><td><span class="campo">10</span></td></tr>
+      <tr><td><b>Esche</b></td><td>contatti</td><td><span class="campo">3</span></td><td><span class="campo">20</span></td></tr>
+    </table>
+    <div class="fila">
+      <span>Finestra <span class="campo">10</span> minuti</span>
+      <span class="int"><span class="lev on"></span> Avvisi: accesi</span><span style="color:var(--mut)">via email · <u>canali in Impostazioni › Notifiche</u></span>
+    </div>
+    <div class="fila">
+      <span class="int"><span class="lev"></span> Blocco automatico: spento</span>
+      <span>dura <span class="campo" style="min-width:190px;text-align:left">finché non lo sblocco io ▾</span></span>
+      <span class="btn pri" style="margin-left:auto">Salva</span>
+    </div>
+    <p class="piede">Il blocco chiude a quell'indirizzo <b>tutto l'hub</b> (pagina, SSH, esche), non solo le esche. Non si bloccano mai da soli: questa macchina e i suoi container, NetBird/DA-Link, il gateway, i «sempre ammessi», i fidati, gli indirizzi da cui è entrato un amministratore negli ultimi 30 giorni.</p>
+  </div>
+  <div class="pan"><span class="n">3</span>
+    <h2>Bloccati · 2</h2>
+    <p class="st">Tutto ciò che arriva da qui viene scartato. Quelli automatici restano anche dopo un riavvio.</p>
+    <ul class="l">
+      <li><span><span class="seg pieno">■ 192.0.2.173</span> <span class="mono">SONDA-SCAN</span><br><span style="color:var(--mut);font-size:13px">automatico · 07/12 12:50 · 1.240 contatti alle esche in 10 min · finché non lo sblocchi</span></span><span class="btn">Sblocca</span></li>
+      <li><span><span class="seg pieno">■ 198.51.100.9</span><br><span style="color:var(--mut);font-size:13px">a mano · ancora 6 h</span></span><span class="btn">Sblocca</span></li>
+    </ul>
+  </div>
+  <div class="pan"><span class="n">4</span>
+    <h2>Fidati (mai bloccati) · 1</h2>
+    <p class="st">Li scrivi tu, a mano. Non vengono mai bloccati; gli avvisi partono lo stesso.</p>
+    <ul class="l">
+      <li><span class="mono">192.0.2.40 <span style="font-family:Signika">SRV-MONITOR</span></span><span class="btn">Togli</span></li>
+    </ul>
+    <div class="fila nuovo" style="padding:6px;border-radius:8px"><span class="campo largo">indirizzo o rete</span><span class="btn">Aggiungi</span></div>
+  </div>
+</div>
+
+<div class="pan" style="margin-bottom:14px"><span class="n">5</span>
+  <h2>Chi ha provato a entrare · 5</h2>
+  <p class="st">Una riga per strada e indirizzo, negli ultimi 7 giorni. Lo stato dice anche chi la soglia l'ha superata e adesso è fermo.</p>
+  <table>
+    <tr><th>Indirizzo</th><th>Chi è</th><th>Da dove ha provato</th><th>Tentativi</th><th>Nomi provati</th><th>Porte</th><th>Ultimo</th><th>Il più in 10 min</th><th>Stato</th><th>Azioni</th></tr>
+    <tr><td class="mono"><b>192.0.2.173</b></td><td>SONDA-SCAN</td><td>Esca</td><td class="mono"><b>28.874</b></td><td class="mono">admin, root</td><td class="mono">8081 445 2222 3389</td><td>2 g fa</td><td class="mono nuovo">1.240 · 07/12 12:41</td><td><span class="seg pieno">■ bloccato</span></td><td><span class="btn">Sblocca</span></td></tr>
+    <tr><td class="mono"><b>192.0.2.173</b></td><td>SONDA-SCAN</td><td>SSH</td><td class="mono"><b>80</b></td><td class="mono">root, admin, test</td><td class="mono">22</td><td>2 g fa</td><td class="mono">41 · 07/12 11:50</td><td><span class="seg pieno">■ bloccato</span></td><td><span class="btn">Sblocca</span></td></tr>
+    <tr><td class="mono"><b>203.0.113.20</b></td><td style="color:var(--mut)">sconosciuto</td><td>Esca</td><td class="mono"><b>14</b></td><td class="mono">sa</td><td class="mono">1433</td><td>3 min fa</td><td class="mono">14 · adesso</td><td><span class="seg avv">▲ sopra soglia adesso</span></td><td><span class="btn">Blocca ▾</span></td></tr>
+    <tr><td class="mono"><b>203.0.113.77</b></td><td style="color:var(--mut)">sconosciuto</td><td>Pagina web</td><td class="mono"><b>9</b></td><td class="mono">admin</td><td class="mono">—</td><td>ieri</td><td class="mono">7 · 08/12 09:12</td><td><span class="seg avv nuovo">▲ ha superato la soglia</span></td><td><span class="btn">Blocca ▾</span></td></tr>
+    <tr><td class="mono"><b>198.51.100.4</b></td><td>PC-UFFICIO</td><td>Esca</td><td class="mono"><b>1</b></td><td class="mono">—</td><td class="mono">445</td><td>4 g fa</td><td class="mono">1</td><td><span class="seg">○ sotto soglia</span></td><td><span class="btn">Blocca ▾</span></td></tr>
+  </table>
+</div>
+
+<div class="pan nuovo"><span class="n">6</span>
+  <h2>Credenziali provate sulle esche · 3</h2>
+  <p class="st">Chi, con che servizio e programma, con quale nome e password. Cifrate, solo amministratori, cancellate dopo <span class="campo">30</span> giorni. <span class="int" style="margin-left:14px"><span class="lev"></span> Conserva le password: spento</span></p>
+  <table>
+    <tr><th>Quando</th><th>Indirizzo</th><th>Chi è</th><th>Esca</th><th>Programma</th><th>Nome</th><th>Password</th><th></th></tr>
+    <tr><td>3 min fa</td><td class="mono"><b>203.0.113.20</b></td><td style="color:var(--mut)">sconosciuto</td><td>SQL Server · 1433</td><td class="mono">—</td><td class="mono">sa</td><td class="mono">•••••••• (8)</td><td rowspan="3" style="vertical-align:top"><span class="btn">Mostra le password</span></td></tr>
+    <tr><td>07/12 12:41</td><td class="mono"><b>192.0.2.173</b></td><td>SONDA-SCAN</td><td>SSH finto · 2222</td><td class="mono">SSH-2.0-libssh_0.9.6</td><td class="mono">root</td><td class="mono">•••••• (6)</td></tr>
+    <tr><td>07/12 12:40</td><td class="mono"><b>192.0.2.173</b></td><td>SONDA-SCAN</td><td>Pagina di login · 8081</td><td class="mono">Mozilla/5.0 (Nmap…)</td><td class="mono">admin</td><td class="mono">Estate2026! <span style="font-family:Signika;color:var(--mut)">(dopo «Mostra»)</span></td></tr>
+  </table>
+</div>
+
+<div class="sep">Scheda «Esche»</div>
+<div class="pan"><span class="n">7</span>
+  <h2>Finti servizi presentati alla rete · 13</h2>
+  <p class="st">Ognuno si accende e si spegne da qui; «Applica» le rende vere. Le sei nuove le fa solo OpenCanary. Un'esca non prende mai una porta di un servizio vero (80, 443, 22, 8080 restano dell'hub).</p>
+  <table>
+    <tr><th>Esca</th><th>Porta</th><th>Chi risponde</th><th>Registra</th><th>Adesso</th><th>Contatti (24 ore)</th><th></th></tr>
+    <tr><td><b>FTP</b></td><td class="mono">21/tcp</td><td>OpenCanary</td><td>nome e password</td><td><span class="seg pieno">● accesa</span></td><td class="mono">—</td><td><span class="btn">Spegni</span></td></tr>
+    <tr><td><b>Telnet</b></td><td class="mono">23/tcp</td><td>OpenCanary</td><td>nome e password</td><td><span class="seg">○ spenta</span></td><td class="mono">—</td><td><span class="btn pri">Accendi</span></td></tr>
+    <tr><td><b>Condivisione Windows (SMB)</b></td><td class="mono">445/tcp</td><td>servizio di DA-IPAM</td><td>solo il contatto</td><td><span class="seg pieno">● accesa</span></td><td class="mono">12 da 1</td><td><span class="btn">Spegni</span></td></tr>
+    <tr><td><b>SSH finto</b></td><td class="mono">2222/tcp</td><td>OpenCanary</td><td>nome, password, programma</td><td><span class="seg pieno">● accesa</span></td><td class="mono">—</td><td><span class="btn">Spegni</span></td></tr>
+    <tr><td><b>Database MySQL</b></td><td class="mono">3306/tcp</td><td>OpenCanary</td><td>nome (la password arriva già cifrata)</td><td><span class="seg pieno">● accesa</span></td><td class="mono">—</td><td><span class="btn">Spegni</span></td></tr>
+    <tr><td><b>Desktop remoto (RDP)</b></td><td class="mono">3389/tcp</td><td>OpenCanary</td><td>nome</td><td><span class="seg pieno">● accesa</span></td><td class="mono">—</td><td><span class="btn">Spegni</span></td></tr>
+    <tr><td><b>Pagina di login finta</b></td><td class="mono">8081/tcp</td><td>OpenCanary</td><td>nome, password, programma</td><td><span class="seg pieno">● accesa</span></td><td class="mono">3 da 1</td><td><span class="btn">Spegni</span></td></tr>
+    <tr class="nuovo"><td><b>Git</b></td><td class="mono">9418/tcp</td><td>OpenCanary</td><td>il repository chiesto</td><td><span class="seg">○ spenta</span></td><td class="mono">—</td><td><span class="btn pri">Accendi</span></td></tr>
+    <tr><td><b>Proxy web</b></td><td class="mono">3128/tcp</td><td>OpenCanary</td><td>nome e password</td><td><span class="seg">○ spenta</span></td><td class="mono">—</td><td><span class="btn pri">Accendi</span></td></tr>
+    <tr><td><b>Database SQL Server</b></td><td class="mono">1433/tcp</td><td>OpenCanary</td><td>nome e password</td><td><span class="seg">○ spenta</span></td><td class="mono">—</td><td><span class="btn pri">Accendi</span></td></tr>
+    <tr><td><b>Redis</b></td><td class="mono">6379/tcp</td><td>OpenCanary</td><td>comandi; la password di AUTH</td><td><span class="seg">○ spenta</span></td><td class="mono">—</td><td><span class="btn pri">Accendi</span></td></tr>
+    <tr><td><b>VNC</b></td><td class="mono">5900/tcp</td><td>OpenCanary</td><td>la password, se è fra le più comuni</td><td><span class="seg">○ spenta</span></td><td class="mono">—</td><td><span class="btn pri">Accendi</span></td></tr>
+    <tr><td><b>Database MongoDB</b></td><td class="mono">27017/tcp</td><td>OpenCanary</td><td>nome</td><td><span class="seg">○ spenta</span></td><td class="mono">—</td><td><span class="btn pri">Accendi</span></td></tr>
+  </table>
+  <p class="piede">Non collegati, e perché: HTTPS 443 e HTTP 80 (porte dell'hub) · SMB di OpenCanary (vuole Samba vero: resta il nostro) · portscan (usa iptables e legge il registro del kernel; qui c'è nftables e il filtro lo fa già) · SNMP 161, NTP 123, SIP 5060, TFTP 69, LLMNR 5355 (UDP: secondo giro) · tcpbanner (banner a piacere: non serve finché non c'è un caso).</p>
+</div>
+</body>
+</html>

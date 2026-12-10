@@ -227,10 +227,20 @@ function contestoRiquadro(tipi: number): string {
   return `avvisi in 7 giorni · ${n}`;
 }
 
+/**
+ * Il log già contato, tenuto 5 minuti (07/12/2026): riquadro ed elenco «da guardare» lo chiedevano tutti e due
+ * a ogni apertura della Dashboard, 2 s l'uno sull'hub 533. La pagina del log continua a contarlo sul momento.
+ */
+export function logSicurezzaInMemoria(c: ContestoCliente): Promise<LogSicurezza> {
+  return memoriaBreve(`log-sicurezza:${c.tenantCode}`, DURATA_OCCORRENZE, async () => {
+    const occ = await occorrenzeLog(c);
+    return nelCliente(c, (db) => logSicurezza(db, new Date(), occ));
+  });
+}
+
 async function riquadroLog(c: ContestoCliente): Promise<RiquadroCliente> {
-  const occ = await occorrenzeLog(c);
-  return nelCliente(c, (db) => {
-    const log = logSicurezza(db, c.ora, occ);
+  const log = await logSicurezzaInMemoria(c);
+  {
     const gravi = log.tipi.filter((t) => t.gravita === "grave").length;
     const attenzioni = log.tipi.filter((t) => t.gravita === "attenzione").length;
     return {
@@ -239,22 +249,19 @@ async function riquadroLog(c: ContestoCliente): Promise<RiquadroCliente> {
       aperti: gravi + attenzioni,
       stato: gravi > 0 ? "grave" : attenzioni > 0 ? "attenzione" : "a_posto",
     };
-  });
+  }
 }
 
 async function attenzioneLog(c: ContestoCliente): Promise<VoceAttenzione[]> {
-  const occ = await occorrenzeLog(c);
-  return nelCliente(c, (db) =>
-    logSicurezza(db, c.ora, occ).tipi
-      .filter((t) => t.gravita === "grave")
-      .slice(0, MASSIMO_VOCI)
-      .map((t) => ({
-        gravita: "grave" as const,
-        testo: `${t.testo} · ${contoTipo(t.avvisi, t.computer)}`,
-        href: "/cliente/log-sicurezza",
-        scheda: "Log di sicurezza",
-      })),
-  );
+  return (await logSicurezzaInMemoria(c)).tipi
+    .filter((t) => t.gravita === "grave")
+    .slice(0, MASSIMO_VOCI)
+    .map((t) => ({
+      gravita: "grave" as const,
+      testo: `${t.testo} · ${contoTipo(t.avvisi, t.computer)}`,
+      href: "/cliente/log-sicurezza",
+      scheda: "Log di sicurezza",
+    }));
 }
 
 /** «2 avvisi su 3 computer», «1 avviso», «1 avviso su 1 computer». Con zero computer non si dice «su». */

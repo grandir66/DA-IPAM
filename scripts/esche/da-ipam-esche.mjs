@@ -33,6 +33,9 @@ export const ESCHE = {
   web: { porta: 8081, ascolta: 28081 },
 };
 
+/** Le esche che, con `ESCHE_MOTORE=opencanary`, fa OpenCanary (stesso elenco di `src/lib/protezione/esche-elenco.ts`). */
+export const SERVE_OPENCANARY = ["ftp", "telnet", "ssh", "mysql", "rdp", "web", "git", "proxy", "mssql", "redis", "vnc", "mongodb", "ntp", "sip", "tftp"];
+
 const MAX_BYTE = 4096;
 const MAX_MS = 20_000;
 const MAX_INSIEME = 64;
@@ -46,7 +49,9 @@ export function leggiConf(testo) {
     const i = riga.indexOf("=");
     if (i > 0) valori.set(riga.slice(0, i), riga.slice(i + 1).trim());
   }
-  const accese = (valori.get("ESCHE") ?? "").split(/[,\s]+/).filter((n) => Object.hasOwn(ESCHE, n));
+  let accese = (valori.get("ESCHE") ?? "").split(/[,\s]+/).filter((n) => Object.hasOwn(ESCHE, n));
+  // Con OpenCanary come motore (08/12/2026) queste le fa lui: qui resta solo ciò che OpenCanary non sa fare (SMB).
+  if (valori.get("ESCHE_MOTORE") === "opencanary") accese = accese.filter((n) => !SERVE_OPENCANARY.includes(n));
   return { accese: [...new Set(accese)], lente: valori.get("ESCHE_LENTE") === "si" };
 }
 

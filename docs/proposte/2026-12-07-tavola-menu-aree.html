@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Tavola — Menu: «Network» diviso in aree (07/12/2026, da approvare)</title>
+<link href="https://fonts.googleapis.com/css2?family=Signika:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#0D2537; --cian:#00A7E7; --cianT:#006C96; --gold:#FFD400; --err:#8E1B20; --mut:#5B6B78; --bord:#D5DCE1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Signika, sans-serif; background:#EDEDED; color:var(--navy); width:1920px; padding:24px 28px; }
+  h1 { margin:0 0 4px; font-size:26px; } .sott { margin:0 0 20px; font-size:15px; color:var(--mut); }
+  .tav { display:grid; grid-template-columns:300px 300px 1fr; gap:28px; align-items:start; }
+  .col h2 { font-size:15px; text-transform:uppercase; letter-spacing:.06em; margin:0 0 8px; }
+  .side { background:var(--navy); color:#C9D6DF; border-radius:12px; padding:12px 10px 16px; font-size:14px; }
+  .int { position:relative; margin:12px 8px 4px; padding-top:8px; border-top:1px solid #2A4559; font-size:12.5px; letter-spacing:.09em; text-transform:uppercase; color:#8FA3B1; font-weight:600; }
+  .int.nuova { color:var(--gold); border-top:2px solid var(--gold); }
+  .v { position:relative; display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:6px; }
+  .v .ch { width:12px; color:#8FA3B1; font-size:12px; }
+  .v.g { color:#fff; font-weight:600; }
+  .sub { position:relative; margin-left:20px; border-left:1px solid #2A4559; padding:4px 8px 4px 12px; font-size:13.5px; }
+  .div { margin-left:20px; padding:6px 8px 2px 12px; border-left:1px solid #2A4559; font-size:12.5px; color:#7C8C98; text-transform:uppercase; letter-spacing:.06em; }
+  .mod { color:#fff; font-weight:600; }
+  .via { text-decoration:line-through; color:#6B7D8A; }
+  .tratt { border:1px dashed #7C8C98; border-radius:6px; color:#9AABB7; }
+  .badge { margin-left:auto; background:var(--err); color:#fff; border-radius:9px; font-size:12.5px; font-weight:700; padding:0 6px; }
+  .n { position:absolute; right:-14px; top:50%; transform:translateY(-50%); width:24px; height:24px; border-radius:50%; background:var(--gold); color:var(--navy); border:2px solid #fff; font-weight:700; font-size:13px; display:flex; align-items:center; justify-content:center; }
+  .note { display:flex; flex-direction:column; gap:12px; }
+  .box { background:#fff; border:1px solid var(--bord); border-radius:12px; padding:14px 18px; font-size:15px; line-height:1.45; }
+  .box h3 { margin:0 0 8px; font-size:14px; text-transform:uppercase; letter-spacing:.06em; }
+  .ri { display:grid; grid-template-columns:30px 1fr; gap:10px; margin:8px 0; }
+  .ri b.c { width:26px; height:26px; border-radius:50%; background:var(--gold); border:2px solid var(--navy); display:flex; align-items:center; justify-content:center; font-size:13px; }
+  .dom { background:#FFF8CC; border-color:#C9A800; }
+  .dom ol { margin:6px 0 0; padding-left:22px; } .dom li { margin:6px 0; }
+  .leg { display:flex; gap:22px; font-size:14px; flex-wrap:wrap; }
+  .leg span { display:inline-flex; gap:6px; align-items:center; }
+  .camp { display:inline-block; padding:1px 8px; border-radius:5px; background:var(--navy); color:#fff; font-size:13px; }
+</style>
+</head>
+<body>
+<h1>Menu laterale: «Network» diviso in aree</h1>
+<p class="sott">07/12/2026 · da approvare · gli indirizzi delle pagine non cambiano, cambia solo dove stanno le voci · vista a menu aperto, tutti i gruppi espansi</p>
+
+<div class="tav">
+<!-- ===================== OGGI ===================== -->
+<div class="col"><h2>Oggi</h2>
+<div class="side">
+  <div class="int">Dati istanza</div>
+  <div class="v">Dashboard</div>
+  <div class="v g"><span class="ch">▾</span>Network</div>
+  <div class="div">Cosa c'è</div>
+  <div class="sub">Subnet</div><div class="sub">Apparati</div><div class="sub">Classificazione</div><div class="sub">Software</div><div class="sub">Active Directory</div>
+  <div class="div">Com'è collegata</div>
+  <div class="sub">Topologia</div><div class="sub">Porte degli switch</div><div class="sub">Indirizzi e MAC</div>
+  <div class="div">Cosa succede</div>
+  <div class="sub">Cambiamenti</div><div class="sub">Porte e servizi</div><div class="sub">Traffico</div><div class="sub">Rete rilevata</div>
+  <div class="div">Con cosa si legge</div>
+  <div class="sub">Credenziali</div><div class="sub">Controller di rete</div>
+  <div class="v g"><span class="ch">▾</span>Sicurezza</div>
+  <div class="sub">Findings</div><div class="sub">Scansioni</div><div class="sub">Esposizione</div><div class="sub">Honeypot</div><div class="sub">Alert sicurezza</div><div class="sub">Sicurezza del dominio</div>
+  <div class="v"><span class="ch">▸</span>VA</div>
+  <div class="v"><span class="ch">▸</span>Endpoint Security</div>
+  <div class="v"><span class="ch">▸</span>Mail Security</div>
+  <div class="v"><span class="ch">▸</span>SIEM</div>
+  <div class="v"><span class="ch">▸</span>DatIA Mon</div>
+  <div class="v">Aggiornamenti</div>
+  <div class="v">Controllo remoto</div>
+  <div class="v">Password manager</div>
+  <div class="v"><span class="ch">▸</span>Inventario</div>
+  <div class="v g"><span class="ch">▾</span>Network Services</div>
+  <div class="sub">Panoramica</div><div class="sub">DNS</div><div class="sub">DHCP</div>
+  <div class="v"><span class="ch">▸</span>Console esterne</div>
+  <div class="v">Manuale</div>
+  <div class="int">Sistema</div>
+  <div class="v">In esecuzione</div><div class="v">Impostazioni</div><div class="v">Config</div><div class="v"><span class="ch">▸</span>Protezione</div>
+</div></div>
+
+<!-- ===================== NUOVO ===================== -->
+<div class="col"><h2>Proposta</h2>
+<div class="side">
+  <div class="int">Dati istanza</div>
+  <div class="v">Dashboard</div>
+
+  <div class="int nuova">Rete<span class="n" style="right:-14px">1</span></div>
+  <div class="v g"><span class="ch">▾</span>Indirizzi<span class="n">2</span></div>
+  <div class="sub">Subnet</div><div class="sub mod">Indirizzi e MAC</div>
+  <div class="sub mod">Servizi DNS e DHCP</div><div class="sub mod">DNS</div><div class="sub mod">DHCP</div>
+  <div class="v g"><span class="ch">▾</span>Apparati<span class="n">3</span></div>
+  <div class="sub">Apparati</div><div class="sub">Classificazione</div><div class="sub">Software</div><div class="sub mod" style="display:flex">Cambiamenti<span class="badge">4</span></div>
+  <div class="v g"><span class="ch">▾</span>Collegamenti<span class="n">4</span></div>
+  <div class="sub">Topologia</div><div class="sub">Porte degli switch</div>
+  <div class="v g"><span class="ch">▾</span>Traffico<span class="n">5</span></div>
+  <div class="sub">Traffico</div><div class="sub">Porte e servizi</div><div class="sub" style="display:flex">Rete rilevata<span class="badge">2</span></div>
+  <div class="v g"><span class="ch">▾</span>Dominio<span class="n">6</span></div>
+  <div class="sub mod">Active Directory</div><div class="sub mod">Sicurezza del dominio</div>
+
+  <div class="int nuova">Sicurezza<span class="n">7</span></div>
+  <div class="v g"><span class="ch">▾</span>Sicurezza</div>
+  <div class="sub">Findings</div><div class="sub">Scansioni</div><div class="sub">Esposizione</div><div class="sub">Honeypot</div>
+  <div class="sub"><span class="via">Alert sicurezza</span> <small style="font-size:12.5px">solo senza SIEM</small><span class="n">8</span></div>
+  <div class="v"><span class="ch">▸</span>VA</div>
+  <div class="v"><span class="ch">▸</span>Endpoint Security</div>
+  <div class="v"><span class="ch">▸</span>Mail Security</div>
+  <div class="v"><span class="ch">▸</span>SIEM</div>
+
+  <div class="int nuova">Gestione<span class="n">9</span></div>
+  <div class="v"><span class="ch">▸</span>DatIA Mon</div>
+  <div class="v">Aggiornamenti</div>
+  <div class="v">Controllo remoto</div>
+  <div class="v">Password manager</div>
+  <div class="v"><span class="ch">▸</span>Inventario</div>
+  <div class="v"><span class="ch">▸</span>Console esterne</div>
+  <div class="v">Manuale</div>
+  <div class="int">Sistema</div>
+  <div class="v">In esecuzione</div><div class="v">Impostazioni</div><div class="v">Config</div>
+  <div class="v g"><span class="ch">▾</span>Credenziali<span class="n">10</span></div>
+  <div class="sub mod">Credenziali</div><div class="sub mod">Controller di rete</div>
+  <div class="v"><span class="ch">▸</span>Protezione</div>
+</div></div>
+
+<!-- ===================== NOTE ===================== -->
+<div class="note">
+  <div class="box"><h3>Come si legge</h3>
+    <div class="leg">
+      <span><span class="camp" style="background:#0D2537">Testo bianco grassetto</span> voce che cambia posto</span>
+      <span><b style="color:#C9A800">RETE</b> con riga gialla spessa = intestazione nuova</span>
+      <span><s>barrato</s> = voce che sparisce in certi casi</span>
+      <span>● giallo numerato = oggetto descritto qui sotto</span>
+    </div>
+  </div>
+  <div class="box"><h3>Gli oggetti</h3>
+    <div class="ri"><b class="c">1</b><div><b>Tre intestazioni nuove</b>: Rete, Sicurezza, Gestione. Stessa forma di «Dati istanza» e «Sistema», che ci sono già. A menu compresso le intestazioni spariscono come oggi e restano le icone dei gruppi.</div></div>
+    <div class="ri"><b class="c">2</b><div><b>Indirizzi</b>: Subnet, Indirizzi e MAC (era sotto «Com'è collegata»), e DNS e DHCP, che arrivano da «Network Services». La sua Panoramica diventa «Servizi DNS e DHCP». Il gruppo «Network Services» sparisce. Senza il modulo, al posto delle tre voci resta una sola voce tratteggiata «da attivare», come oggi.</div></div>
+    <div class="ri"><b class="c">3</b><div><b>Apparati</b>: le cose che ci sono in rete e come cambiano. Cambiamenti arriva da «Cosa succede» e porta con sé il suo numero rosso.</div></div>
+    <div class="ri"><b class="c">4</b><div><b>Collegamenti</b>: come sono collegati gli apparati, cioè la topologia e la porta dello switch dove sta ciascuno.</div></div>
+    <div class="ri"><b class="c">5</b><div><b>Traffico</b>: cosa passa in rete. Sono le tre voci, una per fonte, che dal 01/12 stavano sotto «Cosa succede». Il numero rosso resta su «Rete rilevata».</div></div>
+    <div class="ri"><b class="c">6</b><div><b>Dominio</b>: Active Directory (oggi in Network) e Sicurezza del dominio (oggi in Sicurezza) in un gruppo solo.</div></div>
+    <div class="ri"><b class="c">7</b><div><b>Sicurezza</b>: il gruppo di oggi senza Sicurezza del dominio, più VA, Endpoint Security, Mail Security e SIEM. Ognuno resta grigio o «da attivare» come oggi.</div></div>
+    <div class="ri"><b class="c">8</b><div><b>Alert sicurezza</b> apre <code>/security-alerts</code>, la stessa pagina di SIEM → Allarmi. Col SIEM acceso esce dal gruppo, perché lo stesso dato non compaia in due voci. Senza SIEM resta com'è, anche grigio.</div></div>
+    <div class="ri"><b class="c">9</b><div><b>Gestione</b>: i moduli, cioè le voci di primo livello di oggi, nello stesso ordine e con le stesse regole («da attivare», grigio). Dentro non cambia niente.</div></div>
+    <div class="ri"><b class="c">10</b><div><b>Credenziali</b>: un gruppo sotto Sistema, subito dopo Config, con Credenziali e Controller di rete. Le credenziali le usano tutti: la scansione della rete, Active Directory, le scansioni VA, Sicurezza del dominio. I controller sono accessi alle console Wi-Fi e di rete. Insieme sono «con cosa si entra negli apparati», come la tua intestazione del 19/10. Non è un modulo: serve a tutti i moduli. Sta accanto a Config perché è della stessa famiglia della scheda «Identificazione», quella coi profili SNMP. Chi vede le voci non cambia.</div></div>
+  </div>
+  <div class="box dom"><h3>Da decidere</h3>
+    <ol>
+      <li><b>Credenziali e Controller</b> in un gruppo «Credenziali» sotto Sistema, dopo Config (oggetto 10)? Supera la decisione del 01/12 («sono parte di network»), dopo il tuo dubbio del 07/12.</li>
+      <li><b>Dominio</b> sta sotto Rete (proposta) o sotto Sicurezza?</li>
+      <li>Sotto l'intestazione <b>Sicurezza</b> il gruppo si chiama ancora «Sicurezza». Va bene, o vuoi un altro nome?</li>
+      <li><b>Gruppi aperti</b>: si apre solo il gruppo della pagina in cui sei, come oggi? <i>Proposta: sì.</i></li>
+    </ol>
+  </div>
+</div>
+</div>
+</body>
+</html>

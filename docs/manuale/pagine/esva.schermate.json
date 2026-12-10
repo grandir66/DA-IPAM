@@ -1,0 +1,16 @@
+[
+ {
+  "file": "panoramica",
+  "percorso": "/esva",
+  "attesa": 4000,
+  "larghezza": 1440,
+  "altezza": 1100,
+  "ritaglio": [
+   "main button:has-text('14 giorni')",
+   "main :text-is('Posta passata')",
+   "main :text-is('Domini') >> nth=0",
+   "main :text-is('Consegnati') >> nth=0",
+   "main :text-is('Arrivati alle caselle, anche quelli ripuliti o in lista bianca.')"
+  ]
+ }
+]

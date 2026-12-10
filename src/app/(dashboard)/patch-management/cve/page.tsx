@@ -14,6 +14,7 @@ import Link from "@/components/link";
 import { Loader2, RefreshCw, Search } from "lucide-react";
 import { CambioPagina, ModuloNonInstallato, RIGHE_PER_PAGINA, gravitaInItaliano } from "@/components/patch/parti-elenco";
 import { LoadError } from "@/components/shared/load-error";
+import { EsportaElenco, leggiAOffset } from "@/components/shared/esporta-elenco";
 import { Vuoto } from "@/components/shared/console";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -139,7 +140,33 @@ export default function PatchManagementPage() {
             <Checkbox checked={onlyWithFix} onCheckedChange={(v) => setOnlyWithFix(v === true)} />
             Solo con un aggiornamento
           </label>
-          <Button variant="outline" size="sm" className="ml-auto" onClick={() => void fetchCves()} disabled={loading}>
+          <EsportaElenco<CveListItem> className="ml-auto" titolo="Aggiornamenti: CVE dei computer Windows" nomeFile="aggiornamenti-cve"
+            filtri={[
+              searchQuery.trim() && `Ricerca: ${searchQuery.trim()}`,
+              severityFilter !== "all" && `Gravità: ${gravitaInItaliano(severityFilter)}`,
+              onlyWithFix && "Solo con un aggiornamento",
+            ]}
+            righe={async () => {
+              const tutte = await leggiAOffset<CveListItem>((offset, limite) => {
+                const p = new URLSearchParams({ limit: String(limite), offset: String(offset) });
+                if (severityFilter !== "all") p.set("severity", severityFilter);
+                if (onlyWithFix) p.set("hasMatch", "true");
+                return `/api/patch/cve?${p.toString()}`;
+              }, (j) => (j as CveListResponse).items ?? []);
+              const q = searchQuery.trim().toLowerCase();
+              return q ? tutte.filter((c) => c.cveId.toLowerCase().includes(q) || (c.title ?? "").toLowerCase().includes(q)) : tutte;
+            }}
+            righePdf={(tutte) => (tutte.length > 5000 ? tutte.filter((c) => ["critical", "high"].includes((c.severity ?? "").toLowerCase())) : tutte)}
+            notaPdf="Solo CVE critiche e alte: l'elenco intero non entra nel PDF, è nel CSV"
+            colonne={[
+              { titolo: "CVSS", valore: (c) => (c.cvssScore !== null ? c.cvssScore.toFixed(1) : null), allinea: "dx" },
+              { titolo: "Gravità", valore: (c) => gravitaInItaliano(c.severity) },
+              { titolo: "CVE", valore: (c) => c.cveId, mono: true },
+              { titolo: "Titolo", valore: (c) => c.title },
+              { titolo: "Computer", valore: (c) => c.hostCount, allinea: "dx" },
+              { titolo: "Aggiornamento", valore: (c) => (c.fixAvailable ? "c'è" : "non trovato") },
+            ]} />
+          <Button variant="outline" size="sm" onClick={() => void fetchCves()} disabled={loading}>
             {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
             Aggiorna
           </Button>

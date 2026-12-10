@@ -31,7 +31,7 @@ import {
   CAMPI_FILTRO, COLONNE, FILTRI_VUOTI, GRUPPI, NESSUNO, STATI, TESTO_AGENTE, VISTA_AGENTI, VISTA_DI_SERIE, colonna, conColonna, leggiVista, passa, raggruppa,
   nonVisto, spostaColonna, testoRete, valoriFiltro, type Filtri, type Gruppo, type IdColonna, type IdGruppo, type Vista,
 } from "@/lib/zabbix-lettura/vista-apparati";
-import { piuVecchioDelCentro, type ApparatoElenco, type StatoAgente, type StatoApparato } from "@/lib/zabbix-lettura/apparati";
+import { agentiDaAggiornare, haModelloDatabase, piuVecchioDelCentro, type ApparatoElenco, type StatoAgente, type StatoApparato } from "@/lib/zabbix-lettura/apparati";
 import type { EsitoInstallazione } from "@/lib/zabbix-lettura/agente-winrm";
 import type { CampoModello, EsitoAgente, EsitoFamiglia, EsitoModelli, EsitoProponi, EsitoRinomina, EsitoScrittura, EsitoStato, EsitoTogli } from "@/lib/zabbix-lettura/scrittura";
 
@@ -400,7 +400,13 @@ function FinestraFamiglia({ apparati, famiglie, automatico = false, chiudi, fatt
 
 type ModoAgente = "una_per_una" | "windows_tutte" | "linux_tutte";
 
-function FinestraAgente({ apparati, chiudi }: { apparati: ApparatoElenco[]; chiudi: () => void }) {
+function FinestraAgente({ apparati, chiudi, aggiorna = false, versioneCentro = null }: {
+  apparati: ApparatoElenco[];
+  chiudi: () => void;
+  /** 07/12/2026: aperta da «Aggiorna l'agente» sulle macchine con un agente più vecchio del centro. */
+  aggiorna?: boolean;
+  versioneCentro?: string | null;
+}) {
   const conAgente = apparati.filter((a) => a.sistema && a.hostid);
   const senza = apparati.filter((a) => !a.sistema || !a.hostid);
   const windows = conAgente.filter((a) => a.sistema === "windows");
@@ -413,19 +419,25 @@ function FinestraAgente({ apparati, chiudi }: { apparati: ApparatoElenco[]; chiu
   const [indirizzo, setIndirizzo] = useState("");
   const [chiediIndirizzo, setChiediIndirizzo] = useState(false);
   // 06/12/2026: i componenti dell'agente 2 per misurare SQL Server, PostgreSQL e MongoDB.
-  const [database, setDatabase] = useState(false);
+  // Nell'aggiornamento si rimettono se una delle macchine ha già un modello di database dell'agente 2.
+  const [database, setDatabase] = useState(() => aggiorna && apparati.some(haModelloDatabase));
   // 07/12/2026 (Riccardo: «Sì, falla»): le Windows con credenziale WinRM si installano da qui, una dopo l'altra.
   const viaWinrm = windows.filter((a) => a.schedaIpam !== null && a.hostTecnico);
+  // 07/12/2026 (Riccardo: «fai l'aggiornamento via SSH per i Linux»): i Linux con la credenziale SSH legata, via SSH.
+  const viaSsh = linux.filter((a) => a.schedaIpam !== null && a.hostTecnico);
+  const daQui = [...viaWinrm, ...viaSsh];
+  const via = viaWinrm.length && viaSsh.length ? "WinRM e SSH" : viaSsh.length ? "SSH" : "WinRM";
   const [installati, setInstallati] = useState<Map<string, EsitoInstallazione | null> | null>(null);
 
   async function installa() {
     setLavoro(true);
     setErrore(null);
-    const m = new Map<string, EsitoInstallazione | null>(viaWinrm.map((a) => [a.chiave, null]));
+    const m = new Map<string, EsitoInstallazione | null>(daQui.map((a) => [a.chiave, null]));
     setInstallati(new Map(m));
-    for (const a of viaWinrm) {
+    for (const a of daQui) {
       const r = await postaConAttesa<EsitoInstallazione>("/api/zabbix/apparati/agente/installa", {
         ipamId: a.schedaIpam,
+        sistema: a.sistema,
         hostname: a.hostTecnico,
         serverActive: indirizzo.trim() || null,
         ...(database ? { database: true } : {}),
@@ -475,10 +487,11 @@ function FinestraAgente({ apparati, chiudi }: { apparati: ApparatoElenco[]; chiu
     <Dialog open onOpenChange={(o) => { if (!o && !lavoro) chiudi(); }}>
       <DialogContent className={DIALOG_PANEL_WIDE_CLASS}>
         <DialogHeader className="shrink-0 border-b border-border/50 px-4 pt-4 pb-3">
-          <DialogTitle className="text-lg">Prepara l&apos;agente · {windows.length} Windows, {linux.length} Linux</DialogTitle>
+          <DialogTitle className="text-lg">{aggiorna ? "Aggiorna l'agente" : "Prepara l'agente"} · {windows.length} Windows, {linux.length} Linux</DialogTitle>
           <DialogDescription>
-            L&apos;agente manda i dati al proxy di questo cliente: nessuna porta da aprire. «Prepara» dà il comando da lanciare a mano;
-            «Installa via WinRM» lo lancia da qui sulle Windows con una credenziale WinRM legata.
+            {aggiorna
+              ? <>L&apos;agente installato è più vecchio del centro{versioneCentro ? ` (${versioneCentro})` : ""}: lo stesso script lo aggiorna e tiene la configurazione. «Aggiorna via WinRM/SSH» lo lancia da qui sulle Windows con una credenziale WinRM legata e sui Linux con una credenziale SSH legata (root, o un utente con sudo); «Prepara» dà il comando per le altre.</>
+              : <>L&apos;agente manda i dati al proxy di questo cliente: nessuna porta da aprire. «Prepara» dà il comando da lanciare a mano; «Installa via WinRM/SSH» lo lancia da qui sulle Windows con una credenziale WinRM legata e sui Linux con una credenziale SSH legata.</>}
           </DialogDescription>
         </DialogHeader>
         <DialogScrollableArea className="space-y-3 px-4 py-3">
@@ -503,6 +516,20 @@ function FinestraAgente({ apparati, chiudi }: { apparati: ApparatoElenco[]; chiu
               </span>
             </label>
           </fieldset>
+          {aggiorna && !comandi && !installati && (
+            <ul className="divide-y rounded-md border text-sm">
+              {conAgente.map((a) => (
+                <li key={a.chiave} className="flex gap-3 px-2 py-1.5">
+                  <span className="w-56 min-w-0 truncate font-medium">{a.nome}</span>
+                  <span className="font-mono text-[13px]">{a.agenteVersione} → {versioneCentro}</span>
+                  <span className="flex-1 text-right text-[13px] text-muted-foreground">
+                    {a.sistema === "windows" ? (viaWinrm.includes(a) ? "via WinRM" : "senza credenziale WinRM: comando") : viaSsh.includes(a) ? "via SSH" : "senza scheda in DA-IPAM: comando"}
+                    {haModelloDatabase(a) ? " · con i componenti per i database" : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
           {perTutte.length > 0 && !comandi && (
             <div className="rounded-md border p-2 text-[13px]">
               <p className="font-semibold">Il comando unico funziona dove il nome in Zabbix è il nome della macchina. Controlla questi:</p>
@@ -527,14 +554,14 @@ function FinestraAgente({ apparati, chiudi }: { apparati: ApparatoElenco[]; chiu
           )}
           {installati && (
             <ul className="divide-y rounded-md border text-sm">
-              {viaWinrm.map((a) => {
+              {daQui.map((a) => {
                 const e = installati.get(a.chiave);
                 const segno = !e ? "…" : e.esito === "fatto" ? "✓" : e.esito === "errore" ? "✕" : "?";
                 return (
                   <li key={a.chiave} className="flex gap-3 px-2 py-1.5">
                     <span className="w-56 min-w-0 truncate font-medium">{a.nome}</span>
                     <span className={e?.esito === "fatto" ? "flex-1 font-semibold" : "flex-1"}>
-                      {segno} {e ? e.messaggio : lavoro ? "in corso (può volerci qualche minuto)" : "in attesa"}
+                      {segno} {e ? (aggiorna && e.esito === "fatto" ? "Agente aggiornato e servizio riavviato" : e.messaggio) : lavoro ? "in corso (può volerci qualche minuto)" : "in attesa"}
                     </span>
                   </li>
                 );
@@ -544,15 +571,15 @@ function FinestraAgente({ apparati, chiudi }: { apparati: ApparatoElenco[]; chiu
           {comandi?.map((c) => <BloccoComando key={c.titolo} {...c} />)}
         </DialogScrollableArea>
         <DialogFooter className="border-t px-4 py-3">
-          {!comandi && !installati && viaWinrm.length > 0 && (
+          {!comandi && !installati && daQui.length > 0 && (
             <Button
               type="button"
               variant="outline"
               disabled={lavoro}
-              title="Usa la credenziale WinRM legata a ogni macchina: installa e avvia l'agente senza entrare nella macchina"
+              title={`Usa la credenziale ${via} legata a ogni macchina: ${aggiorna ? "aggiorna" : "installa"} e riavvia l'agente senza entrare nella macchina`}
               onClick={() => void installa()}
             >
-              Installa via WinRM ({viaWinrm.length})
+              {aggiorna ? "Aggiorna" : "Installa"} via {via} ({daQui.length})
             </Button>
           )}
           {!comandi && !installati && (
@@ -560,7 +587,7 @@ function FinestraAgente({ apparati, chiudi }: { apparati: ApparatoElenco[]; chiu
               {lavoro && <Loader2 className="mr-1 size-4 animate-spin" />}Prepara
             </Button>
           )}
-          <Button type="button" variant="ghost" disabled={lavoro} onClick={chiudi}>{comandi ? "Chiudi" : "Annulla"}</Button>
+          <Button type="button" variant="ghost" disabled={lavoro} onClick={chiudi}>{comandi || (installati && !lavoro) ? "Chiudi" : "Annulla"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -1165,7 +1192,7 @@ const CAMPO = "h-8 rounded-md border bg-background px-2 text-sm";
 
 type Finestra =
   | { tipo: "aggiungi"; apparati: ApparatoElenco[]; giaProvati?: boolean }
-  | { tipo: "agente"; apparati: ApparatoElenco[] }
+  | { tipo: "agente"; apparati: ApparatoElenco[]; aggiorna?: boolean }
   | { tipo: "famiglia"; apparati: ApparatoElenco[]; automatico?: boolean }
   | { tipo: "proponi"; apparati: ApparatoElenco[] }
   | { tipo: "rinomina"; apparati: ApparatoElenco[] }
@@ -1176,7 +1203,8 @@ type Finestra =
   | null;
 
 /** Le azioni possibili su un insieme di apparati: le stesse per i pulsanti e per il tasto destro. */
-function azioniSu(lista: ApparatoElenco[], scrive: boolean, motivo: string | undefined, apri: (f: Finestra) => void, centroVecchio: string | null) {
+function azioniSu(lista: ApparatoElenco[], scrive: boolean, motivo: string | undefined, apri: (f: Finestra) => void, centroVecchio: string | null, versioneCentro: string | null = null) {
+  const vecchi = agentiDaAggiornare(lista, versioneCentro);
   // Un provvisorio è già stato scritto: non si aggiunge due volte.
   const daAggiungere = lista.filter((a) => a.hostid === null && !a.provvisorio);
   const monitorati = lista.filter((a) => a.hostid !== null);
@@ -1194,6 +1222,7 @@ function azioniSu(lista: ApparatoElenco[], scrive: boolean, motivo: string | und
     { id: "proponi", testo: `Proponi i modelli… (${monitorati.length})`, spento: nuovo(!monitorati.length, "Vale per chi è già in Zabbix"), fai: () => apri({ tipo: "proponi", apparati: monitorati }) },
     { id: "famiglia", testo: "Cambia famiglia…", spento: perche(!monitorati.length, "Vale per chi è già in Zabbix"), fai: () => apri({ tipo: "famiglia", apparati: monitorati }) },
     { id: "agente", testo: "Prepara l'agente…", spento: perche(!lista.some((a) => a.sistema), "Serve solo a Windows e Linux"), fai: () => apri({ tipo: "agente", apparati: lista }) },
+    { id: "aggiorna_agente", testo: `Aggiorna l'agente… (${vecchi.length})`, spento: perche(!vecchi.length, "Vale per chi ha un agente installato più vecchio del centro"), fai: () => apri({ tipo: "agente", apparati: vecchi, aggiorna: true }) },
     { id: "rinomina", testo: `Rinomina… (${daRinominare.length})`, spento: nuovo(!daRinominare.length, "Vale per chi è in Zabbix con un nome diverso da quello di DA-IPAM"), fai: () => apri({ tipo: "rinomina", apparati: daRinominare }) },
     { id: "sospendi", testo: `Sospendi… (${attivi.length})`, spento: perche(!attivi.length, "Vale per chi è in Zabbix e non è già sospeso"), fai: () => apri({ tipo: "stato", attivo: false, apparati: attivi }) },
     { id: "riattiva", testo: `Riattiva… (${sospesi.length})`, spento: perche(!sospesi.length, "Vale per chi è sospeso"), fai: () => apri({ tipo: "stato", attivo: true, apparati: sospesi }) },
@@ -1312,10 +1341,10 @@ function SchedaApparato({ a, scrive, motivo, apri, chiudi, centroVecchio, versio
         vuoto=""
         azioni={
           <>
-            {azioniSu([a], scrive, motivo, apri, centroVecchio)
+            {azioniSu([a], scrive, motivo, apri, centroVecchio, versioneCentro)
               .filter((z) => !z.spento || z.id === "agente" || (z.id === "aggiungi") === (a.hostid === null))
-              .filter((z) => (z.id === "aggiungi") === (a.hostid === null) || z.id === "agente")
-              .map((z) => <Button key={z.id} size="sm" variant="outline" disabled={!!z.spento} title={z.spento} onClick={z.fai}>{z.id === "aggiungi" ? "Aggiungi a Zabbix…" : z.id === "proponi" || z.id === "rinomina" ? z.testo.replace(/ \(\d+\)$/, "") : z.testo}</Button>)}
+              .filter((z) => (z.id === "aggiungi") === (a.hostid === null) || z.id === "agente" || (z.id === "aggiorna_agente" && !z.spento))
+              .map((z) => <Button key={z.id} size="sm" variant="outline" disabled={!!z.spento} title={z.spento} onClick={z.fai}>{z.id === "aggiungi" ? "Aggiungi a Zabbix…" : z.id === "proponi" || z.id === "rinomina" || z.id === "aggiorna_agente" ? z.testo.replace(/ \(\d+\)$/, "") : z.testo}</Button>)}
             {a.schedaIpam && <Button size="sm" variant="outline" nativeButton={false} render={<Link href={`/hosts/${a.schedaIpam}`} />}>Apri la scheda in DA-IPAM</Button>}
             <Button size="sm" variant="ghost" onClick={chiudi}>Chiudi la scheda</Button>
           </>
@@ -1556,7 +1585,7 @@ export function ApparatiDatia({ modo = "apparati" }: { modo?: "apparati" | "agen
 
       <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border bg-card px-3 py-2">
         <span className="text-sm font-semibold">{selezionati.length} selezionati</span>
-        {azioniSu(selezionati, scrive, motivo, setFinestra, centroVecchio).map((z, i) => (
+        {azioniSu(selezionati, scrive, motivo, setFinestra, centroVecchio, dati.versioneCentro ?? null).map((z, i) => (
           <Button key={z.id} size="sm" variant={i === 0 && !z.spento ? "default" : "outline"} disabled={!!z.spento} title={z.spento} onClick={z.fai}>{z.testo}</Button>
         ))}
         <Button size="sm" variant="ghost" disabled={!selezionati.length} onClick={() => setScelti(new Set())}>Togli la selezione</Button>
@@ -1627,7 +1656,7 @@ export function ApparatiDatia({ modo = "apparati" }: { modo?: "apparati" | "agen
                   </ContextMenuLabel>
                 </ContextMenuGroup>
               )}
-              {azioniSu(sottoIlMenu, scrive, motivo, setFinestra, centroVecchio).map((z) => (
+              {azioniSu(sottoIlMenu, scrive, motivo, setFinestra, centroVecchio, dati.versioneCentro ?? null).map((z) => (
                 <ContextMenuItem key={z.id} disabled={!!z.spento} title={z.spento} onClick={z.fai}>{z.testo}</ContextMenuItem>
               ))}
               {rigaMenu && (
@@ -1663,7 +1692,7 @@ export function ApparatiDatia({ modo = "apparati" }: { modo?: "apparati" | "agen
       </div>
 
       {finestra?.tipo === "aggiungi" && <FinestraAggiungi apparati={finestra.apparati} giaProvati={finestra.giaProvati} chiudi={() => setFinestra(null)} fatto={dopoAggiunta} />}
-      {finestra?.tipo === "agente" && <FinestraAgente apparati={finestra.apparati} chiudi={() => setFinestra(null)} />}
+      {finestra?.tipo === "agente" && <FinestraAgente apparati={finestra.apparati} aggiorna={finestra.aggiorna} versioneCentro={dati.versioneCentro ?? null} chiudi={() => setFinestra(null)} />}
       {finestra?.tipo === "famiglia" && <FinestraFamiglia apparati={finestra.apparati} famiglie={dati.famiglie ?? []} automatico={finestra.automatico} chiudi={() => setFinestra(null)} fatto={dopoScrittura} segnala={segnalaErrore} />}
       {finestra?.tipo === "proponi" && <FinestraProponi apparati={finestra.apparati} chiudi={() => setFinestra(null)} fatto={dopoScrittura} segnala={segnalaErrore} />}
       {finestra?.tipo === "rinomina" && <FinestraRinomina apparati={finestra.apparati} chiudi={() => setFinestra(null)} fatto={dopoScrittura} segnala={segnalaErrore} />}

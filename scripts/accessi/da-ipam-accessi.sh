@@ -65,6 +65,15 @@ PORTE_VIETATE="3001 8080"
 ESCHE_CONF="${DAIPAM_ESCHE_CONF:-/etc/da-ipam/esche.conf}"
 ESCHE_NOTE="ftp:21:20021 telnet:23:20023 smb:445:20445 ssh:2222:22222 mysql:3306:23306 rdp:3389:23389 web:8081:28081"
 TABELLA_ESCHE="inet daipam_esche"
+# Motore OpenCanary (Riccardo, 08/12/2026): con ESCHE_MOTORE=opencanary queste esche le fa OpenCanary, sulle stesse
+# porte alte; SMB resta al servizio nostro. Elenco uguale a SERVE_OPENCANARY in src/lib/protezione/esche-elenco.ts.
+ESCHE_OPENCANARY="ftp telnet ssh mysql rdp web git proxy mssql redis vnc mongodb ntp sip tftp"
+# Esche che sa fare SOLO OpenCanary (Riccardo, 09/12/2026): stesse porte di ESCHE in esche-elenco.ts e in
+# daipam_opencanary.py (una prova le confronta). Col motore nostro non si accendono. Le ultime sono su UDP.
+ESCHE_NOTE_OC="git:9418:29418 proxy:3128:23128 mssql:1433:21433 redis:6379:26379 vnc:5900:25900 mongodb:27017:27018"
+ESCHE_NOTE_UDP="ntp:123:20123 sip:5060:25060 tftp:69:20069"
+OPENCANARY_DIR="${DAIPAM_OPENCANARY_DIR:-/opt/opencanary}"
+OPENCANARY_CONF="${DAIPAM_OPENCANARY_CONF:-/etc/opencanaryd/opencanary.conf}"
 TABELLA_BLOCCO="inet daipam_blocco"
 
 errore() {
@@ -207,6 +216,8 @@ genera_ruleset() {
   local riga_esche=""
   leggi_esche
   if [ -n "$ESCHE_PORTE" ] && [ "$modo" != "minima" ]; then riga_esche="tcp dport { $ESCHE_PORTE } accept comment \"esche\""; fi
+  if [ -n "$ESCHE_PORTE_UDP" ] && [ "$modo" != "minima" ]; then riga_esche="${riga_esche:+$riga_esche
+		}udp dport { $ESCHE_PORTE_UDP } accept comment \"esche udp\""; fi
 
   printf 'table %s\ndelete table %s\ntable %s {\n' "$TABELLA" "$TABELLA" "$TABELLA"
   printf '\tcomment "da-ipam-accessi modo=%s"\n' "$modo"
@@ -250,22 +261,44 @@ genera_ruleset() {
 EOF
 }
 
-# Le esche accese nel file: ESCHE_PORTE (per le regole del filtro) e ESCHE_MAPPA (porta finta : porta alta).
-ESCHE_PORTE=""; ESCHE_MAPPA=""
+# Le esche accese nel file: ESCHE_PORTE (per le regole del filtro) e ESCHE_MAPPA (porta finta : porta alta), su TCP;
+# ESCHE_PORTE_UDP e ESCHE_MAPPA_UDP lo stesso su UDP.
+# ESCHE_NOSTRE e ESCHE_OC: i nomi delle esche accese che toccano al servizio nostro e a OpenCanary.
+ESCHE_PORTE=""; ESCHE_MAPPA=""; ESCHE_PORTE_UDP=""; ESCHE_MAPPA_UDP=""; ESCHE_NOSTRE=""; ESCHE_OC=""
 leggi_esche() {
-  local grezzo n voce trovata
-  ESCHE_PORTE=""; ESCHE_MAPPA=""
+  local grezzo n voce trovata motore udp solo
+  ESCHE_PORTE=""; ESCHE_MAPPA=""; ESCHE_PORTE_UDP=""; ESCHE_MAPPA_UDP=""; ESCHE_NOSTRE=""; ESCHE_OC=""
   [ -f "$ESCHE_CONF" ] || return 0
   grezzo="$(CONF="$ESCHE_CONF" valore_conf ESCHE | tr ',' ' ')"
+  motore="$(CONF="$ESCHE_CONF" valore_conf ESCHE_MOTORE)"
+  case "$motore" in "" | nostro | opencanary) ;; *) errore "motore delle esche sconosciuto: «${motore}»" ;; esac
   for n in $grezzo; do
-    trovata=""
+    trovata=""; udp=""; solo=""
     for voce in $ESCHE_NOTE; do
       if [ "${voce%%:*}" = "$n" ]; then trovata="${voce#*:}"; fi
     done
+    for voce in $ESCHE_NOTE_OC; do
+      if [ "${voce%%:*}" = "$n" ]; then trovata="${voce#*:}"; solo=1; fi
+    done
+    for voce in $ESCHE_NOTE_UDP; do
+      if [ "${voce%%:*}" = "$n" ]; then trovata="${voce#*:}"; solo=1; udp=1; fi
+    done
     [ -n "$trovata" ] || errore "esca sconosciuta: «${n}»"
-    case ", $ESCHE_PORTE," in *", ${trovata%%:*},"*) continue ;; esac
-    if [ -n "$ESCHE_PORTE" ]; then ESCHE_PORTE="$ESCHE_PORTE, ${trovata%%:*}"; ESCHE_MAPPA="$ESCHE_MAPPA, ${trovata%%:*} : ${trovata#*:}"
-    else ESCHE_PORTE="${trovata%%:*}"; ESCHE_MAPPA="${trovata%%:*} : ${trovata#*:}"; fi
+    if [ -n "$solo" ] && [ "$motore" != opencanary ]; then errore "l'esca «${n}» la fa solo OpenCanary: scegli OpenCanary come motore"; fi
+    if [ -n "$udp" ]; then
+      case ", $ESCHE_PORTE_UDP," in *", ${trovata%%:*},"*) continue ;; esac
+    else
+      case ", $ESCHE_PORTE," in *", ${trovata%%:*},"*) continue ;; esac
+    fi
+    case " $ESCHE_OPENCANARY " in
+      *" $n "*) if [ "$motore" = opencanary ]; then ESCHE_OC="${ESCHE_OC:+$ESCHE_OC }$n"; else ESCHE_NOSTRE="${ESCHE_NOSTRE:+$ESCHE_NOSTRE }$n"; fi ;;
+      *) ESCHE_NOSTRE="${ESCHE_NOSTRE:+$ESCHE_NOSTRE }$n" ;;
+    esac
+    if [ -n "$udp" ]; then
+      ESCHE_PORTE_UDP="${ESCHE_PORTE_UDP:+$ESCHE_PORTE_UDP, }${trovata%%:*}"; ESCHE_MAPPA_UDP="${ESCHE_MAPPA_UDP:+$ESCHE_MAPPA_UDP, }${trovata%%:*} : ${trovata#*:}"
+    else
+      ESCHE_PORTE="${ESCHE_PORTE:+$ESCHE_PORTE, }${trovata%%:*}"; ESCHE_MAPPA="${ESCHE_MAPPA:+$ESCHE_MAPPA, }${trovata%%:*} : ${trovata#*:}"
+    fi
   done
 }
 
@@ -274,7 +307,10 @@ leggi_esche() {
 genera_esche() {
   leggi_esche
   printf 'table %s\ndelete table %s\n' "$TABELLA_ESCHE" "$TABELLA_ESCHE"
-  [ -n "$ESCHE_PORTE" ] || return 0
+  [ -n "$ESCHE_PORTE$ESCHE_PORTE_UDP" ] || return 0
+  local riga_tcp="" riga_udp=""
+  [ -z "$ESCHE_PORTE" ] || riga_tcp="fib daddr type local tcp dport { $ESCHE_PORTE } counter redirect to :tcp dport map { $ESCHE_MAPPA }"
+  [ -z "$ESCHE_PORTE_UDP" ] || riga_udp="fib daddr type local udp dport { $ESCHE_PORTE_UDP } counter redirect to :udp dport map { $ESCHE_MAPPA_UDP }"
   cat <<EOF
 table $TABELLA_ESCHE {
 	chain porta {
@@ -283,7 +319,8 @@ table $TABELLA_ESCHE {
 		iifname "$SCHEDA_NETBIRD" return
 		iifname "docker*" return
 		iifname "br-*" return
-		fib daddr type local tcp dport { $ESCHE_PORTE } counter redirect to :tcp dport map { $ESCHE_MAPPA }
+		$riga_tcp
+		$riga_udp
 	}
 }
 EOF
@@ -293,12 +330,19 @@ EOF
 controlla_porte_esche() {
   local voce finta alta chi
   command -v ss >/dev/null 2>&1 || return 0
-  for voce in $ESCHE_NOTE; do
+  for voce in $ESCHE_NOTE $ESCHE_NOTE_OC; do
     finta="${voce#*:}"; alta="${finta#*:}"; finta="${finta%%:*}"
     case ", $ESCHE_PORTE," in *", $finta,"*) ;; *) continue ;; esac
     if [ -n "$(ss -H -tln "sport = :$finta" 2>/dev/null)" ]; then errore "la porta $finta è già di un servizio vero: l'esca «${voce%%:*}» non si accende"; fi
     chi="$(ss -H -tlnp "sport = :$alta" 2>/dev/null)"
-    case "$chi" in "" | *'"node"'* | *'"MainThread"'*) ;; *) errore "la porta alta $alta è già occupata da un altro servizio" ;; esac
+    case "$chi" in "" | *'"node"'* | *'"MainThread"'* | *'"twistd"'* | *'"python3'*) ;; *) errore "la porta alta $alta è già occupata da un altro servizio" ;; esac
+  done
+  for voce in $ESCHE_NOTE_UDP; do
+    finta="${voce#*:}"; alta="${finta#*:}"; finta="${finta%%:*}"
+    case ", $ESCHE_PORTE_UDP," in *", $finta,"*) ;; *) continue ;; esac
+    if [ -n "$(ss -H -uln "sport = :$finta" 2>/dev/null)" ]; then errore "la porta $finta/udp è già di un servizio vero: l'esca «${voce%%:*}» non si accende"; fi
+    chi="$(ss -H -ulnp "sport = :$alta" 2>/dev/null)"
+    case "$chi" in "" | *'"twistd"'* | *'"python3'*) ;; *) errore "la porta alta $alta/udp è già occupata da un altro servizio" ;; esac
   done
 }
 
@@ -315,6 +359,31 @@ installa_servizio_esche() {
   systemctl daemon-reload >/dev/null 2>&1 || true
   systemctl enable da-ipam-esche.service >/dev/null 2>&1 || true
   systemctl restart da-ipam-esche.service || errore "il servizio delle esche non parte: journalctl -u da-ipam-esche"
+}
+
+# OpenCanary: configurazione dalle esche accese (la scrive il suo python, col modulo nostro) e unità senza privilegi.
+installa_servizio_opencanary() {
+  local unita="/etc/systemd/system/da-ipam-opencanary.service" qui app modello tmp
+  qui="$(cd "$(dirname "$0")" && pwd)" || errore "non trovo la cartella dello script"
+  app="$(cd "$qui/../.." && pwd)" || errore "non trovo la cartella dell'app"
+  modello="$app/deploy/da-ipam-opencanary.service"
+  [ -f "$modello" ] || errore "modello dell'unità assente: $modello"
+  [ -f "$app/scripts/esche/opencanary/daipam_opencanary.py" ] || errore "modulo per OpenCanary assente in $app/scripts/esche/opencanary"
+  [ -x "$OPENCANARY_DIR/bin/twistd" ] && [ -f "$OPENCANARY_DIR/bin/opencanary.tac" ] \
+    || errore "OpenCanary non è installato in $OPENCANARY_DIR: scripts/esche/opencanary/installa-opencanary.sh"
+  case "$app$OPENCANARY_DIR" in *[!A-Za-z0-9_./-]*) errore "percorso non adatto a un'unità: $app $OPENCANARY_DIR" ;; esac
+  mkdir -p "$(dirname "$OPENCANARY_CONF")" || errore "non posso creare $(dirname "$OPENCANARY_CONF")"
+  tmp="$(mktemp "${TMPDIR:-/tmp}/daipam-opencanary.XXXXXX")" || errore "mktemp fallito"
+  if ! "$OPENCANARY_DIR/bin/python" "$app/scripts/esche/opencanary/daipam_opencanary.py" conf "$ESCHE_CONF" > "$tmp"; then
+    rm -f "$tmp"; errore "configurazione di OpenCanary non generata"
+  fi
+  # Niente di riservato dentro (moduli e porte): leggibile dall'utenza effimera del servizio.
+  chmod 644 "$tmp" && mv "$tmp" "$OPENCANARY_CONF" || { rm -f "$tmp"; errore "non ho scritto $OPENCANARY_CONF"; }
+  chmod 755 "$(dirname "$OPENCANARY_CONF")" || true
+  sed -e "s|@APP_DIR@|$app|g" -e "s|@OPENCANARY@|$OPENCANARY_DIR|g" "$modello" > "$unita" || errore "non ho scritto $unita"
+  systemctl daemon-reload >/dev/null 2>&1 || true
+  systemctl enable da-ipam-opencanary.service >/dev/null 2>&1 || true
+  systemctl restart da-ipam-opencanary.service || errore "OpenCanary non parte: journalctl -u da-ipam-opencanary"
 }
 
 # Indirizzo singolo (niente reti) che si può bloccare: non NetBird, non questa macchina, non il gateway.
@@ -503,21 +572,28 @@ case "$COMANDO" in
     vuole_root esche; vuole_nft
     RULESET="$(genera_esche)" || exit 1
     leggi_esche
-    if [ -z "$ESCHE_PORTE" ]; then
+    if [ -z "$ESCHE_PORTE$ESCHE_PORTE_UDP" ]; then
       nft delete table $TABELLA_ESCHE 2>/dev/null || true
       systemctl disable --now da-ipam-esche.service >/dev/null 2>&1 || true
-      echo "da-ipam-accessi: nessuna esca accesa, tabella e servizio tolti"
+      systemctl disable --now da-ipam-opencanary.service >/dev/null 2>&1 || true
+      echo "da-ipam-accessi: nessuna esca accesa, tabella e servizi tolti"
     else
       controlla_porte_esche
       # Il servizio gira con un'utenza senza privilegi: deve poter leggere il suo file (solo nomi di esche, niente
       # di riservato). La politica degli accessi accanto resta leggibile solo da root. Visto sul laboratorio il 26/11.
       chmod 755 "$(dirname "$ESCHE_CONF")" && chmod 644 "$ESCHE_CONF" || errore "non ho reso leggibile $ESCHE_CONF al servizio delle esche"
-      installa_servizio_esche
+      # Prima OpenCanary (può mancare: allora niente cambia), poi il servizio nostro; quello che non serve si ferma.
+      # Passando a OpenCanary il servizio nostro tiene ancora le porte alte: si ferma prima, riparte dopo con le sue.
+      if [ -n "$ESCHE_OC" ] && { [ ! -x "$OPENCANARY_DIR/bin/twistd" ] || [ ! -f "$OPENCANARY_DIR/bin/opencanary.tac" ]; }; then
+        errore "OpenCanary non è installato in $OPENCANARY_DIR: scripts/esche/opencanary/installa-opencanary.sh"
+      fi
+      if [ -n "$ESCHE_OC" ]; then systemctl stop da-ipam-esche.service >/dev/null 2>&1 || true; installa_servizio_opencanary; else systemctl disable --now da-ipam-opencanary.service >/dev/null 2>&1 || true; fi
+      if [ -n "$ESCHE_NOSTRE" ]; then installa_servizio_esche; else systemctl disable --now da-ipam-esche.service >/dev/null 2>&1 || true; fi
       TMP="$(mktemp "${TMPDIR:-/tmp}/daipam-esche.XXXXXX")" || errore "mktemp fallito"
       printf '%s\n' "$RULESET" > "$TMP"
       if ! nft -f "$TMP"; then rm -f "$TMP"; errore "nft ha rifiutato la tabella delle esche"; fi
       rm -f "$TMP"
-      echo "da-ipam-accessi: esche accese sulle porte $ESCHE_PORTE"
+      echo "da-ipam-accessi: esche accese sulle porte $ESCHE_PORTE${ESCHE_PORTE_UDP:+ e, su UDP, $ESCHE_PORTE_UDP}${ESCHE_OC:+ (OpenCanary: $ESCHE_OC)}"
     fi
     # Se il filtro è caricato va rigenerato: le porte delle esche devono restare raggiungibili (o tornare chiuse).
     M="$(modo_caricato)"

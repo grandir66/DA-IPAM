@@ -6,6 +6,7 @@ import { AccessoEmergenza } from "@/components/settings/accesso-emergenza";
 import { parseDbDate } from "@/lib/db-date";
 import { fetchJson } from "@/lib/fetch-json";
 import { LoadError } from "@/components/shared/load-error";
+import { EsportaElenco, dataOraReport } from "@/components/shared/esporta-elenco";
 
 import { Fragment, useEffect, useState, useMemo, useCallback, Suspense } from "react";
 import { useSession } from "next-auth/react";
@@ -743,6 +744,22 @@ function SettingsPageInner() {
               <p className="text-sm text-muted-foreground text-center py-4">Caricamento…</p>
             ) : (
             <>
+            <div className="mb-2 flex justify-end">
+              <EsportaElenco
+                titolo="Utenti dell'applicazione"
+                nomeFile="utenti-applicazione"
+                righe={users}
+                colonne={[
+                  { titolo: "Username", valore: (u) => u.username },
+                  { titolo: "Email", valore: (u) => u.email },
+                  { titolo: "Ruolo", valore: (u) => (u.vista_cliente === 1 ? "Cliente" : u.role === "superadmin" ? "Super Admin" : u.role === "admin" ? "Amministratore" : "Solo lettura") },
+                  { titolo: "Clienti", valore: (u) => (u.role === "superadmin" ? "Tutti i clienti" : (u.tenant_access ?? []).map((a) => a.ragione_sociale || a.codice_cliente).join(", ") || "Nessuno") },
+                  { titolo: "Creato il", valore: (u) => dataOraReport(u.created_at) },
+                  { titolo: "Ultimo accesso", valore: (u) => (u.last_login ? dataOraReport(u.last_login) : "Mai") },
+                  { titolo: "Due passaggi", valore: (u) => (u.totp_attiva === 1 ? "Attiva" : u.totp_richiesta === 1 ? "Richiesta, non ancora attivata" : "No") },
+                ]}
+              />
+            </div>
             <Table>
               <TableHeader>
                 <TableRow>

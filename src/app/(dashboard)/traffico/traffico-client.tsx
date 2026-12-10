@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { LoadError } from "@/components/shared/load-error";
 import { Pagination } from "@/components/shared/pagination";
+import { EsportaElenco, colonnaCella, dataOraReport, leggiTuttePagine, type CelleElenco, type ColonnaEsporta } from "@/components/shared/esporta-elenco";
 import { Pannello, SchedePagina, TempoRelativo, TesseraNumero, Vuoto } from "@/components/shared/console";
 import { useParteGuida } from "@/components/shared/parte-guida";
 import { fetchJson } from "@/lib/fetch-json";
@@ -16,12 +17,18 @@ import type { NomeDiIp, QuadroTraffico } from "@/lib/traffico/quadro";
 import { cn } from "@/lib/utils";
 import { CLASSE_GRAVITA, Indirizzo, SegnoGravita } from "./pezzi";
 import { CollectorEControlli } from "./collector-controlli";
+import { FontiDatiPannello } from "./fonti-dati";
 import { TestataTraffico } from "./testata";
 import { Insieme } from "./insieme";
 import { RetiViste } from "./reti-viste";
 import { Esterno } from "./esterno";
 import { CosaNonVa } from "./cosa-non-va";
 import { Accessi, useAccessiAccesi } from "./accessi";
+
+const COLONNE_REPORT_ANOMALIE: ColonnaEsporta<CelleElenco>[] = [
+  colonnaCella("Gravità", 0), colonnaCella("Cosa è successo", 1), colonnaCella("Tipo", 2), colonnaCella("Chi", 3), colonnaCella("Verso chi", 4),
+  colonnaCella("Porta", 5, { mono: true }), colonnaCella("Prima volta", 6), colonnaCella("Ultima volta", 7), colonnaCella("Volte", 8, { dx: true }), colonnaCella("Stato", 9),
+];
 
 interface Dati {
   anomalie: AnomaliaTraffico[];
@@ -48,6 +55,7 @@ export function TrafficoClient({ iniziale, admin }: { iniziale: Dati; admin: boo
   const [pagina, setPagina] = useState(1);
   const primo = useRef(true);
   const [reteScelta, setReteScelta] = useState<string | undefined>(undefined);
+  const [raccoltoScelto, setRaccoltoScelto] = useState<string | undefined>(undefined);
   const [senzaNome, setSenzaNome] = useState(0);
   const [accessiAccesi, ricontrollaAccessi] = useAccessiAccesi(admin);
 
@@ -119,12 +127,12 @@ export function TrafficoClient({ iniziale, admin }: { iniziale: Dati; admin: boo
             segnale: senzaNome > 0 ? <span className="ml-1.5 rounded-md border bg-muted px-1.5 py-0.5 text-[13px] font-semibold" title="Reti senza nome negli ultimi 7 giorni">{senzaNome}</span> : undefined,
           },
           ...(admin && accessiAccesi ? [{ valore: "accessi" as const, titolo: "Accessi", descrizione: "Chi accede a cosa, coi nomi utente. Solo amministratori." }] : []),
-          ...(admin ? [{ valore: "collector" as const, titolo: "Collector e controlli", descrizione: "Le macchine che ascoltano e i controlli accesi, rete per rete." }] : []),
+          ...(admin ? [{ valore: "collector" as const, titolo: "Fonti e controlli", descrizione: "Da dove arrivano i dati (sonde e apparati) e i controlli accesi, rete per rete." }] : []),
         ]}
       />
 
       {scheda === "insieme" ? (
-        <Insieme key={reteScelta ?? "tutte"} conCollector={q.collector.length > 0} reteIniziale={reteScelta} admin={admin} />
+        <Insieme key={`${reteScelta ?? "tutte"}|${raccoltoScelto ?? ""}`} conCollector={q.collector.length > 0} reteIniziale={reteScelta} raccoltoIniziale={raccoltoScelto} admin={admin} />
       ) : scheda === "esterno" ? (
         <Esterno admin={admin} />
       ) : scheda === "nonva" ? (
@@ -134,7 +142,10 @@ export function TrafficoClient({ iniziale, admin }: { iniziale: Dati; admin: boo
       ) : scheda === "accessi" && admin && accessiAccesi ? (
         <Accessi />
       ) : scheda === "collector" && admin ? (
+        <>
+        <FontiDatiPannello onVedi={(r) => { setRaccoltoScelto(r); setScheda("insieme"); }} />
         <CollectorEControlli onCambio={() => { void carica(); ricontrollaAccessi(); }} reti={q.apprendimento} fonti={q.fonti_in_apprendimento} />
+        </>
       ) : (
         <>
         <div className="grid grid-cols-3 gap-3">
@@ -169,6 +180,33 @@ export function TrafficoClient({ iniziale, admin }: { iniziale: Dati; admin: boo
                 </SelectContent>
               </Select>
               <Pagination inTesta page={pagina} totalPages={pagine} onPageChange={setPagina} total={dati.totale} />
+              <EsportaElenco<CelleElenco>
+                titolo="Anomalie del traffico"
+                nomeFile="traffico-anomalie"
+                colonne={COLONNE_REPORT_ANOMALIE}
+                righe={async () => {
+                  const nomi: Record<string, NomeDiIp> = {};
+                  const capo = (ip: string): string => (ip === "esterno" ? "fuori dalla rete" : ip === "diffusione" ? "a tutti (diffusione)" : nomi[ip]?.nome ? `${nomi[ip].nome} (${ip})` : ip);
+                  const tutte = await leggiTuttePagine<AnomaliaTraffico>(
+                    (p) => {
+                      const sp = new URLSearchParams({ pagina: String(p) });
+                      if (stato) sp.set("stato", stato);
+                      if (gravita) sp.set("gravita", String(gravita));
+                      if (tipo !== TUTTI) sp.set("tipo", tipo);
+                      return `/api/traffico/anomalie?${sp.toString()}`;
+                    },
+                    (json) => { const d = json as Dati; Object.assign(nomi, d.nomi); return { righe: d.anomalie, totale: d.totale }; },
+                  );
+                  return tutte.map((a) => [GRAVITA[a.gravita]?.testo ?? String(a.gravita), fraseAnomalia(a), NOME_TIPO[a.tipo] ?? a.tipo, capo(a.client), capo(a.server), protoPorta(a.proto, a.porta),
+                    dataOraReport(a.prima_vista), dataOraReport(a.ultima_vista), a.conteggio, NOME_STATO[a.stato] ?? a.stato]);
+                }}
+                filtri={[
+                  stato && `Stato: ${NOME_STATO[stato]}`,
+                  gravita > 0 && `Gravità: ${GRAVITA[gravita].testo}`,
+                  tipo !== TUTTI && `Tipo: ${NOME_TIPO[tipo as keyof typeof NOME_TIPO] ?? tipo}`,
+                ]}
+                ordinamento="Gravità e ultima volta, decrescenti"
+              />
             </>
           }
         >

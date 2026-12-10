@@ -70,9 +70,14 @@ export function TestataTraffico({ quadro, onElenco }: { quadro: QuadroTraffico; 
 
   return (
     <div className="grid gap-3 xl:grid-cols-3">
-      <Riquadro titolo="Collector in ascolto" grande={`${rispondono} di ${accesi.length} rispondono`}>
+      <Riquadro titolo="Da dove arrivano i dati"
+        grande={guasti.length > 0 ? `${rispondono} di ${conta(accesi.length, "sonda risponde", "sonde rispondono")}`
+          : [conta(accesi.length, "sonda", "sonde"), quadro.apparati > 0 ? conta(quadro.apparati, "apparato", "apparati") : null].filter(Boolean).join(", ")}>
         {guasti.length === 0 ? (
-          <span className={cn(SEGNO, OK)}>✓ Tutto letto {contatti[0] ? <TempoRelativo data={contatti[0]} /> : "da poco"}</span>
+          <span className="flex flex-wrap items-center gap-2">
+            <span className={cn(SEGNO, OK)}>✓ Tutto letto {contatti[0] ? <TempoRelativo data={contatti[0]} /> : "da poco"}</span>
+            {onElenco && <Button size="sm" variant="link" className="h-auto p-0 text-cian-testo underline" onClick={onElenco}>{"Vedi le fonti ▸"}</Button>}
+          </span>
         ) : (
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {guasti.slice(0, 2).map((g) => (

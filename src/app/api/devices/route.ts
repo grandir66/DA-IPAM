@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getNetworkDevices, getRouters, getSwitches, getDevicesByClassificationOrLegacy, getDeviceCredentialProtocolsSummary } from "@/lib/db";
+import { elencoApparati } from "@/lib/elenchi-memoria";
 import { senzaColonneVecchie } from "@/lib/devices/colonne-vecchie";
 import { creaApparato } from "@/lib/devices/crea-apparato";
 import { avvisoPortaProtocollo } from "@/lib/devices/porta-protocollo";
@@ -99,6 +100,8 @@ export async function GET(request: Request) {
       return NextResponse.json(maskedDevices, { headers: NO_CACHE_HEADERS });
     }
 
+    // L'elenco intero (pagina Apparati) si tiene un minuto in memoria (08/12/2026).
+    if (!type) return NextResponse.json(elencoApparati(), { headers: NO_CACHE_HEADERS });
     const devices = type === "router"
       ? getRouters()
       : type === "switch"

@@ -25,7 +25,7 @@ function cartellaBuild(): string {
 
 const nextConfig: NextConfig = {
   distDir: cartellaBuild(),
-  serverExternalPackages: ["better-sqlite3", "ssh2", "net-snmp", "bcrypt", "oui", "oui-data", "ldapts"],
+  serverExternalPackages: ["pdfkit", "better-sqlite3", "ssh2", "net-snmp", "bcrypt", "oui", "oui-data", "ldapts"],
   // Niente «X-Powered-By: Next.js» nelle risposte (piano di sicurezza 14/11).
   poweredByHeader: false,
   // Due intestazioni che valgono anche senza nginx davanti e non toccano le integrazioni in riquadro:

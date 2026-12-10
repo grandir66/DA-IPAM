@@ -35,6 +35,7 @@ import { CvePotenziali } from "./cve-potenziali";
 import { TabellaCompleta } from "./tabella-completa";
 import { StatoFeedExploit } from "./stato-feed-exploit";
 import { cn } from "@/lib/utils";
+import { EsportaElenco, type ColonnaEsporta } from "@/components/shared/esporta-elenco";
 import { BarraFiltri, PannelloFiltri, type FiltroAcceso } from "@/components/shared/barra-filtri";
 import { FILA_SCHEDE, SCHEDA_ACCESA, SCHEDA_BASE, SCHEDA_SPENTA } from "@/components/shared/forma-scheda";
 
@@ -56,6 +57,17 @@ function vistaDaIndirizzo(): Vista {
 }
 
 const PER_PAGINA = 50;
+
+/** Il report per host (critiche e alte): una riga per macchina, coi primi rilievi per nome. */
+const COLONNE_REPORT_HOST: ColonnaEsporta<GruppoRilievi>[] = [
+  { titolo: "Macchina", valore: (g) => g.nome },
+  { titolo: "IP e rete", valore: (g) => g.dettaglio },
+  { titolo: "Critiche", allinea: "dx", valore: (g) => g.gravita.Critical },
+  { titolo: "Alte", allinea: "dx", valore: (g) => g.gravita.High },
+  { titolo: "Sfruttate attivamente", allinea: "dx", valore: (g) => g.kev },
+  { titolo: "Con exploit pubblico", allinea: "dx", valore: (g) => g.edb },
+  { titolo: "Le prime da guardare", valore: (g) => (g.titoliDaGuardare.length ? g.titoliDaGuardare : g.anteprima).slice(0, 3).join(" · ") },
+];
 
 export function FindingsClient() {
   // La vista si legge dall'indirizzo solo nel browser: prima del montaggio non si disegna l'elenco.
@@ -388,6 +400,38 @@ function ElencoFindings({ vistaIniziale }: { vistaIniziale: Vista }) {
         conteggio={eGruppo(vista) ? (dati?.gruppi?.filter((g) => vista !== "software" || g.tipo === "software").length ?? 0) : totale}
         azioni={
           <div className="flex flex-wrap items-center gap-2">
+            <EsportaElenco<GruppoRilievi>
+              titolo="Vulnerabilità critiche e alte, per host"
+              nomeFile="vulnerabilita-per-host"
+              colonne={COLONNE_REPORT_HOST}
+              righe={async () => {
+                // Riccardo, 08/12/2026: «vulnerabilità solo high critical accorpate per host». Una riga per macchina,
+                // qualunque vista sia a schermo; restano validi fonte, ricerca, rete e gli altri filtri accesi.
+                const sp = new URLSearchParams({ raggruppa: "host", gravita: "Critical,High", page: "1", pageSize: "1" });
+                if (motore !== "tutti") sp.set("fonte", MOTORI_RILIEVO_UI[motore].fonti.join(","));
+                if (potenziali) sp.set("potenziali", "1");
+                if (q.trim()) sp.set("q", q.trim());
+                if (exploit.size) sp.set("exploit", [...exploit].join(","));
+                if (stato.size) sp.set("stato", [...stato].join(","));
+                if (rete) sp.set("rete", String(rete.id));
+                if (os.size) sp.set("os", [...os].join(","));
+                const r = await fetchJson<ElencoRilievi>(`/api/rilievi?${sp}`, { cache: "no-store" });
+                if (!r.ok) throw new Error(r.message);
+                return (r.data.gruppi ?? []).filter((g) => g.gravita.Critical + g.gravita.High > 0);
+              }}
+              filtri={[
+                "Solo gravità critica e alta",
+                motore !== "tutti" && `Fonte: ${MOTORI_RILIEVO_UI[motore].nome}`,
+                q.trim() && `Ricerca: «${q.trim()}»`,
+                exploit.has("kev") && "Sfruttate attivamente",
+                exploit.has("edb") && "Con exploit pubblico",
+                stato.size > 0 && `A che punto: ${[...stato].map((x) => TRIAGE_UI[x].parola).join(", ")}`,
+                rete && `Rete: ${rete.nome}`,
+                os.size > 0 && `Sistema: ${[...os].join(", ")}`,
+                potenziali && "Con le CVE potenziali",
+              ]}
+              ordinamento="sfruttate attivamente, poi le più critiche"
+            />
             <div className="relative">
               <Search className="absolute left-2 top-2 h-4 w-4 text-muted-foreground" />
               <Input

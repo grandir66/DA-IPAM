@@ -2,10 +2,14 @@
  {
   "file": "barra",
   "percorso": "/networks",
-  "larghezza": 1920,
+  "larghezza": 2200,
   "ritaglio": [
    "main [role=tablist]",
-   "main button:has-text('Aggiungi Rete')"
+   "main input[placeholder^='Cerca nome']",
+   "main label:has-text('Solo con offline')",
+   "main button[aria-label=\"Esporta l'elenco\"]",
+   "main button:has-text('Aggiungi Rete')",
+   "main button:has-text('Da confermare')"
   ],
   "margine": 20,
   "segni": [

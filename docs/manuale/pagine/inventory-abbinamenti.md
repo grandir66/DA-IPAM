@@ -1,8 +1,8 @@
 ---
 percorso: /inventory/abbinamenti
 titolo: Abbinamenti — chi usa quale PC
-versione: 0.9.1367
-aggiornata: 2026-11-26
+versione: 0.9.1532
+aggiornata: 2026-12-08
 ---
 
 ## A cosa serve
@@ -10,8 +10,12 @@ aggiornata: 2026-11-26
 Propone **a chi assegnare ogni PC**, guardando chi ci si è collegato negli ultimi 30 giorni e, dove gli accessi non
 bastano, l'ultimo utente che Active Directory ha scritto nella descrizione del computer. Con un clic si confermano
 molti abbinamenti insieme: DA-IPAM crea l'asset se manca, importa la persona da Active Directory se non è ancora fra gli
-[Assegnatari](pagine/inventory-assignees.md) e scrive l'assegnazione. Si arriva da **Inventario › Abbinamenti** nel
+[Assegnatari](pagine/inventory-assignees.md) e scrive l'assegnazione. Si arriva da **Assegnazione › Abbinamenti** nel
 menu, o dal collegamento **Abbinamenti ›** nella pagina degli Assegnatari. La pagina non ha schede in cima.
+
+Gli abbinamenti senza dubbi si possono confermare anche da [Apparati](pagine/discovery.md#selezione): si spuntano le
+righe e si preme **Conferma le proposte**. Qui restano quelli che chiedono una scelta. La persona vale per l'apparato
+e per il suo asset insieme: si cambia in un posto solo.
 
 In alto a destra **Giro degli accessi ›** apre, in [Opzioni](pagine/settings-opzioni.md), l'automatismo che legge gli
 accessi ai PC.

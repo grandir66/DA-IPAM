@@ -6,6 +6,141 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-10 — Traffico: da dove arrivano i dati
+
+- **Pannello «Da dove arrivano i dati»** nella scheda «Fonti e controlli» (prima «Collector e controlli») e riquadro di testata con lo stesso nome (Riccardo, 10/12: «capire da dove arrivano i dati, sonde, ipfix/netflow»). Con sei sonde e gli apparati che mandano flussi non si capiva chi portava cosa: ora ogni fonte ha il suo volume, la quota sul totale e l'ultimo dato, e un pulsante apre il traffico raccolto da lei.
+
+## 2026-12-10 — Avvisi di rete: riquadri e periodi a ore
+
+- **Avvisi di rete: periodi a ore e riquadri che filtrano** (Riccardo, 10/12: «gestire i kpi per vedere le tipologie, le origini principali, i filtri»). Con sei sonde l'elenco da solo non dice dove guardare: ora si vede quale tipo di avviso pesa, chi lo genera e quale sonda l'ha visto, e ogni riga è un filtro. Tabella nuova `traffico_avvisi_sonde`.
+
+## 2026-12-10 — PDF delle CVE di Aggiornamenti: solo critiche e alte se sono troppe
+
+
+- Senza filtri le CVE erano 13.840 e il PDF (tetto 5.000 righe) non usciva. Ora, sopra il tetto, il PDF tiene critiche e alte e lo dichiara fra i filtri; il CSV resta completo. `EsportaElenco` ha `righePdf` e `notaPdf` per questo.
+
+## 2026-12-09 — Credenziali di scansione: una copia sola, nel kdbx
+
+### Cambiato
+- Le voci dell'archivio con riferimento a DA-Link si leggono **solo** dal kdbx anche dove prima si guardavano le colonne cifrate: le credenziali Windows della discovery e della prova (`trova.ts`), l'utente del controller UniFi per gli script di misura, l'utente nel modulo di modifica, gli account propri esclusi dagli avvisi, il «ha utente / ha password» della pagina Credenziali. Perché: le colonne delle voci con riferimento si svuotano (fonte unica `domarc.kdbx`, Riccardo 09/12), e un segreto cambiato nel kdbx non arrivava a quei punti.
+- Modifica di una voce con riferimento: se si cambia un segreto il riferimento cade come prima, ma gli altri segreti (es. l'utente quando si cambia solo la password) si copiano dal kdbx nelle colonne. Senza, la voce sarebbe rimasta con la password e senza utente. DA-Link che non risponde = modifica rifiutata col motivo.
+
+## 2026-12-09 — Honeypot: soglie dalla pagina, blocco automatico, password provate, nove esche in più
+
+### Aggiunto
+- **Soglie regolabili dalla pagina** «Chi ha provato a entrare»: per ogni strada da quanti tentativi parte l'avviso, la finestra in minuti, l'accensione degli avvisi. Riccardo, 09/12: «la pagina deve prevedere di abilitare le soglie che in questo momento non sono visibili». Prima erano costanti nel codice e una riga di testo in fondo.
+- **Blocco automatico** (spento di serie): chi supera la soglia di blocco finisce da solo fra i bloccati e ci resta finché una persona non lo sblocca, anche dopo un riavvio (oppure 24 ore o 7 giorni). Riccardo, 09/12: «quell'indirizzo IP viene automaticamente bannato … solo manualmente potrò mettere quel device in una whitelist». Sostituisce la regola del 25/11 «il blocco lo decide una persona». Non si bloccano mai da soli la macchina e i suoi container, NetBird, il gateway, i «sempre ammessi», i fidati e gli indirizzi da cui qualcuno è entrato in DA-IPAM negli ultimi 30 giorni.
+- **Fidati scritti a mano**: un campo per aggiungere un indirizzo o una rete ai «mai bloccati»; i due elenchi (Bloccati, Fidati) ora si vedono sempre.
+- **Credenziali provate sulle esche** (spento di serie): nome, password e programma usato da chi prova a entrare in un'esca di OpenCanary. Riccardo, 09/12: «per vedere chi prova a entrare e con che sistema, utente e password». La password sta cifrata con la chiave dell'installazione, la vede solo un amministratore con «Mostra le password» (l'apertura va nel registro della protezione) e si cancella dopo 30 giorni, regolabili. ADR 0046, che supera il punto 7 dell'ADR 0041 per le sole esche.
+- **Nove esche in più**, solo con OpenCanary: Git, Proxy web, SQL Server, Redis, VNC, MongoDB e, su UDP, NTP, SIP, TFTP. Ognuna si accende dalla scheda Esche, che ora dice chi risponde e cosa registra.
+
+### Corretto
+- Un indirizzo con 28.959 contatti alle esche in un giorno risultava «sotto soglia» due giorni dopo: lo stato guardava solo gli ultimi dieci minuti. Ora c'è la colonna «Il più in N min» e lo stato «▲ ha superato la soglia».
+- Il conto dei tentativi in pagina si fermava a 20.000 righe (19.833 mostrati invece di 28.959).
+- Prova dal vivo sull'hub: l'esca SQL Server non partiva (versione non accettata da OpenCanary, ora 2014) e l'esca SNMP è stata tolta: il modulo vuole Scapy, che dentro il servizio blindato (solo socket di rete e locali) non si carica e fa cadere tutte le esche. Per averla bisognerebbe allentare la blindatura di tutto OpenCanary: non lo vale.
+
+## 2026-12-09 — «Esporta» anche su Aggiornamenti, Endpoint e Mail Security, SIEM, Scansioni, Inventario
+
+### Aggiunto
+- Il pulsante «Esporta» (PDF e CSV, solo amministratori) sugli elenchi che non l'avevano: Aggiornamenti (computer, CVE, programmi, operazioni fatte), CVE potenziali, Endpoint Security, Mail Security, SIEM (agenti, vulnerabilità, eventi di ogni area), storico delle Scansioni. Riccardo, 09/12: «sì, falle tutte».
+
+### Cambiato
+- Un solo «Esporta» per pagina (Riccardo, 09/12): nel dettaglio di una rete ha la voce «Tutti gli host, tutte le colonne»; in Inventario raccoglie i tracciati ITAM, NIS2 e l'audit, che prima avevano due pulsanti loro; nei messaggi fermati dell'ESVA prende il posto di «Scarica in CSV».
+
+## 2026-12-09 — Vault chiuso non vuol dire valore corrotto
+
+- Col vault locale solo bloccato il registro scriveva «Decifrazione fallita per ciphertext corrotto», mandando a cercare un guasto inesistente: ora scrive «vault bloccato» e dice dove sbloccarlo. La cifratura non cambia.
+- La skill `deploy-prod` descriveva ancora `da-invent` e un deploy a mano con `git reset --hard`: riscritta sul timer `da-ipam-update` (un push su `dev` è il deploy) e su `rilascia-main.sh` per `main`.
+- `ACCESSI.md` nel `.gitignore`: il repo è pubblico e il file tiene i puntatori `kdbx:`.
+
+## 2026-12-09 — L'hub non si riavvia più a ogni pubblicazione
+
+- Un'installazione può darsi un intervallo minimo fra due aggiornamenti automatici (`DA_INVENT_INTERVALLO_MIN_S` in `.env.local`, spento di serie). Sull'hub che segue `dev` con molte pubblicazioni il servizio si riavviava più volte in un'ora, e ogni riavvio rimette le pagine a freddo. «Aggiorna ora» non aspetta. Le appliance che seguono `main` non cambiano.
+
+## 2026-12-08 — Esche: OpenCanary come motore, scelto dalla pagina
+
+### Aggiunto
+- Nella scheda Esche il pulsante «Fai rispondere OpenCanary»: FTP, Telnet, SSH, MySQL, RDP e la pagina di login finta le fa OpenCanary, che ha servizi finti più credibili dei nostri; SMB resta al servizio di DA-IPAM, perché quello di OpenCanary ha bisogno di Samba. Riccardo, 08/12: «per evitare di sviluppare una soluzione separata». Spento di serie: il motore resta quello nostro finché non lo si sceglie.
+- OpenCanary gira come servizio a sé senza privilegi (`deploy/da-ipam-opencanary.service`, utenza effimera, porte alte come le nostre esche); `scripts/esche/opencanary/installa-opencanary.sh` lo installa in un venv con versione fissata.
+- Il suo unico registro è un gestore nostro (`scripts/esche/opencanary/daipam_opencanary.py`), che scrive nella forma delle nostre esche: «Chi ha provato a entrare», gli avvisi e i blocchi non cambiano. OpenCanary scrive in chiaro le password provate; il gestore ne tiene solo lunghezza e impronta e butta il resto prima di scrivere, quindi il file con le password non nasce (ADR 0041, punto 7).
+## 2026-12-08 — «Aggiorna ora» riprova a scaricare
+
+- **Corretto** — L'aggiornamento prova tre volte a scaricare da GitHub prima di dire «git fetch fallito». Perché: Riccardo, 08/12, «Aggiornamento non riuscito: impossibile scaricare da GitHub»; sull'hub 533 il download non c'entrava, un altro `git fetch` sulla stessa cartella teneva il blocco del ramo in quell'istante (15:03 e 15:13 UTC).
+
+## 2026-12-08 — Rapporto VA: si apre in meno di un secondo
+
+### Corretto
+- Lo stato di tutte le reti si chiede alla sonda in una chiamata sola (`/networks/stato`, sonda dalla 0.8.314): ogni chiamata paga il controllo del gettone, 0,19 s, e 15 reti una per una erano 1,8 s. Con una sonda più vecchia si legge rete per rete come prima.
+- Lo stato di Edge letto dal vivo durava 5-6 secondi: per ogni rete la sonda chiedeva a Greenbone i nomi delle credenziali (0,65 s l'una, 15 reti), che la pagina non mostra. DA-IPAM ora chiede lo stato con `credenziali=0`; il guadagno arriva quando la sonda ha la versione che conosce il parametro (DA-Vul-can, ramo `lookup-veloce`), una sonda vecchia risponde come prima. Profili e reti si leggono insieme.
+- Il rapporto VA ci metteva 6-7 secondi ad aprirsi sull'hub 533: l'elenco delle scansioni per il filtro «Scansione» rileggeva tutti i rilievi per ogni giro e intanto teneva ferme le altre letture della pagina. Aggiunto l'indice dei rilievi per scansione (`idx_vuln_findings_run`): su una copia dei dati dell'hub la lettura passa da 870 ms a 15 ms.
+
+## 2026-12-08 — «Esporta» sugli elenchi: report in PDF e in CSV
+
+Riccardo: «per tutte le pagine che hanno delle liste, la possibilità di creare un report specifico esportabile in PDF o anche in CSV». Un pulsante «Esporta» nell'intestazione dell'elenco scarica quello che si vede, con i filtri e l'ordinamento attivi: tutte le righe, non solo la pagina. Il PDF porta il nome del cliente, il titolo, data e ora, i filtri e il numero di righe; il CSV si apre in Excel. Le colonne sono scelte una per una, così password e community non escono; lo scarica solo un amministratore, come le altre esportazioni. Per il PDF è entrata la libreria pdfkit: nel progetto non ce n'era una.
+
+## 2026-12-08 — Dopo un riavvio i conti partono subito
+
+- La Dashboard riceveva i dati dopo 3 secondi a ogni apertura: il riquadro dei cambi di stato rileggeva un giorno intero di controlli e teneva fermo il processo per 2,4 secondi. Ora la lettura si tiene un minuto e si prepara in anticipo.
+- Il preriscaldamento parte 2 secondi dopo l'avvio e non più dopo 20: l'hub si riavvia a ogni rilascio su dev e in quei 20 secondi chi apriva una pagina pagava lui i conti (2-6 s). Ora riempie anche i due conti della pagina SIEM (agenti e riepilogo delle vulnerabilità) e il conto dell'archivio delle CVE.
+- Gli elenchi di Subnet, Apparati e Traffico si tengono in memoria un minuto (Riccardo: «Sì, un minuto»): leggevano il database a ogni apertura. Non si servono mai più vecchi di così, e una richiesta che scrive li butta subito, così chi modifica qualcosa rivede l'elenco vero.
+
+## 2026-12-07 — Monitoraggio: «Apri in Grafana»
+
+Riccardo, 07/12 (in DA-Zabbix): IPAM tiene il suo Cruscotto e porta alla dashboard Grafana del cliente con un link,
+senza pannelli incorporati. La pagina del monitoraggio del cliente e il pannello Zabbix mostrano «Apri in Grafana ↗»
+quando il centro dà l'indirizzo (`grafana` in `/api/lettura/v1/cliente`); l'uid della dashboard lo decide DA-Zabbix,
+qui non si ricopia. Solo indirizzi https: un valore storto non diventa un link.
+
+## 2026-12-07 — Zabbix: l'agente si aggiorna via SSH sui Linux
+
+Riccardo: «fai l'aggiornamento via SSH per i Linux». La finestra «Aggiorna l'agente» (e «Prepara l'agente») lancia lo script del centro anche sui Linux con una credenziale SSH legata, non solo sulle Windows via WinRM: pulsante «Aggiorna via WinRM e SSH». La password non va mai sulla riga di comando: arriva nello stdin a `sudo -S -k` (o si scarta se l'utenza è root) e il resto dello stdin è lo script. Esito dai segni `AGENTE-ATTIVO`/`AGENTE-NON-PARTITO` e dal codice d'uscita; `execConTempo` accetta uno stdin.
+
+## 2026-12-08 — Apparati e asset insieme, Assegnazione, capitolo NIS2
+
+Riccardo: «tra apparati e asset c'è una grandissima sovrapposizione… si potrebbe aggiungere automaticamente una voce all'altra se presente. Così andremo a ridurre anche le voci da manutenere»; «quello che adesso è l'inventario deve diventare un capitolo NIS2». Tavola `docs/proposte/2026-12-08-tavola-apparati-asset-nis2.html`, approvata.
+
+### Aggiunto
+- **Regola apparato → asset** (`lib/inventory/regola-asset.ts`): ogni apparato hardware fisico visto negli ultimi 30 giorni ha il suo asset; VM, telefoni e IoT no; gli asset senza apparato si collegano per MAC, poi IP, poi seriale, solo a riscontro unico, e dall'asset non nasce mai un host. Un asset cancellato a mano non si ricrea (`asset_escluso`, colonna nuova additiva su `hosts` e `network_devices`). Prova a vuoto e «Crea e collega» nel riquadro «Apparati senza asset» della pagina Asset; giro orario con la levetta «Asset dagli apparati» in Opzioni, **spenta di serie** perché va guardata la prova a vuoto di ogni cliente prima.
+- **Scheda apparato**: pastiglia «persona» in testata (un clic la cambia, su host e asset insieme) e riquadro «Asset» con ubicazione, acquisto, fornitore, garanzia, supporto e centro di costo.
+- **Apparati**: «Conferma le proposte» sulla selezione; solo le proposte chiare, le altre restano in Abbinamenti.
+
+### Cambiato
+- **Menu**: «Asset» nel gruppo Apparati; gruppo nuovo «Assegnazione» (Abbinamenti, Assegnatari, Ubicazioni); il gruppo «Inventario» diventa «NIS2» (Inventario NIS2, Servizi NIS2, Licenze). Asset e Inventario NIS2 sono la stessa pagina: la vista sta nell'indirizzo (`?vista=`).
+- **Un valore solo** per seriale, ubicazione e persona fra apparato e asset (`lib/inventory/un-valore.ts`): prima i due posti potevano dire cose diverse, e la scelta a mano sull'host vinceva in silenzio sull'assegnatario dell'asset.
+- **Assegnatari** mostra anche gli utenti attivi di Active Directory non ancora importati: si importano al primo abbinamento.
+
+## 2026-12-07 — Pagine lente: la chiave di cifratura si deriva una volta, Dashboard tutta in memoria
+
+### Cambiato
+- **Decifratura**: la chiave derivata da `ENCRYPTION_KEY` (scrypt, 22 ms) si calcola una volta per processo e non più a ogni decifratura. Il profilo del processore sull'hub 533 la dava al 22% del tempo occupato: ogni lettura della configurazione di un modulo (menu, Dashboard, API) decifrava una o più password e fermava tutto il server. Stesso risultato bit per bit; se la variabile cambia si ricalcola (prova `crypto-chiave-derivata.test.ts`).
+- **Dashboard**: grafici, numeri dei riquadri dei moduli e log di sicurezza stanno in memoria breve come gli altri conti e li riempie il preriscaldamento; prima si rifacevano a ogni apertura (da 1 a 6 s, fino a 10 s dopo un riavvio). Il log di sicurezza si contava due volte per apertura.
+- **Preriscaldamento**: rifà un conto solo se è scaduto, con mezzo secondo di pausa fra uno e l'altro. Prima li rifaceva tutti ogni 3 minuti e il server restava fermo 7-10 s per chiunque (misurato: blocchi alle 18:13, 18:16, 18:19). «Da sistemare» si tiene 15 minuti.
+- **Elenco delle reti**: nuovo indice `idx_scan_history_network_ts` per l'ultima scansione di ogni rete (0,4-0,8 s a ogni lettura con 2,7 milioni di righe; lo usano Reti, Indirizzi e MAC, Scansioni, Dashboard). Al primo avvio la creazione dell'indice costa qualche secondo.
+- **SIEM → Panoramica**: le due letture dell'indexer di Wazuh (1,9 s a ogni apertura) si tengono un minuto per cliente e periodo; un errore non si tiene.
+- **Archivio CVE**: il conto di CVE e regole (1,6 s a processo fermo, chiesto ogni ora dal ricalcolo e dallo stato dei moduli) si rifà solo dopo una scrittura sull'archivio.
+## 2026-12-08 — Abbinamenti e Assegnatari nel gruppo Apparati
+
+### Cambiato
+- Abbinamenti e Assegnatari passano da Inventario al gruppo Apparati, sotto Rete. Perché: Riccardo, 08/12, l'abbinamento di un apparato a una persona letta da Active Directory «fa parte dell'assegnazione degli oggetti, a prescindere che sia anche una parte in NIS2 e Inventario». Gli indirizzi non cambiano. In Apparati le due voci non sono grigie senza Edge o NIS2, come lo erano dentro Inventario.
+
+## 2026-12-07 — Zabbix: «Aggiorna l'agente»
+
+### Aggiunto
+- In IPAM · Zabbix, fra le azioni sugli apparati e nella scheda di una macchina, c'è «Aggiorna l'agente». Vale per Windows e Linux già in Zabbix con un agente installato più vecchio del centro (segno ▲). Apre la finestra dell'agente pronta per l'aggiornamento: sulle Windows con credenziale WinRM aggiorna da qui («Aggiorna via WinRM»), per le altre dà il comando. Lo script è quello d'installazione, che aggiorna e tiene la configurazione. I componenti per i database si rimettono da soli se la macchina ha un modello di database dell'agente 2, altrimenti resterebbero della serie vecchia. Perché: Riccardo, 07/12, dopo il passaggio del centro a Zabbix 8.0: «deve esserci un pulsante per poter fare l'upgrade dell'agent», senza passare da Claude.
+
+## 2026-12-07 — VA: righe apribili e vista per prodotto
+
+### Cambiato
+- Rapporto VA (Riccardo: «deve essere possibile vedere quali sono le macchine… senza cliccare e entrare in altri menu»): un clic sulla riga la apre. Sotto una vulnerabilità ci sono gli apparati che ce l'hanno; sotto un apparato ci sono prodotto, CVE e porte. Prima si vedeva solo un numero e bisognava andare in Findings.
+- Negli avvisi di pacchetto di Greenbone («Ubuntu: Security Advisory (USN-…)») il prodotto è il pacchetto vero, letto dal testo del rilievo («Vulnerable package:»): prima finivano tutti sotto «Ubuntu» o «Debian». Nella vista per prodotto i pacchetti dello stesso programma stanno sotto un nome solo (`imagemagick` e le sue librerie): due avvisi con un pacchetto in comune sono lo stesso programma.
+- Rapporto VA: la riga di stato diceva «Edge stato non letto» per i 5 secondi in cui lo stato si stava ancora leggendo (Edge risponde rete per rete). Ora dice «lettura in corso…», e la pagina mostra subito l'ultimo stato letto, tenuto dal server, poi quello fresco. «stato non letto» resta solo se la lettura fallisce.
+- Vista nuova **Per prodotto** e colonna **Prodotto**: il programma si ricava dal nome del controllo di Edge (`lib/vuln/prodotto-da-nome.ts`), perché Edge non lo dice a parte.
+
+## 2026-12-07 — Menu: «Network» diviso in aree
+
+### Cambiato
+- Il menu a sinistra ha tre aree, Rete, Sicurezza e Gestione. «Network» e «Network Services» diventano cinque gruppi: Indirizzi, Apparati, Collegamenti, Traffico, Dominio. Credenziali e Controller di rete stanno in un gruppo sotto Sistema, perché servono a tutti i moduli. Col SIEM acceso «Alert sicurezza» esce dal gruppo Sicurezza: è la stessa pagina di SIEM → Allarmi. Perché: Riccardo, 07/12, la rete era «una parte estremamente troppo ricca per essere collassata su un'unica voce». Gli indirizzi delle pagine non cambiano.
+
 ## 2026-12-07 — IP fidati letti da Wazuh (modulo ip-fidati di DA-Wazuh)
 
 ### Aggiunto
@@ -16,9 +151,21 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 ### Cambiato
 - «Active attack» (regola 100449 di DA-Wazuh, 5 allarmi IPS dello stesso IP in un minuto) non conta più fra i notevoli né fra gli allarmi critici delle anomalie; resta nell'area Firewall. A Domarc erano ~16.000 a testa in 7 giorni da due citofoni Fanvil (192.168.2.240 e .241) che chiedono l'ora in NTPv1, bloccata dallo Stormshield. Un attacco vero porta i suoi allarmi pri=1, che restano notevoli. Riccardo: «Sì, nell'IPAM».
 
+## 2026-12-09 — SIEM: Stormshield col suo conto, aree vuote grigie nel menu
+
+- **Aree del SIEM dal livello 10 di serie** (Riccardo: «non serve vedere il rumore»): «Tutti i livelli» resta un clic.
+- **Allarmi, tabella leggibile** (Riccardo: «perché la pagina degli allarmi è fatta così male»): la colonna della regola aveva un tetto e nessun minimo e veniva stretta a ~150 px su cinque righe, mentre i dettagli restavano mezzi vuoti; ora ha almeno 340 px, agente e data non vanno a capo, i dettagli stanno su una riga l'uno e la coda prende più spazio rispetto alla colonna dei grafici.
+- **Firewall: Stormshield per significato** (tavola `docs/proposte/2026-12-09-tavola-stormshield-tipi.html`, Riccardo: «Sì, scrivila»): sette famiglie decise dal messaggio del firewall, non dal livello di Wazuh (Da guardare, Accessi al firewall, Indirizzi falsi, Protocolli vecchi, Posta, Rumore degli apparati, Salute). Una tessera per famiglia e la tabella dei tipi con cosa vogliono dire, sorgenti ed esito. Un tipo nuovo va in «Da guardare». Notevoli del firewall = Da guardare + Accessi, a qualunque livello (a Domarc ~7.400 in 7 giorni invece di ~190.000). L'accesso SSH riuscito arriva come log di sistema, non di autenticazione: si riconosce dal messaggio.
+- **Notevoli senza Stormshield** (Riccardo: «Sì, con il conto a parte»): la tessera della panoramica conta i notevoli degli altri sistemi e dice a parte quanti sono del firewall Stormshield, che da solo ne faceva quasi tutti. L'area Firewall tiene i suoi.
+- **Aree senza dati grigie nel menu** (Riccardo: «Grigie col dato in memoria»): un'area senza eventi negli ultimi 30 giorni è grigia e porta la scritta «vuota», ma si apre. Il conto lo fa il preriscaldamento ogni 15 minuti; il menu legge solo la memoria, nessuna lettura dell'indexer quando si apre una pagina.
+
 ## 2026-12-07 — SIEM: la posta dell'ESVA, per dominio
 
+- **SIEM, «null» non è un nome** (08/12): ESET scrive «null» come testo nel nome del dispositivo e la colonna Host lo mostrava; ora vale come campo vuoto (host «ESET»).
+- **SIEM, anomalie LECS con IP e host** (08/12): le anomalie mettono l'indirizzo in `entity.id` e il nome in `entity_hostname`, non in `src_ip`: le colonne IP, Host e Oggetto restavano vuote. Ora si riempiono (un MAC va in Oggetto).
+
 ### Aggiunto
+- Pagina di ogni area del SIEM: riquadri «Rilievi importanti» (gli ultimi 8 dal livello dell'area in su, «Vedi tutti» filtra) e «Andamento per tipo» (una riga per voce con andamento e totale, il clic filtra). Per NDR ed EDR la soglia è 7, così entrano reputazione, casi medi LECS ed ESET medi. Riccardo: «per ndr contano i rilievi importanti e anche l'andamento nel tempo dei vari tipi».
 - Area **NDR ed EDR** nel SIEM (menu, panoramica, pagina): rilevamenti, casi, anomalie, reti OT e stato delle sonde LECS, eventi ESET, Suricata/Zeek. Riccardo: «sono dati importanti». Il gruppo `ids` resta fuori perché lo porta ogni allarme Stormshield.
 - L'ESVA ora manda il syslog a DA-WAZUH e il modulo `esva` di DA-Wazuh porta in Wazuh spam, phishing, spam forte e messaggi rifiutati (gruppo `esva`, area Posta → Gateway antispam). L'ESVA filtra la posta di tutti i clienti: il SIEM mostra a ogni cliente solo gli eventi dei suoi domini ESVA (`esva_dominio`), dal campo `data.esva.dominio` o dalla riga dello spam (« to <dominio> is »). Senza domini non si vede nessun evento dell'ESVA. Riccardo: «Sì, per dominio».
 

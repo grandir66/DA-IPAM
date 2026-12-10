@@ -1,8 +1,8 @@
 ---
 percorso: /discovery
 titolo: Apparati — l'elenco di tutto quello che c'è in rete
-versione: 0.9.1367
-aggiornata: 2026-11-26
+versione: 0.9.1532
+aggiornata: 2026-12-08
 ---
 
 ## A cosa serve
@@ -41,7 +41,9 @@ contano tutte le righe, senza filtri.
 3. **Colonne: le tue**: passa al volo a una vista pronta, **Inventario**, **Sicurezza** o **Rete**, con le colonne
    adatte a quel lavoro; «le tue» sono quelle che hai scelto tu.
 4. `tasto:columns` **Gestisci colonne**: quali colonne vedere e in che ordine.
-5. `tasto:download` **Esporta CSV**: scarica quello che vedi, con i filtri e le colonne scelte.
+5. `tasto:download` **Esporta**: PDF o CSV degli apparati filtrati e ordinati come li vedi. Il PDF porta le colonne che
+   stanno nella pagina, il CSV le porta tutte, anche quelle nascoste, più **Altri IP** (gli indirizzi accorpati). Lo
+   scarica solo un amministratore ([Esporta](../INTERFACCIA.md#esporta)).
 6. `tasto:refresh` **Aggiorna**: ricarica l'elenco.
 
 ### Le categorie
@@ -179,6 +181,10 @@ quindi le esegue solo un amministratore.
 - `icona:link` **Stesso device fisico**: dice al programma che gli indirizzi scelti sono lo stesso apparato (per esempio un server
   con due schede di rete). Per gli amministratori ci sono anche `icona:merge` **Unisci con…** e `icona:split` **Separa…**.
 - `icona:lock` **Utente abituale…**: assegna a mano la persona che usa le postazioni scelte.
+- `icona:user-check` **Conferma le proposte**: delle postazioni scelte conferma gli abbinamenti chiari fra persona e PC
+  (la persona proposta dagli accessi, con l'asset che c'è già o che si crea senza dubbi): la persona diventa
+  assegnataria dell'apparato e dell'asset insieme. Omonimi, categorie da scegliere e casi da rivedere non vengono
+  toccati: restano in [Abbinamenti](pagine/inventory-abbinamenti.md).
 - `icona:check` **Conferma i campi letti**: toglie il segno «da rivedere» senza cambiare i valori.
 - `icona:refresh` **Aggiorna selezionati**: rilegge i dispositivi gestiti scelti, uno dopo l'altro (SNMP, ARP, software).
 - `icona:boxes` **Crea asset NIS2**: crea o aggiorna l'asset nell'inventario NIS2 per ogni apparato scelto.

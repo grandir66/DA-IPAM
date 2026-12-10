@@ -1154,6 +1154,10 @@ export const COLONNE_ASSEGNATARI_AD: ReadonlyArray<readonly [tabella: string, co
   ["hosts", "utente_abituale_modo", "TEXT"],
   ["hosts", "utente_abituale_integrazione", "INTEGER"],
   ["hosts", "utente_abituale_guid", "TEXT"],
+  // «Non è un asset» (08/12/2026, Riccardo: un asset tolto a mano resta tolto): la regola apparato → asset
+  // (`inventory/regola-asset.ts`) salta le righe segnate. Lo mette la cancellazione dell'asset, lo toglie «Crea asset».
+  ["hosts", "asset_escluso", "INTEGER NOT NULL DEFAULT 0"],
+  ["network_devices", "asset_escluso", "INTEGER NOT NULL DEFAULT 0"],
 ];
 export const DDL_ASSEGNATARI_AD: ReadonlyArray<readonly [string, string]> = [
   ["host_accessi_utente", `CREATE TABLE host_accessi_utente (
@@ -3022,6 +3026,9 @@ CREATE INDEX IF NOT EXISTS idx_hosts_network_mac ON hosts(network_id, mac);
 -- Scan History
 CREATE INDEX IF NOT EXISTS idx_scan_history_host ON scan_history(host_id);
 CREATE INDEX IF NOT EXISTS idx_scan_history_network ON scan_history(network_id);
+-- 07/12/2026: l'ultima scansione di ogni rete (elenco delle reti, Dashboard) leggeva tutte le righe della rete:
+-- 0,4-0,8 s con 2,7 milioni di righe sull'hub 533. Con la data nell'indice è una lettura sola per rete.
+CREATE INDEX IF NOT EXISTS idx_scan_history_network_ts ON scan_history(network_id, timestamp);
 
 -- Status History
 CREATE INDEX IF NOT EXISTS idx_status_history_host ON status_history(host_id);
@@ -3171,6 +3178,9 @@ CREATE INDEX IF NOT EXISTS idx_wazuh_netproto_agent ON wazuh_netproto(agent_id);
 CREATE INDEX IF NOT EXISTS idx_vuln_findings_host ON vuln_findings(host_id, scanned_at DESC);
 CREATE INDEX IF NOT EXISTS idx_vuln_findings_ip ON vuln_findings(ip, scanned_at DESC);
 CREATE INDEX IF NOT EXISTS idx_vuln_findings_ip_run ON vuln_findings(ip, scan_run_id);
+-- Per scansione (08/12/2026): senza, l'elenco delle scansioni del rapporto VA rileggeva tutti i rilievi per ogni giro
+-- e teneva fermo il server 6 secondi sull'hub 533 (215.000 rilievi); con l'indice 15 ms su una copia degli stessi dati.
+CREATE INDEX IF NOT EXISTS idx_vuln_findings_run ON vuln_findings(scan_run_id, host_id, ip);
 CREATE INDEX IF NOT EXISTS idx_vuln_findings_severity ON vuln_findings(severity);
 CREATE INDEX IF NOT EXISTS idx_vuln_findings_cve ON vuln_findings(cve_id);
 CREATE INDEX IF NOT EXISTS idx_vuln_scan_runs_scanner ON vuln_scan_runs(scanner_id, finished_at DESC);

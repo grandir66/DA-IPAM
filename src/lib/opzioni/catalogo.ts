@@ -51,6 +51,7 @@ import { leggiConfigDalink } from "@/lib/dalink/config";
 import { leggiConfigVulcan } from "@/lib/vulcan/config";
 import { CHIAVE_GIRO_ACCESO, dbCliente, giroAccessiAcceso, scriviImpostazione, ultimoGiroAccessi } from "@/lib/assegnatari/db";
 import { giroAccessiAdesso } from "@/lib/assegnatari/job";
+import { giroRegolaAsset, impostaRegolaAsset, regolaAssetAccesa, ultimoGiroRegola } from "@/lib/inventory/regola-asset";
 import { modoEventiDc, motivoPerNonLeggere, scriviModoEventiDc, wazuhLeggeGliAllarmi } from "@/lib/security/eventi-dc/raccolta";
 import { giroEventiDcAdesso, ultimoGiroDc } from "@/lib/security/eventi-dc/job";
 import { sincronizzaTrunk, trunkLetturaAttiva, trunkRiepilogo } from "@/lib/trunk/sensore-trunk";
@@ -911,6 +912,37 @@ function opzioniAutomatismi(): Opzione[] {
         scriviImpostazione(db, CHIAVE_GIRO_ACCESO, acceso ? "1" : "0");
         // Accendendo, il primo giro parte subito (in sottofondo): la scheda dell'asset ha dati senza aspettare l'ora.
         if (acceso) void giroAccessiAdesso(tenant());
+      },
+    },
+    {
+      // Regola apparato → asset (08/12/2026, tavola «Apparati, asset e NIS2»). Spenta di serie: si accende dopo aver
+      // guardato la prova a vuoto nella pagina Asset, cliente per cliente.
+      id: "automatismo.asset_da_apparati",
+      gruppo: "job",
+      nome: "Asset dagli apparati",
+      cosa: "ogni apparato hardware (PC, server, NAS, rete, stampanti, telecamere, VoIP) ha il suo asset; VM e telefoni no",
+      valePer: "cliente",
+      forma: "levetta",
+      diSerie: "spento",
+      configura: { href: "/inventory", etichetta: "Asset ›" },
+      spegnendo: {
+        siFerma: "la creazione oraria degli asset per gli apparati nuovi e il collegamento degli asset senza apparato.",
+        resta: "gli asset già creati, con tutti i loro dati.",
+      },
+      leggi() {
+        const db = dbCliente();
+        if (!schemaAssegnatariAdPresente(db)) return diSerieStato(null, esito("errore", "schema del cliente non aggiornato"));
+        const acceso = regolaAssetAccesa(db);
+        const ultimo = ultimoGiroRegola(db);
+        if (!ultimo) return diSerieStato(acceso, esito("neutro", acceso ? "acceso, non ancora girato" : "spento"));
+        return diSerieStato(acceso, esito(ultimo.ok ? "ok" : "errore", `girato alle ${oraItaliana(ultimo.il)} · ${ultimo.testo}`));
+      },
+      cambia(r) {
+        const acceso = soloAcceso(r);
+        const db = dbCliente();
+        if (!schemaAssegnatariAdPresente(db)) throw new ErroreOpzione("Lo schema di questo cliente non è aggiornato: vedi il journal del servizio");
+        impostaRegolaAsset(db, acceso);
+        if (acceso) giroRegolaAsset(db, tenant());
       },
     },
     {

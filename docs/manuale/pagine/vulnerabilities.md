@@ -1,8 +1,8 @@
 ---
 percorso: /vulnerabilities
 titolo: Findings — cosa c'è da sistemare, un aggiornamento per riga
-versione: 0.9.1442
-aggiornata: 2026-12-02
+versione: 0.9.1532
+aggiornata: 2026-12-08
 ---
 
 ## A cosa serve
@@ -57,6 +57,9 @@ Dicono a parole quanto c'è da fare e da dove cominciare.
 - **Espandi tutto** (solo in «Per CVE»): apre il dettaglio di tutte le righe della pagina.
 - **Lancia una scansione**: porta alle [Scansioni interne](pagine/scans.md).
 - `tasto:filter` **Filtri**: apre il pannello dei filtri.
+- `tasto:download` **Esporta** (in testa all'elenco): **Vulnerabilità critiche e alte, per host**, una riga per macchina
+  con critiche, alte, sfruttate attivamente, exploit pubblici e le prime da guardare. È sempre questo report, qualunque
+  vista tu abbia aperta; valgono la fonte, la ricerca e i filtri accesi. Solo amministratori ([Esporta](../INTERFACCIA.md#esporta)).
 
   ![Il pannello dei filtri](/manuale/vulnerabilities/filtri.png)
 
@@ -145,7 +148,7 @@ gravità.
   i collegamenti per aprire il programma in «Cosa aggiornare», la CVE in «Per CVE» o la scheda della macchina.
 - I filtri accesi stanno in cima, un'etichetta per filtro: un clic li toglie uno per uno, **Togli i filtri** tutti.
 - Un clic sulle intestazioni con `icona:arrow-up-down` ordina. Di serie: sfruttate attivamente in cima, poi per gravità.
-- **Scarica in CSV**: le righe filtrate, tutte le pagine, da aprire in Excel.
+- `tasto:download` **Esporta**: le righe filtrate, tutte le pagine, in PDF o CSV. Solo amministratori ([Esporta](../INTERFACCIA.md#esporta)).
 
 Colonne: **Programma**, **Versione** (quella installata su quella macchina), **Macchina** (in un riquadro: un clic apre
 la scheda), **IP**, **Rete**, **CVE o rilievo**, **Gravità**, **Sfruttata** (▲ sfruttata, exploit pubblico, o il
@@ -180,7 +183,7 @@ La vista staccata raccoglie in un posto solo le vulnerabilità **dedotte, non vi
 - **Vedere le CVE serie di un programma**: apri la sua riga, **Vedi ▸** accanto a «Da guardare una per una».
 - **Vedere tutto di un server**: vista **Per host**, cerca il nome, **Vedi le CVE ▸**.
 - **Sapere quali macchine hanno una certa CVE**: **Tabella completa**, scrivi il codice in **Cerca**.
-- **Portare un elenco in riunione**: **Tabella completa**, tasto destro per filtrare, **Scarica in CSV**.
+- **Portare un elenco in riunione**: **Tabella completa**, tasto destro per filtrare, **Esporta**.
 - **Portare in riunione i critici di una rete**: vista **Per rete**, clic sulla rete, poi il bollino **Critica**.
 - **Chiudere un rilievo sistemato** (amministratore): in **Per CVE** apri la riga, ✓ **Rivisto**, scrivi cosa hai
   fatto e **Salva la nota**.

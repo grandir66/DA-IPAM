@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Tavola — Apparati e asset insieme, Inventario diventa NIS2 (08/12/2026, da approvare)</title>
+<link href="https://fonts.googleapis.com/css2?family=Signika:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#0D2537; --cian:#00A7E7; --cianT:#006C96; --gold:#FFD400; --ok:#1F7A4D; --err:#8E1B20; --mut:#5B6B78; --bord:#D5DCE1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Signika, sans-serif; background:#EDEDED; color:var(--navy); width:1920px; padding:24px 28px; }
+  h1 { margin:0 0 4px; font-size:26px; } .sott { margin:0 0 18px; font-size:15px; color:var(--mut); }
+  .g { display:grid; grid-template-columns:270px 270px 1fr 1fr; gap:22px; align-items:start; }
+  .col h2, .pan h2 { font-size:14.5px; text-transform:uppercase; letter-spacing:.06em; margin:0 0 8px; }
+  .side { background:var(--navy); color:#C9D6DF; border-radius:12px; padding:10px 10px 14px; font-size:14px; position:relative; }
+  .int { position:relative; margin:10px 8px 4px; padding-top:8px; border-top:1px solid #2A4559; font-size:12.5px; letter-spacing:.09em; text-transform:uppercase; color:#8FA3B1; font-weight:600; }
+  .v { position:relative; display:flex; gap:8px; padding:5px 8px; } .v .ch { width:12px; color:#8FA3B1; font-size:12px; }
+  .v.g2 { color:#fff; font-weight:600; }
+  .sub { position:relative; margin-left:20px; border-left:1px solid #2A4559; padding:3px 8px 3px 12px; font-size:13.5px; }
+  .mod { color:#fff; font-weight:600; } .chiuso { color:#8FA3B1; }
+  .n { position:absolute; right:-13px; top:50%; transform:translateY(-50%); width:24px; height:24px; border-radius:50%; background:var(--gold); color:var(--navy); border:2px solid #fff; font-weight:700; font-size:13px; display:flex; align-items:center; justify-content:center; z-index:3; }
+  .pan { position:relative; background:#fff; border:1px solid var(--bord); border-radius:12px; padding:14px 16px; font-size:14.5px; line-height:1.45; margin-bottom:18px; }
+  .pan .n { right:auto; left:-13px; top:-11px; transform:none; border-color:var(--navy); }
+  .pan p { margin:0 0 7px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th { text-align:left; font-weight:600; color:var(--mut); border-bottom:1px solid var(--bord); padding:5px 7px; }
+  td { border-bottom:1px solid #EEF1F3; padding:5px 7px; vertical-align:top; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
+  .box { border:2px solid var(--navy); border-radius:8px; padding:5px 9px; display:inline-block; margin:3px 0; background:#fff; }
+  .box.tr { border-style:dashed; }
+  .fr { color:var(--cianT); font-weight:700; padding:0 6px; }
+  .campo { display:grid; grid-template-columns:150px 1fr; gap:6px; padding:4px 0; border-bottom:1px solid #EEF1F3; }
+  .campo span:first-child { color:var(--mut); }
+  .inp { border:1px solid var(--bord); border-radius:6px; padding:2px 8px; }
+  .dom { background:#FFF8CC; border-color:#C9A800; }
+  .dom ol { margin:6px 0 0; padding-left:22px; } .dom li { margin:7px 0; }
+</style>
+</head>
+<body>
+<h1>Apparati e asset insieme · Inventario diventa il capitolo NIS2</h1>
+<p class="sott">08/12/2026 · da approvare · numeri misurati in sola lettura sull'hub 533 (istanza 70791) l'08/12 · gli indirizzi delle pagine non cambiano</p>
+
+<div class="g">
+<!-- MENU OGGI -->
+<div class="col"><h2>Menu oggi (v0.9.1506)</h2>
+<div class="side">
+  <div class="int">Rete</div>
+  <div class="v"><span class="ch">▸</span>Indirizzi</div>
+  <div class="v g2"><span class="ch">▾</span>Apparati</div>
+  <div class="sub">Apparati</div><div class="sub">Classificazione</div><div class="sub">Software</div><div class="sub">Cambiamenti</div><div class="sub">Abbinamenti</div><div class="sub">Assegnatari</div>
+  <div class="v"><span class="ch">▸</span>Collegamenti</div><div class="v"><span class="ch">▸</span>Traffico</div><div class="v"><span class="ch">▸</span>Dominio</div>
+  <div class="int">Sicurezza</div>
+  <div class="v chiuso">… come oggi</div>
+  <div class="int">Gestione</div>
+  <div class="v"><span class="ch">▸</span>DatIA Mon</div><div class="v">Aggiornamenti</div><div class="v">Controllo remoto</div><div class="v">Password manager</div>
+  <div class="v g2"><span class="ch">▾</span>Inventario</div>
+  <div class="sub">Asset</div><div class="sub">Ubicazioni</div><div class="sub">Licenze</div><div class="sub">Servizi NIS2</div>
+  <div class="v"><span class="ch">▸</span>Console esterne</div>
+</div></div>
+
+<!-- MENU PROPOSTA -->
+<div class="col"><h2>Proposta</h2>
+<div class="side">
+  <div class="int">Rete</div>
+  <div class="v"><span class="ch">▸</span>Indirizzi</div>
+  <div class="v g2"><span class="ch">▾</span>Apparati<span class="n">1</span></div>
+  <div class="sub">Apparati</div><div class="sub mod">Asset</div><div class="sub">Classificazione</div><div class="sub">Software</div><div class="sub">Cambiamenti</div>
+  <div class="v g2"><span class="ch">▾</span>Assegnazione<span class="n">2</span></div>
+  <div class="sub">Abbinamenti</div><div class="sub">Assegnatari</div><div class="sub mod">Ubicazioni</div>
+  <div class="v"><span class="ch">▸</span>Collegamenti</div><div class="v"><span class="ch">▸</span>Traffico</div><div class="v"><span class="ch">▸</span>Dominio</div>
+  <div class="int">Sicurezza</div>
+  <div class="v chiuso">… come oggi</div>
+  <div class="int">Gestione</div>
+  <div class="v"><span class="ch">▸</span>DatIA Mon</div><div class="v">Aggiornamenti</div><div class="v">Controllo remoto</div><div class="v">Password manager</div>
+  <div class="v g2"><span class="ch">▾</span>NIS2<span class="n">3</span></div>
+  <div class="sub mod">Inventario NIS2</div><div class="sub">Servizi NIS2</div><div class="sub">Licenze</div>
+  <div class="v"><span class="ch">▸</span>Console esterne</div>
+</div></div>
+
+<!-- COLONNA 3: misura + regola -->
+<div>
+  <div class="pan"><h2>Cosa c'è oggi sull'hub 533</h2>
+    <table>
+      <tr><th>Dato</th><th style="text-align:right">Quanti</th><th>Cosa vuol dire</th></tr>
+      <tr><td>Host visti negli ultimi 30 giorni</td><td class="num">416</td><td></td></tr>
+      <tr><td>Apparati gestiti</td><td class="num">76</td><td>14 senza asset</td></tr>
+      <tr><td>Asset</td><td class="num">72</td><td>tutti «Attivo», tutti creati dalla scoperta</td></tr>
+      <tr><td>· collegati a un apparato gestito</td><td class="num">62</td><td>il legame è <code>network_device_id</code></td></tr>
+      <tr><td>· collegati a un host</td><td class="num">11</td><td><code>host_id</code>; 5 hanno tutti e due i legami</td></tr>
+      <tr><td>· senza legame</td><td class="num">4</td><td>3 hanno IP o MAC di un host noto</td></tr>
+      <tr><td>Host visti senza asset</td><td class="num">405</td><td>68 VM, 41 PC, 30 smartphone, 29 hypervisor, 26 telecamere, 25 server…</td></tr>
+      <tr><td>Asset con acquisto, garanzia, fornitore, ubicazione</td><td class="num">0</td><td>nessuno: solo campi tecnici letti dalla rete</td></tr>
+      <tr><td>Asset con campi NIS2 compilati</td><td class="num">1</td><td>un solo responsabile tecnico; criticità, dati trattati, in scope: 0</td></tr>
+      <tr><td>Ubicazioni</td><td class="num">0</td><td>esistono le colonne sull'asset <b>e</b> sull'apparato gestito: due posti</td></tr>
+      <tr><td>Assegnatari</td><td class="num">19</td><td>tutti importati da AD; 14 hanno un asset (23 asset)</td></tr>
+      <tr><td>Utenti di AD</td><td class="num">83</td><td>51 attivi</td></tr>
+      <tr><td>Servizi NIS2</td><td class="num">0</td><td></td></tr>
+    </table>
+    <p style="margin-top:8px;color:var(--mut)">Altre installazioni, come DTS, possono avere dati diversi: prima di scrivere le misuro allo stesso modo.</p>
+  </div>
+</div>
+
+<!-- COLONNA 4: oggetti -->
+<div>
+  <div class="pan"><span class="n">1</span><h2>Apparati con dentro Asset</h2>
+    <p><b>Asset</b> sale nel gruppo Apparati. L'elenco degli asset resta: ci sono asset che non sono in rete, come un monitor o un portatile in magazzino.</p>
+    <p>Nella scheda dell'apparato, scheda «Gestione», il riquadro «Asset NIS2» di oggi ha solo un collegamento. Diventa <b>«Asset»</b>, con i campi compilabili da lì:</p>
+    <div class="campo"><span>Persona</span><span class="inp">🔒 Giovanni Bianchi ▸</span></div>
+    <div class="campo"><span>Ubicazione</span><span class="inp">Sede Modena › CED › Armadio 2</span></div>
+    <div class="campo"><span>Seriale</span><span>5CG1234XYZ <small style="color:var(--mut)">letto dalla rete</small></span></div>
+    <div class="campo"><span>Acquisto · fornitore</span><span class="inp">— · —</span></div>
+    <div class="campo"><span>Fine garanzia · supporto</span><span class="inp">— · —</span></div>
+    <div class="campo"><span>Centro di costo</span><span class="inp">—</span></div>
+  </div>
+  <div class="pan"><span class="n">2</span><h2>Assegnazione: persone e luoghi</h2>
+    <p>Abbinamenti, Assegnatari e <b>Ubicazioni</b> in un gruppo, con i luoghi a più livelli: sede, stanza, armadio. Sono la configurazione che serve agli apparati, non a NIS2.</p>
+    <p>Assegnatari elenca <b>tutti gli utenti di AD attivi</b>, oggi 51, e non solo i 19 già importati. Al primo abbinamento la persona si importa, come oggi. Altre fonti si aggiungeranno dopo.</p>
+  </div>
+  <div class="pan"><span class="n">3</span><h2>NIS2 al posto di Inventario</h2>
+    <p>Il gruppo raccoglie quello che già c'è: <b>Inventario NIS2</b>, cioè gli asset coi soli campi della normativa (categoria, criticità, responsabili, dati trattati, controlli dell'art. 21), poi Servizi NIS2 e Licenze.</p>
+    <p>Nessun dato si sposta: Inventario NIS2 è una vista sugli stessi asset.</p>
+  </div>
+</div>
+</div>
+
+<!-- REGOLA -->
+<div style="display:grid;grid-template-columns:1.25fr 1fr;gap:22px;margin-top:4px">
+  <div class="pan"><span class="n">4</span><h2>La regola: apparato e asset si creano a vicenda</h2>
+    <div><span class="box">Apparato hardware nuovo, gestito o host fisico</span><span class="fr">→</span><span class="box">il suo asset, creato da solo e collegato</span></div>
+    <div><span class="box tr">VM, smartphone, host senza classificazione</span><span class="fr">→</span><span class="box tr">nessun asset da solo; resta «Crea asset»</span></div>
+    <div><span class="box">Asset con MAC, IP o seriale di un host noto</span><span class="fr">→</span><span class="box">si collega a quell'host; non nasce un host finto</span></div>
+    <div><span class="box tr">Asset tolto a mano da un apparato</span><span class="fr">→</span><span class="box tr">non si ricrea</span></div>
+    <p style="margin-top:8px"><b>Un valore solo per persona, ubicazione e seriale</b>, che si legge e si scrive da tutte e due le parti. Oggi l'ubicazione ha due colonne, una sull'asset e una sull'apparato gestito: ne resta una, l'altra si legge. I campi tecnici (sistema operativo, firmware, MAC, IP) continuano a riempire l'asset quando sono vuoti, come oggi.</p>
+    <p><b>Schema</b>: solo colonne aggiunte, nessuna tolta. Serve, per esempio, il segno «non è un asset» sull'host. È zona gialla: prima il backup del database e una prova a vuoto che conta cosa verrebbe creato.</p>
+    <p>Sull'hub 533, con la classificazione di oggi, da soli nascerebbero circa 160 asset (PC, notebook, server, hypervisor, NAS, switch, router) più i 14 apparati gestiti senza asset. Il numero esatto lo dà la prova a vuoto.</p>
+  </div>
+  <div class="pan dom"><h2>Da decidere</h2>
+    <ol>
+      <li><b>Menu</b>: Asset nel gruppo Apparati, e un gruppo nuovo «Assegnazione» con Abbinamenti, Assegnatari e Ubicazioni? Oppure tutto in Apparati, che arriverebbe a nove voci?</li>
+      <li><b>NIS2</b> al posto di Inventario, sotto Gestione, con Inventario NIS2, Servizi NIS2 e Licenze? Le Licenze stanno lì o con Software?</li>
+      <li><b>Quali apparati creano l'asset da soli</b>: proposta tutto l'hardware fisico (PC, notebook, server, hypervisor, NAS, rete, stampanti, telecamere, telefoni VoIP), esclusi VM e smartphone. Va bene?</li>
+      <li><b>Asset → apparato</b>: solo collegamento per MAC, poi IP, poi seriale, e mai un host creato dall'asset. Va bene?</li>
+      <li><b>Persona, ubicazione e seriale</b> con un valore solo, modificabile dalla scheda dell'apparato e da quella dell'asset. Va bene?</li>
+      <li><b>Assegnatari</b> mostra tutti gli utenti di AD attivi, e la persona si importa al primo abbinamento?</li>
+      <li><b>Asset tolto a mano</b>: resta tolto e non si ricrea al giro dopo?</li>
+    </ol>
+  </div>
+</div>
+</body>
+</html>

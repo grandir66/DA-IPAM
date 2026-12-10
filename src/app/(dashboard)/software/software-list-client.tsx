@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/dialog";
 import { SortableTableHead, type SortDirection } from "@/components/shared/sortable-table-head";
 import { Pagination } from "@/components/shared/pagination";
+import { EsportaElenco, dataOraReport, leggiTuttePagine, type ColonnaEsporta } from "@/components/shared/esporta-elenco";
 import { SourcesBadges } from "@/components/shared/vuln-badges";
 import { BottoneCopia } from "@/components/shared/copia";
 
@@ -82,6 +83,16 @@ interface ApiResponse {
 }
 
 const PAGE_SIZE = 50;
+const ORDINE_REPORT: Record<string, string> = { host_count: "Host", name: "Nome", publisher: "Produttore", vuln_count: "Vulnerabilità", latest_seen_at: "Visto l'ultima volta" };
+const COLONNE_REPORT: ColonnaEsporta<AggregatedSoftwareUi>[] = [
+  { titolo: "Software", valore: (x) => x.name },
+  { titolo: "Produttore", valore: (x) => x.publisher },
+  { titolo: "Versioni", valore: (x) => x.versions.map((v) => v.version).filter(Boolean).join(", ") },
+  { titolo: "Host", allinea: "dx", valore: (x) => x.host_count },
+  { titolo: "Vulnerabilità", allinea: "dx", valore: (x) => x.vuln_count },
+  { titolo: "Visto da", valore: (x) => x.sources.join(", ") },
+  { titolo: "Visto l'ultima volta", valore: (x) => dataOraReport(x.latest_seen_at) },
+];
 const SOURCE_FILTERS: SoftwareSource[] = ["Wazuh", "Probe", "Agent", "ESET"];
 type OsFamily = "Windows" | "Linux" | "Apple" | "Unknown";
 const OS_FILTERS: OsFamily[] = ["Windows", "Linux", "Apple", "Unknown"];
@@ -264,6 +275,27 @@ export function SoftwareListClient() {
             {!loading && total > 0 && (
               <Pagination inTesta page={page} totalPages={totalPages} onPageChange={setPage} pageSize={PAGE_SIZE} total={total} />
             )}
+            <EsportaElenco<AggregatedSoftwareUi>
+              titolo="Software installato"
+              nomeFile="software"
+              colonne={COLONNE_REPORT}
+              righe={() => leggiTuttePagine<AggregatedSoftwareUi>(
+                (pagina) => {
+                  const sp = new URLSearchParams(params);
+                  sp.set("page", String(pagina));
+                  sp.set("pageSize", "200");
+                  return `/api/software?${sp.toString()}`;
+                },
+                (json) => { const d = json as ApiResponse; return { righe: d.data, totale: d.total }; },
+              )}
+              filtri={[
+                search && `Ricerca: «${search}»`,
+                sourceFilter.size > 0 && `Visto da: ${[...sourceFilter].join(", ")}`,
+                osFilter.size > 0 && `Sistema: ${[...osFilter].join(", ")}`,
+                onlyWithVulns && "Solo con vulnerabilità",
+              ]}
+              ordinamento={`${ORDINE_REPORT[sortBy] ?? sortBy}, ${sortDir === "asc" ? "crescente" : "decrescente"}`}
+            />
           </div>
           <p className="text-sm text-muted-foreground mt-1">
             Tutti i software rilevati nel parco macchine, deduplicati per nome+versione, con elenco host.

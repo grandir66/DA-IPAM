@@ -1,8 +1,8 @@
 ---
 percorso: /esva/quarantena
-titolo: ESVA — cosa è stato trattenuto in quarantena
+titolo: Mail Security — cosa è stato trattenuto in quarantena
 versione: 0.9.1447
-aggiornata: 2026-12-02
+aggiornata: 2026-12-09
 ---
 
 ## A cosa serve
@@ -19,4 +19,4 @@ La testata dice da quanto sono i dati. Se DA-Link non risponde restano gli ultim
 
 Se la pagina dice «Sull'ESVA non c'è un dominio legato a questo cliente», il dominio va legato al cliente in DA-Link.
 
-Le altre pagine della voce e come si accende il modulo: [ESVA](esva.md).
+Le altre pagine della voce e come si accende il modulo: [Mail Security](esva.md).

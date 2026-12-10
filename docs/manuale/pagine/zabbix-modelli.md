@@ -1,8 +1,8 @@
 ---
 percorso: /zabbix/modelli
 titolo: Modelli di DatIA Mon
-versione: 0.9.1369
-aggiornata: 2026-11-26
+versione: 0.9.1532
+aggiornata: 2026-12-08
 ---
 
 ## A cosa serve
@@ -18,6 +18,9 @@ Si legge soltanto: per aggiungere o togliere un modello si va agli apparati. Sol
   apparato ha un modello che il centro non propone per quella famiglia), **Apparati che lo hanno**.
 - **Vedi gli apparati**: apre [Apparati](pagine/zabbix-apparati.md) già filtrata su quel modello e quella famiglia; lì
   si usa **Aggiungi un modello…** o **Togli un modello…**.
+
+Se un modello chiede credenziali (per esempio quelli dei database), la finestra che lo collega mostra il riquadro
+**Credenziali per …** con i campi da compilare.
 
 ## Da dove arrivano i dati
 

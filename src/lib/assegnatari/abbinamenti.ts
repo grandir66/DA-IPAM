@@ -293,6 +293,11 @@ export interface EsitoConferma {
 export function confermaAbbinamenti(db: Database.Database, richieste: readonly RichiestaAbbinamento[], utente: number | null): EsitoConferma {
   const esito: EsitoConferma = { assegnati: 0, assetCreati: 0, assetCollegati: 0, assegnatariCreati: 0, saltati: [] };
   const audit = db.prepare("INSERT INTO inventory_audit_log (asset_id, user_id, action, field_name, old_value, new_value) VALUES (?, ?, ?, ?, ?, ?)");
+  const gruppi = gruppiApparato(db);
+  const conModo = (db.prepare("PRAGMA table_info(hosts)").all() as Array<{ name: string }>).some((c) => c.name === "utente_abituale_modo");
+  const togliModo = conModo
+    ? db.prepare("UPDATE hosts SET utente_abituale_modo = NULL, utente_abituale_integrazione = NULL, utente_abituale_guid = NULL WHERE id = ?")
+    : null;
   db.transaction(() => {
     for (const r of richieste) {
       const v = calcolaVoci(db, r.hostId).voci[0];
@@ -338,8 +343,26 @@ export function confermaAbbinamenti(db: Database.Database, richieste: readonly R
       }
       db.prepare("UPDATE inventory_assets SET asset_assignee_id = ?, updated_at = datetime('now') WHERE id = ?").run(assegnatarioId, assetId);
       audit.run(assetId, utente, "update", "asset_assignee_id", v.assegnato ? String(v.assegnato.id) : null, String(assegnatarioId));
+      // Una scelta sola (08/12/2026): una scelta a mano vecchia sull'host vincerebbe sull'asset appena assegnato.
+      if (togliModo) for (const m of gruppi.membri(gruppi.capo(r.hostId))) togliModo.run(m);
       esito.assegnati++;
     }
   })();
   return esito;
+}
+
+/**
+ * «Conferma le proposte» dalla barra di selezione di Apparati (08/12/2026, tavola «Abbinamento da Apparati», punto 2):
+ * delle righe scelte si confermano solo le proposte chiare (persona proposta, asset già c'è o si crea senza dubbi). Le
+ * altre (omonimi, categoria da scegliere, da rivedere) restano per la pagina Abbinamenti, e si contano.
+ */
+export function confermaDaApparati(db: Database.Database, hostIds: readonly number[], utente: number | null): EsitoConferma & { daVedere: number } {
+  const { capo } = gruppiApparato(db);
+  const scelti = new Set(hostIds.map(capo));
+  const voci = calcolaVoci(db).voci.filter((v) => scelti.has(capo(v.hostId)));
+  const chiare = voci.filter((v) => v.gruppo === "proposto" && v.persona && (v.asset || (v.omonimi.length === 0 && v.categoriaProposta)));
+  const daVedere = voci.filter((v) => (v.gruppo === "proposto" || v.gruppo === "da_rivedere") && !chiare.includes(v)).length;
+  if (chiare.length === 0) return { assegnati: 0, assetCreati: 0, assetCollegati: 0, assegnatariCreati: 0, saltati: [], daVedere };
+  const esito = confermaAbbinamenti(db, chiare.map((v) => ({ hostId: v.hostId, account: v.persona!.account })), utente);
+  return { ...esito, daVedere };
 }

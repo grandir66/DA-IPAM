@@ -5,7 +5,8 @@ import { request as richiestaHttps } from "node:https";
 /**
  * Lato `server.ts` del preriscaldamento della Dashboard (05/12/2026; la parte che conta i dati è in
  * `src/lib/dashboard/precarica.ts`, dentro Next). Genera la chiave del processo e chiama la rotta interna
- * sulla stessa macchina: dopo 20 secondi dall'avvio e poi ogni 3 minuti. Un giro fallito si scrive e si
+ * sulla stessa macchina: 2 secondi dopo l'avvio (erano 20 fino all'08/12/2026: dopo ogni riavvio le prime pagine
+ * aperte pagavano loro i conti) e poi ogni 3 minuti. Un giro fallito si scrive e si
  * riprova al giro dopo; due giri non si sovrappongono.
  */
 const OGNI_MS = 3 * 60_000;
@@ -49,6 +50,6 @@ export function avviaPrecarica(opz: { tls: boolean; hostname: string; port: numb
     });
     req.end();
   };
-  setTimeout(giro, 20_000).unref();
+  setTimeout(giro, 2_000).unref();
   setInterval(giro, OGNI_MS).unref();
 }

@@ -47,6 +47,18 @@ export const GRAVITA: Record<number, { segno: string; testo: string }> = {
   3: { segno: "▲", testo: "alta" },
 };
 
+/** Avvisi di rete di Suricata (09/12): nomi dei gruppi, degli stati e delle gravità. Niente import dal database. */
+export const NOME_GRUPPO_AVVISO: Record<"avviso" | "informativa", string> = { avviso: "Avvisi", informativa: "Informative" };
+export const NOME_STATO_AVVISO: Record<"nuovo" | "visto" | "falso_positivo" | "chiuso", string> = {
+  nuovo: "Nuovo", visto: "Visto", falso_positivo: "Falso positivo", chiuso: "Chiuso",
+};
+export const GRAVITA_AVVISO: Record<number, { segno: string; testo: string }> = {
+  1: { segno: "▲", testo: "alta" },
+  2: { segno: "△", testo: "media" },
+  3: { segno: "○", testo: "bassa" },
+  4: { segno: "○", testo: "informativa" },
+};
+
 export function formattaByte(n: number): string {
   if (!Number.isFinite(n) || n < 0) return "—";
   const unita = ["B", "KB", "MB", "GB", "TB"];
@@ -176,3 +188,115 @@ export function nomePaese(codice: string | null): string {
     return codice;
   }
 }
+
+/** Stato delle regole di Suricata di un collector (da `statoRegole()`), come lo legge chi usa la pagina «Regole». */
+export type StatoRegoleCollector = "allineato" | "da_allineare" | "in_applicazione" | "errore" | "senza_suricata" | "non_accetta";
+export const NOME_STATO_REGOLE: Record<StatoRegoleCollector, string> = {
+  allineato: "Allineato",
+  da_allineare: "Da allineare",
+  in_applicazione: "In applicazione",
+  errore: "Errore",
+  senza_suricata: "Senza Suricata",
+  non_accetta: "Non accetta modifiche",
+};
+
+/** Le fonti di regole ammesse, con il nome che si legge a schermo. L'elenco delle chiavi vale anche per `regole.ts`. */
+export const NOME_FONTE_REGOLE: Record<string, string> = {
+  "et/open": "Regole aperte di Emerging Threats",
+  "sslbl/ssl-fp-blacklist": "Certificati cattivi (SSL Blacklist)",
+  "sslbl/ja3-fingerprints": "Impronte di programmi dannosi (JA3)",
+  "oisf/trafficid": "Riconoscimento dei programmi dal traffico",
+  "stamus/lateral": "Movimenti laterali (Stamus)",
+  "ptrules/open": "Regole aperte di Positive Technologies",
+};
+
+/** Come sta una firma rispetto alle scelte (pagina «Regole», «Cerca una firma»). */
+export function statoFirma(f: { accesa: boolean; spenta_da_noi: boolean; accesa_da_noi: boolean }): "accesa" | "spenta_di_serie" | "spenta_da_noi" | "riaccesa_da_noi" {
+  if (f.spenta_da_noi) return "spenta_da_noi";
+  if (f.accesa_da_noi) return "riaccesa_da_noi";
+  return f.accesa ? "accesa" : "spenta_di_serie";
+}
+export const NOME_STATO_FIRMA = { accesa: "Accesa", spenta_di_serie: "Spenta di serie", spenta_da_noi: "Spenta da noi", riaccesa_da_noi: "Riaccesa da noi" } as const;
+
+// ---- valori riservati (10/12): password e comunità in chiaro, cifrate dal collector. Mai un valore in queste frasi.
+/** I tipi che il collector sa mandare (`riservati.py`). L'elenco delle chiavi vale anche per `riservati.ts`: un tipo nuovo si scarta finché non è qui. */
+export const NOME_TIPO_RISERVATO: Record<string, string> = {
+  snmp_vecchio: "Comunità SNMP (v1 e v2c)",
+  chiaro_ftp: "Password FTP in chiaro",
+  chiaro_posta: "Password di posta in chiaro (POP3, IMAP, SMTP)",
+  chiaro_http_basic: "Password HTTP Basic in chiaro",
+  chiaro_ldap: "Password LDAP semplice in chiaro",
+};
+
+/** Come sta un collector rispetto alla chiave dei valori riservati. */
+export type StatoRiservatiCollector = "spento" | "acceso" | "da_accendere" | "da_spegnere";
+export const NOME_STATO_RISERVATI_COLLECTOR: Record<StatoRiservatiCollector, string> = {
+  spento: "Spento",
+  acceso: "Acceso",
+  da_accendere: "Da accendere (non ha ancora la chiave)",
+  da_spegnere: "Da spegnere (non ha ancora confermato)",
+};
+
+/** Lo stato generale: `da_completare` = acceso, ma almeno un collector non ha ancora la chiave; `in_spegnimento` = spento in IPAM, ma almeno un collector non l'ha confermato. */
+export type StatoRiservati = "spento" | "acceso" | "da_completare" | "in_spegnimento";
+export const NOME_STATO_RISERVATI: Record<StatoRiservati, string> = {
+  spento: "Spento",
+  acceso: "Acceso",
+  da_completare: "Acceso, ma non su tutti i collector",
+  in_spegnimento: "Spento, ma non su tutti i collector",
+};
+
+/** Le azioni che finiscono nel registro delle richieste, e i loro esiti. */
+export const NOME_AZIONE_RICHIESTA: Record<string, string> = {
+  mostra: "Valore mostrato",
+  accensione: "Accensione",
+  spegnimento: "Spegnimento",
+};
+export const NOME_ESITO_RICHIESTA: Record<string, string> = { riuscita: "Riuscita", fallita: "Non riuscita" };
+
+// ---------------------------------------------------------------- pagina «Valori riservati» (10/12/2026, tavola approvata da Riccardo)
+
+/** Le ragioni per cui una riga dell'elenco non ha il pulsante «Mostra». */
+export const RAGIONE_NON_MOSTRABILE = { troppo_lungo: "troppo lungo", chiave_vecchia: "chiave vecchia" } as const;
+
+/** «Cosa manca» a una sonda, in parole. L'errore arriva dalla sonda: si traduce solo ciò che si riconosce, il resto non si mostra. */
+export function cosaMancaRiservati(c: { stato: StatoRiservatiCollector; attivo: boolean; gettone_scrittura: boolean; errore: string | null }): string | null {
+  if (!c.attivo) return null;
+  if (!c.gettone_scrittura) return "Manca il gettone di scrittura";
+  const e = (c.errore ?? "").toLowerCase();
+  if (e.includes("404") || e.includes("rotta") || e.includes("aggiorn")) return "Sonda da aggiornare";
+  if (e.includes("conflitto") || e.includes("versione")) return "La sonda ha già usato questa versione: spegnere e riaccendere";
+  if (e.includes("archivio")) return "Archivio della sonda pieno";
+  if (c.stato === "da_accendere") return c.errore ? "La sonda non ha accettato la chiave" : "Non ha ancora la chiave";
+  if (c.stato === "da_spegnere") return "Non ha ancora confermato lo spegnimento";
+  return c.errore ? "La sonda segnala un problema" : null;
+}
+
+/** «Stesso su»: dove è passato lo stesso valore. */
+export const stessoValoreSu = (n: number): string => (n <= 1 ? "solo qui" : `${n} coppie`);
+
+/** Il motivo che il server rifiuta in `Valori riservati`: la regola, detta all'utente prima di scrivere. */
+export const FRASI_RISERVATI = {
+  riservata: "Riservata agli amministratori",
+  spentoNiente: "Nessun valore viene letto né tenuto.",
+  accendi: "Accendi",
+  spegni: "Spegni e cancella tutto",
+  effettoAccendi: "Le sonde cominciano a salvare cifrati i valori che passano in chiaro sulla rete e li tengono 30 giorni.",
+  effettoSpegni: "Si cancellano i valori da IPAM e dalle sonde e la chiave si butta. Il registro delle richieste resta.",
+  registro: "La richiesta resta nel registro col tuo nome.",
+  registroSottotitolo: "Non si modifica e non si cancella.",
+} as const;
+
+/** Il nome corto del protocollo, per il registro e per le intestazioni delle finestre. */
+export const SIGLA_TIPO_RISERVATO: Record<string, string> = {
+  snmp_vecchio: "SNMP", chiaro_ftp: "FTP", chiaro_posta: "Posta", chiaro_http_basic: "HTTP", chiaro_ldap: "LDAP",
+};
+export const siglaTipoRiservato = (tipo: string): string => SIGLA_TIPO_RISERVATO[tipo] ?? tipo;
+
+/** Lo stato generale in una parola o due, per il distintivo in cima alla pagina. */
+export const ETICHETTA_BREVE_RISERVATI: Record<StatoRiservati, string> = {
+  spento: "Spento", acceso: "Acceso", da_completare: "Da completare", in_spegnimento: "In spegnimento",
+};
+
+/** «Ne hai fatte N di M negli ultimi 10 minuti.» (la finestra è `FINESTRA_MOSTRA_MINUTI` di `riservati.ts`, che qui non si può importare). */
+export const fraseMostraFatte = (fatte: number, massimo: number): string => `Ne hai fatte ${fatte} di ${massimo} negli ultimi 10 minuti.`;

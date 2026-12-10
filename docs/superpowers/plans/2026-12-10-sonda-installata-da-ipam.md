@@ -192,6 +192,13 @@ accesso». `CHANGELOG.md`, `TASKS.md`. Cancello completo una volta, in sottofond
 - 10/12 — **Scostamento: il comando è `curl -fsSk --pinnedpubkey …`**, con `-k`. Il certificato di IPAM è autofirmato e senza `-k` curl lo rifiuta prima di guardare la chiave; con `-k` la chiave pubblica si controlla lo stesso (provato: a un server con un'altra chiave non arriva niente).
 - 10/12 — **Scostamento: l'impronta non si legge solo da `TLS_CERT`.** Guardando l'hub e l'appliance di laboratorio prima della prova vera: nessuno dei due ha `TLS_CERT`, davanti a IPAM c'è il proxy `appliance-nginx` col certificato in `/opt/appliance-stack/nginx/cert/server.crt`, ed è quello che il nodo vede. Col piano com'era il comando non si sarebbe mai generato. Ora l'ordine è `TLS_CERT`, `IPAM_CERT_PUBBLICO`, il certificato del proxy; senza nessuno dei tre il comando non si genera (la regola resta).
 
+- 10/12 — **Sospeso su richiesta di Riccardo (deve spegnere).** Fatti e in commit sul ramo `claude/sonda-da-ipam-439b3d` (worktree `.claude/worktrees/sonda-da-ipam-439b3d`), **non ancora su `dev`**: Task 1, 2, 3 e gli script del Task 4. Da dove ripartire:
+  1. Task 5, non iniziato: `aggiungi-sonda.tsx` (hook `useInviti` + modulo, comando, avanzamento) e pannello «Sonde» in `collector-controlli.tsx`; stati con `STILE_STATO` di `src/components/shared/stile-stato-modulo`; guida `docs/manuale/pagine/traffico.md`; una schermata a 1920.
+  2. `git push origin HEAD:dev` (con `npm run version:release -- --staged-only`), poi aspettare il proprio commit sull'hub `192.168.4.8`.
+  3. Prova vera del Task 4 su PX-NAS (`192.168.99.1`): guardato il 10/12, storage `local` ha già gli snippets, `/etc/collector-mirror.conf` non c'è, uplink di `vmbr0` = `nic1`, gateway e DNS `192.168.99.254`, indirizzo libero visto: `192.168.99.232` (ricontrollare). Hub e nodo si raggiungono nei due versi. L'invito si crea dall'hub con l'utenza di `~/.config/da-ipam/hub-utenza-scrittura.txt`.
+  4. Task 6: revisore, ADR 0047, `CONTEXT.md` §1, `CHANGELOG.md`, `TASKS.md`, cancello completo una volta, Consuntivo.
+  Nel worktree `node_modules` è un collegamento a quello del repo principale (non va in commit).
+
 ## Consuntivo
 ### Fatto
 ### Mancante

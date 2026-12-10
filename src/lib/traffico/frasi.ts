@@ -253,3 +253,50 @@ export const NOME_AZIONE_RICHIESTA: Record<string, string> = {
   spegnimento: "Spegnimento",
 };
 export const NOME_ESITO_RICHIESTA: Record<string, string> = { riuscita: "Riuscita", fallita: "Non riuscita" };
+
+// ---------------------------------------------------------------- pagina «Valori riservati» (10/12/2026, tavola approvata da Riccardo)
+
+/** Le ragioni per cui una riga dell'elenco non ha il pulsante «Mostra». */
+export const RAGIONE_NON_MOSTRABILE = { troppo_lungo: "troppo lungo", chiave_vecchia: "chiave vecchia" } as const;
+
+/** «Cosa manca» a una sonda, in parole. L'errore arriva dalla sonda: si traduce solo ciò che si riconosce, il resto non si mostra. */
+export function cosaMancaRiservati(c: { stato: StatoRiservatiCollector; attivo: boolean; gettone_scrittura: boolean; errore: string | null }): string | null {
+  if (!c.attivo) return null;
+  if (!c.gettone_scrittura) return "Manca il gettone di scrittura";
+  const e = (c.errore ?? "").toLowerCase();
+  if (e.includes("404") || e.includes("rotta") || e.includes("aggiorn")) return "Sonda da aggiornare";
+  if (e.includes("conflitto") || e.includes("versione")) return "La sonda ha già usato questa versione: spegnere e riaccendere";
+  if (e.includes("archivio")) return "Archivio della sonda pieno";
+  if (c.stato === "da_accendere") return c.errore ? "La sonda non ha accettato la chiave" : "Non ha ancora la chiave";
+  if (c.stato === "da_spegnere") return "Non ha ancora confermato lo spegnimento";
+  return c.errore ? "La sonda segnala un problema" : null;
+}
+
+/** «Stesso su»: dove è passato lo stesso valore. */
+export const stessoValoreSu = (n: number): string => (n <= 1 ? "solo qui" : `${n} coppie`);
+
+/** Il motivo che il server rifiuta in `Valori riservati`: la regola, detta all'utente prima di scrivere. */
+export const FRASI_RISERVATI = {
+  riservata: "Riservata agli amministratori",
+  spentoNiente: "Nessun valore viene letto né tenuto.",
+  accendi: "Accendi",
+  spegni: "Spegni e cancella tutto",
+  effettoAccendi: "Le sonde cominciano a salvare cifrati i valori che passano in chiaro sulla rete e li tengono 30 giorni.",
+  effettoSpegni: "Si cancellano i valori da IPAM e dalle sonde e la chiave si butta. Il registro delle richieste resta.",
+  registro: "La richiesta resta nel registro col tuo nome.",
+  registroSottotitolo: "Non si modifica e non si cancella.",
+} as const;
+
+/** Il nome corto del protocollo, per il registro e per le intestazioni delle finestre. */
+export const SIGLA_TIPO_RISERVATO: Record<string, string> = {
+  snmp_vecchio: "SNMP", chiaro_ftp: "FTP", chiaro_posta: "Posta", chiaro_http_basic: "HTTP", chiaro_ldap: "LDAP",
+};
+export const siglaTipoRiservato = (tipo: string): string => SIGLA_TIPO_RISERVATO[tipo] ?? tipo;
+
+/** Lo stato generale in una parola o due, per il distintivo in cima alla pagina. */
+export const ETICHETTA_BREVE_RISERVATI: Record<StatoRiservati, string> = {
+  spento: "Spento", acceso: "Acceso", da_completare: "Da completare", in_spegnimento: "In spegnimento",
+};
+
+/** «Ne hai fatte N di M negli ultimi 10 minuti.» (la finestra è `FINESTRA_MOSTRA_MINUTI` di `riservati.ts`, che qui non si può importare). */
+export const fraseMostraFatte = (fatte: number, massimo: number): string => `Ne hai fatte ${fatte} di ${massimo} negli ultimi 10 minuti.`;

@@ -659,6 +659,24 @@ export function statoRiservati(d: Database.Database = db()): StatoRiservatiCompl
   return { acceso, stato: generale, etichetta: NOME_STATO_RISERVATI[generale], versione, collector };
 }
 
+export interface RiepilogoPagina {
+  /** «Mostra» riusciti da questo utente negli ultimi `FINESTRA_MOSTRA_MINUTI` minuti (lo stesso conto che decide il limite). */
+  mostra_recenti: number;
+  mostra_massimo: number;
+  /** L'ultima accensione riuscita del registro: da quando e da chi. Null se non c'è. */
+  ultima_accensione: { quando: string; utente_nome: string } | null;
+}
+
+/** Due dati per la pagina: quante richieste ha già fatto l'utente e chi ha acceso per ultimo. Solo lettura del registro; mai un valore. */
+export function riepilogoPagina(d: Database.Database, utenteId: number): RiepilogoPagina {
+  assicuraTabelleTraffico(d);
+  const n = (d.prepare(`SELECT COUNT(*) AS n FROM traffico_riservati_richieste WHERE azione = 'mostra' AND esito = 'riuscita' AND utente_id = ? AND quando >= datetime('now', ?)`)
+    .get(utenteId, `-${FINESTRA_MOSTRA_MINUTI} minutes`) as { n: number }).n;
+  const u = d.prepare(`SELECT quando, utente_nome FROM traffico_riservati_richieste WHERE azione = 'accensione' AND esito = 'riuscita' ORDER BY id DESC LIMIT 1`)
+    .get() as { quando: string; utente_nome: string } | undefined;
+  return { mostra_recenti: n, mostra_massimo: MOSTRA_MASSIMI, ultima_accensione: u ?? null };
+}
+
 /** L'attore dalla sessione. Null se manca un id numerico: il registro deve dire CHI è stato. */
 export function attoreDaSessione(user: { id?: string | null; name?: string | null; email?: string | null; role?: string } | undefined | null): Attore | null {
   if (!user) return null;

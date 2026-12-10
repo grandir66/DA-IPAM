@@ -166,6 +166,8 @@ const trafficoSubItems: readonly SubItem[] = [
   { href: "/traffico", label: "Traffico", icon: ArrowLeftRight },
   { href: "/traffico/avvisi", label: "Avvisi di rete", icon: Siren },
   { href: "/traffico/regole", label: "Regole", icon: ListOrdered },
+  // Solo amministratori (10/12/2026): passwords e comunità SNMP in chiaro, cifrate; si filtra in `trafficoItems`.
+  { href: "/traffico/riservati", label: "Valori riservati", icon: LockKeyhole },
   { href: "/servizi-rete", label: "Porte e servizi", icon: Plug },
   { href: "/arp-table/trunk", label: "Rete rilevata", icon: Radio },
 ];
@@ -688,8 +690,10 @@ export function Sidebar() {
   );
   // Gli allarmi della sonda sul trunk: il numero segue la voce «Rete rilevata».
   const trafficoItems = useMemo<SubItem[]>(
-    () => trafficoSubItems.map((v) => (v.href === "/arp-table/trunk" ? { ...v, badge: allarmiRete } : v)),
-    [allarmiRete],
+    () => trafficoSubItems
+      .filter((v) => isAdmin || v.href !== "/traffico/riservati")
+      .map((v) => (v.href === "/arp-table/trunk" ? { ...v, badge: allarmiRete } : v)),
+    [allarmiRete, isAdmin],
   );
   // Edge, NIS2 e Wazuh per le voci grigie (08/11); null = non ancora letti: niente grigio.
   const [presenze, setPresenze] = useState<Presenze | null>(null);

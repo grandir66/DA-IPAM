@@ -58,7 +58,7 @@ const COLONNE_REPORT: Record<Vista, ColonnaEsporta<CelleElenco>[]> = {
 };
 
 /** Il traffico sulla rete intera: fra reti, per host, per coppia. */
-export function Insieme({ conCollector, reteIniziale, admin = false }: { conCollector: boolean; reteIniziale?: string; admin?: boolean }) {
+export function Insieme({ conCollector, reteIniziale, raccoltoIniziale, admin = false }: { conCollector: boolean; reteIniziale?: string; raccoltoIniziale?: string; admin?: boolean }) {
   const [dati, setDati] = useState<InsiemeTraffico | null>(null);
   const [destinazioni, setDestinazioni] = useState<SceltaDestinazioni | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
@@ -72,7 +72,7 @@ export function Insieme({ conCollector, reteIniziale, admin = false }: { conColl
   const [hostAndamento, setHostAndamento] = useState<string | null>(null);
   const [tipo, setTipo] = useState<string | null>(null);
   const [fonte, setFonte] = useState<FonteVista | null>(null);
-  const [raccolto, setRaccolto] = useState<string | null>(null);
+  const [raccolto, setRaccolto] = useState<string | null>(raccoltoIniziale ?? null);
   const [tuttiTipi, setTuttiTipi] = useState(false);
 
   const carica = useCallback(async () => {

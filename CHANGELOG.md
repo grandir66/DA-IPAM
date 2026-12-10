@@ -6,6 +6,10 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-10 — Traffico: da dove arrivano i dati
+
+- **Pannello «Da dove arrivano i dati»** nella scheda «Fonti e controlli» (prima «Collector e controlli») e riquadro di testata con lo stesso nome (Riccardo, 10/12: «capire da dove arrivano i dati, sonde, ipfix/netflow»). Con sei sonde e gli apparati che mandano flussi non si capiva chi portava cosa: ora ogni fonte ha il suo volume, la quota sul totale e l'ultimo dato, e un pulsante apre il traffico raccolto da lei.
+
 ## 2026-12-10 — Avvisi di rete: riquadri e periodi a ore
 
 - **Avvisi di rete: periodi a ore e riquadri che filtrano** (Riccardo, 10/12: «gestire i kpi per vedere le tipologie, le origini principali, i filtri»). Con sei sonde l'elenco da solo non dice dove guardare: ora si vede quale tipo di avviso pesa, chi lo genera e quale sonda l'ha visto, e ogni riga è un filtro. Tabella nuova `traffico_avvisi_sonde`.

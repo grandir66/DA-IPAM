@@ -17,6 +17,7 @@ import type { NomeDiIp, QuadroTraffico } from "@/lib/traffico/quadro";
 import { cn } from "@/lib/utils";
 import { CLASSE_GRAVITA, Indirizzo, SegnoGravita } from "./pezzi";
 import { CollectorEControlli } from "./collector-controlli";
+import { FontiDatiPannello } from "./fonti-dati";
 import { TestataTraffico } from "./testata";
 import { Insieme } from "./insieme";
 import { RetiViste } from "./reti-viste";
@@ -54,6 +55,7 @@ export function TrafficoClient({ iniziale, admin }: { iniziale: Dati; admin: boo
   const [pagina, setPagina] = useState(1);
   const primo = useRef(true);
   const [reteScelta, setReteScelta] = useState<string | undefined>(undefined);
+  const [raccoltoScelto, setRaccoltoScelto] = useState<string | undefined>(undefined);
   const [senzaNome, setSenzaNome] = useState(0);
   const [accessiAccesi, ricontrollaAccessi] = useAccessiAccesi(admin);
 
@@ -125,12 +127,12 @@ export function TrafficoClient({ iniziale, admin }: { iniziale: Dati; admin: boo
             segnale: senzaNome > 0 ? <span className="ml-1.5 rounded-md border bg-muted px-1.5 py-0.5 text-[13px] font-semibold" title="Reti senza nome negli ultimi 7 giorni">{senzaNome}</span> : undefined,
           },
           ...(admin && accessiAccesi ? [{ valore: "accessi" as const, titolo: "Accessi", descrizione: "Chi accede a cosa, coi nomi utente. Solo amministratori." }] : []),
-          ...(admin ? [{ valore: "collector" as const, titolo: "Collector e controlli", descrizione: "Le macchine che ascoltano e i controlli accesi, rete per rete." }] : []),
+          ...(admin ? [{ valore: "collector" as const, titolo: "Fonti e controlli", descrizione: "Da dove arrivano i dati (sonde e apparati) e i controlli accesi, rete per rete." }] : []),
         ]}
       />
 
       {scheda === "insieme" ? (
-        <Insieme key={reteScelta ?? "tutte"} conCollector={q.collector.length > 0} reteIniziale={reteScelta} admin={admin} />
+        <Insieme key={`${reteScelta ?? "tutte"}|${raccoltoScelto ?? ""}`} conCollector={q.collector.length > 0} reteIniziale={reteScelta} raccoltoIniziale={raccoltoScelto} admin={admin} />
       ) : scheda === "esterno" ? (
         <Esterno admin={admin} />
       ) : scheda === "nonva" ? (
@@ -140,7 +142,10 @@ export function TrafficoClient({ iniziale, admin }: { iniziale: Dati; admin: boo
       ) : scheda === "accessi" && admin && accessiAccesi ? (
         <Accessi />
       ) : scheda === "collector" && admin ? (
+        <>
+        <FontiDatiPannello onVedi={(r) => { setRaccoltoScelto(r); setScheda("insieme"); }} />
         <CollectorEControlli onCambio={() => { void carica(); ricontrollaAccessi(); }} reti={q.apprendimento} fonti={q.fonti_in_apprendimento} />
+        </>
       ) : (
         <>
         <div className="grid grid-cols-3 gap-3">

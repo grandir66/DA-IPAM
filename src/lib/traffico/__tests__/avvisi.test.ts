@@ -11,7 +11,7 @@ import { closeTenantDb, deleteTenantDatabase, withTenant } from "@/lib/db-tenant
 import { closeHubDb } from "@/lib/db-hub";
 import { creaCollector, dbTraffico, elencoCollector, sincronizzaTraffico, type Lettore } from "@/lib/traffico/lettura";
 import { CollectorErrore } from "@/lib/traffico/collector-client";
-import { avvisoValido, elencoAvvisi, gruppoAvviso, registraAvvisi, registraFirme, segnaAvviso, sfoltisciAvvisi, type AvvisoCollector } from "@/lib/traffico/avvisi";
+import { avvisoValido, elencoAvvisi, gruppoAvviso, registraAvvisi, registraFirme, segnaAvviso, sfoltisciAvvisi, tipologiaAvviso, type AvvisoCollector } from "@/lib/traffico/avvisi";
 
 const T = "TRAFFAVV0912";
 after(() => { closeTenantDb(T); deleteTenantDatabase(T); closeHubDb(); });
@@ -172,5 +172,36 @@ test("lettura: pagine, stato di Suricata, errore a metà che non sposta il curso
     const vecchio = finto({ suricata: "attivo", senzaRotte: true });
     assert.equal((await sincronizzaTraffico(vecchio.leggi)).errori, 0);
     assert.equal(elencoCollector()[0].ultimo_errore, null);
+  });
+});
+
+test("riquadri e filtri (10/12): tipologia dalla famiglia, origine, sonda che ha visto, periodo a ore", () => {
+  assert.equal(tipologiaAvviso("ET SCAN Nmap"), "scansioni");
+  assert.equal(tipologiaAvviso("ET DROP Spamhaus"), "fama");
+  assert.equal(tipologiaAvviso("SSLBL: Malicious JA3"), "malware");
+  assert.equal(tipologiaAvviso("ET SCANNER finto"), "altro");
+  assert.equal(tipologiaAvviso(null), "altro");
+  withTenant(T, () => {
+    const d = dbTraffico();
+    d.exec("DELETE FROM traffico_avvisi; DELETE FROM traffico_avvisi_finestre; DELETE FROM traffico_avvisi_sonde; DELETE FROM traffico_firme");
+    const ora = new Date().toISOString().slice(0, 16).replace("T", " ") + ":00";
+    const vecchio = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 16).replace("T", " ") + ":00";
+    registraFirme(d, [
+      { seq: 1, sid: 9100001, rev: 1, testo: "ET SCAN Prova", categoria: "attempted-recon", gravita: 2, fonte: "et/open", accesa: 1 },
+      { seq: 2, sid: 9100002, rev: 1, testo: "ET EXPLOIT Prova", categoria: "attempted-admin", gravita: 1, fonte: "et/open", accesa: 1 },
+    ]);
+    registraAvvisi(d, 11, [avv({ sid: 9100001, inizio: ora, client: "192.0.2.10" }), avv({ sid: 9100002, inizio: vecchio, client: "192.0.2.11" })]);
+    registraAvvisi(d, 12, [avv({ sid: 9100001, inizio: ora, client: "192.0.2.10" })]);
+    const tutto = elencoAvvisi(d, { giorni: 1, vista: "da_guardare" });
+    assert.equal(tutto.totale, 2);
+    assert.deepEqual(tutto.riquadri.tipologie.map((x) => [x.chiave, x.n]).sort(), [["attacchi", 1], ["scansioni", 1]]);
+    assert.deepEqual(tutto.riquadri.sonde.map((x) => [x.chiave, x.n]), [[11, 2], [12, 1]]);
+    assert.deepEqual(tutto.righe.find((r) => r.sid === 9100001)?.sonde, [11, 12]);
+    assert.equal(elencoAvvisi(d, { giorni: 1, ore: 1, vista: "da_guardare" }).totale, 1, "ultima ora: resta solo quello di adesso");
+    const filtro = elencoAvvisi(d, { giorni: 1, vista: "da_guardare", tipologia: "attacchi" });
+    assert.equal(filtro.totale, 1);
+    assert.equal(filtro.riquadri.tipologie.length, 2, "i riquadri non si restringono col proprio filtro");
+    assert.equal(elencoAvvisi(d, { giorni: 1, vista: "da_guardare", sonda: 12 }).totale, 1);
+    assert.equal(elencoAvvisi(d, { giorni: 1, vista: "da_guardare", origine: "192.0.2.11" }).righe[0].sid, 9100002);
   });
 });

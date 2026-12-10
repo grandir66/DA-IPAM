@@ -229,6 +229,7 @@ export function eliminaCollector(id: number): boolean {
     d.prepare("DELETE FROM traffico_accessi WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_riservati WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_avvisi_finestre WHERE collector_id = ?").run(id);
+    d.prepare("DELETE FROM traffico_avvisi_sonde WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_apparati WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_apparati_porte WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_apparati_tipi WHERE collector_id = ?").run(id);

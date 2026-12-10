@@ -3,6 +3,7 @@
 /**
  * Pagina «Avvisi di rete» (09/12/2026, tavola approvata da Riccardo): gli avvisi di Suricata, tre viste, tre pulsanti di stato
  * e tre pulsanti che scrivono una scelta nelle regole (senza mandare niente alle sonde: l'invio sta nella pagina «Regole»).
+ * Dal 10/12 (seconda tavola): periodi a ore e tre riquadri (tipologia, chi li genera, sonda) che fanno da filtro.
  */
 import { Fragment, useCallback, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -17,7 +18,7 @@ import { Pannello, TempoRelativo, TesseraNumero, Vuoto } from "@/components/shar
 import { fetchJson } from "@/lib/fetch-json";
 import { NOME_STATO_AVVISO, protoPorta } from "@/lib/traffico/frasi";
 import type { NomeDiIp } from "@/lib/traffico/quadro";
-import type { RigaAvviso, RiepilogoAvvisi } from "@/lib/traffico/avvisi";
+import type { RigaAvviso, RiepilogoAvvisi, RiquadriAvvisi, Tipologia } from "@/lib/traffico/avvisi";
 import type { Scelte } from "@/lib/traffico/regole";
 import { cn } from "@/lib/utils";
 import { GravitaAvviso } from "../gravita-avviso";
@@ -26,28 +27,68 @@ import { Indirizzo } from "../pezzi";
 type Vista = "da_guardare" | "informative" | "chiusi";
 interface Risposta {
   righe: RigaAvviso[]; totale: number; pagina: number; perPagina: number; giorni: number;
-  nomi: Record<string, NomeDiIp>; riepilogo: RiepilogoAvvisi;
+  nomi: Record<string, NomeDiIp>; riepilogo: RiepilogoAvvisi; riquadri: RiquadriAvvisi;
 }
 type StatoNuovo = "visto" | "falso_positivo" | "chiuso";
 
-const PERIODI: { giorni: number; testo: string }[] = [
-  { giorni: 1, testo: "Oggi" },
-  { giorni: 7, testo: "Ultimi 7 giorni" },
-  { giorni: 30, testo: "Ultimi 30 giorni" },
+type Periodo = "1h" | "6h" | "1g" | "7g" | "30g";
+const PERIODI: { chiave: Periodo; testo: string; param: [string, string] }[] = [
+  { chiave: "1h", testo: "Ultima ora", param: ["ore", "1"] },
+  { chiave: "6h", testo: "Ultime 6 ore", param: ["ore", "6"] },
+  { chiave: "1g", testo: "Oggi", param: ["giorni", "1"] },
+  { chiave: "7g", testo: "Ultimi 7 giorni", param: ["giorni", "7"] },
+  { chiave: "30g", testo: "Ultimi 30 giorni", param: ["giorni", "30"] },
 ];
+/** Copia per il browser dei nomi di `TIPOLOGIE` (`avvisi.ts` tocca il database e non entra nel bundle). */
+const NOME_TIPOLOGIA: Record<Tipologia, string> = {
+  scansioni: "Scansioni", attacchi: "Tentativi di attacco", malware: "Malware e phishing", fama: "Indirizzi di cattiva fama",
+  policy: "Uso della rete", dns: "Nomi e DNS", info: "Informazioni", altro: "Altro",
+};
 const NOME_VISTA: Record<Vista, string> = { da_guardare: "Da guardare", informative: "Informative", chiusi: "Chiusi" };
 const NOME_GRAVITA = (g: number): string => (g <= 1 ? "Alta" : g === 2 ? "Media" : "Bassa");
 const COLONNE_REPORT: ColonnaEsporta<CelleElenco>[] = [
-  colonnaCella("Gravità", 0), colonnaCella("Cosa è stato visto", 1), colonnaCella("Chi", 2), colonnaCella("Verso", 3),
-  colonnaCella("Volte", 4, { dx: true }), colonnaCella("Ultima", 5), colonnaCella("Stato", 6),
+  colonnaCella("Gravità", 0), colonnaCella("Cosa è stato visto", 1), colonnaCella("Tipologia", 2), colonnaCella("Chi", 3), colonnaCella("Verso", 4),
+  colonnaCella("Sonda", 5), colonnaCella("Volte", 6, { dx: true }), colonnaCella("Ultima", 7), colonnaCella("Stato", 8),
 ];
 const cosa = (r: RigaAvviso): string => r.testo || `Firma ${r.sid}`;
 const JSON_H = { "Content-Type": "application/json" };
 
+interface Voce { chiave: string; nome: string; sotto?: string; n: number }
+/** Un riquadro di riepilogo: ogni riga è un pulsante che filtra l'elenco; la barra dice il peso (lunghezza, non colore). */
+function Riquadro({ titolo, voci, scelta, onScegli, coda }: { titolo: string; voci: Voce[]; scelta: string | null; onScegli: (c: string | null) => void; coda?: string }) {
+  const massimo = Math.max(1, ...voci.map((v) => v.n));
+  return (
+    <Pannello titolo={titolo} corpoClassName="p-2">
+      {voci.length === 0 ? <p className="px-1 py-2 text-sm text-muted-foreground">Niente nel periodo.</p> : (
+        <ul className="space-y-0.5">
+          {voci.map((v) => {
+            const attiva = scelta === v.chiave;
+            return (
+              <li key={v.chiave}>
+                <button type="button" aria-pressed={attiva} onClick={() => onScegli(attiva ? null : v.chiave)}
+                  title={attiva ? "Togli il filtro" : `Mostra solo: ${v.nome}`}
+                  className={cn("flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-sm hover:bg-muted", attiva && "bg-muted font-semibold ring-1 ring-foreground/40")}>
+                  <span className="w-44 shrink-0 truncate">{v.nome}{v.sotto && <span className="ml-1 text-[13px] font-normal text-muted-foreground">{v.sotto}</span>}</span>
+                  <span className="h-2.5 flex-1"><span className="block h-full rounded-sm bg-foreground/55" style={{ width: `${Math.max(2, Math.round((v.n / massimo) * 100))}%` }} /></span>
+                  <span className="w-10 shrink-0 text-right font-mono tabular-nums">{v.n.toLocaleString("it-IT")}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {coda && <p className="px-1.5 pt-1 text-[13px] text-muted-foreground">{coda}</p>}
+    </Pannello>
+  );
+}
+
 export function AvvisiClient({ admin }: { admin: boolean }) {
   const [dati, setDati] = useState<Risposta | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
-  const [giorni, setGiorni] = useState(7);
+  const [periodo, setPeriodo] = useState<Periodo>("7g");
+  const [tipologia, setTipologia] = useState<Tipologia | null>(null);
+  const [origine, setOrigine] = useState<string | null>(null);
+  const [sonda, setSonda] = useState<number | null>(null);
   const [vista, setVista] = useState<Vista>("da_guardare");
   const [cerca, setCerca] = useState("");
   const [scritto, setScritto] = useState("");
@@ -56,10 +97,14 @@ export function AvvisiClient({ admin }: { admin: boolean }) {
   const [inCorso, setInCorso] = useState(false);
 
   const query = useCallback((p: number) => {
-    const q = new URLSearchParams({ giorni: String(giorni), vista, pagina: String(p) });
+    const q = new URLSearchParams({ vista, pagina: String(p) });
+    q.set(...(PERIODI.find((x) => x.chiave === periodo) ?? PERIODI[3]).param);
     if (cerca) q.set("cerca", cerca);
+    if (tipologia) q.set("tipologia", tipologia);
+    if (origine) q.set("origine", origine);
+    if (sonda) q.set("sonda", String(sonda));
     return `/api/traffico/avvisi?${q.toString()}`;
-  }, [giorni, vista, cerca]);
+  }, [periodo, vista, cerca, tipologia, origine, sonda]);
 
   const carica = useCallback(async () => {
     const r = await fetchJson<Risposta>(query(pagina), { cache: "no-store" });
@@ -116,6 +161,14 @@ export function AvvisiClient({ admin }: { admin: boolean }) {
   });
 
   const r = dati?.riepilogo;
+  const q = dati?.riquadri;
+  const nomeHost = (ip: string): string => dati?.nomi[ip]?.nome ?? ip;
+  const nomeSonda = (id: number): string => q?.sonde.find((x) => x.chiave === id)?.nome ?? `Sonda ${id}`;
+  const filtriAttivi: { testo: string; togli: () => void }[] = [
+    ...(tipologia ? [{ testo: `Tipologia: ${NOME_TIPOLOGIA[tipologia]}`, togli: () => scegli(setTipologia, null) }] : []),
+    ...(origine ? [{ testo: `Da: ${nomeHost(origine)}`, togli: () => scegli(setOrigine, null) }] : []),
+    ...(sonda ? [{ testo: `Sonda: ${nomeSonda(sonda)}`, togli: () => scegli(setSonda, null) }] : []),
+  ];
   const pagine = dati ? Math.max(1, Math.ceil(dati.totale / dati.perPagina)) : 1;
   const conta = (v: Vista): number | undefined => (r ? (v === "da_guardare" ? r.da_guardare : v === "informative" ? r.informative : r.chiusi) : undefined);
 
@@ -125,7 +178,7 @@ export function AvvisiClient({ admin }: { admin: boolean }) {
         <h2 className="text-lg font-bold">Avvisi di rete</h2>
         <div className="flex flex-wrap items-center gap-2">
           {PERIODI.map((p) => (
-            <Button key={p.giorni} size="sm" variant={giorni === p.giorni ? "default" : "outline"} onClick={() => scegli(setGiorni, p.giorni)}>{p.testo}</Button>
+            <Button key={p.chiave} size="sm" variant={periodo === p.chiave ? "default" : "outline"} onClick={() => scegli(setPeriodo, p.chiave)}>{p.testo}</Button>
           ))}
           <EsportaElenco<CelleElenco>
             titolo="Avvisi di rete"
@@ -135,9 +188,9 @@ export function AvvisiClient({ admin }: { admin: boolean }) {
               const nomi: Record<string, NomeDiIp> = {};
               const capo = (ip: string): string => (nomi[ip]?.nome ? `${nomi[ip].nome} (${ip})` : ip);
               const tutte = await leggiTuttePagine<RigaAvviso>(query, (json) => { const d = json as Risposta; Object.assign(nomi, d.nomi); return { righe: d.righe, totale: d.totale }; });
-              return tutte.map((a) => [NOME_GRAVITA(a.gravita), cosa(a), capo(a.client), `${capo(a.server)}${a.porta ? `:${a.porta}` : ""}`, a.volte, dataOraReport(a.ultima_vista), NOME_STATO_AVVISO[a.stato] ?? a.stato]);
+              return tutte.map((a) => [NOME_GRAVITA(a.gravita), cosa(a), NOME_TIPOLOGIA[a.tipologia], capo(a.client), `${capo(a.server)}${a.porta ? `:${a.porta}` : ""}`, a.sonde.map(nomeSonda).join(", "), a.volte, dataOraReport(a.ultima_vista), NOME_STATO_AVVISO[a.stato] ?? a.stato]);
             }}
-            filtri={[PERIODI.find((p) => p.giorni === giorni)?.testo, NOME_VISTA[vista], cerca && `Ricerca: ${cerca}`]}
+            filtri={[PERIODI.find((p) => p.chiave === periodo)?.testo, NOME_VISTA[vista], cerca && `Ricerca: ${cerca}`, ...filtriAttivi.map((f) => f.testo)]}
             ordinamento="Gravità, poi ultima vista (più recente prima)"
           />
         </div>
@@ -150,6 +203,28 @@ export function AvvisiClient({ admin }: { admin: boolean }) {
         <TesseraNumero titolo="Pacchetti persi" valore={r ? (r.persi_percentuale === null ? null : `${r.persi_percentuale.toLocaleString("it-IT")}%`) : null}
           nota={r && r.persi_percentuale === null ? "nessuna sonda con l'analisi attiva" : "sulle sonde con l'analisi attiva"} />
       </div>
+
+      <div className="grid grid-cols-3 gap-3">
+        <Riquadro titolo="Per tipologia" scelta={tipologia} onScegli={(c) => scegli(setTipologia, c as Tipologia | null)}
+          voci={(q?.tipologie ?? []).map((x) => ({ chiave: x.chiave, nome: NOME_TIPOLOGIA[x.chiave], n: x.n }))} />
+        <Riquadro titolo="Chi li genera di più" scelta={origine} onScegli={(c) => scegli(setOrigine, c)}
+          voci={(q?.origini ?? []).map((x) => ({ chiave: x.chiave, nome: nomeHost(x.chiave), sotto: dati?.nomi[x.chiave]?.nome ? x.chiave : undefined, n: x.n }))}
+          coda={q && q.altre > 0 ? `Altri ${q.altre.toLocaleString("it-IT")} indirizzi: ${q.altreN.toLocaleString("it-IT")} avvisi` : undefined} />
+        <Riquadro titolo="Sonda che li ha visti" scelta={sonda === null ? null : String(sonda)} onScegli={(c) => scegli(setSonda, c === null ? null : Number(c))}
+          voci={(q?.sonde ?? []).map((x) => ({ chiave: String(x.chiave), nome: x.nome, n: x.n }))} />
+      </div>
+
+      {filtriAttivi.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Filtri attivi:</span>
+          {filtriAttivi.map((f) => (
+            <Button key={f.testo} size="sm" variant="outline" onClick={f.togli} title="Togli questo filtro">{f.testo} <span aria-hidden className="ml-1.5">✕</span></Button>
+          ))}
+          {filtriAttivi.length > 1 && (
+            <Button size="sm" variant="outline" onClick={() => { setTipologia(null); setOrigine(null); scegli(setSonda, null); }}>Togli tutti</Button>
+          )}
+        </div>
+      )}
 
       <Pannello
         titolo={NOME_VISTA[vista]}
@@ -179,7 +254,7 @@ export function AvvisiClient({ admin }: { admin: boolean }) {
         ) : dati.righe.length === 0 ? (
           <div className="p-3">
             <Vuoto
-              titolo={cerca ? "Niente con questa ricerca" : vista === "da_guardare" ? "Niente da guardare" : vista === "informative" ? "Nessuna informativa nel periodo" : "Nessun avviso chiuso nel periodo"}
+              titolo={filtriAttivi.length > 0 ? "Niente con questi filtri" : cerca ? "Niente con questa ricerca" : vista === "da_guardare" ? "Niente da guardare" : vista === "informative" ? "Nessuna informativa nel periodo" : "Nessun avviso chiuso nel periodo"}
               testo="Gli avvisi arrivano dalle sonde con l'analisi attiva: IPAM le legge ogni 5 minuti."
             />
           </div>
@@ -187,8 +262,8 @@ export function AvvisiClient({ admin }: { admin: boolean }) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Gravità</TableHead><TableHead>Cosa è stato visto</TableHead><TableHead>Chi</TableHead><TableHead>Verso</TableHead>
-                <TableHead className="text-right">Volte</TableHead><TableHead>Ultima</TableHead>
+                <TableHead>Gravità</TableHead><TableHead>Cosa è stato visto</TableHead><TableHead>Tipologia</TableHead><TableHead>Chi</TableHead><TableHead>Verso</TableHead>
+                <TableHead>Sonda</TableHead><TableHead className="text-right">Volte</TableHead><TableHead>Ultima</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -199,6 +274,7 @@ export function AvvisiClient({ admin }: { admin: boolean }) {
                     <TableRow className={cn("cursor-pointer", aperto && "bg-muted/50")} onClick={() => setAperta(aperto ? null : a.id)} aria-expanded={aperto}>
                       <TableCell><GravitaAvviso gravita={a.gravita} /></TableCell>
                       <TableCell className="max-w-lg font-medium whitespace-normal">{cosa(a)}</TableCell>
+                      <TableCell>{NOME_TIPOLOGIA[a.tipologia]}</TableCell>
                       <TableCell><Indirizzo ip={a.client} nomi={dati.nomi} /></TableCell>
                       <TableCell>
                         <div className="flex items-baseline gap-0.5">
@@ -206,12 +282,13 @@ export function AvvisiClient({ admin }: { admin: boolean }) {
                           {a.porta > 0 && <span className="font-mono text-[13px] text-muted-foreground">:{a.porta}</span>}
                         </div>
                       </TableCell>
+                      <TableCell className="text-[13px]">{a.sonde.length === 0 ? "—" : a.sonde.map(nomeSonda).join(", ")}</TableCell>
                       <TableCell className="text-right font-mono tabular-nums">{a.volte.toLocaleString("it-IT")}</TableCell>
                       <TableCell><TempoRelativo data={a.ultima_vista} /></TableCell>
                     </TableRow>
                     {aperto && (
                       <TableRow className="bg-muted/30 hover:bg-muted/30">
-                        <TableCell colSpan={6} className="whitespace-normal">
+                        <TableCell colSpan={8} className="whitespace-normal">
                           <dl className="grid grid-cols-5 gap-3 text-sm">
                             <div><dt className="text-[13px] text-muted-foreground">Numero della firma</dt><dd className="font-mono font-semibold">{a.sid}</dd></div>
                             <div><dt className="text-[13px] text-muted-foreground">Categoria</dt><dd>{a.gruppo === "avviso" ? "Avviso" : "Informativa"}</dd></div>

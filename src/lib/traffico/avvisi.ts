@@ -77,6 +77,28 @@ export function gruppoAvviso(a: { sid?: number; gravita: number; testo?: string 
   return "avviso";
 }
 
+/** Tipologie della pagina (10/12, tavola approvata): dalla famiglia nel testo della firma, perché la classe di Suricata è troppo generica («misc-activity» copre metà degli avvisi veri). */
+export const TIPOLOGIE = {
+  scansioni: "Scansioni", attacchi: "Tentativi di attacco", malware: "Malware e phishing", fama: "Indirizzi di cattiva fama",
+  policy: "Uso della rete", dns: "Nomi e DNS", info: "Informazioni", altro: "Altro",
+} as const;
+export type Tipologia = keyof typeof TIPOLOGIE;
+const FAMIGLIE_TIPOLOGIA: [Tipologia, string[]][] = [
+  ["scansioni", ["ET SCAN", "GPL SCAN"]],
+  ["fama", FAMIGLIE_REPUTAZIONE],
+  ["malware", ["ET MALWARE", "ET TROJAN", "ET CNC", "ET CURRENT_EVENTS", "ET PHISHING", "ET MOBILE_MALWARE", "ET COINMINER", "ET ADWARE_PUP", "ET EXPLOIT_KIT", "ET WORM", "SSLBL:"]],
+  ["attacchi", ["ET EXPLOIT", "ET ATTACK_RESPONSE", "ET SHELLCODE", "ET WEB_SERVER", "ET WEB_SPECIFIC_APPS", "ET WEB_CLIENT", "ET DOS", "ET SQL", "ET NETBIOS", "GPL ATTACK_RESPONSE", "GPL WEB_SERVER", "GPL EXPLOIT", "GPL SHELLCODE", "GPL NETBIOS", "GPL SQL"]],
+  ["policy", ["ET POLICY", "ET FILE_SHARING", "ET P2P", "ET GAMES", "ET CHAT", "ET REMOTE_ACCESS"]],
+  ["dns", ["ET DNS", "ET DYN_DNS"]],
+  ["info", ["ET INFO", "ET HUNTING", "ET USER_AGENTS"]],
+];
+/** Pura. Una firma senza testo o di famiglia sconosciuta è «altro». */
+export function tipologiaAvviso(testo: string | null | undefined): Tipologia {
+  const t = (testo ?? "").trim();
+  for (const [tipo, famiglie] of FAMIGLIE_TIPOLOGIA) if (famiglie.some((f) => comincia(t, f))) return tipo;
+  return "altro";
+}
+
 /** Scrive una pagina di avvisi. Scarta le righe non valide e quelle aperte da una sonda nota. */
 export function registraAvvisi(d: Database.Database, collectorId: number, righe: AvvisoCollector[], sonde: Set<string> = new Set()): void {
   const leggi = d.prepare(`
@@ -97,6 +119,9 @@ export function registraAvvisi(d: Database.Database, collectorId: number, righe:
       prima_vista = MIN(traffico_avvisi.prima_vista, excluded.prima_vista),
       ultima_vista = MAX(traffico_avvisi.ultima_vista, excluded.ultima_vista),
       volte = traffico_avvisi.volte + excluded.volte`);
+  const vista = d.prepare(`
+    INSERT INTO traffico_avvisi_sonde (sid, gid, client, server, proto, porta, collector_id, ultima) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(sid, gid, client, server, proto, porta, collector_id) DO UPDATE SET ultima = MAX(ultima, excluded.ultima)`);
   d.transaction(() => {
     for (const r of righe) {
       if (!avvisoValido(r) || sonde.has(r.client)) continue;
@@ -105,6 +130,7 @@ export function registraAvvisi(d: Database.Database, collectorId: number, righe:
       const prima = (altri.get(...chiave) as { m: number }).m;
       const mioNuovo = Math.max(mio ?? 0, r.volte);
       scrivi.run(...chiave, collectorId, mioNuovo);
+      vista.run(r.sid, r.gid, r.client, r.server, r.proto, r.porta, collectorId, r.inizio);
       // il totale cresce solo di quanto sale il massimo fra collector per questa finestra
       const aumento = Math.max(prima, mioNuovo) - prima;
       ins.run(r.sid, r.gid, r.gravita, r.client, r.server, r.proto, r.porta, r.verso, r.app_proto ?? "", r.inizio, r.inizio, aumento);
@@ -127,13 +153,26 @@ export function registraFirme(d: Database.Database, righe: FirmaCollector[]): vo
 export function sfoltisciAvvisi(d: Database.Database): void {
   d.prepare("DELETE FROM traffico_avvisi WHERE ultima_vista < datetime('now', ?)").run(`-${GIORNI_AVVISI} days`);
   d.prepare("DELETE FROM traffico_avvisi_finestre WHERE inizio < datetime('now', ?)").run(`-${GIORNI_FINESTRE} days`);
+  d.prepare("DELETE FROM traffico_avvisi_sonde WHERE ultima < datetime('now', ?)").run(`-${GIORNI_AVVISI} days`);
 }
 
 export interface RigaAvviso {
   id: number; sid: number; gid: number; gravita: number; client: string; server: string; proto: number; porta: number; verso: string;
   app_proto: string; prima_vista: string; ultima_vista: string; volte: number; stato: StatoAvviso; testo: string | null; gruppo: GruppoAvviso;
+  tipologia: Tipologia;
+  /** Id dei collector che l'hanno visto. */
+  sonde: number[];
 }
-export interface ElencoAvvisi { righe: RigaAvviso[]; totale: number; pagina: number; perPagina: number; giorni: number }
+export interface VoceRiquadro<C> { chiave: C; n: number }
+/** I tre riquadri della pagina: contano gli avvisi di periodo, vista e ricerca, **prima** dei filtri dei riquadri stessi. */
+export interface RiquadriAvvisi {
+  tipologie: VoceRiquadro<Tipologia>[];
+  /** I primi 5 indirizzi che aprono più avvisi; `altre` = quanti altri indirizzi, `altreN` = i loro avvisi. */
+  origini: VoceRiquadro<string>[]; altre: number; altreN: number;
+  /** Per collector; un avviso visto da due sonde conta per tutte e due. */
+  sonde: (VoceRiquadro<number> & { nome: string })[];
+}
+export interface ElencoAvvisi { righe: RigaAvviso[]; totale: number; pagina: number; perPagina: number; giorni: number; ore: number | null; riquadri: RiquadriAvvisi }
 /** Le tre viste della pagina «Avvisi di rete»: da guardare, informative, chiusi (stati `falso_positivo` e `chiuso`). */
 export type VistaAvvisi = "da_guardare" | "informative" | "chiusi";
 const APERTI = new Set<StatoAvviso>(["nuovo", "visto"]);
@@ -141,6 +180,16 @@ const inVista = (r: { gruppo: GruppoAvviso; stato: StatoAvviso }, v: VistaAvvisi
   v === "chiusi" ? !APERTI.has(r.stato) : APERTI.has(r.stato) && r.gruppo === (v === "da_guardare" ? "avviso" : "informativa");
 
 const PER_PAGINA = 50;
+export const ORE_AVVISI = [1, 6];
+export interface PeriodoAvvisi { giorni: number; ore?: number }
+/** Il periodo come lo vuole SQLite: le ore, se date, vincono sui giorni. `ultima_vista` è l'inizio della finestra di 5 minuti. */
+function dalPeriodo(o: PeriodoAvvisi): { dal: string; giorni: number; ore: number | null } {
+  const giorni = Math.max(1, Math.min(GIORNI_AVVISI, Math.trunc(o.giorni)));
+  const ore = o.ore === undefined ? null : Math.max(1, Math.min(24, Math.trunc(o.ore)));
+  return { dal: ore === null ? `-${giorni} days` : `-${ore} hours`, giorni, ore };
+}
+const perNumero = <C,>(m: Map<C, number>): VoceRiquadro<C>[] =>
+  [...m.entries()].map(([chiave, n]) => ({ chiave, n })).sort((x, y) => y.n - x.n || (String(x.chiave) < String(y.chiave) ? -1 : 1));
 
 /**
  * Gli avvisi del periodo (ultima vista), più recenti prima. Il gruppo si calcola qui, per questo il filtro per gruppo
@@ -148,13 +197,14 @@ const PER_PAGINA = 50;
  */
 export function elencoAvvisi(
   d: Database.Database,
-  o: { giorni: number; gruppo?: GruppoAvviso; vista?: VistaAvvisi; gravita?: number; cerca?: string; pagina?: number },
+  o: PeriodoAvvisi & { gruppo?: GruppoAvviso; vista?: VistaAvvisi; gravita?: number; cerca?: string; pagina?: number;
+    tipologia?: Tipologia; origine?: string; sonda?: number },
 ): ElencoAvvisi {
-  const giorni = Math.max(1, Math.min(GIORNI_AVVISI, Math.trunc(o.giorni)));
+  const { dal, giorni, ore } = dalPeriodo(o);
   const pagina = Math.max(1, Math.trunc(o.pagina ?? 1));
   const cerca = (o.cerca ?? "").trim().slice(0, 100);
   const dove = ["a.ultima_vista >= datetime('now', @dal)"];
-  const par: Record<string, string | number> = { dal: `-${giorni} days` };
+  const par: Record<string, string | number> = { dal };
   if (o.gravita) { dove.push("a.gravita = @g"); par.g = o.gravita; }
   if (cerca) {
     dove.push("(a.client LIKE @c ESCAPE '\\' OR a.server LIKE @c ESCAPE '\\' OR f.testo LIKE @c ESCAPE '\\' OR CAST(a.sid AS TEXT) LIKE @c ESCAPE '\\')");
@@ -164,14 +214,41 @@ export function elencoAvvisi(
     SELECT a.id, a.sid, a.gid, a.gravita, a.client, a.server, a.proto, a.porta, a.verso, a.app_proto, a.prima_vista, a.ultima_vista,
            a.volte, a.stato, f.testo AS testo
     FROM traffico_avvisi a LEFT JOIN traffico_firme f ON f.sid = a.sid
-    WHERE ${dove.join(" AND ")} ORDER BY a.ultima_vista DESC, a.id DESC`).all(par) as Omit<RigaAvviso, "gruppo">[];
-  const conGruppo = tutte
-    .map((r) => ({ ...r, gruppo: gruppoAvviso({ sid: r.sid, gravita: r.gravita, testo: r.testo, clientInterno: indirizzoInterno(r.client) }) }))
+    WHERE ${dove.join(" AND ")} ORDER BY a.ultima_vista DESC, a.id DESC`).all(par) as Omit<RigaAvviso, "gruppo" | "tipologia" | "sonde">[];
+  const viste = new Map<number, number[]>();
+  for (const x of d.prepare(`
+    SELECT a.id AS id, s.collector_id AS c FROM traffico_avvisi a
+    JOIN traffico_avvisi_sonde s ON s.sid = a.sid AND s.gid = a.gid AND s.client = a.client AND s.server = a.server AND s.proto = a.proto AND s.porta = a.porta
+    WHERE a.ultima_vista >= datetime('now', ?) ORDER BY s.collector_id`).all(dal) as { id: number; c: number }[]) {
+    const l = viste.get(x.id); if (l) l.push(x.c); else viste.set(x.id, [x.c]);
+  }
+  const base: RigaAvviso[] = tutte
+    .map((r) => ({
+      ...r, gruppo: gruppoAvviso({ sid: r.sid, gravita: r.gravita, testo: r.testo, clientInterno: indirizzoInterno(r.client) }),
+      tipologia: tipologiaAvviso(r.testo), sonde: viste.get(r.id) ?? [],
+    }))
     .filter((r) => !o.gruppo || r.gruppo === o.gruppo)
     .filter((r) => !o.vista || inVista(r, o.vista));
+  const perTipo = new Map<Tipologia, number>(), perOrigine = new Map<string, number>(), perSonda = new Map<number, number>();
+  for (const r of base) {
+    perTipo.set(r.tipologia, (perTipo.get(r.tipologia) ?? 0) + 1);
+    perOrigine.set(r.client, (perOrigine.get(r.client) ?? 0) + 1);
+    for (const c of r.sonde) perSonda.set(c, (perSonda.get(c) ?? 0) + 1);
+  }
+  const origini = perNumero(perOrigine);
+  const nomiSonde = new Map((d.prepare("SELECT id, nome FROM traffico_collector").all() as { id: number; nome: string }[]).map((c) => [c.id, c.nome]));
+  const riquadri: RiquadriAvvisi = {
+    tipologie: perNumero(perTipo),
+    origini: origini.slice(0, 5), altre: Math.max(0, origini.length - 5), altreN: origini.slice(5).reduce((t, x) => t + x.n, 0),
+    sonde: perNumero(perSonda).map((x) => ({ ...x, nome: nomiSonde.get(x.chiave) ?? `Sonda ${x.chiave}` })),
+  };
+  const filtrate = base
+    .filter((r) => !o.tipologia || r.tipologia === o.tipologia)
+    .filter((r) => !o.origine || r.client === o.origine)
+    .filter((r) => !o.sonda || r.sonde.includes(o.sonda));
   // Per vista: prima i più gravi (1 = alta), a parità i più recenti. Senza vista resta l'ordine per ultima vista.
-  if (o.vista) conGruppo.sort((x, y) => x.gravita - y.gravita || (x.ultima_vista < y.ultima_vista ? 1 : x.ultima_vista > y.ultima_vista ? -1 : y.id - x.id));
-  return { righe: conGruppo.slice((pagina - 1) * PER_PAGINA, pagina * PER_PAGINA), totale: conGruppo.length, pagina, perPagina: PER_PAGINA, giorni };
+  if (o.vista) filtrate.sort((x, y) => x.gravita - y.gravita || (x.ultima_vista < y.ultima_vista ? 1 : x.ultima_vista > y.ultima_vista ? -1 : y.id - x.id));
+  return { righe: filtrate.slice((pagina - 1) * PER_PAGINA, pagina * PER_PAGINA), totale: filtrate.length, pagina, perPagina: PER_PAGINA, giorni, ore, riquadri };
 }
 
 export function segnaAvviso(d: Database.Database, id: number, stato: "visto" | "falso_positivo" | "chiuso"): boolean {
@@ -190,12 +267,12 @@ export interface RiepilogoAvvisi {
 }
 
 /** I numeri in cima alla pagina, per il periodo (non dipendono da ricerca e pagina). */
-export function riepilogoAvvisi(d: Database.Database, giorni: number): RiepilogoAvvisi {
-  const g = Math.max(1, Math.min(GIORNI_AVVISI, Math.trunc(giorni)));
+export function riepilogoAvvisi(d: Database.Database, periodo: number | PeriodoAvvisi): RiepilogoAvvisi {
+  const { dal } = dalPeriodo(typeof periodo === "number" ? { giorni: periodo } : periodo);
   const righe = d.prepare(`
     SELECT a.sid, a.gravita, a.client, a.stato, f.testo AS testo
     FROM traffico_avvisi a LEFT JOIN traffico_firme f ON f.sid = a.sid
-    WHERE a.ultima_vista >= datetime('now', ?)`).all(`-${g} days`) as { sid: number; gravita: number; client: string; stato: StatoAvviso; testo: string | null }[];
+    WHERE a.ultima_vista >= datetime('now', ?)`).all(dal) as { sid: number; gravita: number; client: string; stato: StatoAvviso; testo: string | null }[];
   const r: RiepilogoAvvisi = { da_guardare: 0, gravita_alta: 0, informative: 0, chiusi: 0, persi_percentuale: null };
   for (const x of righe) {
     const gruppo = gruppoAvviso({ sid: x.sid, gravita: x.gravita, testo: x.testo, clientInterno: indirizzoInterno(x.client) });

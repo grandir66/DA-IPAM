@@ -52,3 +52,13 @@ Le ultime tre sono **scelte sulle regole**: si scrivono nella pagina [Regole](tr
 
 - **Nessuna sonda con l'analisi attiva**: gli avvisi arrivano solo dalle sonde che hanno l'analisi accesa.
 - **Niente da guardare**: è la situazione buona. Guarda anche **Informative** e **Chiusi** per capire se la sonda sta lavorando.
+
+## Periodo, riquadri e filtri (dal 10/12)
+
+- **Periodo**: «Ultima ora», «Ultime 6 ore», «Oggi» (le ultime 24 ore), «Ultimi 7 giorni», «Ultimi 30 giorni». Tutta la pagina segue il periodo scelto.
+- **Per tipologia**: quanti avvisi per tipo (Scansioni, Tentativi di attacco, Malware e phishing, Indirizzi di cattiva fama, Uso della rete, Nomi e DNS, Informazioni, Altro). Il tipo viene dalla famiglia scritta nel nome della firma.
+- **Chi li genera di più**: i cinque indirizzi che aprono più avvisi; sotto, quanti sono gli altri.
+- **Sonda che li ha visti**: quanti avvisi per sonda. Un avviso visto da due sonde conta per tutte e due.
+- Un clic su una riga di un riquadro filtra l'elenco; un secondo clic, o la ✕ in «Filtri attivi», lo toglie. I riquadri contano la vista aperta («Da guardare», «Informative», «Chiusi») e non si restringono col proprio filtro.
+- La sonda che ha visto un avviso si conosce per gli avvisi arrivati dal 7 dicembre in poi.
+

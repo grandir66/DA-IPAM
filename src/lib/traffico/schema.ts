@@ -199,6 +199,14 @@ export function assicuraTabelleTraffico(db: Database.Database): void {
       inizio TEXT NOT NULL, sid INTEGER NOT NULL, gid INTEGER NOT NULL, client TEXT NOT NULL, server TEXT NOT NULL,
       proto INTEGER NOT NULL, porta INTEGER NOT NULL, collector_id INTEGER NOT NULL, volte INTEGER NOT NULL,
       PRIMARY KEY (inizio, sid, gid, client, server, proto, porta, collector_id)) WITHOUT ROWID;
+    -- Quale sonda ha visto l'avviso (10/12): resta quanto l'avviso, per il riquadro «Sonda che li ha visti».
+    CREATE TABLE IF NOT EXISTS traffico_avvisi_sonde (
+      sid INTEGER NOT NULL, gid INTEGER NOT NULL, client TEXT NOT NULL, server TEXT NOT NULL,
+      proto INTEGER NOT NULL, porta INTEGER NOT NULL, collector_id INTEGER NOT NULL, ultima TEXT NOT NULL,
+      PRIMARY KEY (sid, gid, client, server, proto, porta, collector_id)) WITHOUT ROWID;
+    INSERT OR IGNORE INTO traffico_avvisi_sonde (sid, gid, client, server, proto, porta, collector_id, ultima)
+      SELECT sid, gid, client, server, proto, porta, collector_id, MAX(inizio) FROM traffico_avvisi_finestre
+      WHERE NOT EXISTS (SELECT 1 FROM traffico_avvisi_sonde) GROUP BY sid, gid, client, server, proto, porta, collector_id;
     CREATE TABLE IF NOT EXISTS traffico_firme (
       sid INTEGER PRIMARY KEY, rev INTEGER NOT NULL, testo TEXT NOT NULL, categoria TEXT NOT NULL,
       gravita INTEGER NOT NULL, fonte TEXT NOT NULL, accesa INTEGER NOT NULL, aggiornata TEXT NOT NULL);

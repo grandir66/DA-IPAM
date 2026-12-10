@@ -6,9 +6,12 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
-## 2026-12-10 — PDF delle CVE di Aggiornamenti: solo critiche e alte se sono troppe
+## 2026-12-10 — Avvisi di rete: riquadri e periodi a ore
 
 - **Avvisi di rete: periodi a ore e riquadri che filtrano** (Riccardo, 10/12: «gestire i kpi per vedere le tipologie, le origini principali, i filtri»). Con sei sonde l'elenco da solo non dice dove guardare: ora si vede quale tipo di avviso pesa, chi lo genera e quale sonda l'ha visto, e ogni riga è un filtro. Tabella nuova `traffico_avvisi_sonde`.
+
+## 2026-12-10 — PDF delle CVE di Aggiornamenti: solo critiche e alte se sono troppe
+
 
 - Senza filtri le CVE erano 13.840 e il PDF (tetto 5.000 righe) non usciva. Ora, sopra il tetto, il PDF tiene critiche e alte e lo dichiara fra i filtri; il CSV resta completo. `EsportaElenco` ha `righePdf` e `notaPdf` per questo.
 

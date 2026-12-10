@@ -70,7 +70,7 @@ export function RiservatiClient({ admin }: { admin: boolean }) {
   const ricarica = () => { void carica(); void caricaRegistro(); };
 
   if (!admin) return <Vuoto titolo={FRASI_RISERVATI.riservata} />;
-  if (errore !== null) return <LoadError what="i valori riservati" message={errore} onRetry={() => void carica()} />;
+  if (errore !== null && dati === null) return <LoadError what="i valori riservati" message={errore} onRetry={() => void carica()} />;
   if (!dati) return <p className="text-sm text-muted-foreground" role="status">Carico i valori riservati…</p>;
 
   const accesi = dati.collector.filter((c) => c.stato === "acceso").length;

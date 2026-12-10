@@ -135,7 +135,7 @@ export function MostraDialog({ riga, fatte, massimo, onChiudi, onMostrato }: {
               <Button
                 variant="outline"
                 className="select-none"
-                onPointerDown={() => setScoperto(true)}
+                onPointerDown={(e) => { if (e.button === 0) setScoperto(true); }}
                 onPointerUp={() => setScoperto(false)}
                 onPointerLeave={() => setScoperto(false)}
                 onPointerCancel={() => setScoperto(false)}

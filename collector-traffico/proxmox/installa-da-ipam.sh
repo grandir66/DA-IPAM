@@ -196,7 +196,7 @@ su_proxmox() {
   ipam --max-time 120 -o "$LAVORO/collector.tar.gz" "$BASE/pacchetto" || ferma "non riesco a scaricare il collector da IPAM"
   tar -xzf "$LAVORO/collector.tar.gz" -C "$LAVORO"
   [ -f "$LAVORO/collector-traffico/proxmox/collector-mirror.sh" ] || ferma "il pacchetto scaricato da IPAM non contiene lo hookscript"
-  curl -fsS --max-time 900 -o "$LAVORO/$IMMAGINE" "$IMMAGINE_URL/$IMMAGINE" || ferma "non riesco a scaricare l'immagine di Debian 13"
+  curl -fsSL --max-time 900 -o "$LAVORO/$IMMAGINE" "$IMMAGINE_URL/$IMMAGINE" || ferma "non riesco a scaricare l'immagine di Debian 13"
   curl -fsS --max-time 60 -o "$LAVORO/SHA512SUMS" "$IMMAGINE_URL/SHA512SUMS" || ferma "non riesco a scaricare le impronte dell'immagine"
   ( cd "$LAVORO" && grep " $IMMAGINE\$" SHA512SUMS | sha512sum -c - >/dev/null ) || ferma "l'immagine di Debian scaricata non ha l'impronta giusta"
 

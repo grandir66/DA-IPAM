@@ -9,6 +9,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 ## 2026-12-10 — Esche: OpenCanary si installa da solo
 
 - Scegliendo «Fai rispondere OpenCanary» e premendo «Applica» su una macchina dove OpenCanary non c'è, DA-IPAM lo installa da sé (versione fissata, in `/opt/opencanary`) invece di rifiutarsi e chiedere un tecnico. Riccardo, 10/12: «fa in modo che venga installato automaticamente dentro di IPAM». Si installa solo quando lo si sceglie, non su tutte le installazioni: serve la rete verso PyPI e un paio di minuti. Se l'installazione non riesce le esche restano com'erano e il messaggio dice perché.
+
 ## 2026-12-10 — Una sonda di traffico si aggiunge con un comando solo
 
 - **Aggiunto**: in **Traffico › Fonti e controlli**, **Aggiungi una sonda** genera un comando da incollare su un nodo Proxmox (crea la VM e mette la copia del traffico) o su una Debian già pronta. La sonda si installa e si registra da sola; la pagina mostra l'avanzamento in cinque passi. Perché: prima si ricopiavano a mano indirizzo, due gettoni e l'impronta del certificato (Riccardo, 10/12: «sta roba perversa»). Il codice nel comando vale un'ora e si usa una volta. «Registra a mano» resta, in fondo. Decisione e rischi: ADR 0047.

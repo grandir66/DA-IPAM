@@ -1,6 +1,12 @@
 # TASKS — DA-IPAM
 
 
+## 2026-12-10 — Aggiornamenti sovrapposti sull'hub (Riccardo: «Sì, aggiungilo»)
+
+- [x] Diagnosi: alle 14:29 UTC «Aggiorna ora» + un `update.sh` lanciato fuori dal servizio; il secondo ha messo in stash il checkout a metà del primo e il pull è fallito. Hub tornato pulito da solo (1555).
+- [x] Lucchetto anche in `update.sh` (stesso file di `auto-update.sh`, ereditato con `DA_INVENT_LUCCHETTO_PRESO`). Verificato solo `bash -n`: sul Mac non c'è `flock`.
+- [ ] Sull'hub restano 5 stash `autoupdate-*` (contenuto già nei commit): toglierli quando lo dice Riccardo.
+
 ## 2026-12-10 — SIEM, area Firewall: Palo Alto leggibile
 
 Primo cliente con Panorama (0.9.1543): 785 eventi in 7 giorni, tutti «Palo Alto SYSTEM: critical event.» (descrizione della regola di serie di Wazuh). Stavano tutti in «Altri firewall» e il clic sulla riga non apriva niente.

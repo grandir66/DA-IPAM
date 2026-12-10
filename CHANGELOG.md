@@ -6,6 +6,12 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-10 — Un solo aggiornamento per volta, anche lanciato a mano
+
+### Corretto
+
+- `scripts/update.sh` prende lo stesso lucchetto di `auto-update.sh` (che glielo passa già preso). Il 10/12 sull'hub un `update.sh` lanciato fuori dal servizio è partito tre secondi dopo «Aggiorna ora», ha messo da parte come «modifiche locali» il checkout a metà del primo e il suo pull è fallito: il dialogo diceva «Aggiornamento non riuscito» mentre l'altro giro installava.
+
 ## 2026-12-10 — La verifica della migrazione accetta le voci svuotate
 
 ### Corretto

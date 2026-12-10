@@ -233,4 +233,6 @@ echo "$ORA" > "$ULTIMO" || true
 
 echo "[auto-update] nuovo commit su origin/$BRANCH ($(git rev-parse --short "$REMOTE")): aggiorno..."
 stato controllo aggiornamento_avviato $ORIGINE || true
+# update.sh eredita il descrittore 9 col lucchetto già preso: non lo riprende.
+export DA_INVENT_LUCCHETTO_PRESO=1
 exec "$SCRIPT_DIR/update.sh" --restart

@@ -25,6 +25,19 @@ if [ -z "${DA_INVENT_BRANCH:-}" ] && [ -f "$APP_DIR/.env.local" ]; then
   export DA_INVENT_BRANCH
 fi
 
+# Un solo aggiornamento per volta, anche lanciato a mano (10/12/2026: alle 14:29 un update.sh
+# lanciato fuori dal servizio è partito tre secondi dopo «Aggiorna ora», ha messo da parte
+# il checkout a metà del primo come «modifiche locali» e il suo pull è fallito).
+# Stesso lucchetto di auto-update.sh; quando arriva da lì lo eredita già preso.
+if [ -z "${DA_INVENT_LUCCHETTO_PRESO:-}" ] && command -v flock >/dev/null 2>&1; then
+  LOCK="${DA_INVENT_LOCK:-/tmp/da-invent-auto-update.lock}"
+  exec 9>"$LOCK"
+  if ! flock -n 9; then
+    echo "Errore: un altro aggiornamento è già in corso (lucchetto $LOCK). Riprova fra qualche minuto."
+    exit 1
+  fi
+fi
+
 echo "=== DA-INVENT Update ==="
 echo "Directory: $APP_DIR"
 echo ""

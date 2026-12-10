@@ -1,5 +1,16 @@
 # TASKS — DA-IPAM
 
+
+## 2026-12-10 — Promozione di `dev` su `main` per 70151 (Riccardo: «Promuovi la 1542»)
+
+Riccardo è dal cliente 70151 e vuole l'IPAM all'ultima versione, poi il collegamento col Wazuh locale (passi già scritti nel dossier GAO-DEBUG dell'area clienti, `TASKS.md`, sezione 3 del 17/11).
+
+- [x] Cancello completo su una copia pulita di `origin/dev` `ce4f4fd7` (0.9.1542): `npm ci` 0, tipi 0, prove 8947 verdi su 8951 con 0 rosse (1 TODO nota), lint **rosso** per due `any` in `src/lib/siem/__tests__/siem.test.ts`, build rossa al primo giro e verde al secondo.
+- [x] I due `any` corretti: 0.9.1543 (`6f42bc4c`), lint e prova del file verdi, tipi 0. Il cancello intero non è stato rifatto sulla 1543: cambia solo quel file di prova.
+- [ ] **Build rossa al primo giro**: `next build` con Next 16.4.2 si ferma una volta con «SecurityFatalError» (avvisi di sicurezza moderati su Next 16.0.0-16.4.4) e passa se rilanciata. Può far fallire una volta la build di GitHub Actions del rilascio o quella di un'appliance che compila da sé. Da fare su `dev` dopo la promozione: portare Next oltre la 16.4.4 (decide Riccardo).
+- [ ] Rilascio firmato: lo lancia Riccardo dal Mac (`bash scripts/rilascia-main.sh --applica`, serve la passphrase della chiave dei rilasci).
+- [ ] Dopo: 70151 alla versione nuova (`/api/health` via NetBird), poi Metalrota e 79993-ipam-2. Nessuno snapshot delle VM dei clienti fatto da qui: il Proxmox di 70151 non risponde dall'ufficio.
+
 ## 2026-12-09 — Honeypot OpenCanary: soglie, blocco automatico, password, protocolli
 
 Riccardo, 09/12, guardando «Chi ha provato a entrare» (un indirizzo della rete con migliaia di contatti alle esche e lo stato «sotto soglia»):

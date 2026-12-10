@@ -26,3 +26,21 @@ test("le rotte libere restano libere", async () => {
   const r = await autorizza({ auth: null, request: { nextUrl: new URL("https://0.0.0.0:3001/api/health") } });
   assert.equal(r, true);
 });
+
+// Sonda installata da IPAM (10/12/2026, ADR 0047): senza sessione passano SOLO le rotte sotto
+// /api/traffico/sonde/invito/<codice>/ (le apre il codice dell'invito, controllato dalla rotta).
+test("le rotte dell'invito sono aperte, quelle accanto restano chiuse", async () => {
+  const senza = (percorso: string) => autorizza({ auth: null, request: { nextUrl: new URL(`https://0.0.0.0:3001${percorso}`) } });
+  for (const p of ["script", "pacchetto", "passo", "registra"]) {
+    assert.equal(await senza(`/api/traffico/sonde/invito/ABCD-EFGH-JKLM/${p}`), true, p);
+  }
+  for (const chiusa of [
+    "/api/traffico/sonde/inviti", "/api/traffico/sonde/inviti/3", "/api/traffico/sonde/invito", "/api/traffico/sonde",
+    "/api/traffico/collector", "/api/traffico/collector/1", "/api/traffico/regole/invia", "/traffico",
+    "/api/traffico/sonde/invitox/ABCD/script",
+  ]) {
+    const r = await senza(chiusa);
+    assert.ok(r instanceof Response, chiusa);
+    assert.equal(new URL((r as Response).headers.get("location") ?? "").pathname, "/login", chiusa);
+  }
+});

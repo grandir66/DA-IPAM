@@ -174,7 +174,11 @@ export const authConfig: NextAuthConfig = {
         pathname === "/api/inventory/ingest" ||
         // Preriscaldamento della Dashboard: la chiama solo server.ts, con la chiave generata all'avvio (05/12/2026).
         pathname === "/api/interno/precarica" ||
-        pathname.startsWith("/api/integrations/inventory-agent/install/")
+        pathname.startsWith("/api/integrations/inventory-agent/install/") ||
+        // Sonda installata da IPAM (10/12/2026, ADR 0047): script, pacchetto, avanzamento e registrazione li apre
+        // il solo codice dell'invito (uso singolo, un'ora), controllato dalla rotta: 404 identico e freno a 10 al minuto.
+        // SOLO questo prefisso, con la barra in fondo: `/api/traffico/sonde/inviti` (crea, elenca, annulla) resta chiuso.
+        pathname.startsWith("/api/traffico/sonde/invito/")
       ) {
         return true;
       }

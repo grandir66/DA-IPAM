@@ -48,9 +48,9 @@ indirizzo, impronta e i due gettoni; IPAM la richiama sull'impronta dichiarata p
 | ID | Stato | Passo | Agente | Dipende da | Fatto quando | Verifica |
 |---|---|---|---|---|---|---|
 | S1 | [x] | Inviti: tabella e funzioni | uno | — | prove verdi | `node --import tsx --test src/lib/traffico/__tests__/inviti.test.ts` |
-| S2 | [~] | Rotte aperte e registrazione | uno | S1 | prove verdi, percorso aperto solo dove detto | prove di rotta + `auth-config` |
+| S2 | [x] | Rotte aperte e registrazione | uno | S1 | prove verdi, percorso aperto solo dove detto | prove di rotta + `auth-config` |
 | S3 | [x] | Avanzamento dell'installazione | uno | S2 | la pagina legge i passi | prova di `passoInvito` |
-| S4 | [ ] | Script per il nodo e per la Debian | uno | S2 | `bash -n`, prova a vuoto, prova vera su un nodo nostro | sonda nuova registrata da sola |
+| S4 | [~] | Script per il nodo e per la Debian | uno | S2 | `bash -n`, prova a vuoto, prova vera su un nodo nostro | sonda nuova registrata da sola |
 | S5 | [ ] | Pagina: modulo, comando, avanzamento, elenco | uno | S1-S3 | resa a 1920 uguale alla tavola | schermata |
 | S6 | [ ] | Revisione del ramo, documenti, ADR | revisore | S1-S5 | rilievi chiusi | cancello completo una volta |
 
@@ -87,7 +87,9 @@ Validazione in `creaInvito`: nome 1-80; indirizzo IPv4 con maschera 8-30; gatewa
 
 **Commit:** `Traffico: inviti a uso singolo per installare una sonda`.
 
-### [~] Task 2 — Rotte aperte e registrazione
+### [x] Task 2 — Rotte aperte e registrazione
+
+**Verifica (10/12):** `node --import tsx --test src/lib/traffico/__tests__/invito-rotte.test.ts` → prima rosso (moduli assenti), poi 12 su 12; `src/lib/__tests__/auth-config-redirect.test.ts` → la prova nuova prima rossa, poi 4 su 4; `npx tsc --noEmit` e `eslint` sui file nuovi puliti.
 
 **File:** crea `src/app/api/traffico/sonde/invito/[codice]/script/route.ts`, `…/pacchetto/route.ts`,
 `…/passo/route.ts`, `…/registra/route.ts`, `src/app/api/traffico/sonde/inviti/route.ts` (con sessione: crea, elenca),
@@ -131,7 +133,7 @@ un errore resta scritto accanto al passo in cui è nato. Un invito scaduto col p
 
 **Commit:** insieme al Task 2 o a sé.
 
-### [ ] Task 4 — Script per il nodo e per la Debian
+### [~] Task 4 — Script per il nodo e per la Debian
 
 **File:** crea `collector-traffico/proxmox/installa-da-ipam.sh` (modello che la rotta `script` riempie),
 `collector-traffico/tests/prova-installa-da-ipam.sh`; modifica `collector-traffico/installa.sh` (opzione
@@ -185,6 +187,7 @@ accesso». `CHANGELOG.md`, `TASKS.md`. Cancello completo una volta, in sottofond
 ## Registro
 
 - 10/12 — Task 1 e 3 chiusi insieme: `passoInvito` e i testi dei passi stanno nello stesso modulo. In più rispetto al piano: colonna `errore_passo` (il passo in cui è nato l'errore), un solo invito aperto per indirizzo, rifiuto se a quell'indirizzo c'è già una sonda, nome limitato a lettere, cifre, spazio, punto e trattino (finisce in uno script).
+- 10/12 — Task 2 chiuso. La logica delle quattro rotte aperte sta in `src/lib/traffico/invito-rotte.ts` (le rotte sono un guscio): così le prove iniettano una sonda finta. Le prove stanno in `src/lib/traffico/__tests__/invito-rotte.test.ts`, non accanto alle rotte. In più: la registrazione accetta un `indirizzo` dichiarato e lo rifiuta se non è quello dell'invito; 409 se a quell'indirizzo c'è già una sonda; lo stato di Suricata letto alla richiamata si scrive subito, altrimenti l'invio delle regole la crederebbe senza Suricata.
 
 ## Consuntivo
 ### Fatto

@@ -200,7 +200,6 @@ export function passoInvito(id: number, passo: number, errore?: string, adesso: 
         passo = ?, aggiornato = ? WHERE id = ? AND passo < ?`).run(passo, passo, passo, ora, id, passo);
     return;
   }
-  // eslint-disable-next-line no-control-regex
   const testo = errore.replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, ERRORE_MAX) || "errore senza testo";
   db.prepare("UPDATE traffico_inviti SET errore = ?, errore_passo = ?, passo = MAX(passo, ?), aggiornato = ? WHERE id = ? AND passo < ?")
     .run(testo, passo, passo - 1, ora, id, passo);

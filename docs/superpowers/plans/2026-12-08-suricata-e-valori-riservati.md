@@ -52,7 +52,7 @@ memoria e li cifra subito con la chiave pubblica del cliente: l'appliance non li
 | S7 | [x] | Collector: cattura e cifratura dei valori riservati · **zona rossa** | implementer + tester + reviewer | S3 | i valori di prova non sono in chiaro in nessun file della VM | `python3 -m unittest tests.test_riservati tests.test_non_fuga`; prova vista rossa |
 | S8 | [x] | IPAM: interruttore, archivio, «Mostra» con richiesta tracciata · **zona rossa** | implementer + tester + reviewer | S7 | senza motivo o senza riga di richiesta il valore non esce | `npx vitest run src/lib/traffico/__tests__/riservati.test.ts`; prova vista rossa |
 | S9 | [x] | Interfaccia dei riservati, testo per il cliente, regole scritte aggiornate · **zona rossa** | implementer | S8, tavola approvata | pannello reso; `CONTEXT.md` e README dicono la regola nuova | una schermata; `rg` sulle righe vecchie |
-| S10 | [ ] | Sui collector dell'ufficio e sull'hub di prova | orchestratore | S6, S9 | un giorno intero senza errori di lettura, perdite sotto l'1% | `/v1/stato` dei collector; pagina su `192.168.4.8` |
+| S10 | [~] | Sui collector dell'ufficio e sull'hub di prova | orchestratore | S6, S9 | un giorno intero senza errori di lettura, perdite sotto l'1% | `/v1/stato` dei collector; pagina su `192.168.4.8` |
 
 Si possono dare a due agenti insieme, perché non toccano gli stessi file: **S4 con S3**, e **S8 con S6** (S8 tocca
 solo i file `riservati*`). Tutti gli altri in fila. Solo l'orchestratore scrive questo piano, `TASKS.md` e `CONTEXT.md`.
@@ -477,7 +477,11 @@ modifica `src/app/(dashboard)/traffico/traffico-client.tsx` (il pannello, solo p
 collector-traffico/README.md src/lib/traffico` → resta solo la frase nuova.
 **Commit:** `Traffico: pannello dei valori riservati e regola aggiornata`.
 
-### [ ] Task S10 — Sui collector dell'ufficio e sull'hub di prova
+### [~] Task S10 — Sui collector dell'ufficio e sull'hub di prova
+
+Stato (10/12, Riccardo: «aggiornare tutte le sonde di Domarc», poi «fai anche PX-01» e «PX-OVH la raggiungi in VPN»): **tutte e sei aggiornate sul posto**, non rifatte: snapshot `pre-suricata-20261210` su ogni VM (114 su DA-PX-03, 115 su DA-PX-02, 113 su DA-PX-04, 102 su DA-PX-05, 116 su DA-PX-01, 207 su DA-PX-OVH), disco da 8 a 16 GB, memoria da 2 a 4 GB, da Debian 12 a 13, collector 0.8.0 col profilo avanzato. Gettone, certificato, archivio e cursori sono rimasti. Verifica: su ogni sonda i quattro servizi attivi, `/v1/stato` → Zeek 9.0.2, Suricata 8.0.8 `attivo`, copertura da 0,9994 a 1; sull'hub di prova tutte e sei lette senza errori, coi gettoni di scrittura passati; pagina «Avvisi di rete» con gli avvisi di tutte insieme. I valori riservati sono **spenti** ovunque.
+**Trovato per strada**: l'installatore credeva Zeek già presente dopo la rimozione del pacchetto (corretto: `installa.sh` guarda lo stato vero); il primo scarico delle regole è fallito su una sonda (ripartito con `suricata-regole.service`); Suricata risulta «fermo» per i primi minuti, finché non si chiude il primo giro.
+**Resta**: mandare alle sei sonde le nostre scelte sulle regole (sull'hub sono «da allineare», e nelle scelte salvate mancano le due fonti SSLBL); il giorno di osservazione (perdite, memoria con 4 GB); togliere gli snapshot dopo qualche giorno buono; la VM di banco 117 e il suo collector sull'hub.
 
 > **Riccardo, 09/12: «modifichiamo tutte le sonde per averne una sola con entrambi i sistemi».** Il passo vale per
 > tutti i collector (VM 116, 115, 114, 113, 102 e PX-OVH), non solo per il PX-03. Sono tutti Debian 12 con 2 GB e
@@ -502,6 +506,7 @@ collector-traffico/README.md src/lib/traffico` → resta solo la frase nuova.
 **Commit:** nessun codice; `TASKS.md`, `CONTEXT.md`, `docs/scheda-mappa.md`.
 
 ## Registro
+- 2026-12-10 03:05 Task S10 → [~]. Le sei sonde di Domarc aggiornate sul posto (snapshot `pre-suricata-20261210` su ognuna, nodi DA-PX-01…05 e DA-PX-OVH); hub le legge tutte.
 - 2026-12-10 03:00 Task S9 → [x]. Informativa per il cliente, guide di Avvisi e Regole (copertura del manuale 6 verdi), regola nuova in CONTEXT e README.
 - 2026-12-10 02:30 Task S9 → [~]. Pagina e guida fatte e viste sull'hub di prova; mancano l'informativa per il cliente e le guide di Avvisi e Regole.
 - 2026-12-10 02:00 Task S8 → [x]. Prova vista rossa sul registro; revisione fatta, 7 rilievi corretti; provato dall'hub di prova con la sonda di banco.

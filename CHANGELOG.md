@@ -8,7 +8,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 ## 2026-12-10 — Esche: OpenCanary si installa da solo
 
-- Scegliendo «Fai rispondere OpenCanary» e premendo «Applica» su una macchina dove OpenCanary non c'è, DA-IPAM lo installa da sé (versione fissata, in `/opt/opencanary`) invece di rifiutarsi e chiedere un tecnico. Riccardo, 10/12: «fa in modo che venga installato automaticamente dentro di IPAM». Si installa solo quando lo si sceglie, non su tutte le installazioni: serve la rete verso PyPI e un paio di minuti. Se l'installazione non riesce le esche restano com'erano e il messaggio dice perché.
+- Scegliendo «Fai rispondere OpenCanary» e premendo «Applica» su una macchina dove OpenCanary non c'è, DA-IPAM lo installa da sé (versione fissata, in `/opt/opencanary`) invece di rifiutarsi e chiedere un tecnico. Riccardo, 10/12: «fa in modo che venga installato automaticamente dentro di IPAM». Riccardo, stesso giorno: «installalo su tutte le installazioni». Lo mettono anche l'installatore e il primo aggiornamento che non lo trova, senza accendere nessuna esca; dove PyPI non si raggiunge l'aggiornamento prosegue con un avviso e si riprova al giro dopo. Se l'installazione non riesce le esche restano com'erano e il messaggio dice perché.
 
 ## 2026-12-10 — Una sonda di traffico si aggiunge con un comando solo
 

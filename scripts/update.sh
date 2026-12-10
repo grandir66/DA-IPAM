@@ -217,6 +217,19 @@ if [ -f "$APP_DIR/scripts/setup-winrm-venv.sh" ]; then
   }
 fi
 
+# OpenCanary per le esche, su tutte le installazioni (Riccardo, 10/12/2026): qui solo se manca, così i giri dopo
+# non costano niente. Non accende nessuna esca. Facoltativo come WinRM: senza rete verso PyPI l'aggiornamento
+# prosegue, e la scheda Esche riprova quando lo si sceglie.
+OC_DIR="${DAIPAM_OPENCANARY_DIR:-/opt/opencanary}"
+if [ "$(id -u)" -eq 0 ] && [ -f "$APP_DIR/scripts/esche/opencanary/installa-opencanary.sh" ] \
+  && { [ ! -x "$OC_DIR/bin/twistd" ] || [ ! -f "$OC_DIR/bin/opencanary.tac" ]; }; then
+  echo ">>> installa-opencanary..."
+  timeout 300 bash "$APP_DIR/scripts/esche/opencanary/installa-opencanary.sh" "$OC_DIR" || {
+    echo "AVVISO: OpenCanary non installato — le esche restano al servizio di DA-IPAM, l'aggiornamento prosegue." >&2
+    stato avviso "OpenCanary non installato: si riprova al prossimo aggiornamento o dalla scheda Esche"
+  }
+fi
+
 # Build nella cartella libera: quella in uso resta intatta per il processo acceso.
 FASE="build"; stato fase build
 # I tipi generati dalla build in uso non servono al processo acceso, ma tsconfig.json li

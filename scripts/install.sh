@@ -287,6 +287,9 @@ if [ "$(id -u)" -eq 0 ]; then
   install_node
   # Venv pywinrm anche per root (deploy tipico LXC): altrimenti WinRM dal server non funziona.
   setup_winrm_venv
+  # OpenCanary per le esche (Riccardo, 10/12/2026): pronto su ogni installazione, nessuna esca accesa.
+  bash "$APP_DIR/scripts/esche/opencanary/installa-opencanary.sh" \
+    || echo "AVVISO: OpenCanary non installato (serve la rete verso PyPI): si riprova al primo aggiornamento."
 else
   install_node
   setup_winrm_venv

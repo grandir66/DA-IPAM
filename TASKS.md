@@ -39,7 +39,7 @@ Riccardo è dal cliente 70151 e vuole l'IPAM all'ultima versione, poi il collega
 Riccardo, 10/12: «Open Canary fa in modo che venga installato automaticamente dentro di IPAM.»
 
 - [x] `da-ipam-accessi.sh esche`: se OpenCanary serve e manca lancia `installa-opencanary.sh` invece di rifiutarsi; l'esecutore dà a `esche` cinque minuti (gli altri comandi venti secondi); avviso in pagina, guida e changelog.
-- Scelta: si installa quando lo si sceglie dalla pagina, non a ogni installazione o aggiornamento (serve PyPI; chi non usa le esche non lo scarica). Se Riccardo lo vuole già pronto su tutte le installazioni, va chiamato da `scripts/install.sh` e dall'aggiornamento.
+- [x] Riccardo, 10/12: «Sì, installalo su tutte le installazioni». `scripts/update.sh` lo installa se manca (facoltativo come WinRM: un guasto dà un avviso e l'aggiornamento prosegue, tetto 5 minuti); `scripts/install.sh` lo installa da root. Nessuna esca si accende da sola. Ai clienti arriva con la prossima promozione su `main`.
 
 ## 2026-12-09 — Honeypot OpenCanary: soglie, blocco automatico, password, protocolli
 

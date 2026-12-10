@@ -25,9 +25,9 @@ parte, senza privilegi, e se le password provate si conservano (si accende in
 - **Fai rispondere OpenCanary / Torna al servizio di DA-IPAM**: sceglie chi fa le esche. Con OpenCanary le esche FTP,
   Telnet, SSH, MySQL, Desktop remoto e la pagina di login sono servizi finti più credibili; la condivisione Windows (SMB)
   resta al servizio di DA-IPAM. Solo con OpenCanary si accendono le altre nove: Git, Proxy web, SQL Server, Redis, VNC,
-  MongoDB e, su UDP, NTP, Telefonia (SIP) e TFTP. Tornando al servizio di DA-IPAM queste si spengono. OpenCanary si installa
-  da solo la prima volta che lo scegli e premi **Applica**: ci vogliono un paio di minuti e la macchina deve poter
-  scaricare da Internet (PyPI). Se non ci riesce, **Applica** lo dice e le esche restano com'erano;
+  MongoDB e, su UDP, NTP, Telefonia (SIP) e TFTP. Tornando al servizio di DA-IPAM queste si spengono. OpenCanary arriva
+  da solo con l'installazione o con un aggiornamento; se manca ancora si installa quando lo scegli e premi **Applica**
+  (un paio di minuti; la macchina deve poter scaricare da Internet, PyPI). Se non ci riesce, **Applica** lo dice e le esche restano com'erano;
 - **Risposte lente: sì / no**: sceglie se far aspettare chi scansiona (solo col servizio di DA-IPAM); un clic cambia la scelta;
 - **Applica**: rende vere le scelte. È spento finché non c'è niente da applicare.
 

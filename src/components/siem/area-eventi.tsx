@@ -191,7 +191,8 @@ function durata(s: number): string {
  * cliente tornavano su in 2-20 secondi; da guardare è il tunnel ancora giù da più di 5 minuti.
  */
 function TunnelTraSedi({ tunnel }: { tunnel: TunnelSdwan[] }) {
-  const ora = Date.now();
+  // L'ora si prende una volta, all'apertura: letta a ogni resa è una funzione impura (regola di lint di React).
+  const [ora] = useState(() => Date.now());
   return (
     <Pannello titolo="Tunnel tra sedi" conteggio={num(tunnel.length)} sottotitolo="Cadute dei tunnel SD-WAN nel periodo, con quanto sono durate. In cima quelli che non sono ancora tornati su." corpoClassName="p-0">
       <Table>

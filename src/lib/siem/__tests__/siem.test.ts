@@ -206,13 +206,20 @@ describe("area NDR ed EDR", () => {
   });
 });
 
+type CorpoConRilievi = {
+  aggs: {
+    importanti: { filter: { range: Record<string, { gte: number }> } };
+    tipi: { filters: { filters: Record<string, unknown> } };
+  };
+};
+
 describe("rilievi importanti e andamento per tipo", () => {
   it("la query chiede la soglia dell'area e un andamento per voce", () => {
     const a = areaPerId("ndr")!;
-    const c = corpoEventiArea({ gruppi: a.gruppi, dalle: "2026-12-01T00:00:00Z", voci: a.voci, passo: "day", soglia: a.soglia }) as any;
+    const c = corpoEventiArea({ gruppi: a.gruppi, dalle: "2026-12-01T00:00:00Z", voci: a.voci, passo: "day", soglia: a.soglia }) as unknown as CorpoConRilievi;
     assert.equal(c.aggs.importanti.filter.range["rule.level"].gte, 7);
     assert.deepEqual(Object.keys(c.aggs.tipi.filters.filters), a.voci.map((v) => v.id));
-    assert.equal(corpoEventiArea({ gruppi: ["x"], dalle: "now-1d" }).aggs && (corpoEventiArea({ gruppi: ["x"], dalle: "now-1d" }) as any).aggs.importanti.filter.range["rule.level"].gte, 10);
+    assert.equal((corpoEventiArea({ gruppi: ["x"], dalle: "now-1d" }) as unknown as CorpoConRilievi).aggs.importanti.filter.range["rule.level"].gte, 10);
   });
   it("legge rilievi e andamenti", () => {
     const r = leggiEventi({ hits: { total: { value: 0 }, hits: [] }, aggregations: {

@@ -148,3 +148,28 @@ describe("verifica", () => {
     for (const s of SEGRETI) assert.ok(!testo.includes(s));
   });
 });
+
+describe("verifica, voci con le colonne svuotate (09/12/2026)", () => {
+  it("una voce svuotata con i campi richiesti in DA-Link non è diversa; senza un campo richiesto lo dice", async () => {
+    const d = getTenantDb(T);
+    const idSsh = creaCredenzialeDb(d, { name: "Svuotata SSH", credential_type: "ssh", encrypted_username: encrypt("u"), encrypted_password: encrypt("pw-svuota-66") }).id;
+    const idSnmp = creaCredenzialeDb(d, { name: "Svuotata SNMP", credential_type: "snmp", encrypted_password: encrypt("comm-svuota-77") }).id;
+    try {
+      const ref = (id: number) => `clienti/${T.toLowerCase()}/da-ipam/svuotata-${id}`;
+      for (const id of [idSsh, idSnmp]) {
+        d.prepare("UPDATE credentials SET credential_ref = ?, encrypted_username = NULL, encrypted_password = NULL WHERE id = ?").run(ref(id), id);
+      }
+      for (const r of riferimenti()) if (r && !r.includes("svuotata")) store.voci.set(r, {});
+      store.voci.set(ref(idSsh), { username: "u" }); // manca la password
+      store.voci.set(ref(idSnmp), { password: "comm-svuota-77" });
+      const v = await verificaMigrazione({ store, tenants: tenant() });
+      const diverse = v.perTenant[0].diverse;
+      assert.ok(!diverse.some((x) => x.id === idSnmp), "la SNMP svuotata con la community in DA-Link è a posto");
+      const ssh = diverse.find((x) => x.id === idSsh);
+      assert.ok(ssh && /svuotate.*manca: password/.test(ssh.motivo), ssh?.motivo);
+      assert.ok(!JSON.stringify(v).includes("comm-svuota-77"));
+    } finally {
+      d.prepare("DELETE FROM credentials WHERE id IN (?, ?)").run(idSsh, idSnmp);
+    }
+  });
+});

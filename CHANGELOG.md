@@ -6,6 +6,12 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-10 — La verifica della migrazione accetta le voci svuotate
+
+### Corretto
+
+- `scripts/da-vault-migra-verso-dalink.ts --verifica` dava «valori diversi» ed usciva con errore per ogni voce con le colonne cifrate svuotate il 09/12, perché confrontava il kdbx con colonne vuote apposta: non serviva più come controllo. Ora una voce svuotata si controlla in DA-Link sui campi che il suo tipo richiede, e la verifica dice quale manca.
+
 ## 2026-12-10 — Esche: OpenCanary si installa da solo
 
 - Scegliendo «Fai rispondere OpenCanary» e premendo «Applica» su una macchina dove OpenCanary non c'è, DA-IPAM lo installa da sé (versione fissata, in `/opt/opencanary`) invece di rifiutarsi e chiedere un tecnico. Riccardo, 10/12: «fa in modo che venga installato automaticamente dentro di IPAM». Riccardo, stesso giorno: «installalo su tutte le installazioni». Lo mettono anche l'installatore e il primo aggiornamento che non lo trova, senza accendere nessuna esca; dove PyPI non si raggiunge l'aggiornamento prosegue con un avviso e si riprova al giro dopo. Se l'installazione non riesce le esche restano com'erano e il messaggio dice perché.

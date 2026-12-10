@@ -18,7 +18,8 @@
  */
 import type Database from "better-sqlite3";
 import { schemaVaultPresente } from "@/lib/db-tenant";
-import { campiVoceDb } from "@/lib/credentials/segreti";
+import { campiVoceDb, COLONNA_DEL_CAMPO, type CampoSegreto } from "@/lib/credentials/segreti";
+import { campiRichiesti, METODI_PER_TIPO, normalizzaTipo, type MetodoAccesso } from "@/lib/credentials/tipi";
 import { configurazioneDalink, sceltaBackendRemoto } from "./avvio";
 import { DaLinkStore } from "./dalink";
 import { ErroreVault, type OpzioniGet, type SecretStore, type StatoStore, type ValoreSegreto } from "./tipi";
@@ -196,6 +197,25 @@ export interface EsitoVerificaTenant {
   orfaniErrore: string | null;
 }
 
+function colonneSegreteVuote(riga: Record<string, unknown>): boolean {
+  return Object.values(COLONNA_DEL_CAMPO).every((col) => riga[col] == null || riga[col] === "");
+}
+
+/** I campi richiesti dal tipo e dal metodo della voce che il segreto non ha (o ha vuoti). Tipo sconosciuto: basta un campo pieno. */
+function campiMancanti(riga: Record<string, unknown>, v: ValoreSegreto): string[] {
+  const pieno = (campo: string): boolean => typeof v[campo] === "string" && v[campo].trim() !== "";
+  const tipo = normalizzaTipo(typeof riga.credential_type === "string" ? riga.credential_type : "");
+  if (!tipo) return Object.keys(v).some(pieno) ? [] : ["ogni campo"];
+  const metodo = (typeof riga.auth_method === "string" && riga.auth_method ? riga.auth_method : METODI_PER_TIPO[tipo][0]) as MetodoAccesso;
+  let richiesti: string[];
+  try {
+    richiesti = campiRichiesti(tipo, metodo, typeof riga.security_level === "string" ? riga.security_level : null);
+  } catch {
+    return Object.keys(v).some(pieno) ? [] : ["ogni campo"];
+  }
+  return richiesti.filter((c) => (c as CampoSegreto) in COLONNA_DEL_CAMPO && !pieno(c));
+}
+
 export async function verificaMigrazione(op: {
   store: SecretStore;
   tenants: TenantDaMigrare[];
@@ -218,6 +238,22 @@ export async function verificaMigrazione(op: {
         .all() as Array<{ id: number; name: string; credential_ref: string }>;
       for (const r of righe) {
         controllate += 1;
+        // Voce svuotata (09/12/2026: con il riferimento le colonne cifrate si vuotano, il kdbx è la sola copia): niente
+        // da confrontare, si controlla che DA-Link abbia i campi che il tipo richiede. Prima dava «valori diversi» per
+        // tutte, e la verifica non serviva più come controllo.
+        const riga = t.dbh.prepare("SELECT * FROM credentials WHERE id = ?").get(r.id) as Record<string, unknown>;
+        if (colonneSegreteVuote(riga)) {
+          try {
+            const v = await op.store.get(r.credential_ref);
+            const mancano = campiMancanti(riga, v);
+            if (mancano.length > 0) {
+              diverse.push({ id: r.id, nome: r.name, percorso: r.credential_ref, motivo: `colonne svuotate e in ${nomeBackend(op.store)} manca: ${mancano.join(", ")}` });
+            }
+          } catch (e) {
+            diverse.push({ id: r.id, nome: r.name, percorso: r.credential_ref, motivo: `colonne svuotate e ${messaggio(e)}` });
+          }
+          continue;
+        }
         const c = campiVoceDb(t.dbh, r.id, { ignoraRiferimento: true });
         if (!c.ok) {
           diverse.push({ id: r.id, nome: r.name, percorso: r.credential_ref, motivo: "la colonna non si legge" });

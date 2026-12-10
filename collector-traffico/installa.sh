@@ -94,7 +94,9 @@ apt-get install -y -q pmacct tcpdump python3 openssl curl nftables
 if [ "$PROFILO" = avanzato ]; then
   # Repository del progetto Zeek. La chiave in .asc: apt la legge senza gpg (che una Debian minima non ha).
   # Zeek gia' installato (anche in un'altra versione, in hold): non si tocca.
-  if dpkg -s zeek-lts-core >/dev/null 2>&1; then
+  # «Installato» vuol dire installato davvero: dopo una rimozione dpkg -s riesce ancora (stato «config-files») e Zeek
+  # non veniva rimesso (visto il 10/12 aggiornando una sonda da Debian 12 a 13).
+  if [ "$(dpkg-query -W -f='${db:Status-Status}' zeek-lts-core 2>/dev/null)" = installed ] && [ -x /opt/zeek/bin/zeek ]; then
     echo "Zeek gia' installato ($(dpkg-query -W -f='${Version}' zeek-lts-core)): non lo tocco."
   else
     echo "deb $ZEEK_REPO /" > /etc/apt/sources.list.d/zeek.list

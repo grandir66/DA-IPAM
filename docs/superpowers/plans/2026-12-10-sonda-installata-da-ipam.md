@@ -226,7 +226,7 @@ accesso». `CHANGELOG.md`, `TASKS.md`. Cancello completo una volta, in sottofond
 ### Mancante
 - **Strada «Debian già pronta»**: provata solo con l'IPAM finto, mai su una macchina vera.
 - VLAN da non copiare ed esportatori dei flussi: non usati nella prova vera (campi vuoti).
-- La VM 108 di prova e il suo collector sull'hub sono ancora lì: Riccardo decide se tenerli o toglierli.
+- (Chiuso il 10/12, Riccardo: «Sì, toglili») VM 108 di prova tolta da PX-NAS con la sua copia e i file dello script; collector di prova tolto dall'hub, invito compreso.
 - Rilascio su `main`: lo decide Riccardo.
 
 ### Scostamenti dal piano

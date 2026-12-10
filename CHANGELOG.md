@@ -6,6 +6,29 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-10 — La scheda di uno switch con molti MAC non ferma più il server
+
+- **Corretto**: aprendo la scheda di uno switch di centro (migliaia di MAC visti sulle porte) la lettura «MAC per porta» cercava l'ultimo giro di ogni fonte da capo per ogni riga e confrontava i MAC senza indici: su un'installazione con 170.000 righe costava 25-30 secondi, durante i quali tutto il programma restava fermo per chiunque. Ora l'ultimo giro si calcola una volta e nome e indirizzo si legano in memoria: 17 millisecondi sullo stesso database. Un MAC presente su due host non raddoppia più la riga.
+
+## 2026-12-10 — Il conto dei cambiamenti non ferma più ogni pagina
+
+- **Corretto**: il numero accanto ad «Apparati» nel menù si ricalcolava a ogni apertura di pagina rileggendo tutte le fonti dei cambiamenti. Su un'installazione con un database da 500 MB costava più di 2 secondi, durante i quali il server non rispondeva alle altre richieste della pagina (elenco degli apparati, mappa, moduli: tutte ferme per lo stesso tempo). Ora il conto vale un minuto per cliente e si azzera quando si preme «Visto».
+
+## 2026-12-10 — SIEM: Palo Alto diviso in famiglie, testo vero degli eventi, dettaglio al clic
+
+- Sul primo cliente con Palo Alto tutti gli eventi dicevano «Palo Alto SYSTEM: critical event.» e finivano in «Altri firewall»: la descrizione della regola di serie non dice cosa è successo. Ora Palo Alto ha le sue famiglie (minacce, accessi amministratori, configurazione, VPN, sistema, traffico), come Stormshield, e sotto la descrizione c'è il testo del firewall.
+- Sul cliente tutti quei «critical event.» erano tunnel SD-WAN delle sedi che cadono e tornano su in pochi secondi. Ora si leggono «Tunnel SD-WAN giù · sede» e hanno una famiglia loro. Un pannello mette in coppia ogni caduta col suo ritorno, ne dà la durata e mette in cima il tunnel rimasto giù, l'unico che va guardato.
+- Un clic su una riga di qualunque area apre il testo ricevuto da Wazuh e tutti i campi del decoder: prima non c'era modo di vederli dalla pagina.
+
+## 2026-12-10 — SIEM: agenti e CVE si ricalcolano dopo la sincronizzazione; gli errori hanno un nome
+
+- Dopo la prima sincronizzazione di un cliente appena collegato, la pagina SIEM mostrava «0 agenti, 0 CVE»: aveva in memoria per due minuti il conto fatto prima, e alla prima apertura dava ancora quello. Ora la sincronizzazione toglie dalla memoria quei due conti.
+- «Sincronizza ora» diceva «4 errori» senza dire quali, e gli errori non finivano nemmeno nel giornale. Ora la scheda Wazuh li elenca e il giornale li registra.
+
+## 2026-12-10 — Traffico: il gettone delle regole si mette dalla pagina
+
+- Chi registrava una sonda dalla pagina non poteva darle il gettone di scrittura, e quindi non poteva mandarle le regole di Suricata da IPAM (lo si faceva solo con uno script). Ora c'è il campo nel modulo e, per le sonde già registrate, la colonna «Regole da IPAM».
+
 ## 2026-12-10 — Collector 0.8.1: i flussi degli apparati non si scartano più
 
 - Sulla sonda che riceve i flussi di tre apparati ogni file da 5 minuti pesava 25-42 MB e superava il tetto di 24 MB: in sei ore ne erano stati scartati 72 su 72, e in IPAM gli apparati risultavano muti. Il tetto c'era perché leggere il file intero costava troppa memoria: ora si legge una riga alla volta (metà memoria) e il tetto è 56 MB.

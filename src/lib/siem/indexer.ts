@@ -5,6 +5,7 @@
  * Panoramica: una sola aggregazione (size 0) con un filtro per area; nessun documento scaricato.
  * Area: gli eventi più recenti dell'area (o di una sua voce), con filtro di livello e ricerca, più i primi agenti.
  */
+import { PREFISSO_TUNNEL_SDWAN, messaggioTunnel, riassuntoTunnel, type TunnelSdwan } from "./paloalto";
 import { filtroNotevoliStormshield } from "./stormshield";
 import { AREE_EVENTI, GRUPPI_STORMSHIELD, LIVELLO_NOTEVOLE, filtroNotevoli, type AreaSiem, type VoceArea } from "./aree";
 
@@ -135,6 +136,9 @@ export const CAMPI_EVENTO = [
   "data.eset.deviceDisplayName", "data.eset.networkCommunication.remoteIpAddress", "data.eset.objectName", "data.eset.displayName",
   // File server Synology (DTS, 05/12): utente, IP e percorso stanno sotto data.synology.
   "data.synology.user", "data.synology.srcip", "data.synology.path", "data.synology.action",
+  // Palo Alto (10/12): il testo vero sta nei campi del decoder, la descrizione della regola di serie è «critical event.».
+  "data.type", "data.description", "data.module", "data.event_id", "data.device_name", "data.fw_name",
+  "data.object", "data.command", "data.configuration_path", "data.result", "data.admin", "data.client",
 ];
 
 export const EVENTI_PER_PAGINA = 100;
@@ -162,6 +166,8 @@ export function corpoEventiArea(args: {
   importanti?: unknown | null;
   /** Conta per messaggio del firewall Stormshield (tabella dei tipi della famiglia, 09/12). */
   tipiStormshield?: boolean;
+  /** Coppie giù→su dei tunnel SD-WAN Palo Alto (area Firewall, 10/12). */
+  tunnelSdwan?: boolean;
 }): Agg {
   const filtri: unknown[] = [intervallo(args.dalle), { terms: { "rule.groups": [...args.gruppi] } }];
   if (args.filtroVoce) filtri.push(args.filtroVoce);
@@ -191,6 +197,9 @@ export function corpoEventiArea(args: {
         sorgenti: { cardinality: { field: "data.stormshield.srcip" } },
         esito: { terms: { field: "data.stormshield.action", size: 3 } },
       } } } } } : {}),
+      ...(args.tunnelSdwan ? { tunnel: { filter: { prefix: { "data.event_id": PREFISSO_TUNNEL_SDWAN } }, aggs: { per: { terms: { field: "data.object", size: 40 }, aggs: {
+        righe: { top_hits: { size: 100, sort: [{ timestamp: { order: "desc" } }], _source: ["timestamp", "data.event_id", "data.description", "data.device_name"] } },
+      } } } } } : {}),
       importanti: { filter: args.importanti ?? { range: { "rule.level": { gte: args.soglia ?? LIVELLO_NOTEVOLE } } }, aggs: { ultimi: { top_hits: { size: 8, sort: [{ timestamp: { order: "desc" } }], _source: CAMPI_EVENTO } } } },
       ...(args.voci?.length ? { tipi: { filters: { filters: Object.fromEntries(args.voci.map((v) => [v.id, filtroVoce(v)])) }, aggs: {
         tempo: { date_histogram: { field: "timestamp", fixed_interval: args.passo === "hour" ? "1h" : "1d", min_doc_count: 0, extended_bounds: { min: args.dalle, max: "now" } } },
@@ -218,6 +227,10 @@ export interface EventoSiem {
   utente: string | null;
   oggetto: string | null;
   tattiche: string[];
+  /** Testo vero dell'evento quando la descrizione della regola non lo dice (Palo Alto, 10/12). */
+  messaggio: string | null;
+  /** `_id` del documento nell'indexer, per il dettaglio al clic (10/12). */
+  id: string | null;
 }
 
 // ESET e LECS scrivono «null» come testo vero (08/12: «null» nella colonna Host): vale come campo vuoto.
@@ -235,7 +248,24 @@ function scendi(o: unknown, percorso: string): unknown {
   return cur;
 }
 
-export function eventoDaDocumento(src: Agg): EventoSiem {
+/**
+ * Il testo vero di un evento Palo Alto (10/12/2026): SYSTEM porta la descrizione del firewall, CONFIG il comando, il
+ * percorso e l'esito. Se coincide con la descrizione della regola non si ripete.
+ */
+function messaggioDi(s: (p: string) => string | null): string | null {
+  const tipo = s("data.type");
+  let m: string | null;
+  if (tipo === "CONFIG") m = [s("data.command"), s("data.configuration_path"), s("data.result") && `→ ${s("data.result")}`].filter(Boolean).join(" ") || null;
+  else m = s("data.description");
+  if (m) m = m.replace(/^"(.*)"$/, "$1").trim();
+  const evento = s("data.event_id");
+  if (tipo === "SYSTEM" && evento?.startsWith(PREFISSO_TUNNEL_SDWAN)) return messaggioTunnel(evento, s("data.description"), s("data.object"));
+  if (!m || m === s("rule.description")) return null;
+  const prima = [s("data.module"), s("data.event_id")].filter((x) => x && x !== "general").join(" · ");
+  return prima && tipo !== "CONFIG" ? `${prima}: ${m}` : m;
+}
+
+export function eventoDaDocumento(src: Agg, id: string | null = null): EventoSiem {
   const s = (p: string) => testo(scendi(src, p));
   const location = s("location");
   const cartella = [s("data.win.eventdata.shareName"), s("data.win.eventdata.relativeTargetName")].filter(Boolean).join("\\");
@@ -259,9 +289,11 @@ export function eventoDaDocumento(src: Agg): EventoSiem {
     agenteId: apparato ? null : s("agent.id"),
     agente: apparato ?? s("agent.name"),
     ip: s("data.srcip") ?? s("data.lecs.src_ip") ?? s("data.lecs.host") ?? ipEntita ?? s("data.eset.networkCommunication.remoteIpAddress") ?? s("data.synology.srcip") ?? s("data.win.eventdata.ipAddress") ?? s("data.office365.ClientIP") ?? (location && IPV4.test(location) && !LOCALE.test(location) ? location : null),
-    utente: s("data.srcuser") ?? s("data.dstuser") ?? s("data.synology.user") ?? s("data.win.eventdata.targetUserName") ?? s("data.office365.UserId") ?? s("data.win.eventdata.subjectUserName"),
-    oggetto: destinazione ?? s("data.lecs.entity_hostname") ?? (entita && !ipEntita ? entita : null) ?? s("data.eset.objectName") ?? s("data.eset.displayName") ?? s("syscheck.path") ?? s("data.synology.path") ?? (cartella || null) ?? s("data.win.eventdata.objectName") ?? s("data.office365.ObjectId") ?? s("data.url"),
+    utente: s("data.srcuser") ?? s("data.dstuser") ?? s("data.synology.user") ?? s("data.win.eventdata.targetUserName") ?? s("data.office365.UserId") ?? s("data.win.eventdata.subjectUserName") ?? s("data.admin"),
+    oggetto: destinazione ?? s("data.lecs.entity_hostname") ?? (entita && !ipEntita ? entita : null) ?? s("data.eset.objectName") ?? s("data.eset.displayName") ?? s("syscheck.path") ?? s("data.synology.path") ?? (cartella || null) ?? s("data.win.eventdata.objectName") ?? s("data.office365.ObjectId") ?? s("data.url") ?? s("data.device_name") ?? s("data.fw_name"),
     tattiche: Array.isArray(tattiche) ? tattiche.filter((t): t is string => typeof t === "string") : [],
+    messaggio: messaggioDi(s),
+    id,
   };
 }
 
@@ -277,20 +309,22 @@ export interface RisultatoEventi {
   tipi: Array<{ id: string; n: number; andamento: number[] }>;
   /** Per messaggio Stormshield (solo area Firewall): eventi, sorgenti distinte, passati e bloccati. */
   messaggi: Array<{ tipo: string; n: number; sorgenti: number; passati: number; bloccati: number }>;
+  /** Tunnel SD-WAN Palo Alto (solo area Firewall): prima quelli ancora giù, poi per cadute. */
+  tunnel: TunnelSdwan[];
 }
 
 export function leggiEventi(risposta: Agg): RisultatoEventi {
-  const hits = (risposta.hits ?? {}) as { total?: { value?: unknown } | number; hits?: Array<{ _source?: Agg }> };
+  const hits = (risposta.hits ?? {}) as { total?: { value?: unknown } | number; hits?: Array<{ _id?: string; _source?: Agg }> };
   const ag = (risposta.aggregations ?? {}) as Agg;
   return {
     totale: typeof hits.total === "number" ? hits.total : num(hits.total?.value),
-    eventi: (hits.hits ?? []).map((h) => eventoDaDocumento(h._source ?? {})),
+    eventi: (hits.hits ?? []).map((h) => eventoDaDocumento(h._source ?? {}, h._id ?? null)),
     agenti: agentiEApparati(ag),
     regole: secchi(ag.regole).map((b) => ({ nome: String(b.key), n: b.doc_count })),
     livelli: secchi(ag.livelli).map((b) => ({ id: String(b.key), n: b.doc_count })),
     importanti: {
       n: num((ag.importanti as Agg | undefined)?.doc_count),
-      eventi: ((((ag.importanti as Agg | undefined)?.ultimi as Agg | undefined)?.hits as { hits?: Array<{ _source?: Agg }> } | undefined)?.hits ?? []).map((h) => eventoDaDocumento(h._source ?? {})),
+      eventi: ((((ag.importanti as Agg | undefined)?.ultimi as Agg | undefined)?.hits as { hits?: Array<{ _id?: string; _source?: Agg }> } | undefined)?.hits ?? []).map((h) => eventoDaDocumento(h._source ?? {}, h._id ?? null)),
     },
     tipi: Object.entries((((ag.tipi as Agg | undefined)?.buckets) ?? {}) as Record<string, Agg>).map(([id, b]) => ({
       id, n: num(b.doc_count), andamento: secchi(b.tempo).map((x) => x.doc_count),
@@ -300,6 +334,9 @@ export function leggiEventi(risposta: Agg): RisultatoEventi {
       const esito = (k: string) => secchi(x.esito).find((e) => String(e.key) === k)?.doc_count ?? 0;
       return { tipo: String(b.key), n: b.doc_count, sorgenti: num((x.sorgenti as { value?: unknown } | undefined)?.value), passati: esito("pass"), bloccati: esito("block") };
     }),
+    tunnel: secchi(((ag.tunnel ?? {}) as Agg).per)
+      .map((b) => riassuntoTunnel(String(b.key), (((((b as unknown as Agg).righe as Agg | undefined)?.hits as { hits?: Array<{ _source?: Agg }> } | undefined)?.hits) ?? []).map((h) => (h._source ?? {}) as Parameters<typeof riassuntoTunnel>[1][number])))
+      .sort((a, b) => Number(!!b.giuDa) - Number(!!a.giuDa) || b.cadute - a.cadute),
   };
 }
 
@@ -330,3 +367,31 @@ export function areaHaDati(r: RiepilogoArea | undefined): boolean {
 }
 
 export type { AreaSiem };
+
+export interface DettaglioEvento {
+  testo: string | null;
+  decoder: string | null;
+  gruppi: string[];
+  campi: Array<[string, string]>;
+}
+
+/** Il dettaglio di un evento: testo ricevuto (al più 20.000 caratteri) e campi di `data` in piano (al più 200). */
+export function dettaglioEvento(doc: Agg): DettaglioEvento {
+  const campi: Array<[string, string]> = [];
+  const scorri = (o: unknown, prefisso: string) => {
+    if (campi.length >= 200 || o === null || o === undefined) return;
+    if (Array.isArray(o)) { campi.push([prefisso, o.map((x) => (typeof x === "object" ? JSON.stringify(x) : String(x))).join(", ").slice(0, 2000)]); return; }
+    if (typeof o === "object") { for (const [k, v] of Object.entries(o as Agg)) scorri(v, prefisso ? `${prefisso}.${k}` : k); return; }
+    const v = String(o);
+    if (v.trim() !== "") campi.push([prefisso, v.slice(0, 2000)]);
+  };
+  scorri(doc.data, "");
+  const testoRicevuto = testo(doc.full_log);
+  const gruppi = scendi(doc, "rule.groups");
+  return {
+    testo: testoRicevuto ? testoRicevuto.slice(0, 20_000) : null,
+    decoder: testo(scendi(doc, "decoder.name")),
+    gruppi: Array.isArray(gruppi) ? gruppi.filter((g): g is string => typeof g === "string") : [],
+    campi,
+  };
+}

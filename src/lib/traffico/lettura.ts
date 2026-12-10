@@ -157,8 +157,10 @@ export interface CollectorTraffico {
   versione_suricata: string | null;
   suricata_visti: number | null;
   suricata_persi: number | null;
+  /** C'è il gettone di scrittura (regole di Suricata da IPAM). Il gettone non esce mai. */
+  ha_scrittura?: boolean;
 }
-interface RigaCollectorDb extends Omit<CollectorTraffico, "attivo"> {
+interface RigaCollectorDb extends Omit<CollectorTraffico, "attivo" | "ha_scrittura"> {
   attivo: number;
   gettone_enc: string;
 }
@@ -180,8 +182,8 @@ function testoStato(v: unknown): string | null {
 }
 
 export function elencoCollector(): CollectorTraffico[] {
-  const righe = dbTraffico().prepare(`SELECT ${CAMPI} FROM traffico_collector ORDER BY nome, id`).all() as RigaCollectorDb[];
-  return righe.map((r) => ({ ...r, attivo: r.attivo === 1 }));
+  const righe = dbTraffico().prepare(`SELECT ${CAMPI}, gettone_scrittura_enc IS NOT NULL AS ha_scrittura FROM traffico_collector ORDER BY nome, id`).all() as (RigaCollectorDb & { ha_scrittura: number })[];
+  return righe.map((r) => ({ ...r, attivo: r.attivo === 1, ha_scrittura: r.ha_scrittura === 1 }));
 }
 
 export function contaCollectorAttivi(): number {

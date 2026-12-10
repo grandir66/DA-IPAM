@@ -4,6 +4,8 @@
 #           o:    bash /opt/collector-traffico/installa.sh --solo-flussi [nome]
 # --solo-flussi: nessuna scheda in mirror, niente Zeek né ascolto; il collector riceve solo NetFlow/IPFIX/sFlow
 # dagli apparati dichiarati in ESPORTATORI (collector.env). Per le sedi dove la copia del traffico non c'è.
+# --registra <url dell'invito>: a installazione finita la sonda si registra da sola in IPAM (registra-da-ipam.sh);
+# lo usa il comando generato dalla pagina «Traffico» di IPAM, con IPAM_PIN (impronta della chiave di IPAM) nell'ambiente.
 # Rilanciarlo aggiorna codice e servizi; gettone, certificato e archivio restano. Rilanciarlo con un altro
 # profilo cambia profilo senza toccare l'archivio (il cursore di IPAM non si rompe).
 # Profilo di serie: avanzato (Zeek), se la VM ha almeno 2 vCPU e 1900 MB; altrimenti leggero (pmacctd), e lo dice.
@@ -25,11 +27,14 @@ esac
 PROFILO=avanzato
 CHIESTO=""
 SOLO_FLUSSI=""
+REGISTRA=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --profilo) PROFILO="${2:-}"; CHIESTO=1; shift 2 ;;
     --profilo=*) PROFILO="${1#*=}"; CHIESTO=1; shift ;;
     --solo-flussi) SOLO_FLUSSI=1; shift ;;
+    --registra) REGISTRA="${2:-}"; shift 2 ;;
+    --registra=*) REGISTRA="${1#*=}"; shift ;;
     *) break ;;
   esac
 done
@@ -47,6 +52,15 @@ DATI=/var/lib/collector-traffico
 APP=/opt/collector-traffico
 
 [ "$(id -u)" = "0" ] || { echo "Va lanciato da root." >&2; exit 1; }
+if [ -n "$REGISTRA" ]; then
+  case "$REGISTRA" in https://*/api/traffico/sonde/invito/*) ;; *) echo "--registra vuole l'indirizzo dell'invito dato da IPAM." >&2; exit 1 ;; esac
+  [ -n "${IPAM_PIN:-}" ] || { echo "--registra vuole IPAM_PIN (l'impronta della chiave di IPAM) nell'ambiente." >&2; exit 1; }
+fi
+# Gli apparati che mandano flussi, dati da IPAM alla prima installazione: solo indirizzi e virgole.
+ESPORTATORI_INIZIALI="${ESPORTATORI_INIZIALI:-}"
+case "$ESPORTATORI_INIZIALI" in *[!0-9.,]*) echo "ESPORTATORI_INIZIALI: solo indirizzi IPv4 separati da virgola." >&2; exit 1 ;; esac
+FLUSSI_INIZIALI=no
+[ -z "$ESPORTATORI_INIZIALI" ] || FLUSSI_INIZIALI=netflow,sflow
 if [ -z "$SOLO_FLUSSI" ]; then
   [ -n "$SCHEDA" ] || { echo "Uso: bash $0 <scheda in mirror> [nome]   oppure   bash $0 --solo-flussi [nome]" >&2; exit 1; }
   [ -d "/sys/class/net/$SCHEDA" ] || { echo "La scheda $SCHEDA non esiste (ip -br link)." >&2; exit 1; }
@@ -152,7 +166,7 @@ rm -f "$DATI/regole/stato.json"
 if [ "$QUI" != "$APP" ]; then
   install -d "$APP"
   cp -R "$QUI/collector" "$QUI/zeek" "$QUI/suricata" "$APP/"
-  cp "$QUI"/*.conf "$QUI"/*.service "$QUI"/*.timer "$QUI"/*.path "$QUI/installa.sh" "$APP/"
+  cp "$QUI"/*.conf "$QUI"/*.service "$QUI"/*.timer "$QUI"/*.path "$QUI/installa.sh" "$QUI/registra-da-ipam.sh" "$APP/"
 fi
 find "$APP" -name __pycache__ -type d -prune -exec rm -rf {} +
 install -m 644 "$APP/pmacctd.conf" "$APP/nfacctd.conf" "$APP/sfacctd.conf" "$CONF/"
@@ -184,9 +198,9 @@ MIRROR_DOPPIO=0
 # Macchine che scandiscono la rete per mestiere (IPAM, Zabbix), separate da virgola: il loro traffico non si conta
 SONDE_NOTE=
 # Flussi esportati da router, firewall e switch: no | netflow (UDP 2055: NetFlow v5/v9 e IPFIX) | sflow (UDP 6343) | netflow,sflow
-FLUSSI=no
+FLUSSI=$FLUSSI_INIZIALI
 # Gli apparati ammessi a mandare flussi: indirizzi singoli separati da virgola. Vuoto = nessuno, e i ricevitori non partono.
-ESPORTATORI=
+ESPORTATORI=$ESPORTATORI_INIZIALI
 # avanzato = Zeek; leggero = pmacctd. Si cambia rilanciando installa.sh --profilo
 PROFILO=$PROFILO
 # 0 = resta sempre su Zeek: installa.sh e il sorvegliante non rimettono il profilo leggero
@@ -295,3 +309,9 @@ echo "Impronta SHA-256 del certificato (da dare a IPAM):"
 openssl x509 -in "$CONF/cert.pem" -noout -fingerprint -sha256 | cut -d= -f2
 echo "Il gettone sta in $CONF/gettone (non viene stampato)."
 echo "Il gettone di scrittura (regole di Suricata da IPAM) sta in $CONF/gettone-scrittura (non viene stampato)."
+
+# Dal comando generato da IPAM: la sonda si registra da sola (impronta e gettoni vanno a IPAM, mai a schermo).
+if [ -n "$REGISTRA" ]; then
+  echo
+  IPAM_PIN="$IPAM_PIN" bash "$APP/registra-da-ipam.sh" "$REGISTRA"
+fi

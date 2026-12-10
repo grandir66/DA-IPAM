@@ -26,7 +26,39 @@ ha ARP e IPv6 spenti.
 
 Solo libreria standard di Python: niente da installare oltre a `pmacct`, `tcpdump`, `python3`, `openssl`.
 
-## Installazione (Debian 12, da root)
+## Installazione dal comando di IPAM (10/12/2026)
+
+La via normale. In IPAM, pagina «Traffico» → «Fonti e controlli» → «Aggiungi una sonda»: si scelgono nome, indirizzo,
+gateway, VLAN da non copiare e apparati che mandano flussi, e IPAM dà **un comando solo**, che vale un'ora e si usa
+una volta:
+
+```bash
+curl -fsSk --pinnedpubkey 'sha256//<impronta della chiave di IPAM>' https://<ipam>/api/traffico/sonde/invito/<codice>/script | bash
+```
+
+- **Su un nodo Proxmox** (da root): lo script controlla (indirizzo libero, uscita verso Internet), sceglie id della VM,
+  storage e uplink, li stampa e fa **una domanda di conferma**; poi crea la VM (Debian 13, 2 vCPU, 4 GB, 16 GB, due
+  schede), mette la copia del traffico (`proxmox/collector-mirror.sh`), installa il collector dentro la VM e la sonda si
+  registra da sola in IPAM, gettone di scrittura compreso. Non tocca le VM che ci sono; se l'id o l'indirizzo sono già
+  usati si ferma.
+- **Su una Debian 12 o 13 già pronta** (da root, con l'indirizzo scritto in IPAM): chiede solo la scheda in copia.
+- Scelte da dare davanti a `bash` quando quelle trovate non vanno: `SI=1` (niente domanda), `VMID`, `STORAGE`,
+  `BRIDGE_VM` (il bridge da copiare), `BRIDGE_GESTIONE` e `VLAN_GESTIONE` (dove va la scheda di gestione, se il nodo
+  non ha un bridge nella rete della sonda), `DNS`, `SCHEDA` (Debian). Esempio: `curl … | BRIDGE_GESTIONE=vmbr1 VLAN_GESTIONE=20 bash`.
+- A ogni passo, e al primo errore, lo script lo dice a IPAM: la pagina mostra dov'è arrivato e perché si è fermato.
+  Un'installazione fallita a metà lascia il codice valido fino alla scadenza: sistemata la causa si rilancia lo stesso comando
+  (se la VM era già stata creata, prima va tolta: lo script dice come).
+- Lo script parla solo con l'IPAM che ha quella chiave pubblica. I gettoni vanno a IPAM da un file (`registra-da-ipam.sh`),
+  mai in un argomento né a schermo. Nella VM si entra dal nodo: `qm guest exec <id> -- <comando>`, o `ssh root@<indirizzo>`
+  con la chiave del nodo; il registro dell'installazione è `/var/log/installa-sonda.log`.
+- File: `proxmox/installa-da-ipam.sh` (il modello che IPAM riempie), `registra-da-ipam.sh`, `installa.sh --registra`.
+  Prova con un IPAM finto, senza creare niente: `bash collector-traffico/tests/prova-installa-da-ipam.sh`.
+
+Serve che IPAM trovi il suo certificato HTTPS, da cui legge l'impronta della chiave: quello del proxy delle appliance
+(`/opt/appliance-stack/nginx/cert/server.crt`), oppure `TLS_CERT`, oppure `IPAM_CERT_PUBBLICO` in `.env.local` per un
+proxy fatto a mano. Senza, il comando non si genera e la sonda si registra a mano come sotto.
+
+## Installazione a mano (Debian 12 o 13, da root)
 
 ```bash
 bash /opt/collector-traffico/installa.sh [--profilo avanzato|leggero] <scheda in mirror> [nome]

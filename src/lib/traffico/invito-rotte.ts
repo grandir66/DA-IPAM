@@ -43,12 +43,28 @@ function freno(req: Request): Response | null {
   return Response.json({ error: "Troppe richieste: riprova fra un minuto" }, { status: 429, headers: { ...INTESTAZIONI, "Retry-After": String(secondi) } });
 }
 
+/** Il certificato del proxy che sta davanti a IPAM sulle appliance e sull'hub (`appliance-nginx`, Deploy-Appliance). */
+export const CERT_DEL_PROXY = "/opt/appliance-stack/nginx/cert/server.crt";
+
+/**
+ * Il certificato che vede chi si collega a IPAM, nell'ordine: `TLS_CERT` (IPAM serve HTTPS da sé), `IPAM_CERT_PUBBLICO`
+ * (un proxy fatto a mano), il certificato del proxy delle appliance. Scoperto il 10/12/2026 alla prova vera: né l'hub
+ * né l'appliance di laboratorio hanno `TLS_CERT`, davanti c'è nginx col suo certificato, ed è quello che il nodo vede.
+ */
+function certificatoPubblico(): string | null {
+  for (const file of [process.env.TLS_CERT, process.env.IPAM_CERT_PUBBLICO, CERT_DEL_PROXY]) {
+    if (file && fs.existsSync(file)) return file;
+  }
+  return null;
+}
+
 /**
  * L'impronta della chiave pubblica di IPAM come la vuole `curl --pinnedpubkey` (SHA-256 del DER SPKI, in base64).
- * Null se IPAM non ha un certificato suo (`TLS_CERT`): senza, il comando non si genera.
+ * Si rilegge a ogni richiesta: un certificato rinnovato con una chiave nuova vale dal comando successivo.
+ * Null se IPAM non ha un certificato leggibile: senza, il comando non si genera.
  */
 export function improntaChiaveIpam(): string | null {
-  const file = process.env.TLS_CERT;
+  const file = certificatoPubblico();
   if (!file) return null;
   try {
     const der = new X509Certificate(fs.readFileSync(file)).publicKey.export({ type: "spki", format: "der" });
@@ -74,11 +90,17 @@ function codiceScritto(codice: string): string {
   return `${c.slice(0, 4)}-${c.slice(4, 8)}-${c.slice(8)}`;
 }
 
-/** Il comando da incollare sul nodo. Null se l'host non è scrivibile in un comando. */
+/**
+ * Il comando da incollare sul nodo. Null se l'host non è scrivibile in un comando.
+ * `-k` insieme a `--pinnedpubkey`: il certificato di IPAM è di solito autofirmato e curl, senza `-k`, lo rifiuterebbe
+ * prima ancora di guardare la chiave. Con `-k` la catena non si controlla ma la chiave pubblica sì, ed è lei che
+ * dice «questo è quell'IPAM»: a un server con un'altra chiave curl non manda e non scarica niente (provato in
+ * `collector-traffico/tests/prova-installa-da-ipam.sh`).
+ */
 export function comandoInvito(codice: string, host: string, pin: string): string | null {
   const h = hostValido(host);
   if (!h || !/^[A-Za-z0-9+/=]{40,50}$/.test(pin)) return null;
-  return `curl -fsS --pinnedpubkey 'sha256//${pin}' https://${h}/api/traffico/sonde/invito/${codiceScritto(codice)}/script | bash`;
+  return `curl -fsSk --pinnedpubkey 'sha256//${pin}' https://${h}/api/traffico/sonde/invito/${codiceScritto(codice)}/script | bash`;
 }
 
 /** Fra apici singoli per la shell. I valori sono già validati: questo è il secondo recinto. */

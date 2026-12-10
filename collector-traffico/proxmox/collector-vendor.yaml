@@ -2,5 +2,7 @@
 package_update: true
 packages:
   - qemu-guest-agent
+  - curl
+  - ca-certificates
 runcmd:
   - systemctl enable --now qemu-guest-agent

@@ -33,7 +33,7 @@ export async function GET() {
 
 /**
  * POST /api/traffico/sonde/inviti — crea l'invito e risponde `{ invito, comando }`. Il comando (col codice) esce
- * solo qui: non si può rileggere. Senza certificato di IPAM (`TLS_CERT`) il comando non si genera.
+ * solo qui: non si può rileggere. Senza un certificato di IPAM da cui leggere l'impronta il comando non si genera.
  */
 export async function POST(req: Request) {
   const s = await requireAdmin();
@@ -47,7 +47,7 @@ export async function POST(req: Request) {
     const host = hostRichiesta(req.headers);
     if (!pin || !host) {
       return NextResponse.json({
-        error: "IPAM non ha un certificato suo (TLS_CERT): il comando non si può generare. La sonda si registra a mano, più sotto.",
+        error: "IPAM non trova il suo certificato HTTPS: il comando non si può generare. La sonda si registra a mano, più sotto.",
       }, { status: 409 });
     }
     try {

@@ -8,6 +8,7 @@ import { TEST_DATA_DIR } from "@/lib/__tests__/support/data-dir-isolata";
 import { test, after, before } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
 import { closeTenantDb, deleteTenantDatabase, withTenant } from "@/lib/db-tenant";
 import { closeHubDb, createTenant } from "@/lib/db-hub";
@@ -15,7 +16,7 @@ import { dbTraffico, elencoCollector, type Lettore } from "@/lib/traffico/lettur
 import { ImprontaCambiata } from "@/lib/traffico/collector-client";
 import { annullaInvito, creaInvito, elencoInviti, type DatiInvito } from "@/lib/traffico/inviti";
 import { conInvito } from "@/lib/traffico/invito-tenant";
-import { comandoInvito, improntaChiaveIpam, registraSonda } from "@/lib/traffico/invito-rotte";
+import { CERT_DEL_PROXY, comandoInvito, improntaChiaveIpam, registraSonda } from "@/lib/traffico/invito-rotte";
 import { GET as getScript } from "@/app/api/traffico/sonde/invito/[codice]/script/route";
 import { GET as getPacchetto } from "@/app/api/traffico/sonde/invito/[codice]/pacchetto/route";
 import { POST as postPasso } from "@/app/api/traffico/sonde/invito/[codice]/passo/route";
@@ -74,7 +75,7 @@ test("l'impronta della chiave pubblica è quella che vuole curl --pinnedpubkey",
   const attesa = execFileSync("openssl", ["dgst", "-sha256", "-binary"], { input: der }).toString("base64");
   assert.equal(improntaChiaveIpam(), attesa);
   const comando = comandoInvito("ABCD-EFGH-JKLM", "ipam.example.test", attesa);
-  assert.equal(comando, `curl -fsS --pinnedpubkey 'sha256//${attesa}' https://ipam.example.test/api/traffico/sonde/invito/ABCD-EFGH-JKLM/script | bash`);
+  assert.equal(comando, `curl -fsSk --pinnedpubkey 'sha256//${attesa}' https://ipam.example.test/api/traffico/sonde/invito/ABCD-EFGH-JKLM/script | bash`);
   assert.equal(comandoInvito("ABCD-EFGH-JKLM", "ipam.example.test'; rm -rf /", attesa), null, "un host strano non entra nel comando");
 });
 
@@ -120,10 +121,18 @@ test("script: i dati dell'invito in testa, il passo 1 segnato, niente senza cert
   execFileSync("bash", ["-n"], { input: testo });
   assert.equal(invitoNel(invito.id).passo, 1);
 
+  // IPAM dietro un proxy: niente TLS_CERT, il certificato è quello del proxy
   delete process.env.TLS_CERT;
   try {
-    assert.equal((await getScript(richiesta("/s"), con(codice))).status, 404);
+    assert.equal(fs.existsSync(CERT_DEL_PROXY), false, "la prova non gira su un'appliance");
+    assert.equal((await getScript(richiesta("/s"), con(codice))).status, 404, "senza certificato niente script");
+    process.env.IPAM_CERT_PUBBLICO = CERT;
+    assert.equal((await getScript(richiesta("/s"), con(codice))).status, 200);
+    process.env.IPAM_CERT_PUBBLICO = path.join(TEST_DATA_DIR, "non-un-certificato.pem");
+    fs.writeFileSync(process.env.IPAM_CERT_PUBBLICO, "non è un certificato");
+    assert.equal(improntaChiaveIpam(), null);
   } finally {
+    delete process.env.IPAM_CERT_PUBBLICO;
     process.env.TLS_CERT = CERT;
   }
 });

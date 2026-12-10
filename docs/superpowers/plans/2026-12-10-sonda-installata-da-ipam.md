@@ -50,9 +50,9 @@ indirizzo, impronta e i due gettoni; IPAM la richiama sull'impronta dichiarata p
 | S1 | [x] | Inviti: tabella e funzioni | uno | — | prove verdi | `node --import tsx --test src/lib/traffico/__tests__/inviti.test.ts` |
 | S2 | [x] | Rotte aperte e registrazione | uno | S1 | prove verdi, percorso aperto solo dove detto | prove di rotta + `auth-config` |
 | S3 | [x] | Avanzamento dell'installazione | uno | S2 | la pagina legge i passi | prova di `passoInvito` |
-| S4 | [~] | Script per il nodo e per la Debian | uno | S2 | `bash -n`, prova a vuoto, prova vera su un nodo nostro | sonda nuova registrata da sola |
+| S4 | [x] | Script per il nodo e per la Debian | uno | S2 | `bash -n`, prova a vuoto, prova vera su un nodo nostro | sonda nuova registrata da sola |
 | S5 | [x] | Pagina: modulo, comando, avanzamento, elenco | uno | S1-S3 | resa a 1920 uguale alla tavola | schermata |
-| S6 | [ ] | Revisione del ramo, documenti, ADR | revisore | S1-S5 | rilievi chiusi | cancello completo una volta |
+| S6 | [x] | Revisione del ramo, documenti, ADR | revisore | S1-S5 | rilievi chiusi | cancello completo una volta |
 
 ### [x] Task 1 — Inviti: tabella e funzioni
 
@@ -133,7 +133,12 @@ un errore resta scritto accanto al passo in cui è nato. Un invito scaduto col p
 
 **Commit:** insieme al Task 2 o a sé.
 
-### [~] Task 4 — Script per il nodo e per la Debian
+### [x] Task 4 — Script per il nodo e per la Debian
+
+Verifica (10/12): prova con l'IPAM finto 22 controlli su 22; **prova vera sul nodo di laboratorio PX-NAS** con un
+invito creato sull'hub: il comando incollato (con `SI=1`) ha creato la VM 108 «sonda-prova-invito», l'ha installata
+e la sonda si è registrata da sola. Sull'hub: invito «finita», passo 5 di 5; collector nuovo con primo contatto
+entro 5 minuti, nessun errore, copertura 1.0, motore zeek. Niente copiato a mano.
 
 **File:** crea `collector-traffico/proxmox/installa-da-ipam.sh` (modello che la rotta `script` riempie),
 `collector-traffico/tests/prova-installa-da-ipam.sh`; modifica `collector-traffico/installa.sh` (opzione
@@ -176,7 +181,12 @@ Verifica (10/12): `npx tsc --noEmit` ed `eslint` puliti; pagina aperta in locale
 
 **Commit:** `Traffico: pagina «Aggiungi una sonda»`.
 
-### [ ] Task 6 — Revisione, documenti, rilascio su dev
+### [x] Task 6 — Revisione, documenti, rilascio su dev
+
+Verifica (10/12): revisione del ramo **approvata**, nessun difetto alto o medio, tre rilievi bassi scritti nelle
+Conseguenze dell'ADR 0047 (freno aggirabile solo saltando il proxy; `x-forwarded-host` creduto, innocuo perché il
+pin fa fallire la connessione; il codice resta nei registri d'accesso e nella VM, inerte dopo l'uso). ADR,
+`CONTEXT.md` §1, `CHANGELOG.md`, `TASKS.md` scritti. Cancello completo (`npm run lint && npx tsc --noEmit && npm run build`, col controllo del tracciamento): esito 0. Tutto su `dev`; `main` non toccato.
 
 Una revisione del ramo (agente `reviewer`) sulle rotte aperte: cosa esce senza sessione, il freno, la
 transazione, i log. ADR nuovo `docs/adr/0047-sonda-registrata-con-invito.md` (cosa diventa difficile: un invito
@@ -199,9 +209,33 @@ accesso». `CHANGELOG.md`, `TASKS.md`. Cancello completo una volta, in sottofond
   3. Prova vera del Task 4 su PX-NAS (`192.168.99.1`): guardato il 10/12, storage `local` ha già gli snippets, `/etc/collector-mirror.conf` non c'è, uplink di `vmbr0` = `nic1`, gateway e DNS `192.168.99.254`, indirizzo libero visto: `192.168.99.232` (ricontrollare). Hub e nodo si raggiungono nei due versi. L'invito si crea dall'hub con l'utenza di `~/.config/da-ipam/hub-utenza-scrittura.txt`.
   4. Task 6: revisore, ADR 0047, `CONTEXT.md` §1, `CHANGELOG.md`, `TASKS.md`, cancello completo una volta, Consuntivo.
   Nel worktree `node_modules` è un collegamento a quello del repo principale (non va in commit).
+- 10/12 — Ripreso. Tre cose scoperte pubblicando e provando sul vero: (1) la build dell'hub è morta per memoria
+  (14 GB): `existsSync`/`readFileSync` con percorso variabile scritti in `invito-rotte.ts` facevano tracciare a
+  Turbopack tutto il progetto, `data/` compresa; trappola già nota (`lib/percorsi.ts`), corretta passando dai suoi
+  aiuti (nuovo `leggiFile`); il `postbuild` locale l'avrebbe fermata, ma il cancello era previsto solo alla fine.
+  (2) L'immagine di Debian arriva con un reindirizzamento: mancava `-L`, lo script si è fermato da sé sull'impronta
+  prima di creare la VM. (3) L'hub rimanda gli aggiornamenti se ha un giro in corso o se si è aggiornato da meno di
+  due ore: usato «Aggiorna ora» (il segno in `data/`), solo a giri fermi.
 
 ## Consuntivo
 ### Fatto
+- Inviti a uso singolo, quattro rotte aperte dal solo codice, registrazione con richiamo sull'impronta, script per
+  nodo Proxmox e Debian pronta, pagina «Aggiungi una sonda», guida, ADR 0047. Tutto su `dev`.
+- Provato sul vero: una sonda nuova su PX-NAS (VM 108) registrata da sola sull'hub e letta al primo giro.
+
 ### Mancante
+- **Strada «Debian già pronta»**: provata solo con l'IPAM finto, mai su una macchina vera.
+- VLAN da non copiare ed esportatori dei flussi: non usati nella prova vera (campi vuoti).
+- La VM 108 di prova e il suo collector sull'hub sono ancora lì: Riccardo decide se tenerli o toglierli.
+- Rilascio su `main`: lo decide Riccardo.
+
 ### Scostamenti dal piano
+- L'impronta di IPAM si legge anche dal certificato del proxy, non solo da `TLS_CERT` (che hub e appliance non hanno).
+- Il comando usa `curl -k --pinnedpubkey`: col certificato autofirmato serve `-k`, la chiave resta verificata.
+- Tre correzioni dopo il primo push (vedi Registro): tracciamento della build, `-L` sull'immagine, più i rilasci.
+
 ### Consigli di sviluppo
+- Provare la strada Debian su una macchina vera prima di darla a un cliente.
+- Per i lavori che aggiungono letture di file sul server, lanciare la build locale prima del primo push: il controllo
+  del tracciamento c'è già, ma gira solo con la build.
+- Next.js 16.4.2 segnala alla build una vulnerabilità nota e chiede l'aggiornamento: da valutare a parte.

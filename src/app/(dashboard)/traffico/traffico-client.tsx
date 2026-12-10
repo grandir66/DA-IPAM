@@ -104,7 +104,7 @@ export function TrafficoClient({ iniziale, admin }: { iniziale: Dati; admin: boo
         <Vuoto
           titolo="Nessun collector registrato"
           testo="Il collector è la macchina che ascolta la copia del traffico dello switch. Finché non ce n'è uno, qui non arriva niente."
-          azione={admin ? <Button size="sm" onClick={() => setScheda("collector")}>Registra un collector</Button> : undefined}
+          azione={admin ? <Button size="sm" onClick={() => setScheda("collector")}>Aggiungi una sonda</Button> : undefined}
         />
       ) : (
         <TestataTraffico quadro={q} onElenco={admin ? () => setScheda("collector") : undefined} />

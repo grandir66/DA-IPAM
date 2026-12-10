@@ -2,7 +2,7 @@
 percorso: /traffico
 titolo: Traffico — chi parla con chi sulla rete, e cosa esce dall'abitudine
 versione: 0.9.1532
-aggiornata: 2026-12-08
+aggiornata: 2026-12-10
 ---
 
 ## A cosa serve
@@ -30,7 +30,7 @@ altrove: vedi le [parti comuni dell'interfaccia](../INTERFACCIA.md). Le immagini
 - La fascia **In apprendimento** elenca le reti che hanno meno di 14 giorni di storia e fino a quando: in quel
   periodo DA-IPAM impara chi parla con chi, e collegamenti e porte nuove non vengono segnalati. Il resto sì. Lo
   stesso vale per 14 giorni da quando un collector comincia a ricevere i flussi da un apparato.
-- Senza nessun collector compare **Nessun collector registrato**; un amministratore ha **Registra un collector**.
+- Senza nessun collector compare **Nessun collector registrato**; un amministratore ha **Aggiungi una sonda**.
 
 Le schede (si apre sulla prima); la riga sotto la fila dice a cosa serve quella scelta:
 
@@ -310,11 +310,24 @@ I collector leggono il nome utente di Kerberos, SMB e LDAP, mai le password.
 
 Gestisce le macchine che ascoltano il traffico e i controlli sul contenuto, rete per rete. Solo amministratori.
 
-**Collector**: l'elenco, con **Nome**, **Sede**, **Indirizzo**, **Ultimo contatto**, **Copertura** (quanta parte del
-traffico è riuscito a leggere), **Motore**, **Flussi dagli apparati** (✓ **Accesi** col protocollo e quanti apparati
-mandano, oppure ● **Spenti**), **Ultimo errore**, **Acceso** e **Azioni** (**Togli**). **Registra un
-collector** apre il modulo: nome, indirizzo, gettone e impronta del certificato, che stampa l'installazione del
-collector; **Prova e registra** verifica il collegamento e lo salva. La prima lettura parte entro 5 minuti.
+**Sonde** (i collector): l'elenco, con **Nome**, **Sede**, **Indirizzo**, **Ultimo contatto**, **Copertura** (quanta
+parte del traffico è riuscito a leggere), **Motore**, **Flussi dagli apparati** (✓ **Accesi** col protocollo e quanti
+apparati mandano, oppure ● **Spenti**), **Ultimo errore**, **Acceso** e **Azioni** (**Togli**).
+
+**Aggiungi una sonda** apre il modulo. Scegli dove si installa: su un **nodo Proxmox** (il comando crea la VM e mette
+la copia del traffico) o su una **Debian già pronta** (chiede solo la scheda in copia). Scrivi nome, indirizzo con
+maschera e gateway; sono facoltativi le VLAN da non copiare e gli apparati che manderanno i flussi. **Genera il
+comando** mostra un comando solo: **Copia il comando** e incollalo da root sul nodo o sulla Debian. Il codice dentro
+il comando vale un'ora e si usa una volta; **Annulla il codice** lo spegne subito. Il comando si vede solo quando si
+genera: se ricarichi la pagina senza averlo copiato, annulla il codice e generane uno nuovo.
+
+Sotto il comando c'è l'avanzamento in cinque passi, riletto ogni 5 secondi: ✓ **fatto**, ▲ **in corso**, ✕ **fermo
+qui** con l'errore scritto, – **da fare**. Nell'elenco la sonda compare subito come **in installazione**; quando si
+è registrata da sola diventa una riga normale e la prima lettura parte entro 5 minuti. Niente gettoni o impronte da
+copiare a mano.
+
+**Registra a mano**, in fondo, resta per una sonda già installata: nome, indirizzo, gettone e impronta del
+certificato, che stampa la sua installazione; **Prova e registra** verifica il collegamento e lo salva.
 
 ![Gli apparati che mandano i flussi](/manuale/traffico/apparati.png)
 
@@ -356,7 +369,7 @@ il valore. Qui si accendono anche gli **Accessi con nome utente**.
 
 ### Come si usa
 
-1. **Registra un collector** con i dati che stampa la sua installazione.
+1. **Aggiungi una sonda**, copia il comando e incollalo sul nodo: la sonda si installa e si registra da sola.
 2. Guarda **Ultimo contatto**, **Copertura** e **Ultimo errore**: dicono se sta ascoltando bene.
 3. Per un router o un firewall: **Collega un apparato**, copia i comandi, poi guarda che in **Apparati che mandano i
    flussi** compaia ✓ **Manda** (entro 10-15 minuti). ✕ **Non in inventario**: aggiungilo agli apparati.
@@ -368,5 +381,5 @@ DA-IPAM legge i collector ogni 5 minuti.
 
 ### Se è vuota
 
-**Nessun collector**: un collector si installa su una macchina che riceve la copia del traffico dallo switch, poi si
-registra qui.
+**Nessuna sonda**: **Aggiungi una sonda** dà il comando da incollare su un nodo Proxmox o su una Debian che riceve la
+copia del traffico dallo switch.

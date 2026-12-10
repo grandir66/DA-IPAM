@@ -18,6 +18,7 @@ import type { TipoControllo } from "@/lib/traffico/anomalie";
 import { fraseAnomalia, NOME_TIPO } from "@/lib/traffico/frasi";
 import type { CollectorTraffico } from "@/lib/traffico/lettura";
 import { InterruttoreAccessi } from "./accessi";
+import { AggiungiSonda, RigheInInstallazione, useInviti } from "./aggiungi-sonda";
 import type { ApparatoFlussi } from "@/lib/traffico/apparati";
 import { ApparatiFlussi, protocollo, type MikrotikInventario } from "./apparati-flussi";
 import { ElencoApprendimento } from "./testata";
@@ -55,6 +56,7 @@ export function CollectorEControlli({ onCambio, reti, fonti }: { onCambio: () =>
   const [errore, setErrore] = useState<string | null>(null);
   const [nuovo, setNuovo] = useState(VUOTO);
   const [aperto, setAperto] = useState(false);
+  const [aggiungi, setAggiungi] = useState(false);
   const [inInvio, setInInvio] = useState(false);
   // Il gettone di scrittura di un collector già registrato: quale riga è aperta e cosa si sta scrivendo.
   const [regoleDi, setRegoleDi] = useState<number | null>(null);
@@ -80,7 +82,9 @@ export function CollectorEControlli({ onCambio, reti, fonti }: { onCambio: () =>
 
   useEffect(() => { void carica(); }, [carica]);
 
-  const dopo = async () => { await carica(); onCambio(); };
+  const dopo = useCallback(async () => { await carica(); onCambio(); }, [carica, onCambio]);
+  // Sonde installate dal comando di IPAM: quando una si registra da sola, l'elenco si rilegge.
+  const inviti = useInviti(dopo);
 
   const registra = async () => {
     setInInvio(true);
@@ -144,27 +148,15 @@ export function CollectorEControlli({ onCambio, reti, fonti }: { onCambio: () =>
     <div className="space-y-4">
       <Pannello
         numero={1}
-        titolo="Collector"
+        titolo="Sonde"
         conteggio={collector.length}
-        sottotitolo="IPAM li legge ogni 5 minuti. Indirizzo, gettone e impronta li stampa l'installazione del collector. Il gettone delle regole serve solo per mandare le regole di Suricata da IPAM."
+        sottotitolo="IPAM le legge ogni 5 minuti. Una sonda nuova si aggiunge con un comando solo, da incollare sul nodo: si installa e si registra da sé."
         corpoClassName="p-0"
-        azioni={<Button size="sm" variant={aperto ? "outline" : "default"} onClick={() => setAperto((a) => !a)}>{aperto ? "Annulla" : "Registra un collector"}</Button>}
+        azioni={<Button size="sm" variant={aggiungi || inviti.comando ? "outline" : "default"} onClick={() => setAggiungi((a) => !a)}>{aggiungi ? "Chiudi" : "Aggiungi una sonda"}</Button>}
       >
-        {aperto && (
-          <div className="grid gap-2 border-b p-3 md:grid-cols-2 xl:grid-cols-7">
-            {campo("nome", "Nome (es. collector-sede)")}
-            {campo("sede", "Sede")}
-            {campo("url", "https://indirizzo:8477", "text", "font-mono")}
-            {campo("gettone", "Gettone", "password", "font-mono")}
-            {campo("gettone_scrittura", "Gettone delle regole (facoltativo)", "password", "font-mono")}
-            {campo("impronta", "Impronta SHA-256 del certificato", "text", "font-mono")}
-            <Button disabled={inInvio || !nuovo.nome || !nuovo.url || !nuovo.gettone || !nuovo.impronta} onClick={() => void registra()}>
-              {inInvio ? "Provo il collegamento…" : "Prova e registra"}
-            </Button>
-          </div>
-        )}
-        {collector.length === 0 ? (
-          <div className="p-3"><Vuoto titolo="Nessun collector" testo="Si installa con collector-traffico/installa.sh su una macchina con una scheda in copia dallo switch, poi si registra qui." /></div>
+        <AggiungiSonda stato={inviti} mostraModulo={aggiungi} onChiudi={() => setAggiungi(false)} />
+        {collector.length === 0 && !inviti.inviti.some((i) => i.stato === "aperto") ? (
+          <div className="p-3"><Vuoto titolo="Nessuna sonda" testo="«Aggiungi una sonda» dà il comando da incollare su un nodo Proxmox o su una Debian con una scheda in copia dallo switch." /></div>
         ) : (
           <Table>
             <TableHeader>
@@ -175,6 +167,7 @@ export function CollectorEControlli({ onCambio, reti, fonti }: { onCambio: () =>
               </TableRow>
             </TableHeader>
             <TableBody>
+              <RigheInInstallazione stato={inviti} colonne={11} />
               {collector.map((c) => (
                 <TableRow key={c.id}>
                   <TableCell className="font-semibold">{c.nome}</TableCell>
@@ -209,6 +202,23 @@ export function CollectorEControlli({ onCambio, reti, fonti }: { onCambio: () =>
             </TableBody>
           </Table>
         )}
+        <div className="border-t p-3">
+          <Button size="sm" variant="outline" aria-expanded={aperto} onClick={() => setAperto((a) => !a)}>{aperto ? "▾ Registra a mano" : "▸ Registra a mano"}</Button>
+          <span className="ml-2 text-[13px] text-muted-foreground">Per una sonda già installata: indirizzo, gettoni e impronta li stampa la sua installazione.</span>
+          {aperto && (
+            <div className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-7">
+              {campo("nome", "Nome (es. sonda-sede)")}
+              {campo("sede", "Sede")}
+              {campo("url", "https://indirizzo:8477", "text", "font-mono")}
+              {campo("gettone", "Gettone", "password", "font-mono")}
+              {campo("gettone_scrittura", "Gettone delle regole (facoltativo)", "password", "font-mono")}
+              {campo("impronta", "Impronta SHA-256 del certificato", "text", "font-mono")}
+              <Button variant="outline" disabled={inInvio || !nuovo.nome || !nuovo.url || !nuovo.gettone || !nuovo.impronta} onClick={() => void registra()}>
+                {inInvio ? "Provo il collegamento…" : "Prova e registra"}
+              </Button>
+            </div>
+          )}
+        </div>
       </Pannello>
 
       <ApparatiFlussi apparati={flussi.apparati} mikrotik={flussi.mikrotik} collector={collector} />

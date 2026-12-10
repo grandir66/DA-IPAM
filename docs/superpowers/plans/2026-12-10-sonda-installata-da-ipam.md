@@ -51,7 +51,7 @@ indirizzo, impronta e i due gettoni; IPAM la richiama sull'impronta dichiarata p
 | S2 | [x] | Rotte aperte e registrazione | uno | S1 | prove verdi, percorso aperto solo dove detto | prove di rotta + `auth-config` |
 | S3 | [x] | Avanzamento dell'installazione | uno | S2 | la pagina legge i passi | prova di `passoInvito` |
 | S4 | [~] | Script per il nodo e per la Debian | uno | S2 | `bash -n`, prova a vuoto, prova vera su un nodo nostro | sonda nuova registrata da sola |
-| S5 | [ ] | Pagina: modulo, comando, avanzamento, elenco | uno | S1-S3 | resa a 1920 uguale alla tavola | schermata |
+| S5 | [x] | Pagina: modulo, comando, avanzamento, elenco | uno | S1-S3 | resa a 1920 uguale alla tavola | schermata |
 | S6 | [ ] | Revisione del ramo, documenti, ADR | revisore | S1-S5 | rilievi chiusi | cancello completo una volta |
 
 ### [x] Task 1 — Inviti: tabella e funzioni
@@ -159,7 +159,7 @@ Su una Debian pronta lo script salta 2-4 e chiede solo la scheda in copia.
 
 **Commit:** `Collector: installazione dal comando di IPAM`.
 
-### [ ] Task 5 — Pagina
+### [x] Task 5 — Pagina
 
 **File:** crea `src/app/(dashboard)/traffico/aggiungi-sonda.tsx`; modifica
 `src/app/(dashboard)/traffico/collector-controlli.tsx` (il pannello «Collector» diventa «Sonde», il modulo a mano
@@ -172,6 +172,7 @@ Il codice si vede solo nella risposta alla creazione: ricaricando la pagina il c
 di annullare e rifare. Riccardo è daltonico: forma e parola, non colore.
 
 **Verifica:** `npx tsc --noEmit`; una schermata a 1920.
+Verifica (10/12): `npx tsc --noEmit` ed `eslint` puliti; pagina aperta in locale a 1920 con un'installazione di prova: modulo, comando generato, avanzamento a cinque passi e riga «in attesa del comando» nell'elenco si vedono come nella tavola.
 
 **Commit:** `Traffico: pagina «Aggiungi una sonda»`.
 

@@ -25,7 +25,10 @@ FERMO_DA_S = 5
 # 05/12: un file di flussi da 71 MB (picco dei firewall del 04/12 alle 09:02) superava il tetto di memoria del servizio
 # (256 MB): il processo moriva a ogni avvio sullo stesso file e per 16 ore non ha elaborato più niente. Un file più
 # grande di così si mette da parte in `scartati/`, si conta nello stato e si dice nel log; gli altri vanno avanti.
-FILE_MASSIMO_BYTE = 24 * 1024 * 1024
+# 10/12: il tetto di 24 MB scartava tutti i file della sonda che riceve tre apparati (25-42 MB l'uno, 72 su 72 in sei ore).
+# Ora il file si legge una riga alla volta: misurato su un file vero da 38 MB, 74 MB di picco invece di 149. A 56 MB
+# il picco resta sui 110 MB, dentro il tetto del servizio.
+FILE_MASSIMO_BYTE = 56 * 1024 * 1024
 _ORA_NEL_NOME = re.compile(r"(\d{8})-(\d{6})")
 
 
@@ -88,7 +91,7 @@ def giro(db, cartella_in: str, reti: list[str], doppio: bool, adesso: float | No
                       file=sys.stderr, flush=True)
                 continue
             with open(percorso, encoding="utf-8", errors="replace") as f:
-                righe = piega.da_pmacct(f.read())
+                righe = piega.da_pmacct(f)
             if fonte != "mirror" and any("apparato" in r for r in righe):
                 if esportatori is not None:
                     righe, rifiutate = apparati.solo_ammessi(righe, esportatori)

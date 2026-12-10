@@ -6,6 +6,10 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-10 — Collector 0.8.1: i flussi degli apparati non si scartano più
+
+- Sulla sonda che riceve i flussi di tre apparati ogni file da 5 minuti pesava 25-42 MB e superava il tetto di 24 MB: in sei ore ne erano stati scartati 72 su 72, e in IPAM gli apparati risultavano muti. Il tetto c'era perché leggere il file intero costava troppa memoria: ora si legge una riga alla volta (metà memoria) e il tetto è 56 MB.
+
 ## 2026-12-10 — Traffico: da dove arrivano i dati
 
 - **Pannello «Da dove arrivano i dati»** nella scheda «Fonti e controlli» (prima «Collector e controlli») e riquadro di testata con lo stesso nome (Riccardo, 10/12: «capire da dove arrivano i dati, sonde, ipfix/netflow»). Con sei sonde e gli apparati che mandano flussi non si capiva chi portava cosa: ora ogni fonte ha il suo volume, la quota sul totale e l'ultimo dato, e un pulsante apre il traffico raccolto da lei.

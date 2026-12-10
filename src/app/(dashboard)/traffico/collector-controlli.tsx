@@ -28,7 +28,7 @@ interface Controlli {
   spenti: { network_id: number; tipo: TipoControllo }[];
   reti: { id: number; nome: string; cidr: string }[];
 }
-const VUOTO = { nome: "", sede: "", url: "", gettone: "", impronta: "" };
+const VUOTO = { nome: "", sede: "", url: "", gettone: "", gettone_scrittura: "", impronta: "" };
 const JSON_TESTA = { "Content-Type": "application/json" };
 
 /** Colonna «Flussi dagli apparati» di un collector: accesi (con chi manda), spenti, o righe arrivate da chi non è dichiarato. */
@@ -56,6 +56,9 @@ export function CollectorEControlli({ onCambio, reti, fonti }: { onCambio: () =>
   const [nuovo, setNuovo] = useState(VUOTO);
   const [aperto, setAperto] = useState(false);
   const [inInvio, setInInvio] = useState(false);
+  // Il gettone di scrittura di un collector già registrato: quale riga è aperta e cosa si sta scrivendo.
+  const [regoleDi, setRegoleDi] = useState<number | null>(null);
+  const [gettoneRegole, setGettoneRegole] = useState("");
   const [rete, setRete] = useState<string>("");
   const [flussi, setFlussi] = useState<{ apparati: ApparatoFlussi[]; mikrotik: MikrotikInventario[] }>({ apparati: [], mikrotik: [] });
 
@@ -81,7 +84,7 @@ export function CollectorEControlli({ onCambio, reti, fonti }: { onCambio: () =>
 
   const registra = async () => {
     setInInvio(true);
-    const r = await fetchJson<{ id: number }>("/api/traffico/collector", { method: "POST", headers: JSON_TESTA, body: JSON.stringify(nuovo) });
+    const r = await fetchJson<{ id: number }>("/api/traffico/collector", { method: "POST", headers: JSON_TESTA, body: JSON.stringify({ ...nuovo, gettone_scrittura: nuovo.gettone_scrittura.trim() || undefined }) });
     setInInvio(false);
     if (!r.ok) { toast.error(r.message); return; }
     toast.success("Collector registrato: la prima lettura parte entro 5 minuti");
@@ -93,6 +96,15 @@ export function CollectorEControlli({ onCambio, reti, fonti }: { onCambio: () =>
   const accendi = async (c: CollectorTraffico, attivo: boolean) => {
     const r = await fetchJson<{ ok: boolean }>(`/api/traffico/collector/${c.id}`, { method: "PATCH", headers: JSON_TESTA, body: JSON.stringify({ attivo }) });
     if (!r.ok) { toast.error(r.message); return; }
+    await dopo();
+  };
+
+  const salvaGettoneRegole = async (c: CollectorTraffico) => {
+    const r = await fetchJson<{ ok: boolean }>(`/api/traffico/collector/${c.id}`, { method: "PATCH", headers: JSON_TESTA, body: JSON.stringify({ gettone_scrittura: gettoneRegole.trim() }) });
+    if (!r.ok) { toast.error(r.message); return; }
+    toast.success(`Gettone delle regole salvato per «${c.nome}»: ora le regole si inviano dalla pagina Regole`);
+    setRegoleDi(null);
+    setGettoneRegole("");
     await dopo();
   };
 
@@ -134,16 +146,17 @@ export function CollectorEControlli({ onCambio, reti, fonti }: { onCambio: () =>
         numero={1}
         titolo="Collector"
         conteggio={collector.length}
-        sottotitolo="IPAM li legge ogni 5 minuti. Indirizzo, gettone e impronta li stampa l'installazione del collector."
+        sottotitolo="IPAM li legge ogni 5 minuti. Indirizzo, gettone e impronta li stampa l'installazione del collector. Il gettone delle regole serve solo per mandare le regole di Suricata da IPAM."
         corpoClassName="p-0"
         azioni={<Button size="sm" variant={aperto ? "outline" : "default"} onClick={() => setAperto((a) => !a)}>{aperto ? "Annulla" : "Registra un collector"}</Button>}
       >
         {aperto && (
-          <div className="grid gap-2 border-b p-3 md:grid-cols-2 xl:grid-cols-6">
+          <div className="grid gap-2 border-b p-3 md:grid-cols-2 xl:grid-cols-7">
             {campo("nome", "Nome (es. collector-sede)")}
             {campo("sede", "Sede")}
             {campo("url", "https://indirizzo:8477", "text", "font-mono")}
             {campo("gettone", "Gettone", "password", "font-mono")}
+            {campo("gettone_scrittura", "Gettone delle regole (facoltativo)", "password", "font-mono")}
             {campo("impronta", "Impronta SHA-256 del certificato", "text", "font-mono")}
             <Button disabled={inInvio || !nuovo.nome || !nuovo.url || !nuovo.gettone || !nuovo.impronta} onClick={() => void registra()}>
               {inInvio ? "Provo il collegamento…" : "Prova e registra"}
@@ -157,7 +170,7 @@ export function CollectorEControlli({ onCambio, reti, fonti }: { onCambio: () =>
             <TableHeader>
               <TableRow>
                 <TableHead>Nome</TableHead><TableHead>Sede</TableHead><TableHead>Indirizzo</TableHead>
-                <TableHead>Ultimo contatto</TableHead><TableHead>Copertura</TableHead><TableHead>Motore</TableHead><TableHead>Flussi dagli apparati</TableHead><TableHead>Ultimo errore</TableHead>
+                <TableHead>Ultimo contatto</TableHead><TableHead>Copertura</TableHead><TableHead>Motore</TableHead><TableHead>Flussi dagli apparati</TableHead><TableHead>Regole da IPAM</TableHead><TableHead>Ultimo errore</TableHead>
                 <TableHead>Acceso</TableHead><TableHead className="text-right">Azioni</TableHead>
               </TableRow>
             </TableHeader>
@@ -174,6 +187,20 @@ export function CollectorEControlli({ onCambio, reti, fonti }: { onCambio: () =>
                     {c.freno === 1 && <span className="block text-[13px]">▲ fermo per il disco pieno</span>}
                   </TableCell>
                   <TableCell className="whitespace-normal"><FlussiDelCollector collector={c} apparati={flussi.apparati} /></TableCell>
+                  <TableCell className="whitespace-normal">
+                    {regoleDi === c.id ? (
+                      <span className="flex items-center gap-1.5">
+                        <Input type="password" autoComplete="off" autoFocus aria-label={`Gettone delle regole di ${c.nome}`} placeholder="Gettone delle regole" className="h-7 w-56 font-mono" value={gettoneRegole} onChange={(e) => setGettoneRegole(e.target.value)} />
+                        <Button size="sm" disabled={gettoneRegole.trim().length < 16} onClick={() => void salvaGettoneRegole(c)}>Salva</Button>
+                        <Button size="sm" variant="outline" onClick={() => { setRegoleDi(null); setGettoneRegole(""); }}>Annulla</Button>
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-1.5">
+                        <span className="text-[13px]">{c.ha_scrittura ? "✓ gettone presente" : "● manca il gettone"}</span>
+                        <Button size="sm" variant="outline" onClick={() => { setRegoleDi(c.id); setGettoneRegole(""); }}>{c.ha_scrittura ? "Cambia" : "Metti il gettone"}</Button>
+                      </span>
+                    )}
+                  </TableCell>
                   <TableCell className="max-w-sm whitespace-normal">{c.ultimo_errore ?? "—"}</TableCell>
                   <TableCell><Switch checked={c.attivo} aria-label={`Collector ${c.nome} acceso`} onCheckedChange={(v) => void accendi(c, v)} /></TableCell>
                   <TableCell className="text-right"><Button size="sm" variant="destructive" onClick={() => void togli(c)}>Togli</Button></TableCell>

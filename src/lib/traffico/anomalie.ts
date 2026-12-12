@@ -29,6 +29,7 @@ export const TIPI_FATTO = [
   "smb1", "tls_vecchio", "ntlm1", "nome_conteso", "impianto_scrittura", "dns_anomalo",
   "tls_certificato", "dns_esterno", "dns_errori", // tappa 6 (23/11)
   "password_ssh_provate", "sql_injection", // sonda avanzata, Task 6 (23/11): dagli avvisi di Zeek, gravità alta
+  "attacco_agenti_ia", // 12/12/2026: avvisi degli script Zeek di ThreatDefence, gravità media finché non sono tarati
 ] as const;
 export type TipoFatto = (typeof TIPI_FATTO)[number];
 /** Gli avvisi che nascono dalle identità lette dal collector (`identita.ts`): due MAC per un IP, MAC diverso da quello censito. */
@@ -154,7 +155,7 @@ export function volumeAnomalo(byteDelGiorno: number, giorniPrima: number[]): { m
 }
 
 /** Gravità dei fatti che non sono «alta». Un DNS che va fuori o un certificato autofirmato in casa sono comuni: bassa. */
-const GRAVITA_FATTO: Partial<Record<TipoFatto, 1 | 2>> = { tls_vecchio: 2, snmp_vecchio: 2, tls_certificato: 2, dns_esterno: 1, dns_errori: 1 };
+const GRAVITA_FATTO: Partial<Record<TipoFatto, 1 | 2>> = { tls_vecchio: 2, snmp_vecchio: 2, tls_certificato: 2, dns_esterno: 1, dns_errori: 1, attacco_agenti_ia: 2 };
 
 /** Dai fatti del collector alle anomalie. Conclamate: non aspettano l'apprendimento. */
 export function valutaFatti(ingresso: {

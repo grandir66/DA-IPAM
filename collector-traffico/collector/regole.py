@@ -37,7 +37,15 @@ from dataclasses import dataclass, field
 
 MAX_CORPO = 1024 * 1024
 FONTI_AMMESSE = ("et/open", "sslbl/ssl-fp-blacklist", "sslbl/ja3-fingerprints", "oisf/trafficid", "stamus/lateral",
-                 "ptrules/open")
+                 "ptrules/open", "threatdefence/agentic")
+# Fonti che NON stanno nell'indice di OISF (12/12/2026: threatdefence/agentic, regole sugli strumenti di attacco con agenti
+# IA, licenza MIT): `enable-source` non le trova. Si accendono con `add-source <nome> <url>` e si spengono con
+# `remove-source` (tolgono anche il file `.disabled`, così una riaccensione riparte pulita). L'indirizzo è fisso nel codice,
+# mai preso dal documento.
+FONTI_ESTERNE = {
+    "threatdefence/agentic":
+        "https://github.com/ThreatDefence/agentic-attack-detections/releases/latest/download/agentic-attack-detections.rules",
+}
 CHIAVI = frozenset(("versione", "home_net", "fonti", "spente", "accese", "soglie", "soppressioni", "nostre"))
 MAX_SPENTE = 5000
 MAX_SOGLIE = 2000
@@ -46,8 +54,8 @@ MAX_RETI = 1000
 SID_NOSTRI = (1_000_000, 1_999_999)
 
 # Tempi (secondi). Il caso peggiore di UNA richiesta: attesa del blocco (aggiorna-regole.sh lo tiene fino a ~900 s: scarica
-# 600 + prova 180 + riavvio 60) + elenco fonti + accensione di tutte e 6 le fonti + suricata-update + prova (-T -v)
-# + ripristino delle 6 fonti. Il riavvio (60) non si somma al ripristino: uno esclude l'altro.
+# 600 + prova 180 + riavvio 60) + elenco fonti + accensione di tutte e 7 le fonti + suricata-update + prova (-T -v)
+# + ripristino delle 7 fonti. Il riavvio (60) non si somma al ripristino: uno esclude l'altro.
 T_FONTE = 30
 T_UPDATE = 600
 T_PROVA = 180
@@ -579,8 +587,20 @@ def fonti_accese(esegui) -> set[str] | None:
     return fuori
 
 
+def comando_fonte(azione: str, fonte: str) -> list[str]:
+    """Il comando di suricata-update che accende (`enable-source`) o spegne (`disable-source`) una fonte. Per le fonti fuori
+    dall'indice di OISF (FONTI_ESTERNE) diventano `add-source --no-checksum <nome> <url>` e `remove-source <nome>`:
+    il rilascio su GitHub non pubblica un `.md5` accanto al file."""
+    url = FONTI_ESTERNE.get(fonte)
+    if url is None:
+        return [SURICATA_UPDATE, azione, fonte]
+    if azione == "enable-source":
+        return [SURICATA_UPDATE, "add-source", "--no-checksum", fonte, url]
+    return [SURICATA_UPDATE, "remove-source", fonte]
+
+
 def _cambia_fonte(esegui, azione: str, fonte: str) -> None:
-    r = _esegui(esegui, [SURICATA_UPDATE, azione, fonte], T_FONTE)
+    r = _esegui(esegui, comando_fonte(azione, fonte), T_FONTE)
     if r.returncode != 0:
         raise ErroreApplicazione(f"{azione} {fonte}: {_righe_errore((r.stdout or '') + (r.stderr or ''))}")
 

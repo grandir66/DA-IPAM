@@ -295,5 +295,21 @@ class Memoria(unittest.TestCase):
             shutil.rmtree(tmp)
 
 
+class AvvisiAgentiIA(unittest.TestCase):
+    """12/12/2026: gli avvisi degli script Zeek di ThreatDefence (zeek/agentic) diventano `attacco_agenti_ia`."""
+
+    def test_avviso_con_connessione(self):
+        avviso = {"ts": 1795438700.0, "note": "AgenticBehaviors::Model_API_From_Server", "src": CARICO, "dst": "151.101.2.132",
+                  "p": 443, "msg": "testo letto dalla rete", "sub": "api.example.com"}
+        fatti = za.traduci_fatti({"notice": [avviso]}, RETI)
+        self.assertEqual([(f["tipo"], f["client"], f["porta"], f["dettaglio"]) for f in fatti],
+                         [("attacco_agenti_ia", CARICO, 443, {"avviso": "AgenticBehaviors::Model_API_From_Server"})])
+
+    def test_un_modulo_che_non_e_di_threatdefence_non_passa(self):
+        for nota in ("Weird::Activity", "AgenticBehaviors::<script>", "HexStrike::" + "x" * 61):
+            avviso = {"ts": 1795438700.0, "note": nota, "src": CARICO, "dst": SIM, "p": 80}
+            self.assertEqual(za.traduci_fatti({"notice": [avviso]}, RETI), [], nota)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -35,6 +35,11 @@
 @load policy/protocols/http/detect-sql-injection
 @load policy/protocols/ssl/validate-certs
 @load misc/stats
+# Comportamenti degli strumenti di attacco con agenti IA (ThreatDefence, MIT: zeek/agentic/LICENSE e PROVENIENZA.txt).
+# Ogni controllo alza un avviso nel registro `notice` (gia' tenuto), che collector/zeek_adattatore.py traduce in
+# `attacco_agenti_ia`. Le reti dei server (AgenticBehaviors::server_nets) arrivano da SERVER_NETS in collector.env, nel
+# file che zeek-collector.service passa dopo questo (collector/zeek_reti.py). Il 12/12/2026.
+@load ./agentic
 
 redef LogAscii::use_json = T;
 redef Log::default_rotation_interval = 300 sec;
@@ -228,6 +233,21 @@ hook LDAP::log_policy(rec: LDAP::MessageInfo, id: Log::ID, filter: Log::Filter) 
 	# Zeek scrive "REDACTED" in `argument` solo per un bind semplice con password NON vuota (l'anonimo non e' una credenziale)
 	if ( rec?$opcode && rec$opcode == "bind simple" && rec?$argument )
 		rec$accesso_chiaro = T;
+	}
+
+# Gli avvisi degli script agentic mettono in `msg` e `sub` l'indirizzo chiesto (anche la query, dove puo' esserci una
+# password) e l'user agent: del fatto resta solo il nome dell'avviso, gli estremi e la porta.
+const moduli_agentic: set[string] = {
+	"AgenticBehaviors", "ARTEX", "AutoCVE", "Cairn", "CyberStrikeAI", "Hermes", "HexStrike", "LuaN1aoAgent",
+};
+
+hook Notice::log_policy(rec: Notice::Info, id: Log::ID, filter: Log::Filter) &priority=10
+	{
+	if ( split_string1(cat(rec$note), /::/)[0] in moduli_agentic )
+		{
+		delete rec$msg;
+		delete rec$sub;
+		}
 	}
 
 function togli(stream: Log::ID, campi: set[string])

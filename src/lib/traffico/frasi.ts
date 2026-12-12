@@ -35,6 +35,7 @@ export const NOME_TIPO: Record<TipoAnomalia, string> = {
   dns_errori: "DNS che non risponde",
   password_ssh_provate: "Password SSH provate",
   sql_injection: "Iniezione SQL",
+  attacco_agenti_ia: "Attacco con agenti IA",
   vlan_sbagliata: "VLAN sbagliata",
 };
 
@@ -149,6 +150,9 @@ export function fraseAnomalia(a: { tipo: TipoAnomalia; client: string; server: s
       return n !== null ? `Prova password SSH una dopo l'altra (${n} tentativi falliti)` : "Prova password SSH una dopo l'altra";
     }
     case "sql_injection": return "Manda richieste web con un'iniezione SQL";
+    // il nome dell'avviso è scritto dagli script Zeek di ThreatDefence (zeek/agentic), non letto dai pacchetti
+    case "attacco_agenti_ia": return typeof d.avviso === "string" && /^[A-Za-z0-9]+::[A-Za-z0-9_]{1,60}$/.test(d.avviso)
+      ? `Comportamento da strumento di attacco con agenti IA (${d.avviso})` : "Comportamento da strumento di attacco con agenti IA";
     case "dns_esterno": return "Chiede i nomi direttamente a un DNS fuori dalla rete";
     case "dns_errori": {
       const e = numero("errori") ?? 0;
@@ -208,6 +212,7 @@ export const NOME_FONTE_REGOLE: Record<string, string> = {
   "oisf/trafficid": "Riconoscimento dei programmi dal traffico",
   "stamus/lateral": "Movimenti laterali (Stamus)",
   "ptrules/open": "Regole aperte di Positive Technologies",
+  "threatdefence/agentic": "Strumenti di attacco con agenti IA (ThreatDefence)",
 };
 
 /** Come sta una firma rispetto alle scelte (pagina «Regole», «Cerca una firma»). */

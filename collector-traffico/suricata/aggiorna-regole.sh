@@ -7,6 +7,8 @@
 # serie disable.conf e modify.conf restano SEMPRE applicati (la riga drop/reject -> alert non si scavalca), le scelte si
 # sommano. suricata-update prende un solo file per tipo: si uniscono in una cartella di lavoro.
 # Un'applicazione alla volta: stesso flock dell'applicatore (collector.regole).
+# Le fonti fuori dall'indice di OISF (threatdefence/agentic) le aggiunge e le toglie collector.regole (add-source /
+# remove-source): una volta aggiunte, suricata-update qui sotto le scarica come le altre.
 set -euo pipefail
 
 CONF=/etc/collector-traffico/suricata

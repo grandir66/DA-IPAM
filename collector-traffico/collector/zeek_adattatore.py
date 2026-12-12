@@ -34,6 +34,10 @@ ORDINE_FATTI = ("ssl", "ftp", "http", "ldap", "snmp", "modbus", "notice")
 # Avvisi di Zeek che diventano fatti: solo questi, il resto si ignora (spec, «Dai registri di Zeek alle nostre tabelle»).
 _AVVISI = {"SSH::Password_Guessing": "password_ssh_provate", "HTTP::SQL_Injection_Attacker": "sql_injection",
            "SSL::Invalid_Server_Cert": "tls_certificato"}
+# Gli avvisi degli script di ThreatDefence (zeek/agentic, 12/12/2026): un tipo solo, il nome dell'avviso nel dettaglio.
+# Solo moduli e nomi in questa forma: il nome è scritto dagli script, non letto dai pacchetti.
+_AVVISO_AGENTI_IA = re.compile(r"(AgenticBehaviors|ARTEX|AutoCVE|Cairn|CyberStrikeAI|Hermes|HexStrike|LuaN1aoAgent)::[A-Za-z0-9_]{1,60}",
+                               re.ASCII)
 _CONNESSIONI_NEL_TESTO = re.compile(r"seen in (\d+) connections")
 UNA_VOLTA_OGNI_S = 3600    # lo stesso fatto fra gli stessi due host, una volta l'ora (come `ascolto`)
 _TLS_VECCHIO = {"SSLv2": "più vecchia", "SSLv3": "SSL 3.0", "TLSv10": "TLS 1.0"}  # stesse soglie di controlli.saluto_tls
@@ -305,6 +309,8 @@ def _fatti_di(registro: str, r: dict) -> list[tuple[str, dict]]:
         if cosa:
             return [("impianto_scrittura", {"protocollo": "modbus", "cosa": cosa})]
     if registro == "notice":
+        if _AVVISO_AGENTI_IA.fullmatch(str(r.get("note", ""))):
+            return [("attacco_agenti_ia", {"avviso": str(r["note"])})]
         tipo = _AVVISI.get(str(r.get("note", "")))
         if tipo == "password_ssh_provate":
             m = _CONNESSIONI_NEL_TESTO.search(str(r.get("msg", "")))
@@ -351,6 +357,8 @@ def _estremi_fatto(registro: str, tipo: str, r: dict) -> tuple[str, str, int] | 
         return ("", str(server), int(porta)) if server else None
     if registro == "notice":
         porta = {"password_ssh_provate": 22, "sql_injection": 80}.get(tipo, 0)
+        if tipo == "attacco_agenti_ia":   # gli script di ThreatDefence alzano l'avviso con la connessione: la porta c'è
+            porta = int(r.get("p") or 0)
         return (str(r["src"]), str(r.get("dst") or ""), porta) if r.get("src") else None
     return str(r["id.orig_h"]), str(r["id.resp_h"]), int(r.get("id.resp_p", 0) or 0)
 

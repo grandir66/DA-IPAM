@@ -649,5 +649,58 @@ class Firme(unittest.TestCase):
         db.close()
 
 
+class FakeEsterne(Fake):
+    """Il doppio di sopra, più `add-source`/`remove-source` (le fonti fuori dall'indice di OISF)."""
+
+    def __call__(self, comando, **kw):
+        if os.path.basename(comando[0]) == "suricata-update" and comando[1] in ("add-source", "remove-source"):
+            assert kw.get("shell") is False
+            self.chiamate.append(comando)
+            if comando[1] == "add-source":
+                self.accese.append(comando[-2])
+            else:
+                self.accese.remove(comando[2])
+            return subprocess.CompletedProcess(comando, 0, "", "")
+        return super().__call__(comando, **kw)
+
+
+class FonteEsterna(unittest.TestCase):
+    """12/12/2026: settima fonte `threatdefence/agentic`, fuori dall'indice di OISF: `enable-source` non la troverebbe."""
+    setUp = Applica.setUp
+    tearDown = Applica.tearDown
+    chiedi = Applica.chiedi
+    URL = regole.FONTI_ESTERNE["threatdefence/agentic"]
+
+    def test_ammessa_e_con_indirizzo_fisso(self):
+        self.assertIn("threatdefence/agentic", regole.FONTI_AMMESSE)
+        self.assertEqual(regole.valida(buono(fonti=["et/open", "threatdefence/agentic"])), [])
+        self.assertTrue(self.URL.startswith("https://github.com/ThreatDefence/agentic-attack-detections/releases/"))
+        self.assertEqual(regole.comando_fonte("enable-source", "et/open"), [regole.SURICATA_UPDATE, "enable-source", "et/open"])
+
+    def test_si_accende_con_add_source(self):
+        self.chiedi(buono(versione=4, fonti=["et/open", "threatdefence/agentic"]))
+        fake = FakeEsterne(self.p.file_regole, uscita_prova="1 rules successfully loaded, 0 rules failed", accese=["et/open"])
+        regole.applica(self.p, fake)
+        self.assertIn([regole.SURICATA_UPDATE, "add-source", "--no-checksum", "threatdefence/agentic", self.URL], fake.chiamate)
+        self.assertNotIn([regole.SURICATA_UPDATE, "enable-source", "threatdefence/agentic"], fake.chiamate)
+        self.assertEqual(sorted(fake.accese), ["et/open", "threatdefence/agentic"])
+
+    def test_si_spegne_con_remove_source(self):
+        self.chiedi(buono(versione=4, fonti=["et/open"]))
+        fake = FakeEsterne(self.p.file_regole, uscita_prova="1 rules successfully loaded, 0 rules failed",
+                           accese=["et/open", "threatdefence/agentic"])
+        regole.applica(self.p, fake)
+        self.assertIn([regole.SURICATA_UPDATE, "remove-source", "threatdefence/agentic"], fake.chiamate)
+        self.assertEqual(fake.accese, ["et/open"])
+
+    def test_prova_che_fallisce_la_toglie_di_nuovo(self):
+        self.chiedi(buono(versione=4, fonti=["et/open", "threatdefence/agentic"]))
+        fake = FakeEsterne(self.p.file_regole, prova_ok=False, uscita_prova="<Error> -- regola rotta", accese=["et/open"])
+        regole.applica(self.p, fake)
+        self.assertEqual(fake.accese, ["et/open"])
+        self.assertIn([regole.SURICATA_UPDATE, "remove-source", "threatdefence/agentic"], fake.chiamate)
+        self.assertEqual(fake.riavvii(), [])
+
+
 if __name__ == "__main__":
     unittest.main()

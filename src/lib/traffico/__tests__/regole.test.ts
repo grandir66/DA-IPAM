@@ -14,6 +14,8 @@ import type { CollectorAccesso, RispostaCollector } from "@/lib/traffico/collect
 import { collectorPut, CollectorErrore } from "@/lib/traffico/collector-client";
 import { aggiornaStatoRegole, documentoPerCollector, elencoFirme, inviaRegole, leggiScelte, salvaScelte, statoRegole, validaScelte, type Scelte } from "@/lib/traffico/regole";
 
+import { SCELTE_DI_SERIE } from "@/lib/traffico/regole";
+
 const T = "TRAFFREG0912";
 after(() => { closeTenantDb(T); deleteTenantDatabase(T); closeHubDb(); });
 
@@ -26,6 +28,11 @@ const buono = () => ({
   nostre: ['alert tcp any any -> any 4444 (msg:"prova"; sid:1000001; rev:1;)'],
 });
 const scelteBuone = (): Scelte => { const { versione, ...s } = buono(); void versione; return s as Scelte; };
+
+test("threatdefence/agentic (12/12/2026): fonte ammessa come le altre, ma spenta di serie", () => {
+  assert.deepEqual(validaScelte({ ...buono(), fonti: ["et/open", "threatdefence/agentic"] }), []);
+  assert.equal(SCELTE_DI_SERIE.fonti.includes("threatdefence/agentic"), false);
+});
 
 test("validaScelte: il documento buono passa, ogni motivo di rifiuto del collector si vede", () => {
   assert.deepEqual(validaScelte(buono()), []);

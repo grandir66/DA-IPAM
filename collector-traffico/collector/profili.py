@@ -13,10 +13,12 @@ TIPI = (
     "tls_certificato", "dns_esterno", "dns_errori",
     # sonda avanzata, Task 6 (23/11): dagli avvisi di Zeek, solo nel profilo avanzato
     "password_ssh_provate", "sql_injection",
+    # 12/12/2026: gli avvisi degli script Zeek di ThreatDefence (strumenti di attacco con agenti IA)
+    "attacco_agenti_ia",
 )
 
 # Tipi che sa fare solo Zeek: nel profilo leggero non li fa nessuno (dichiarato, non dimenticato).
-SOLO_ZEEK: frozenset[str] = frozenset({"password_ssh_provate", "sql_injection"})
+SOLO_ZEEK: frozenset[str] = frozenset({"password_ssh_provate", "sql_injection", "attacco_agenti_ia"})
 
 # Visti nei registri del banco del PX-NAS (23/11/2026): ftp (accesso_chiaro), http (accesso_basic), snmp (versione,
 # comunita_nota), ssl (versione), modbus (funzione), ldap (opcode del bind). smb1 e ntlm1: Zeek li distingue

@@ -13,9 +13,13 @@ ExecCondition=/bin/sh -c 'test "${PROFILO}" = avanzato && test ! -e /var/lib/col
 ExecStartPre=/bin/sh -c 'test -n "${MIRROR_IF}"'
 ExecStartPre=/sbin/sysctl -q -w net.ipv6.conf.${MIRROR_IF}.disable_ipv6=1
 ExecStartPre=/sbin/ip link set dev ${MIRROR_IF} arp off promisc on up
+# Le reti dei server per gli script di ThreatDefence (zeek/agentic): SERVER_NETS diventa una `redef` in un file di root
+# (/run/collector-zeek), non nella cartella dei registri, che e' scrivibile da collector. Si lancia da /opt (di root).
+RuntimeDirectory=collector-zeek
+ExecStartPre=/bin/sh -c 'cd /opt/collector-traffico && exec /usr/bin/python3 -m collector.zeek_reti /run/collector-zeek/agentic-reti.zeek'
 WorkingDirectory=/var/lib/collector-traffico/zeek
 # Senza zeekctl: un processo, registri JSON chiusi ogni 5 minuti (sonda.zeek), tradotti e cancellati da collector-traffico.
-ExecStart=/opt/zeek/bin/zeek -C -i ${MIRROR_IF} /opt/collector-traffico/zeek/sonda.zeek
+ExecStart=/opt/zeek/bin/zeek -C -i ${MIRROR_IF} /opt/collector-traffico/zeek/sonda.zeek /run/collector-zeek/agentic-reti.zeek
 # I registri li legge e li cancella l'utente collector (proprietario della cartella).
 UMask=0022
 Restart=on-failure

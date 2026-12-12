@@ -197,6 +197,8 @@ RETI_INTERNE=
 MIRROR_DOPPIO=0
 # Macchine che scandiscono la rete per mestiere (IPAM, Zabbix), separate da virgola: il loro traffico non si conta
 SONDE_NOTE=
+# Reti dei server (es. 192.168.10.0/24), separate da virgola: i controlli sui server degli script Zeek agentic. Vuoto = spenti
+SERVER_NETS=
 # Flussi esportati da router, firewall e switch: no | netflow (UDP 2055: NetFlow v5/v9 e IPFIX) | sflow (UDP 6343) | netflow,sflow
 FLUSSI=$FLUSSI_INIZIALI
 # Gli apparati ammessi a mandare flussi: indirizzi singoli separati da virgola. Vuoto = nessuno, e i ricevitori non partono.
@@ -220,6 +222,7 @@ else
   fi
   grep -q '^ESPORTATORI=' "$CONF/collector.env" || printf '# Gli apparati ammessi a mandare flussi (indirizzi separati da virgola). Vuoto = nessuno\nESPORTATORI=\n' >> "$CONF/collector.env"
   grep -q '^SONDE_NOTE=' "$CONF/collector.env" || printf '# Macchine che scandiscono la rete per mestiere (IPAM, Zabbix), separate da virgola\nSONDE_NOTE=\n' >> "$CONF/collector.env"
+  grep -q '^SERVER_NETS=' "$CONF/collector.env" || printf '# Reti dei server (es. 192.168.10.0/24), separate da virgola: i controlli sui server degli script Zeek agentic. Vuoto = spenti\nSERVER_NETS=\n' >> "$CONF/collector.env"
   # un archivio di prima della tappa 7: la riga si aggiunge spenta; un valore già scritto non si tocca mai
   grep -q '^ACCESSI=' "$CONF/collector.env" || printf '# ZONA ROSSA: 1 = legge i nomi utente degli accessi. Spento di serie\nACCESSI=0\n' >> "$CONF/collector.env"
   # SURICATA: la riga si aggiunge col valore calcolato; un valore gia' scritto non si tocca (tranne un 1 che qui non regge)

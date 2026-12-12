@@ -6,6 +6,13 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-12 — Collector: regole e script sugli attacchi con agenti IA (ThreatDefence)
+
+### Aggiunto
+
+- Settima fonte di regole di Suricata, `threatdefence/agentic` (Agentic Attack Detections, MIT): riconosce gli strumenti di attacco guidati da agenti IA, che le fonti di prima non coprono. Non sta nell'indice di OISF, quindi l'applicatore la aggiunge con `suricata-update add-source` (indirizzo fisso nel codice) e la toglie con `remove-source`; è spenta di serie e si accende dalla pagina «Regole» come le altre.
+- Profilo avanzato: gli script Zeek di comportamento dello stesso progetto, copiati in `collector-traffico/zeek/agentic/` con licenza e provenienza, caricati da `sonda.zeek`. I loro avvisi diventano il controllo «Attacco con agenti IA» (gravità media finché non sono tarati); di `msg` e `sub` non resta niente su disco, perché possono portare l'indirizzo chiesto con la query. Le reti dei server vengono da `SERVER_NETS` in `collector.env` (vuoto = i controlli sui server restano spenti), scritte all'avvio di Zeek in un file di root da `collector/zeek_reti.py`: la costante degli script non si cambia con `getenv` come `SONDE_NOTE`.
+
 ## 2026-12-10 — Un solo aggiornamento per volta, anche lanciato a mano
 
 ### Corretto

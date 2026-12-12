@@ -1,0 +1,5 @@
+Script Zeek di comportamento di Agentic Attack Detections (ThreatDefence Pty Ltd e collaboratori), licenza MIT: vedi LICENSE.
+Fonte: https://github.com/ThreatDefence/agentic-attack-detections, cartella behaviors/zeek/agentic-behaviors/
+Copiati senza modifiche il 12/12/2026 dal commit a14be114e20d2db1f616f41167d8b87bd3670a74.
+Li carica ../sonda.zeek; le reti dei server (AgenticBehaviors::server_nets) vengono da SERVER_NETS in collector.env
+attraverso collector/zeek_reti.py. Per aggiornarli: ricopiare la cartella dal repository e cambiare commit e data qui sopra.

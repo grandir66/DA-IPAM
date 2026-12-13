@@ -46,6 +46,7 @@ import {
   BookOpen,
   ShieldCheck,
   Earth,
+  Flame,
   MonitorSmartphone,
   ExternalLink,
   Bug,
@@ -210,6 +211,8 @@ const sicurezzaSubItems: readonly SubItem[] = [
   { href: "/scans", label: "Scansioni", icon: Scan },
   // Esposizione verso internet (Riccardo, 01/12/2026): voce a sé, per tutti i router e firewall insieme, non nella scheda.
   { href: "/esposizione", label: "Esposizione", icon: Earth },
+  // «Falle del momento» (Riccardo, 13/12/2026, tavola approvata): i server esposti alle vulnerabilità sfruttate adesso.
+  { href: "/falle", label: "Falle del momento", icon: Flame },
   // «Honeypot» (Riccardo, 01/12/2026: «anche se è inglese è più chiaro»; prima «Esche e tentativi»): qui resta chi prova a entrare. Il resto di Protezione (ADR 0041) riguarda
   // l'installazione e sta in fondo al menu, accanto a Impostazioni e Config.
   { href: "/protezione/tentativi", label: "Honeypot", icon: Footprints },
@@ -672,7 +675,7 @@ export function Sidebar() {
   const [trafficoOpen, setTrafficoOpen] = useState(() => suPagina(trafficoSubItems));
   const [dominioOpen, setDominioOpen] = useState(() => suPagina(dominioSubItems));
   const [sicurezzaOpen, setSicurezzaOpen] = useState(() =>
-    ["/vulnerabilities", "/scans", "/protezione/esche", "/protezione/tentativi", "/esposizione"].some((h) => pathname.startsWith(h))
+    ["/vulnerabilities", "/scans", "/falle", "/protezione/esche", "/protezione/tentativi", "/esposizione"].some((h) => pathname.startsWith(h))
   );
   const [vaOpen, setVaOpen] = useState(() => pathname.startsWith(VA_SCANSIONI) || pathname === VA_CONFIGURAZIONE);
   const [esetOpen, setEsetOpen] = useState(() => pathname.startsWith("/eset"));

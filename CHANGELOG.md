@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-13 — Pagina «Falle del momento»
+
+### Aggiunto
+- Sicurezza › Falle del momento (`/falle`): i server esposti alle vulnerabilità sfruttate in queste settimane, dai servizi già visti dalle sonde e dal sistema operativo degli host. Server IIS (NemesIIS, IIS2Bleed, OWA), PHP (PHP2Shell), Tomcat (Java4Shell), FortiManager, e tutti i Windows 2012 e 2012 R2 (■ senza patch). Gli altri restano ▲ da verificare: da fuori le patch non si vedono. Perché: Riccardo vuole controlli mirati sulle falle del momento, non solo le esche (tavola del 13/12).
+
 ## 2026-12-13 — Esche mirate sulle vulnerabilità recenti (NemesIIS, PHP2Shell, Java4Shell)
 
 ### Aggiunto

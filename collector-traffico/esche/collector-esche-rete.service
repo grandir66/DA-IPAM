@@ -1,0 +1,13 @@
+[Unit]
+Description=Sonda: indirizzi esca nelle VLAN e porte portate alle esche
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/collector-traffico/esche/esche-rete.sh applica
+ExecStop=/opt/collector-traffico/esche/esche-rete.sh togli
+
+[Install]
+WantedBy=multi-user.target

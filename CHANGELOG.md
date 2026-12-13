@@ -6,6 +6,12 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-13 — Sonda esche, separata da DA-IPAM
+
+### Aggiunto
+- Ruolo «esche» della sonda di traffico (`collector-traffico/esche/`): `installa-esche.sh <scheda in trunk>` mette il servizio delle esche (lo stesso dell'appliance, copia controllata da una prova) e, da `/etc/collector-esche.conf`, un indirizzo esca per VLAN (802.1q), senza gateway né rotte, con le porte vere (22, 80, 445, 3389…) portate alle esche solo su quegli indirizzi. Perché: Riccardo vuole le esche su macchine a sé, distribuibili su più VLAN, non legate all'appliance (13/12).
+- Il collector porta gli eventi delle esche in archivio e li dà con `GET /v1/esche` (cursore); IPAM li legge nel giro del traffico e li scrive nel registro dei tentativi con `dove` = sonda e indirizzo esca toccato. Il servizio delle esche registra anche l'indirizzo toccato (`locale`).
+
 ## 2026-12-13 — Pagina «Falle del momento»
 
 ### Aggiunto

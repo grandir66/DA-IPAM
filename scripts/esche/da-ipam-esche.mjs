@@ -207,6 +207,9 @@ DIALOGHI.java = dialogoWeb("java");
 export function servi(nome, socket, { chiave, lente, scrivi, adesso = () => new Date() }) {
   const dialogo = DIALOGHI[nome];
   const evento = { il: adesso().toISOString(), esca: nome, porta: ESCHE[nome].porta, indirizzo: String(socket.remoteAddress ?? "").replace(/^::ffff:/, ""), tentativi: 0 };
+  // Sulla sonda esche (13/12/2026) ogni VLAN ha il suo indirizzo esca: `locale` dice quale è stato toccato.
+  // Sulla sonda nftables fa un dnat verso lo stesso indirizzo (esche-rete.sh), quindi qui c'è l'indirizzo toccato.
+  evento.locale = String(socket.localAddress ?? "").replace(/^::ffff:/, "");
   let ricevuti = 0;
   let chiusa = false;
   let coda = Buffer.alloc(0);

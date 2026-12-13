@@ -22,6 +22,8 @@ export interface Tentativo {
   porta?: number;
   /** Con che programma ha provato, se l'esca lo dice: la versione del client SSH, lo User-Agent (09/12/2026). */
   cliente?: string;
+  /** Dove è successo, se non su questa macchina: «sonda DA-COLLECTOR-PX01 · 192.0.2.50» (esche della sonda, 13/12/2026). */
+  dove?: string;
   /** Cosa è successo, in due parole: «password sbagliata», «utente inesistente», «scartato». */
   cosa: string;
 }

@@ -169,6 +169,8 @@ export function assicuraTabelleTraffico(db: Database.Database): void {
   if (!colonne.includes("cursore_nomi_ip")) db.exec("ALTER TABLE traffico_collector ADD COLUMN cursore_nomi_ip INTEGER NOT NULL DEFAULT 0");
   if (!colonne.includes("cursore_connessioni")) db.exec("ALTER TABLE traffico_collector ADD COLUMN cursore_connessioni INTEGER NOT NULL DEFAULT 0");
   if (!colonne.includes("cursore_accessi")) db.exec("ALTER TABLE traffico_collector ADD COLUMN cursore_accessi INTEGER NOT NULL DEFAULT 0");
+  // Esche della sonda (13/12/2026): cursore di /v1/esche.
+  if (!colonne.includes("cursore_esche")) db.exec("ALTER TABLE traffico_collector ADD COLUMN cursore_esche INTEGER NOT NULL DEFAULT 0");
   // Flussi dagli apparati (01/12): cursore di /v1/apparati e righe che il collector ha rifiutato (apparati non dichiarati).
   if (!colonne.includes("cursore_apparati")) db.exec("ALTER TABLE traffico_collector ADD COLUMN cursore_apparati INTEGER NOT NULL DEFAULT 0");
   if (!colonne.includes("cursore_nat")) db.exec("ALTER TABLE traffico_collector ADD COLUMN cursore_nat INTEGER NOT NULL DEFAULT 0");

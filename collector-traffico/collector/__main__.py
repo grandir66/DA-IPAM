@@ -17,7 +17,7 @@ import sys
 import threading
 import time
 
-from . import api, apparati, archivio, eve_adattatore, piega, regole, zeek_adattatore
+from . import api, apparati, archivio, esche, eve_adattatore, piega, regole, zeek_adattatore
 
 OGNI_S = 30
 # Un file più giovane di così può essere ancora in scrittura da parte di pmacct.
@@ -242,6 +242,13 @@ def main() -> int:
                                     esportatori=esportatori, solo_fonti=flussi)
             else:
                 scritte = giro(db, cartella_in, reti, doppio, tetto_esterni=tetto_esterni, sonde=sonde, esportatori=esportatori)
+            # Le esche (ruolo «esche», 13/12/2026): giro a sé, un guasto lì non ferma il resto.
+            cartella_esche = os.environ.get("CARTELLA_ESCHE", "/var/lib/da-ipam-esche")
+            if os.environ.get("ESCHE", "0") == "1" and os.path.isdir(cartella_esche):
+                try:
+                    esche.gira(db, cartella_esche)
+                except Exception as e:
+                    print(f"collector: giro delle esche fallito ({type(e).__name__})", file=sys.stderr, flush=True)
             # Gli avvisi di Suricata hanno il loro giro: un guasto lì non ferma Zeek e le coppie.
             if profilo == "avanzato" and os.environ.get("SURICATA", "0") == "1" and os.path.isdir(cartella_suricata):
                 try:
@@ -277,6 +284,7 @@ def main() -> int:
                     archivio.metti_stato(db, "pacchetti_persi", c[1])
             if time.time() - ultimo_sfoltimento > 3600:
                 archivio.sfoltisci(db, 7)
+                esche.sfoltisci(db)
                 ultimo_sfoltimento = time.time()
         except Exception as e:  # il giro dopo riprova: il servizio non deve morire per un file storto
             print(f"collector: giro fallito ({type(e).__name__})", file=sys.stderr, flush=True)

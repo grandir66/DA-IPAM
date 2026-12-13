@@ -1,0 +1,24 @@
+[Unit]
+Description=Sonda: esche (finti servizi che registrano chi prova a entrare)
+After=network-online.target collector-esche-rete.service
+Wants=network-online.target collector-esche-rete.service
+
+[Service]
+User=esche
+Group=esche
+Environment=ESCHE_CONF=/etc/collector-esche.conf
+Environment=ESCHE_STATO=/var/lib/da-ipam-esche
+ExecStart=/usr/bin/node /opt/collector-traffico/esche/da-ipam-esche.mjs
+Restart=on-failure
+RestartSec=5
+MemoryMax=192M
+StateDirectory=da-ipam-esche
+StateDirectoryMode=0750
+UMask=0027
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

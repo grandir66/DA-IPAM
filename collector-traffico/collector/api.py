@@ -19,7 +19,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-from . import VERSIONE, archivio, regole, riservati
+from . import VERSIONE, archivio, esche, regole, riservati
 
 PORTA = 8477
 # Tutte con la stessa forma: ?dopo=<seq>&limite=<1..1000> → {righe, ultimo_seq, altri, buco}
@@ -31,7 +31,8 @@ LETTURE = {"/v1/coppie": archivio.leggi_coppie, "/v1/fatti": archivio.leggi_fatt
            "/v1/nat": archivio.leggi_nat,  # traduzioni NAT raccontate dagli apparati (uscita e pubblicazioni)
            "/v1/firme": archivio.leggi_firme,  # le firme di Suricata (da suricata.rules), con accesa/spenta
            "/v1/avvisi": archivio.leggi_avvisi,  # avvisi di Suricata per firma e coppia (vuota senza Suricata)
-           "/v1/accessi": archivio.leggi_accessi,  # vuota finché sul collector ACCESSI non è 1
+           "/v1/accessi": archivio.leggi_accessi,
+           "/v1/esche": esche.leggi,  # contatti con le esche della sonda (ruolo «esche»); vuota senza  # vuota finché sul collector ACCESSI non è 1
            "/v1/riservati": archivio.leggi_riservati}  # valori CIFRATI; vuota senza la chiave del cliente (S7)
 
 

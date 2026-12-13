@@ -19,6 +19,8 @@ import { calcolaVolumi, fontiInApprendimento, creaRegistratore, creaRegistratore
 import { GIORNI_IDENTITA, identitaValida, type IdentitaCollector } from "./identita";
 import { registraNomiIp, sfoltisciEsterni, type EsternoCollector, type NomeIpCollector } from "./esterno";
 import { registraConnessioni, sfoltisciConnessioni, type ConnessioneCollector } from "./connessioni";
+import { scriviTentativi } from "@/lib/protezione/tentativi";
+import { tentativiDaSonda, type EscaSonda } from "./esche-sonda";
 import { accessiAccesi, registraAccessi, sfoltisciAccessi, type AccessoCollector } from "./accessi";
 import { ripulisciRumore, rumoreDiSonda } from "./sonde";
 import { aggiornaStatoRegoleCon } from "./regole";
@@ -367,7 +369,7 @@ function scriviPagina(d: Database.Database, collectorId: number, p: PaginaCoppie
  * senza l'ascolto (versione vecchia) risponde 404: non è un errore, non c'è niente da leggere.
  */
 async function leggiFattiENomi(
-  d: Database.Database, leggi: Lettore, accesso: CollectorAccesso, c: { id: number; cursore_fatti: number; cursore_nomi: number; cursore_identita: number; cursore_esterni: number; cursore_nomi_ip: number; cursore_connessioni: number; cursore_accessi: number; cursore_apparati: number; cursore_nat: number },
+  d: Database.Database, leggi: Lettore, accesso: CollectorAccesso, c: { id: number; cursore_fatti: number; cursore_nomi: number; cursore_identita: number; cursore_esterni: number; cursore_nomi_ip: number; cursore_connessioni: number; cursore_accessi: number; cursore_apparati: number; cursore_nat: number; cursore_esche?: number; nome?: string },
   registraFatti: (d: Database.Database, fatti: FattoCollector[]) => void,
   registraIdentita: (d: Database.Database, collectorId: number, righe: IdentitaCollector[]) => void,
   registraEsterni: (d: Database.Database, collectorId: number, righe: EsternoCollector[]) => void,
@@ -472,6 +474,14 @@ async function leggiFattiENomi(
       d.prepare("UPDATE traffico_collector SET cursore_accessi = ? WHERE id = ?").run(p.ultimo_seq, c.id);
     });
   }
+  // Le esche della sonda (ruolo «esche», 13/12/2026): ogni contatto entra nel registro dei tentativi come quelli
+  // delle esche dell'appliance, con la sonda e l'indirizzo esca toccato in `dove`. Una sonda senza il ruolo dà
+  // pagine vuote, una vecchia 404: niente da leggere. Il file si scrive prima del cursore: un guasto fra i due
+  // ripete al più una pagina, non la perde.
+  await aPagine<EscaSonda>("/v1/esche", c.cursore_esche ?? 0, (p) => {
+    scriviTentativi(tentativiDaSonda(p.righe, c.nome ?? `sonda ${c.id}`));
+    d.prepare("UPDATE traffico_collector SET cursore_esche = ? WHERE id = ?").run(p.ultimo_seq, c.id);
+  });
 }
 
 /**
@@ -626,8 +636,8 @@ export async function sincronizzaTraffico(
 ): Promise<{ collector: number; righe: number; errori: number }> {
   const d = dbTraffico();
   ripulisciRumore(d, sonde);
-  const attivi = d.prepare("SELECT id, url, gettone_enc, impronta, cursore_coppie, cursore_fatti, cursore_nomi, cursore_identita, cursore_esterni, cursore_nomi_ip, cursore_connessioni, cursore_accessi, cursore_apparati, cursore_nat, cursore_avvisi, cursore_firme, cursore_riservati FROM traffico_collector WHERE attivo = 1 ORDER BY id").all() as
-    { id: number; cursore_riservati: number; cursore_avvisi: number; cursore_firme: number; cursore_apparati: number; cursore_nat: number; url: string; gettone_enc: string; impronta: string; cursore_coppie: number; cursore_fatti: number; cursore_nomi: number; cursore_identita: number; cursore_esterni: number; cursore_nomi_ip: number; cursore_connessioni: number; cursore_accessi: number }[];
+  const attivi = d.prepare("SELECT id, nome, cursore_esche, url, gettone_enc, impronta, cursore_coppie, cursore_fatti, cursore_nomi, cursore_identita, cursore_esterni, cursore_nomi_ip, cursore_connessioni, cursore_accessi, cursore_apparati, cursore_nat, cursore_avvisi, cursore_firme, cursore_riservati FROM traffico_collector WHERE attivo = 1 ORDER BY id").all() as
+    { id: number; nome: string; cursore_esche: number; cursore_riservati: number; cursore_avvisi: number; cursore_firme: number; cursore_apparati: number; cursore_nat: number; url: string; gettone_enc: string; impronta: string; cursore_coppie: number; cursore_fatti: number; cursore_nomi: number; cursore_identita: number; cursore_esterni: number; cursore_nomi_ip: number; cursore_connessioni: number; cursore_accessi: number }[];
   const esito = { collector: attivi.length, righe: 0, errori: 0 };
   if (attivi.length === 0) {
     await fineGiroRiservati(d, scrittori);

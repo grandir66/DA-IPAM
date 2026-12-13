@@ -29,12 +29,16 @@ CONF
   chmod 644 "$CONF_ESCHE"
 fi
 chmod 755 "$APP/esche/esche-rete.sh"
-install -m 644 "$APP/esche/collector-esche.service" "$APP/esche/collector-esche-rete.service" /etc/systemd/system/
+install -m 644 "$APP/esche/collector-esche.service" "$APP/esche/collector-esche-rete.service" \
+  "$APP/esche/collector-esche-applica.service" "$APP/esche/collector-esche-applica.path" /etc/systemd/system/
+# La cartella della richiesta: la scrive l'API (utente collector), la legge l'applicatore (root).
+install -d -o collector -g collector -m 750 /var/lib/collector-traffico/esche
 mkdir -p /etc/systemd/system/collector-traffico.service.d
 printf '[Service]\nSupplementaryGroups=esche\n' > /etc/systemd/system/collector-traffico.service.d/esche.conf
 grep -q '^ESCHE=' "$ENV" && sed -i 's/^ESCHE=.*/ESCHE=1/' "$ENV" || echo 'ESCHE=1' >> "$ENV"
 systemctl daemon-reload
 systemctl enable -q collector-esche-rete.service collector-esche.service
+systemctl enable -q --now collector-esche-applica.path
 systemctl restart collector-esche-rete.service collector-esche.service collector-traffico.service
 echo "Esche installate. Indirizzi in $CONF_ESCHE (nessuno ancora se non ne hai scritti); stato:"
 systemctl is-active collector-esche-rete.service collector-esche.service collector-traffico.service

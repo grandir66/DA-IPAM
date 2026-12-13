@@ -105,6 +105,8 @@ export interface Aggregato {
   /** I nomi provati, al più cinque. */
   utenti: string[];
   porte: number[];
+  /** Dove ha provato: «questa appliance» o «sonda X · indirizzo esca» (13/12/2026); al più quattro. */
+  dove: string[];
 }
 
 /** Una riga per strada e indirizzo, la più recente in cima. */
@@ -114,7 +116,7 @@ export function aggrega(tentativi: readonly Tentativo[]): Aggregato[] {
     const k = `${t.fonte}|${t.indirizzo ?? ""}`;
     let a = mappa.get(k);
     if (!a) {
-      a = { fonte: t.fonte, indirizzo: t.indirizzo, quanti: 0, primo: t.il, ultimo: t.il, utenti: [], porte: [] };
+      a = { fonte: t.fonte, indirizzo: t.indirizzo, quanti: 0, primo: t.il, ultimo: t.il, utenti: [], porte: [], dove: [] };
       mappa.set(k, a);
     }
     a.quanti += 1;
@@ -122,6 +124,8 @@ export function aggrega(tentativi: readonly Tentativo[]): Aggregato[] {
     if (t.il > a.ultimo) a.ultimo = t.il;
     if (t.utente && !a.utenti.includes(t.utente) && a.utenti.length < 5) a.utenti.push(t.utente);
     if (t.porta !== undefined && !a.porte.includes(t.porta)) a.porte.push(t.porta);
+    const dove = t.dove ? t.dove.replace(/^sonda /, "") : "questa appliance";
+    if (!a.dove.includes(dove) && a.dove.length < 4) a.dove.push(dove);
   }
   return [...mappa.values()].sort((a, b) => b.ultimo.localeCompare(a.ultimo));
 }
@@ -270,7 +274,7 @@ export function contattiEsche(adesso = new Date()): Record<number, { quanti: num
   const da = new Date(adesso.getTime() - 86_400_000).toISOString();
   const perPorta = new Map<number, { quanti: number; indirizzi: Set<string> }>();
   for (const t of leggiTentativi(2, adesso)) {
-    if (t.fonte !== "esca" || t.il < da || t.porta === undefined) continue;
+    if (t.fonte !== "esca" || t.dove || t.il < da || t.porta === undefined) continue; // le sonde (con `dove`) hanno il loro conto
     const v = perPorta.get(t.porta) ?? { quanti: 0, indirizzi: new Set<string>() };
     v.quanti += 1;
     v.indirizzi.add(t.indirizzo ?? "?");

@@ -1,0 +1,9 @@
+[Unit]
+Description=Sonda: c'e' una scelta di esche da applicare (mandata da IPAM)
+
+[Path]
+PathChanged=/var/lib/collector-traffico/esche/richiesta.json
+Unit=collector-esche-applica.service
+
+[Install]
+WantedBy=multi-user.target

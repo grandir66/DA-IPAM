@@ -108,3 +108,142 @@ def sfoltisci(db: sqlite3.Connection, giorni: int = GIORNI) -> int:
     prepara(db)
     with archivio.transazione(db):
         return db.execute("DELETE FROM esca_evento WHERE il < strftime('%Y-%m-%dT%H:%M:%S', 'now', ?)", (f"-{int(giorni)} days",)).rowcount
+
+
+# ---- Scelte da IPAM (13/12/2026, tavola approvata, oggetto 4) ------------------------------------------------------
+# IPAM manda col gettone di SCRITTURA `PUT /v1/esche/scelte` {"esche": [...], "indirizzi": [{"vlan": 10, "indirizzo":
+# "192.0.2.50/24"}]}. L'API valida e scrive `<dati>/esche/richiesta.json`; l'applicatore (root, `python3 -m
+# collector.esche applica`, avviato da collector-esche-applica.path) ri-valida, riscrive le righe ESCHE= ed «esca»
+# di /etc/collector-esche.conf (TRUNK e commenti restano) e riavvia rete ed esche. L'esito in una cartella di root.
+
+NOMI_ESCHE = ("ftp", "telnet", "smb", "ssh", "mysql", "rdp", "web", "iis", "php", "java", "fortimanager")
+CONF = "/etc/collector-esche.conf"
+STATO = "/var/lib/collector-esche-stato/stato.json"
+MAX_INDIRIZZI = 32
+_IP = re.compile(r"^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})/(\d{1,2})$")
+
+
+def valida_scelte(doc: object) -> list[str]:
+    if not isinstance(doc, dict) or set(doc) != {"esche", "indirizzi"}:
+        return ["servono esattamente «esche» e «indirizzi»"]
+    errori = []
+    esche = doc["esche"]
+    if not isinstance(esche, list) or len(esche) > len(NOMI_ESCHE) or any(e not in NOMI_ESCHE for e in esche) or len(set(esche)) != len(esche):
+        errori.append("esche: nomi dall'elenco chiuso, senza doppioni")
+    ind = doc["indirizzi"]
+    if not isinstance(ind, list) or len(ind) > MAX_INDIRIZZI:
+        return errori + [f"indirizzi: al più {MAX_INDIRIZZI}"]
+    visti = set()
+    for i, r in enumerate(ind):
+        if not isinstance(r, dict) or not set(r) <= {"vlan", "indirizzo"} or "indirizzo" not in r:
+            errori.append(f"indirizzi[{i}]: forma sbagliata")
+            continue
+        v = r.get("vlan")
+        if v is not None and (not isinstance(v, int) or isinstance(v, bool) or not 1 <= v <= 4094):
+            errori.append(f"indirizzi[{i}]: vlan fra 1 e 4094")
+        m = _IP.match(r["indirizzo"]) if isinstance(r["indirizzo"], str) else None
+        if not m or any(int(x) > 255 for x in m.groups()[:4]) or not 8 <= int(m.group(5)) <= 30:
+            errori.append(f"indirizzi[{i}]: indirizzo a.b.c.d/nn")
+        elif r["indirizzo"].split("/")[0] in visti:
+            errori.append(f"indirizzi[{i}]: indirizzo ripetuto")
+        else:
+            visti.add(r["indirizzo"].split("/")[0])
+    return errori
+
+
+def leggi_conf(percorso: str = CONF) -> dict | None:
+    """Quello che c'è sulla sonda adesso. None = esche non installate."""
+    try:
+        with open(percorso, encoding="utf-8") as f:
+            righe = f.read().splitlines()
+    except OSError:
+        return None
+    trunk, esche, indirizzi = "", [], []
+    for riga in righe:
+        if riga.startswith("TRUNK="):
+            trunk = riga[6:].strip()
+        elif riga.startswith("ESCHE="):
+            esche = [e for e in riga[6:].split(",") if e in NOMI_ESCHE]
+        elif riga.startswith("esca "):
+            campi = dict(c.split("=", 1) for c in riga.split()[1:] if "=" in c)
+            if "indirizzo" in campi:
+                indirizzi.append({"vlan": int(campi["vlan"]) if campi.get("vlan", "").isdigit() else None, "indirizzo": campi["indirizzo"]})
+    return {"trunk": trunk, "esche": esche, "indirizzi": indirizzi}
+
+
+def testo_conf(vecchio: str, scelte: dict) -> str:
+    """Il file nuovo: si tengono commenti e TRUNK, si rimettono ESCHE= e le righe «esca»."""
+    tenute = [r for r in vecchio.splitlines() if not r.startswith("ESCHE=") and not r.startswith("esca ")]
+    nuove = [f"ESCHE={','.join(scelte['esche'])}"]
+    for r in scelte["indirizzi"]:
+        nuove.append(("esca " + (f"vlan={r['vlan']} " if r.get("vlan") else "") + f"indirizzo={r['indirizzo']}"))
+    return "\n".join(tenute + nuove) + "\n"
+
+
+def leggi_stato_applicazione(percorso: str = STATO) -> dict:
+    try:
+        with open(percorso, encoding="utf-8") as f:
+            v = json.load(f)
+        return v if isinstance(v, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def stato_pubblico(percorso_conf: str = CONF, percorso_stato: str = STATO) -> dict:
+    conf = leggi_conf(percorso_conf)
+    s = leggi_stato_applicazione(percorso_stato)
+    return {"installate": conf is not None, **(conf or {"trunk": "", "esche": [], "indirizzi": []}),
+            "applicazione": {k: s.get(k) for k in ("esito", "il", "errore")}}
+
+
+def applica(richiesta: str, percorso_conf: str = CONF, percorso_stato: str = STATO) -> int:
+    """Root: una richiesta per esecuzione. Ritorna il codice d'uscita."""
+    import subprocess
+    import time
+
+    from .regole import scrivi_atomico
+
+    def esito(e: str, errore: str = "") -> None:
+        os.makedirs(os.path.dirname(percorso_stato), mode=0o755, exist_ok=True)
+        scrivi_atomico(percorso_stato, json.dumps({"esito": e, "il": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "errore": errore[:300]}).encode())
+
+    try:
+        with open(richiesta, "rb") as f:
+            doc = json.loads(f.read().decode("utf-8"))
+    except FileNotFoundError:
+        return 0
+    except (OSError, ValueError):
+        esito("rifiutata", "richiesta illeggibile")
+        return 1
+    errori = valida_scelte(doc)
+    if errori:
+        esito("rifiutata", "; ".join(errori))
+        return 1
+    try:
+        with open(percorso_conf, encoding="utf-8") as f:
+            vecchio = f.read()
+    except OSError:
+        esito("rifiutata", "esche non installate su questa sonda")
+        return 1
+    scrivi_atomico(percorso_conf, testo_conf(vecchio, doc).encode())
+    for unita in ("collector-esche-rete.service", "collector-esche.service"):
+        r = subprocess.run(["systemctl", "restart", unita], capture_output=True, text=True, timeout=120)
+        if r.returncode != 0:
+            scrivi_atomico(percorso_conf, vecchio.encode())  # si torna a prima
+            subprocess.run(["systemctl", "restart", "collector-esche-rete.service", "collector-esche.service"], timeout=120)
+            esito("fallita", f"{unita}: {(r.stderr or '').strip()[-200:]}")
+            return 1
+    try:
+        os.unlink(richiesta)
+    except OSError:
+        pass
+    esito("applicata")
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+    if sys.argv[1:2] == ["applica"]:
+        sys.exit(applica(os.environ.get("RICHIESTA_ESCHE", "/var/lib/collector-traffico/esche/richiesta.json")))
+    print("Uso: python3 -m collector.esche applica", file=sys.stderr)
+    sys.exit(2)

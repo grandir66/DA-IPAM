@@ -1,0 +1,11 @@
+[Unit]
+Description=Sonda: applica le esche scelte da IPAM (root): riscrive /etc/collector-esche.conf e riavvia rete ed esche
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/collector-traffico
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -m collector.esche applica
+TimeoutStartSec=300
+PrivateTmp=yes
+ProtectHome=yes

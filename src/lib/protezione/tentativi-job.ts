@@ -282,7 +282,7 @@ export async function giroTentativi(adesso = new Date()): Promise<EsitoGiroTenta
     console.error("[tentativi] blocco automatico fallito:", e instanceof Error ? e.message : e);
   }
   for (const b of bloccatiOra) {
-    const aggregato: Aggregato = { fonte: "esca", indirizzo: b.indirizzo, quanti: 1, primo: adesso.toISOString(), ultimo: adesso.toISOString(), utenti: [], porte: [] };
+    const aggregato: Aggregato = { fonte: "esca", indirizzo: b.indirizzo, quanti: 1, primo: adesso.toISOString(), ultimo: adesso.toISOString(), utenti: [], porte: [], dove: [] };
     if (soglie.avvisi) await manda({ chiave: `blocco|${b.indirizzo}`, aggregato, testo: `${b.indirizzo} è stato bloccato da solo: ${b.motivo}. Resta bloccato ${soglie.bloccoDurata === 0 ? "finché non lo sblocchi" : "fino alla scadenza"} (Honeypot › Chi ha provato a entrare).` }, adesso);
   }
   scriviStato(stato);

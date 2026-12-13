@@ -6,6 +6,12 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-13 — Esche delle sonde scelte da IPAM
+
+### Aggiunto
+- Protezione › Esche, riquadro «Dove stanno le esche» (tavola approvata il 13/12): l'appliance e ogni sonda con indirizzi esca, esche accese, stato e contatti delle 24 ore. Un clic su una sonda apre indirizzi (uno per riga, «VLAN indirizzo/maschera») ed esche; «Applica» li manda alla sonda (`PUT /v1/esche/scelte`, gettone di scrittura), che li applica da root (`collector-esche-applica.path`) e torna a prima se un riavvio fallisce. Ogni invio resta nel registro della protezione.
+- Honeypot › Chi ha provato a entrare: colonna «Dove» (questa appliance, o sonda e indirizzo esca).
+
 ## 2026-12-13 — Sonda esche, separata da DA-IPAM
 
 ### Aggiunto

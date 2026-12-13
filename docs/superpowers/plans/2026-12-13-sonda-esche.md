@@ -35,8 +35,8 @@
 - [x] 1. Collector (`collector/esche.py`, `tests/test_esche.py` verdi): tabella `esche_eventi`, raccolta dai file, `GET /v1/esche`; prove in `collector-traffico/tests`.
 - [x] 2. Installatore (`esche/installa-esche.sh`, `esche-rete.sh prova` provato; non ancora su una VM vera) `--esche` / `--solo-esche`: Node e OpenCanary, servizi, `/etc/collector-esche.conf`,
       sottointerfacce 802.1q, nftables per indirizzo; prova a vuoto dell'installatore.
-- [ ] 3. (dopo la tavola) Applicatore e `PUT /v1/esche/scelte` (gettone di scrittura), stato letto dall'API.
-- [~] 4. IPAM: lettura (fatta: `traffico/esche-sonda.ts`, prova verde; manca la colonna «Dove» e la scheda, dopo la tavola) col cursore nel giro dei tentativi, origine «sonda», colonna «Dove» in «Chi ha provato a
+- [x] 3. Applicatore (`collector.esche applica`, prove con riavvio riuscito e fallito) e `PUT /v1/esche/scelte` (gettone di scrittura), stato letto dall'API.
+- [x] 4. IPAM: lettura, riquadro «Dove stanno le esche» e colonna «Dove» (prove `esche-sonda.test.ts` verdi; pagina non vista resa) col cursore nel giro dei tentativi, origine «sonda», colonna «Dove» in «Chi ha provato a
       entrare»; scheda Esche con la scelta della sonda (tavola da mostrare prima: cambia l'interfaccia).
 - [ ] 5. Banco: una VM sonda su PX-NAS (sonde libere 533/79993) con due VLAN, colpita da fuori; snapshot prima.
 

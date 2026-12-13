@@ -160,6 +160,7 @@ export default async function TentativiPage() {
                 <TableHead>Indirizzo</TableHead>
                 <TableHead>Chi è</TableHead>
                 <TableHead>Da dove ha provato</TableHead>
+                <TableHead>Dove</TableHead>
                 <TableHead>Tentativi</TableHead>
                 <TableHead>Nomi provati</TableHead>
                 <TableHead>Porte</TableHead>
@@ -181,6 +182,7 @@ export default async function TentativiPage() {
                     <TableCell className="font-mono">{r.indirizzo ?? <span className="font-sans text-muted-foreground">non noto</span>}</TableCell>
                     <TableCell>{nostro ? (nostri.eContainer(r.indirizzo as string) ? "un container di questa macchina" : "questa macchina") : nome !== undefined ? nome ?? "sì, senza nome" : <span className="text-muted-foreground">sconosciuto</span>}</TableCell>
                     <TableCell>{NOME_FONTE[r.fonte]}</TableCell>
+                    <TableCell className="text-[13px]">{r.dove.map((d) => <span key={d} className="block">{d}</span>)}</TableCell>
                     <TableCell className="font-mono font-semibold">{r.quanti}</TableCell>
                     <TableCell className="font-mono text-[13px]">{r.utenti.join(", ") || "—"}</TableCell>
                     <TableCell className="font-mono text-[13px]">{r.porte.slice(0, 8).join(" ") || "—"}{r.porte.length > 8 ? " …" : ""}</TableCell>

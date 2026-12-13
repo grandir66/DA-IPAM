@@ -122,6 +122,8 @@ def crea_server(percorso_db: str, gettone: str, nome: str, avviato: str,
             url = urlsplit(self.path)
             if metodo == "PUT" and url.path == "/v1/regole/scelte" and not url.query and cartella_regole:
                 self._metti_scelte()
+            elif metodo == "PUT" and url.path == "/v1/esche/scelte" and not url.query and cartella_regole:
+                self._metti_esche()
             elif url.path == "/v1/riservati/chiave" and not url.query and cartella_riservati and metodo == "PUT":
                 self._metti_chiave()
             elif url.path == "/v1/riservati/chiave" and not url.query and cartella_riservati and metodo == "DELETE":
@@ -256,6 +258,32 @@ def crea_server(percorso_db: str, gettone: str, nome: str, avviato: str,
                 return
             self._rispondi(202, {"versione": documento["versione"], "stato": "in_applicazione"})
 
+        def _metti_esche(self) -> None:
+            """Le esche scelte da IPAM (13/12/2026): validate, scritte in `<dati>/esche/richiesta.json`; le applica root."""
+            corpo = self._corpo(16384, "16 KB")
+            if corpo is None:
+                return
+            try:
+                documento = json.loads(corpo.decode("utf-8"), object_pairs_hook=_senza_doppioni)
+            except (ValueError, RecursionError):
+                self._rispondi(400, {"errore": "il corpo non è JSON valido"})
+                return
+            errori = esche.valida_scelte(documento)
+            if errori:
+                self._rispondi(422, {"errore": "documento rifiutato", "motivi": errori[:20]})
+                return
+            if esche.leggi_conf() is None:
+                self._rispondi(409, {"errore": "esche non installate su questa sonda"})
+                return
+            cartella = os.path.join(os.path.dirname(cartella_regole), "esche")
+            try:
+                os.makedirs(cartella, exist_ok=True)
+                regole.scrivi_atomico(os.path.join(cartella, "richiesta.json"), json.dumps(documento).encode())
+            except OSError:
+                self._rispondi(500, {"errore": "richiesta non scritta"})
+                return
+            self._rispondi(202, {"stato": "in_applicazione"})
+
         def do_PUT(self) -> None:  # noqa: N802
             self._scrittura("PUT")
 
@@ -310,6 +338,8 @@ def crea_server(percorso_db: str, gettone: str, nome: str, avviato: str,
                             "riservati_falliti": int(archivio.leggi_stato(db, "riservati_falliti", "0") or 0),
                             "riservati_scartati": int(archivio.leggi_stato(db, "riservati_scartati", "0") or 0),
                         })
+                    elif url.path == "/v1/esche/stato":
+                        self._rispondi(200, esche.stato_pubblico())
                     elif url.path == "/v1/regole/stato":
                         self._rispondi(200, regole.stato_pubblico(regole.stato_visto(percorso_stato)))
                     elif url.path in LETTURE:

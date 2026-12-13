@@ -126,7 +126,7 @@ export function EscheClient({ contatti }: { contatti: Partial<Record<number, { q
                   <TableCell className="font-mono">{ESCHE[n].porta}/{ESCHE[n].udp ? "udp" : "tcp"}</TableCell>
                   <TableCell className="text-[13px]">{soloOc ? <span className="text-muted-foreground">solo con OpenCanary</span> : oc ? "OpenCanary" : "servizio di DA-IPAM"}</TableCell>
                   <TableCell className="text-[13px] text-muted-foreground">{ESCHE[n].cosa}</TableCell>
-                  <TableCell className="text-[13px] text-muted-foreground">{oc ? ESCHE[n].registra : SOLO_OPENCANARY.includes(n) ? ESCHE[n].registra : n === "smb" || n === "rdp" || n === "ssh" ? "solo il contatto" : "nome"}</TableCell>
+                  <TableCell className="text-[13px] text-muted-foreground">{oc ? ESCHE[n].registra : SOLO_OPENCANARY.includes(n) || n === "iis" || n === "php" || n === "java" || n === "fortimanager" ? ESCHE[n].registra : n === "smb" || n === "rdp" || n === "ssh" ? "solo il contatto" : "nome"}</TableCell>
                   <TableCell>{vera ? <Segno tono="pieno" segno="●">accesa</Segno> : <Segno tono="vuoto" segno="○">spenta</Segno>}</TableCell>
                   <TableCell className="font-mono">{c ? `${c.quanti} da ${c.indirizzi}` : "—"}</TableCell>
                   <TableCell className="text-right">

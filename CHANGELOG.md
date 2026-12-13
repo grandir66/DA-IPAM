@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-13 — Esche mirate sulle vulnerabilità recenti (NemesIIS, PHP2Shell, Java4Shell)
+
+### Aggiunto
+- Quattro esche nuove in Protezione › Esche, fatte sempre dal servizio di DA-IPAM: «Sito IIS con ASP.NET» (8088), «Sito PHP» (8888), «Sito Java (Tomcat)» (8180), «FortiManager» (541). I siti finti rispondono come IIS 10, Apache con PHP e Tomcat, e riconoscono la forma delle richieste d'attacco uscite fra ottobre e dicembre: NemesIIS (CVE-2026-142748, percorso di 200 caratteri o più), IIS2Bleed (CVE-2026-145705, HTTP/2), percorso equivalente IIS (CVE-2026-105519), OWA di Exchange (CVE-2026-145693), PHP2Shell (CVE-2026-109618/109619, corpo enorme), Java4Shell (CVE-2026-114938, Base64 lunghissimo). Il tentativo compare in «Chi ha provato a entrare» con la vulnerabilità cercata. Perché: Riccardo vuole sapere chi in rete cerca proprio queste falle, sfruttate in massa da dicembre. Il servizio non esegue né imita niente: guarda solo la forma.
+
 ## 2026-12-12 — Collector: regole e script sugli attacchi con agenti IA (ThreatDefence)
 
 ### Aggiunto

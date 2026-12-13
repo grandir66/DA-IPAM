@@ -63,7 +63,7 @@ PORTE_VIETATE="3001 8080"
 
 # Le esche: elenco CHIUSO nome:porta-finta:porta-alta, lo stesso di scripts/esche/da-ipam-esche.mjs (una prova li confronta).
 ESCHE_CONF="${DAIPAM_ESCHE_CONF:-/etc/da-ipam/esche.conf}"
-ESCHE_NOTE="ftp:21:20021 telnet:23:20023 smb:445:20445 ssh:2222:22222 mysql:3306:23306 rdp:3389:23389 web:8081:28081"
+ESCHE_NOTE="ftp:21:20021 telnet:23:20023 smb:445:20445 ssh:2222:22222 mysql:3306:23306 rdp:3389:23389 web:8081:28081 iis:8088:28088 php:8888:28888 java:8180:28180 fortimanager:541:20541"
 TABELLA_ESCHE="inet daipam_esche"
 # Motore OpenCanary (Riccardo, 08/12/2026): con ESCHE_MOTORE=opencanary queste esche le fa OpenCanary, sulle stesse
 # porte alte; SMB resta al servizio nostro. Elenco uguale a SERVE_OPENCANARY in src/lib/protezione/esche-elenco.ts.

@@ -58,7 +58,7 @@ export function tentativoDaRigaSsh(riga: string): Tentativo | null {
 
 /** Una riga del registro del servizio delle esche → tentativo, o `null` se non è una riga buona. La password non c'è già più. */
 export function tentativoDaEvento(riga: string): Tentativo | null {
-  let e: { il?: unknown; esca?: unknown; porta?: unknown; indirizzo?: unknown; utente?: unknown; cliente?: unknown };
+  let e: { il?: unknown; esca?: unknown; porta?: unknown; indirizzo?: unknown; utente?: unknown; cliente?: unknown; segno?: unknown };
   try {
     e = JSON.parse(riga) as typeof e;
   } catch {
@@ -73,7 +73,8 @@ export function tentativoDaEvento(riga: string): Tentativo | null {
     ...(typeof e.utente === "string" && e.utente ? { utente: e.utente.slice(0, 64) } : {}),
     ...(typeof e.porta === "number" ? { porta: e.porta } : {}),
     ...(typeof e.cliente === "string" && e.cliente ? { cliente: e.cliente.slice(0, 64) } : {}),
-    cosa: `esca ${e.esca}`,
+    // Le esche mirate (13/12/2026) dicono quale vulnerabilità cercava la richiesta.
+    cosa: typeof e.segno === "string" && e.segno ? `esca ${e.esca}: ${e.segno.replace(/[^\x20-\x7e]/g, "").slice(0, 120)}` : `esca ${e.esca}`,
   };
 }
 

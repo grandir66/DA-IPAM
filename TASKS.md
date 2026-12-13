@@ -3,8 +3,8 @@
 
 ## 2026-12-13 — Esche mirate sulle vulnerabilità nuove e sonda esche separata (Riccardo: proposta, da approvare)
 Riccardo: «aggiungere un honeypot … per rilevare i tentativi che sfruttano NemesIIS»; «ricerca delle vulnerabilità delle ultime settimane per check mirati ed esche dedicate»; «svincolare OpenCanary e altri honeypot da DA-IPAM, macchine specifiche distribuibili su più VLAN o una macchina con più IP».
-- [ ] Esca «IIS con ASP.NET» (NemesIIS CVE-2026-142748, IIS path CVE-2026-105519, IIS2Bleed CVE-2026-145705): finto IIS 10 che riconosce la richiesta tipica (percorso lungo 250-300 caratteri, spesso senza User-Agent) e la registra come tentativo; mai codice d'attacco eseguito o riprodotto
-- [ ] Altre esche dalla ricerca: OWA di Exchange (CVE-2026-145693), FortiManager porta 541 (CVE-2026-147577), BIG-IP APM; scelta per cliente
+- [x] Esca «IIS con ASP.NET» (NemesIIS CVE-2026-142748, IIS path CVE-2026-105519, IIS2Bleed CVE-2026-145705): finto IIS 10 che riconosce la richiesta tipica (percorso lungo 250-300 caratteri, spesso senza User-Agent) e la registra come tentativo; mai codice d'attacco eseguito o riprodotto. Fatto il 13/12 sulla porta 8088 (80 e 443 sono dell'hub), con «Sito PHP» 8888 e «Sito Java» 8180 (Riccardo: «ci sono anche le vulnerabilità java e php dell'ultimo periodo»); prove `esche-mirate.test.ts`
+- [x] Altre esche dalla ricerca: OWA dentro l'esca IIS (percorsi /owa, /ecp), FortiManager porta 541 solo contatto; BIG-IP APM e Cisco SEG lasciati (poco presenti dai clienti)
 - [ ] Check mirati: elenco dei server IIS+ASP.NET e Windows 2012/2012 R2 (senza patch) dall'inventario, con avviso; regole Suricata dove c'è la sonda
 - [ ] Sonda esche separata: VM leggera come il collector, una VM con un IP per VLAN (trunk 802.1q), IPAM legge gli eventi col gettone e il cursore; le esche sull'appliance restano finché la sonda non è provata
 

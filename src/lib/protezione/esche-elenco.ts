@@ -3,7 +3,7 @@
  * servizio (`scripts/esche/da-ipam-esche.mjs`) e nell'esecutore: una prova li tiene uguali.
  * Va anche nel browser: niente moduli di Node qui.
  */
-export const NOMI_ESCHE = ["ftp", "telnet", "smb", "ssh", "mysql", "rdp", "web", "git", "proxy", "mssql", "redis", "vnc", "mongodb", "ntp", "sip", "tftp"] as const;
+export const NOMI_ESCHE = ["ftp", "telnet", "smb", "ssh", "mysql", "rdp", "web", "git", "proxy", "mssql", "redis", "vnc", "mongodb", "ntp", "sip", "tftp", "iis", "php", "java", "fortimanager"] as const;
 export type NomeEsca = (typeof NOMI_ESCHE)[number];
 
 /**
@@ -28,6 +28,12 @@ export const ESCHE: Readonly<Record<NomeEsca, { porta: number; ascolta: number; 
   ntp: { porta: 123, ascolta: 20123, nome: "NTP", cosa: "riceve il comando «monlist»", registra: "solo il contatto", udp: true },
   sip: { porta: 5060, ascolta: 25060, nome: "Telefonia (SIP)", cosa: "riceve le richieste e non risponde", registra: "solo il contatto", udp: true },
   tftp: { porta: 69, ascolta: 20069, nome: "TFTP", cosa: "riceve la richiesta di un file", registra: "il nome del file chiesto", udp: true },
+  // Dal 13/12/2026: esche mirate sulle vulnerabilità recenti. Le fa sempre il servizio di DA-IPAM, anche col motore
+  // OpenCanary. Riconoscono la forma della richiesta d'attacco e la scrivono come «segno».
+  iis: { porta: 8088, ascolta: 28088, nome: "Sito IIS con ASP.NET", cosa: "risponde come IIS 10, riconosce NemesIIS, IIS2Bleed, OWA", registra: "la richiesta e la vulnerabilità che cerca" },
+  php: { porta: 8888, ascolta: 28888, nome: "Sito PHP", cosa: "risponde come Apache con PHP, riconosce PHP2Shell", registra: "la richiesta e la vulnerabilità che cerca" },
+  java: { porta: 8180, ascolta: 28180, nome: "Sito Java (Tomcat)", cosa: "risponde come Tomcat, riconosce Java4Shell", registra: "la richiesta e la vulnerabilità che cerca" },
+  fortimanager: { porta: 541, ascolta: 20541, nome: "FortiManager", cosa: "accetta la connessione e non risponde", registra: "solo il contatto" },
 };
 
 export function eNomeEsca(v: string): v is NomeEsca {

@@ -31,6 +31,12 @@ export const ESCHE = {
   mysql: { porta: 3306, ascolta: 23306 },
   rdp: { porta: 3389, ascolta: 23389 },
   web: { porta: 8081, ascolta: 28081 },
+  // Dal 13/12/2026 (Riccardo: esche mirate sulle vulnerabilità uscite nelle ultime settimane): siti finti che
+  // riconoscono la FORMA delle richieste d'attacco recenti. Porte alternative: 80 e 443 sull'appliance sono dell'hub.
+  iis: { porta: 8088, ascolta: 28088 },
+  php: { porta: 8888, ascolta: 28888 },
+  java: { porta: 8180, ascolta: 28180 },
+  fortimanager: { porta: 541, ascolta: 20541 },
 };
 
 /** Le esche che, con `ESCHE_MOTORE=opencanary`, fa OpenCanary (stesso elenco di `src/lib/protezione/esche-elenco.ts`). */
@@ -116,6 +122,8 @@ export const DIALOGHI = {
   // SMB e RDP: si ascolta, si annota il contatto, non si risponde niente.
   smb: { apri: () => ({ stato: {}, binario: true }), ricevi: () => ({ chiudi: true }) },
   rdp: { apri: () => ({ stato: {}, binario: true }), ricevi: () => ({ chiudi: true }) },
+  // FortiManager (CVE-2026-147577, sfruttata a dicembre 2026): il protocollo fgfm è in TLS, qui basta il contatto.
+  fortimanager: { apri: () => ({ stato: {}, binario: true }), ricevi: () => ({ chiudi: true }) },
   web: {
     apri: () => ({ stato: { dati: "" }, binario: true }),
     ricevi(stato, blocco) {
@@ -137,7 +145,65 @@ export const DIALOGHI = {
   },
 };
 
+
+/**
+ * Il riconoscimento delle richieste d'attacco recenti (13/12/2026). Si guarda solo la FORMA della richiesta, mai
+ * eseguita né imitata nella risposta: il segno dice «compatibile con», non «è». Fonti: Huntress, Tenable, Acronis,
+ * Unit 42, OX Security (dicembre e novembre 2026). Un segno per richiesta, il primo che corrisponde.
+ */
+const BASE64_LUNGO = /[A-Za-z0-9+/_-]{512,}={0,2}/;
+export function segnoRichiesta(profilo, { prima, testa, corpo, lungo, http2 }) {
+  const percorso = (/^\S+\s+(\S+)/.exec(prima) ?? [])[1] ?? "";
+  const senzaAgente = !/\r\nuser-agent:/i.test(testa);
+  if (profilo === "iis") {
+    if (http2) return "IIS2Bleed (CVE-2026-145705): richiesta HTTP/2";
+    if (/^\/(owa|ecp)(\/|$)/i.test(percorso)) return "Exchange OWA (CVE-2026-145693)";
+    if (percorso.length >= 200) return `NemesIIS (CVE-2026-142748): percorso di ${percorso.length} caratteri${senzaAgente ? ", senza User-Agent" : ""}`;
+    if (/::\$|%5c|%2e%2e|\.\s*$|%20$/i.test(percorso)) return "IIS percorso equivalente (CVE-2026-105519)";
+  }
+  if (profilo === "php") {
+    if (lungo > 1_000_000) return `PHP2Shell (CVE-2026-109618/109619): corpo dichiarato di ${lungo} byte`;
+    if (/\.php/i.test(percorso) && /[?&](?:[^=]{200,}|[^&]*=[^&]{1000,})/.test(percorso)) return "PHP: parametri anomali (PHP2Shell, phpAfterShell CVE-2026-126714)";
+  }
+  if (profilo === "java" && (BASE64_LUNGO.test(percorso) || BASE64_LUNGO.test(testa) || BASE64_LUNGO.test(corpo))) return "Java4Shell (CVE-2026-114938): Base64 molto lungo";
+  return undefined;
+}
+
+/** I siti finti: cosa dichiarano di essere e che pagina mostrano. Mai un nome nostro. */
+const PROFILI_WEB = {
+  iis: { server: "Microsoft-IIS/10.0", altre: "X-Powered-By: ASP.NET\r\nX-AspNet-Version: 4.0.30319\r\n", titolo: "IIS Windows Server", testo: "<h1>Internet Information Services</h1>" },
+  php: { server: "Apache/2.4.58 (Ubuntu)", altre: "X-Powered-By: PHP/8.3.12\r\n", titolo: "Area riservata", testo: "<h1>Area riservata</h1><p>Accesso non autorizzato.</p>" },
+  java: { server: "Apache-Coyote/1.1", altre: "", titolo: "Apache Tomcat/9.0.85", testo: "<h1>Apache Tomcat/9.0.85</h1><p>If you're seeing this, you've successfully installed Tomcat.</p>" },
+};
+
+function dialogoWeb(profilo) {
+  const p = PROFILI_WEB[profilo];
+  return {
+    apri: () => ({ stato: { dati: "" }, binario: true }),
+    ricevi(stato, blocco) {
+      const dati = stato.dati + blocco.toString("latin1");
+      const http2 = dati.startsWith("PRI * HTTP/2.0");
+      const fine = dati.indexOf("\r\n\r\n");
+      if (fine < 0 && !http2) return { stato: { dati } };
+      const testa = http2 ? "" : dati.slice(0, fine + 2);
+      const [prima = ""] = dati.split("\r\n");
+      const lungo = Number(/\r\ncontent-length:\s*(\d+)/i.exec(testa)?.[1] ?? 0);
+      const corpo = http2 ? "" : dati.slice(fine + 4);
+      const segno = segnoRichiesta(profilo, { prima, testa, corpo, lungo, http2 });
+      const agente = /\r\nuser-agent:\s*([^\r\n]*)/i.exec(testa)?.[1];
+      const html = `<!doctype html><html><head><title>${p.titolo}</title></head><body>${p.testo}</body></html>`;
+      const codice = /^\S+\s+\/(?:\s|\?|$)/.test(prima) ? "200 OK" : "404 Not Found";
+      const risposta = http2 ? undefined : `HTTP/1.1 ${codice}\r\nContent-Type: text/html\r\nContent-Length: ${Buffer.byteLength(html)}\r\nServer: ${p.server}\r\n${p.altre}Connection: close\r\n\r\n${html}`;
+      return { manda: risposta, chiudi: true, nota: http2 ? "HTTP/2" : prima.slice(0, 200), ...(segno ? { segno } : {}), ...(agente ? { cliente: agente } : {}) };
+    },
+  };
+}
+
 /** Una connessione a un'esca. `scrivi(evento)` riceve la riga da registrare, una sola per connessione. */
+DIALOGHI.iis = dialogoWeb("iis");
+DIALOGHI.php = dialogoWeb("php");
+DIALOGHI.java = dialogoWeb("java");
+
 export function servi(nome, socket, { chiave, lente, scrivi, adesso = () => new Date() }) {
   const dialogo = DIALOGHI[nome];
   const evento = { il: adesso().toISOString(), esca: nome, porta: ESCHE[nome].porta, indirizzo: String(socket.remoteAddress ?? "").replace(/^::ffff:/, ""), tentativi: 0 };
@@ -172,6 +238,8 @@ export function servi(nome, socket, { chiave, lente, scrivi, adesso = () => new 
     if (esito.nome !== undefined) { evento.utente = pulisci(esito.nome); evento.tentativi += 1; }
     if (esito.password !== undefined) { const p = improntaPassword(chiave, esito.password); if (p) evento.password = p; }
     if (esito.nota !== undefined) evento.nota = pulisci(esito.nota);
+    if (esito.segno !== undefined) evento.segno = String(esito.segno).slice(0, 120);
+    if (esito.cliente !== undefined) evento.cliente = pulisci(esito.cliente);
     if (esito.chiudi) manda(esito.manda, chiudi);
     else manda(esito.manda);
   };
@@ -179,8 +247,13 @@ export function servi(nome, socket, { chiave, lente, scrivi, adesso = () => new 
   socket.on("error", chiudi);
   socket.on("close", chiudi);
   socket.on("data", (blocco) => {
+    const prima = ricevuti;
     ricevuti += blocco.length;
-    if (ricevuti > MAX_BYTE) return chiudi();
+    if (ricevuti > MAX_BYTE) {
+      // Dei siti finti si guarda comunque l'inizio (la testa dice la forma della richiesta), poi si chiude.
+      if (binario && prima < MAX_BYTE) passo(blocco.subarray(0, MAX_BYTE - prima));
+      return chiudi();
+    }
     if (binario) return passo(blocco);
     // Telnet: i byte di negoziazione (0xFF e i due che seguono) non sono testo.
     coda = Buffer.concat([coda, blocco]);

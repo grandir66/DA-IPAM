@@ -1,7 +1,7 @@
 ---
 percorso: /falle
 titolo: Falle del momento — server esposti alle vulnerabilità sfruttate adesso
-versione: 0.9.1559
+versione: 0.9.1558
 aggiornata: 2026-12-13
 ---
 

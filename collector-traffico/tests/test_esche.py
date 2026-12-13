@@ -58,7 +58,7 @@ class Rete(unittest.TestCase):
             out = subprocess.run(["bash", os.path.join(qui, "esche", "esche-rete.sh"), "prova", f.name], capture_output=True, text=True, check=True).stdout
         finally:
             os.unlink(f.name)
-        self.assertIn("ip link add link ens19 name esca10 type vlan id 10", out)
+        self.assertLess(out.index("ip link set ens19 up"), out.index("ip link add link ens19 name esca10 type vlan id 10"))
         self.assertIn("ip daddr 192.0.2.50 tcp dport 22 dnat ip to 192.0.2.50:22222", out)
         self.assertNotIn("route", out)
         self.assertNotIn(" via ", out)

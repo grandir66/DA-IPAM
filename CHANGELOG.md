@@ -6,6 +6,12 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-13 — Esche della sonda: correzioni dalla prima installazione (DA-COLLECTOR-PX01)
+
+### Corretto
+- `esche-rete.sh` accende la scheda in trunk prima delle VLAN: con la scheda nuova ancora spenta la prima applicazione falliva («Network is down»; la sonda è tornata da sola a prima).
+- Gli indirizzi esca mettono la rotta della loro rete con metrica 1000: quando la VLAN esca è anche quella di gestione, la gestione resta sulla scheda principale.
+
 ## 2026-12-13 — Esche delle sonde scelte da IPAM
 
 ### Aggiunto

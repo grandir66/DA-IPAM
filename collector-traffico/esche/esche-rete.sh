@@ -30,7 +30,10 @@ esac; }
 TRUNK="$(sed -n 's/^TRUNK=\([A-Za-z0-9._-]*\)$/\1/p' "$CONF" | tail -1)"
 ESCHE="$(sed -n 's/^ESCHE=\([a-z,]*\)$/\1/p' "$CONF" | tail -1)"
 INDIRIZZI=()
+# La scheda in trunk si accende prima delle VLAN (13/12/2026, sul DA-COLLECTOR-PX01: «ip link set esca4 up: Network is
+# down» con la scheda nuova ancora spenta). Senza indirizzo e senza IPv6: porta solo le VLAN.
 COMANDI=()
+[ -z "$TRUNK" ] || COMANDI+=("sysctl -qw net.ipv6.conf.$TRUNK.disable_ipv6=1" "ip link set $TRUNK up")
 while read -r parola resto; do
   [ "$parola" = "esca" ] || continue
   vlan=""; ind=""
@@ -45,8 +48,9 @@ while read -r parola resto; do
     dev="$TRUNK"
     COMANDI+=("ip link set $dev up")
   fi
-  # noprefixroute no: serve la rotta della rete locale per rispondere; nessun gateway, mai.
-  COMANDI+=("sysctl -qw net.ipv4.conf.$dev.rp_filter=2" "sysctl -qw net.ipv6.conf.$dev.disable_ipv6=1" "ip addr add $ind dev $dev")
+  # Rotta della rete locale con metrica alta: se la VLAN esca è anche quella di gestione (visto sul PX01, VLAN 4) la
+  # gestione resta su eth0. Nessun gateway, mai.
+  COMANDI+=("sysctl -qw net.ipv4.conf.$dev.rp_filter=2" "sysctl -qw net.ipv6.conf.$dev.disable_ipv6=1" "ip addr add $ind dev $dev metric 1000")
   INDIRIZZI+=("${ind%/*}")
 done < "$CONF"
 

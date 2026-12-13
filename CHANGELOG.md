@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-13 — Le esche ripartono da sole dopo un riavvio
+
+### Corretto
+- `da-ipam-accessi.sh avvio` ricarica anche la tabella delle esche (`inet daipam_esche`), che nftables perde a ogni riavvio: su un'appliance riavviata il servizio delle esche girava ma nessuna porta finta ci arrivava.
+
 ## 2026-12-13 — Esche della sonda: correzioni dalla prima installazione (DA-COLLECTOR-PX01)
 
 ### Corretto

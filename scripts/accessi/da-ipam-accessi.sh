@@ -550,6 +550,16 @@ case "$COMANDO" in
     ;;
   avvio)
     vuole_root avvio; vuole_nft
+    # Anche la tabella delle esche, che nftables perde a ogni riavvio: il 13/12/2026 su un'appliance riavviata il
+    # servizio delle esche girava ma nessuna porta finta ci arrivava. Solo la tabella: i servizi li avvia systemd.
+    leggi_esche
+    if [ -n "$ESCHE_PORTE$ESCHE_PORTE_UDP" ]; then
+      if RULESET_ESCHE="$(genera_esche)" && printf '%s\n' "$RULESET_ESCHE" | nft -f -; then
+        echo "da-ipam-accessi: tabella delle esche caricata"
+      else
+        echo "da-ipam-accessi: tabella delle esche NON caricata" >&2
+      fi
+    fi
     [ -f "$BUONE" ] || { echo "da-ipam-accessi: nessuna regola da caricare"; exit 0; }
     if nft -f "$BUONE"; then
       echo "da-ipam-accessi: ultime buone caricate ($(modo_caricato))"

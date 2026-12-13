@@ -16,7 +16,7 @@ Riccardo: «aggiungere un honeypot … per rilevare i tentativi che sfruttano Ne
 - [x] Altre esche dalla ricerca: OWA dentro l'esca IIS (percorsi /owa, /ecp), FortiManager porta 541 solo contatto; BIG-IP APM e Cisco SEG lasciati (poco presenti dai clienti)
 - [x] Check mirati: pagina Sicurezza › Falle del momento (`/falle`, tavola approvata il 13/12), prove `falle-del-momento.test.ts`
 - [ ] Regole Suricata per NemesIIS/PHP2Shell sulla sonda di traffico
-- [~] Sonda esche separata: raccolta, installatore e lettura in IPAM fatti (13/12); scheda Esche, colonna «Dove» e applicatore fatti anche loro; resta il banco su una VM con due VLAN (snapshot prima) — piano `docs/superpowers/plans/2026-12-13-sonda-esche.md`: VM leggera come il collector, una VM con un IP per VLAN (trunk 802.1q), IPAM legge gli eventi col gettone e il cursore; le esche sull'appliance restano finché la sonda non è provata
+- [~] Sonda esche separata: raccolta, installatore e lettura in IPAM fatti (13/12); scheda Esche, colonna «Dove» e applicatore fatti anche loro; banco fatto su DA-COLLECTOR-PX01 il 13/12 (VLAN 4 e 20, arrivo in IPAM verificato); non vista resa la pagina Esche — piano `docs/superpowers/plans/2026-12-13-sonda-esche.md`: VM leggera come il collector, una VM con un IP per VLAN (trunk 802.1q), IPAM legge gli eventi col gettone e il cursore; le esche sull'appliance restano finché la sonda non è provata
 
 ## 2026-12-10 — Aggiornamenti sovrapposti sull'hub (Riccardo: «Sì, aggiungilo»)
 

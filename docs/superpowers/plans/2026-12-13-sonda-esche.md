@@ -38,7 +38,7 @@
 - [x] 3. Applicatore (`collector.esche applica`, prove con riavvio riuscito e fallito) e `PUT /v1/esche/scelte` (gettone di scrittura), stato letto dall'API.
 - [x] 4. IPAM: lettura, riquadro «Dove stanno le esche» e colonna «Dove» (prove `esche-sonda.test.ts` verdi; pagina non vista resa) col cursore nel giro dei tentativi, origine «sonda», colonna «Dove» in «Chi ha provato a
       entrare»; scheda Esche con la scelta della sonda (tavola da mostrare prima: cambia l'interfaccia).
-- [ ] 5. Banco: una VM sonda su PX-NAS (sonde libere 533/79993) con due VLAN, colpita da fuori; snapshot prima.
+- [x] 5. Banco (13/12: DA-COLLECTOR-PX01, snapshot `pre-esche-20261213` su DA-PX-01, scheda `net2` trunk VLAN 4 e 20, esche su 192.168.4.249 e 192.168.20.249; 5 contatti dall'hub e dal Mac arrivati in IPAM con `dove` e la VLAN giusta): una VM sonda su PX-NAS (sonde libere 533/79993) con due VLAN, colpita da fuori; snapshot prima.
 
 ## Rischi
 

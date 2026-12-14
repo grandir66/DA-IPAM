@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-14 — Falle: le nuove dicono il prodotto
+
+### Cambiato
+- Nell'elenco delle vulnerabilità nuove ogni riga dice produttore e prodotto colpiti e il nome dato da CISA, col numero CVE sotto in piccolo: col solo numero non si capiva se interessava.
+
 ## 2026-12-14 — Falle: tabella dei server leggibile
 
 ### Cambiato

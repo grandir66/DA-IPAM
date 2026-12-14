@@ -191,8 +191,9 @@ export default async function FallePage() {
               {nuove.map((n) => (
                 <TableRow key={n.cve}>
                   <TableCell className="align-top text-[13px]">
-                    <span className="font-semibold">{n.nome ?? n.cve}</span>
-                    <span className="block font-mono text-muted-foreground">{n.cve}</span>
+                    <span className="block font-semibold">{n.produttore || n.prodotto ? [n.produttore, n.prodotto].filter(Boolean).join(" · ") : "prodotto non ancora letto"}</span>
+                    {n.nome && <span className="block">{n.nome}</span>}
+                    <span className="block font-mono text-[12px] text-muted-foreground">{n.cve}</span>
                     {(n.produttore || n.prodotto) && <span className="block text-muted-foreground">{[n.produttore, n.prodotto].filter(Boolean).join(" · ")}</span>}
                   </TableCell>
                   <TableCell className="align-top text-[13px]">

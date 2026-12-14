@@ -396,6 +396,16 @@ function avviaAcquisizioneModulare(
         utente: { id: utente.id ? Number(utente.id) : null, nome: utente.name ?? null },
         log: (riga) => plog(progress, riga),
       }, { ...DIPENDENZE_VERE, leggi: lettoreDb(dbh) });
+      // MikroTik: la Panoramica (risorse, firmware RouterBOARD) legge la lettura «info», che il collector non riscrive.
+      // Il 14/12/2026 dopo un aggiornamento di RouterOS e «Aggiorna» la scheda mostrava ancora il firmware di prima.
+      if (esito.status !== "error" && device.vendor === "mikrotik") {
+        try {
+          await salvaInfoApparato(device, (r) => plog(progress, r));
+        } catch (e) {
+          plog(progress, "▲ Risorse e firmware RouterBOARD non riletti");
+          console.error(`[Device Query] info MikroTik device ${deviceId}:`, e instanceof Error ? e.name : "errore");
+        }
+      }
       finishProgress(progress, esito.status === "error" ? "failed" : "completed",
         esito.status === "error" ? `Collector ${fonte.collector}: lettura non riuscita (snapshot #${esito.snapshotId})` : `Collector ${fonte.collector}: snapshot #${esito.snapshotId} (${esito.status})`);
     } catch (err) {

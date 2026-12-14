@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-14 — MikroTik: «Aggiorna» rilegge anche risorse e firmware RouterBOARD
+
+### Corretto
+- Su un MikroTik «Aggiorna» col collector scriveva il firmware nuovo ma non la lettura da cui la Panoramica prende CPU, memoria e firmware RouterBOARD: dopo un aggiornamento di RouterOS la scheda mostrava ancora la versione di prima. Ora, finito il collector, rilegge anche quella.
+
 ## 2026-12-14 — Account fermi di Active Directory
 
 ### Aggiunto

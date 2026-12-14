@@ -4649,3 +4649,7 @@ Riccardo, 08/12: «1 ok» alla proposta 1 (riscaldare prima di servire). La 2 (r
 ## 2026-12-12 — Regole per gli attacchi condotti da agenti IA (idea, non da fare ora)
 
 - [ ] Valutato con Riccardo il repo ThreatDefence/agentic-attack-detections (MIT). Suricata e Zeek sono già sulle sonde. Per Suricata serve una **settima fonte** in `FONTI_AMMESSE` (`collector-traffico/collector/regole.py`) e in `suricata/aggiorna-regole.sh` (`suricata-update add-source` con l'URL del rilascio), più la voce nella pagina «Regole». Le «nostre» regole non bastano: al massimo 200, con sid 1.000.000–1.999.999, mentre le loro sono centinaia con sid 38xxxxx. Per Zeek: caricare `behaviors/zeek/agentic-behaviors/` da `collector-traffico/zeek/sonda.zeek`, perché i notice escono già dall'adattatore. Scheda completa in `~/Progetti/TASKS.md` (12/12).
+
+## 2026-12-14 — Falle del momento corretta; pagina AD «Account fermi» in tavola
+- [x] Falle (Riccardo su 172.16.0.2: Linux visto come Windows, CVE gravi non mostrate, una spenta): sistema dalla lettura interna se certezza ≥ 80; colonna «Vulnerabilità trovate» (ESET + scanner: sfruttate, critiche, totale); «Acceso» dall'ultima risposta dell'host. v0.9.1562.
+- [ ] Riccardo: «una pagina per AD che indica gli account utente o macchina che non si presentano da più di 60 gg per proporre la pulizia». Tavola mostrata (oggetti 1-7), in attesa del sì. Dati: ad_users/ad_computers.last_logon_at (su 71734: 10 utenti su 107, 140 computer su 243).

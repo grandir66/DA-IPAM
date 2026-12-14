@@ -6,6 +6,12 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-14 — Falle: le nostre scansioni VA non sono tracce di attacco
+
+### Corretto
+- I rilevamenti di Defender caduti dentro una nostra scansione VA autenticata (orari di `vuln_scan_runs`, 5 minuti di margine) non fanno più «traccia grave»: si contano a parte come «durante le nostre scansioni VA». Su un server del cliente i «VirTool:Win32/Impacket.D» erano i controlli Windows della scansione Edge, minuto per minuto.
+- Le copie della configurazione di IIS (`inetpub\history`) e i file temporanei (`inetpub\temp`) non contano più come pagine nuove nei siti.
+
 ## 2026-12-14 — Falle: un accesso registrato ma mai provato si prova col pulsante
 
 ### Corretto

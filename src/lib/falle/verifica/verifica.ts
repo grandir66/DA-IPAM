@@ -13,7 +13,7 @@ import { leggiAgenti, verdettoAgenti, cveDiFalla } from "./agenti";
 import { FALLE_SEGUITE, RIMEDIO_FALLA } from "../falle-del-momento";
 import { sshExec } from "@/lib/devices/ssh-helper";
 import { opzioniSshDiApparato } from "@/lib/devices/router-client";
-import { frasiTracce, gravitaTracce, processiSospetti, RIMEDIO_TRACCE, type Gravita, type Tracce } from "./tracce";
+import { frasiTracce, gravitaTracce, processiSospetti, RIMEDIO_TRACCE, type Gravita, type Tracce , separaRilevamenti, type Finestra, type Rilevamento } from "./tracce";
 
 export interface Verifica {
   hostId: number;
@@ -27,6 +27,9 @@ export interface Verifica {
 }
 
 type Db = ReturnType<typeof getTenantDb>;
+function tabella(db: Db, nome: string): boolean {
+  return !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(nome);
+}
 function dbCliente(): Db {
   const c = getCurrentTenantCode();
   if (!c) throw new Error("falle: fuori dal contesto del cliente");
@@ -37,16 +40,17 @@ interface Grezzo {
   build?: string; sistema?: string; iis?: boolean; riavvio?: boolean; ubr?: number; kb?: string[] | string; exchange?: boolean; php?: string; java?: string;
   systemWeb?: { p?: string; v?: string }[] | { p?: string; v?: string };
   fileNuovi?: { p?: string; q?: string }[] | { p?: string; q?: string };
-  figli?: string[] | string; defender?: string[] | string; richieste?: number;
+  figli?: string[] | string; defender?: (string | { n?: string; q?: string })[] | string | { n?: string; q?: string }; richieste?: number;
 }
 const lista = <T,>(x: T[] | T | undefined | null): T[] => (x == null ? [] : Array.isArray(x) ? x : [x]);
 
 /** Dal JSON di PowerShell alla lettura e alle tracce. Esportata per le prove. */
-export function interpreta(testo: string): { lettura: LetturaWindows; tracce: Tracce; ubr: number | null; kb: string[]; exchange: boolean; php: string | null; java: string | null } {
+export function interpreta(testo: string): { lettura: LetturaWindows; tracce: Tracce; ubr: number | null; kb: string[]; exchange: boolean; php: string | null; java: string | null; rilevamentiConOra: Rilevamento[] } {
   const inizio = testo.indexOf("{");
   if (inizio < 0) throw new Error("risposta del server non leggibile");
   const g = JSON.parse(testo.slice(inizio)) as Grezzo;
   return {
+    rilevamentiConOra: lista(g.defender).filter(Boolean).map((d) => (typeof d === "string" ? { nome: d, quando: null } : { nome: String(d.n ?? ""), quando: d.q ?? null })),
     ubr: typeof g.ubr === "number" ? g.ubr : null,
     kb: lista(g.kb).map(String),
     exchange: g.exchange === true,
@@ -62,7 +66,7 @@ export function interpreta(testo: string): { lettura: LetturaWindows; tracce: Tr
     tracce: {
       fileNuovi: lista(g.fileNuovi).filter((f) => f?.p).map((f) => ({ percorso: String(f.p), quando: f.q ?? "" })),
       processiDaW3wp: processiSospetti(lista(g.figli).map(String)),
-      rilevamenti: lista(g.defender).filter(Boolean).map(String),
+      rilevamenti: lista(g.defender).filter(Boolean).map((d) => (typeof d === "string" ? d : String(d.n ?? ""))),
       richiesteSospette: Number(g.richieste) || 0,
     },
   };
@@ -113,7 +117,12 @@ export async function verificaServer(hostId: number, chi: string | null): Promis
       const lk = { build: x.lettura.build, ubr: x.ubr, iis: x.lettura.iis, kb: x.kb };
       voci.push({ nome: "NemesIIS", v: verdettoNemesiis(x.lettura) }, { nome: "IIS 10/12", v: verdettoIisPercorso(lk) }, { nome: "IIS2Bleed", v: verdettoIis2Bleed(lk) },
         { nome: "Exchange OWA", v: verdettoOwa(x.exchange) }, { nome: "PHP2Shell", v: verdettoPhp(x.php) }, { nome: "Java4Shell", v: verdettoJava(x.java) });
-      tracce = x.tracce;
+      // I rilevamenti caduti dentro una nostra scansione VA autenticata non sono un attacco: si contano a parte.
+      const scansioni = tabella(db, "vuln_scan_runs")
+        ? db.prepare("SELECT started_at AS da, COALESCE(finished_at, datetime('now')) AS a FROM vuln_scan_runs WHERE started_at >= datetime('now', '-30 days')").all() as Finestra[]
+        : [];
+      const { altri, nostri } = separaRilevamenti(x.rilevamentiConOra, scansioni);
+      tracce = { ...x.tracce, rilevamenti: altri, rilevamentiNostri: nostri };
     } else if (device && ssh) {
       const opts = opzioniSshDiApparato(device);
       if (!opts) throw new Error("credenziali SSH non lette");

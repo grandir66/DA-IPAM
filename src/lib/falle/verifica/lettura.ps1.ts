@@ -24,11 +24,11 @@ $cartelle=@('C:\inetpub')
 if($r.iis){ try{ Import-Module WebAdministration -EA 0; foreach($s in @(Get-Website -EA 0)){ $p=[Environment]::ExpandEnvironmentVariables($s.physicalPath); if($p -and ($cartelle -notcontains $p)){$cartelle+=$p} } }catch{} }
 $lim=(Get-Date).AddDays(-14)
 $fn=@()
-foreach($c in $cartelle){ foreach($f in @(Get-ChildItem -Path $c -Recurse -File -Include *.aspx,*.ashx,*.asmx,*.asp,*.cshtml,*.config -EA 0 | Where-Object { $_.LastWriteTime -gt $lim } | Select-Object -First 20)){ $fn+=@{p=$f.FullName;q=$f.LastWriteTime.ToString('yyyy-MM-dd HH:mm')} } }
+foreach($c in $cartelle){ foreach($f in @(Get-ChildItem -Path $c -Recurse -File -Include *.aspx,*.ashx,*.asmx,*.asp,*.cshtml,*.config -EA 0 | Where-Object { $_.LastWriteTime -gt $lim -and $_.FullName -notmatch '\\inetpub\\(history|temp)\\' } | Select-Object -First 20)){ $fn+=@{p=$f.FullName;q=$f.LastWriteTime.ToString('yyyy-MM-dd HH:mm')} } }
 $r.fileNuovi=$fn | Select-Object -First 20
 $w=@(Get-CimInstance Win32_Process -Filter "Name='w3wp.exe'" | ForEach-Object { $_.ProcessId })
 $r.figli=@(if($w.Count){ Get-CimInstance Win32_Process | Where-Object { $w -contains $_.ParentProcessId } | ForEach-Object { $_.Name } })
-$r.defender=@(try{ Get-MpThreatDetection -EA 0 | Where-Object { $_.InitialDetectionTime -gt $lim } | Select-Object -First 5 | ForEach-Object { (Get-MpThreat -ThreatID $_.ThreatID -EA 0).ThreatName } }catch{})
+$r.defender=@(try{ Get-MpThreatDetection -EA 0 | Where-Object { $_.InitialDetectionTime -gt $lim } | Select-Object -First 200 | ForEach-Object { @{n=[string](Get-MpThreat -ThreatID $_.ThreatID -EA 0).ThreatName;q=$_.InitialDetectionTime.ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss')} } }catch{})
 $n=0
 $logs=@(Get-ChildItem -Path 'C:\inetpub\logs\LogFiles' -Recurse -File -Filter *.log -EA 0 | Where-Object { $_.LastWriteTime -gt (Get-Date).AddDays(-3) } | Select-Object -First 30)
 foreach($l in $logs){ $n+=@(Select-String -Path $l.FullName -Pattern '%22','%u2028','%E2%80%A8','%0a' -SimpleMatch -EA 0).Count }

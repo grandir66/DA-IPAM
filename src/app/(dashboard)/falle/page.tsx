@@ -11,6 +11,7 @@ import { leggiTentativi } from "@/lib/protezione/tentativi";
 import { FALLE_SEGUITE, RIMEDIO_FALLA, fallaDiCve, leggiServerEsposti, type ServerEsposto } from "@/lib/falle/falle-del-momento";
 import { GIORNI_NUOVE, leggiNuove, leggiSeguite, type Nuova, type Seguita } from "@/lib/falle/nuove";
 import { PulsanteSegui } from "@/components/falle/pulsante-segui";
+import { leggiApparati, type ApparatoFalla } from "@/lib/falle/apparati";
 import { PulsanteVerifica } from "@/components/falle/pulsante-verifica";
 import { leggiVerifiche, type Verifica } from "@/lib/falle/verifica/verifica";
 
@@ -44,6 +45,7 @@ export default async function FallePage() {
   const adesso = new Date();
   let righe: ServerEsposto[] = [];
   let verifiche = new Map<number, Verifica>();
+  let apparati: ApparatoFalla[] = [];
   let nuove: Nuova[] = [];
   let seguite: Seguita[] = [];
   let erroreNuove = false;
@@ -51,6 +53,7 @@ export default async function FallePage() {
   try {
     righe = withTenant(codice, () => leggiServerEsposti());
     verifiche = withTenant(codice, () => leggiVerifiche());
+    apparati = withTenant(codice, () => leggiApparati());
   } catch (e) {
     console.error("[falle] server esposti non letti:", e);
   }
@@ -88,7 +91,7 @@ export default async function FallePage() {
         </RiquadroTestata>
       </div>
       <div id="server-esposti" className="scroll-mt-4" />
-      <Pannello titolo="Server esposti" conteggio={righe.length} sottotitolo="Ordinati per gravità. «Verifica adesso» legge il server in sola lettura con l'accesso Windows già provato: patch installate e tracce di compromissione.">
+      <Pannello titolo="Server esposti" conteggio={righe.length} sottotitolo="Ordinati per gravità. «Verifica adesso» chiede prima a ESET e Wazuh, poi legge il server in sola lettura con l'accesso Windows o SSH già provato: patch installate e tracce di compromissione.">
         {righe.length === 0 ? <Vuoto titolo="Nessun server esposto fra quelli visti" testo="Le sonde non hanno visto IIS, PHP, Tomcat o FortiManager, né Windows 2012." /> : (
           <Table>
             <TableHeader>
@@ -117,6 +120,29 @@ export default async function FallePage() {
                   <TableCell className="text-[13px] text-muted-foreground">{acceso(r.vistoHost ?? "", adesso)}</TableCell>
                 </TableRow>
               ))}
+            </TableBody>
+          </Table>
+        )}
+      </Pannello>
+      <Pannello titolo="Apparati di rete" conteggio={apparati.length} sottotitolo="Dalla versione che l'IPAM ha già letto: nessun accesso in più agli apparati.">
+        {apparati.length === 0 ? <Vuoto titolo="Nessun MikroTik o FortiManager" testo="Fra gli apparati registrati non ce ne sono." /> : (
+          <Table>
+            <TableHeader>
+              <TableRow><TableHead>Apparato</TableHead><TableHead>Falla</TableHead><TableHead>Versione</TableHead><TableHead>Esito</TableHead><TableHead>Come risolvere</TableHead></TableRow>
+            </TableHeader>
+            <TableBody>
+              {apparati.map((a) => {
+                const e = ESITI[a.verdetto.esito];
+                return (
+                  <TableRow key={`${a.deviceId}-${a.falla}`}>
+                    <TableCell className="text-[13px]"><Link href={`/devices/${a.deviceId}`} className="font-semibold hover:underline">{a.nome}</Link><span className="block text-muted-foreground">{a.ip}</span></TableCell>
+                    <TableCell className="text-[13px]">{a.falla}</TableCell>
+                    <TableCell className="text-[13px]">{a.versione ?? "—"}{a.letta && <span className="block text-muted-foreground">letta il {a.letta.slice(0, 10)}</span>}</TableCell>
+                    <TableCell className="text-[13px]"><Segno tono={e.tono} segno={e.segno}>{e.testo}</Segno>{a.verdetto.esito === "non_si_sa" && <span className="block text-muted-foreground">{a.verdetto.motivo}</span>}</TableCell>
+                    <TableCell className="text-[13px]">{a.verdetto.rimedio ?? "—"}</TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         )}

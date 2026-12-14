@@ -16,6 +16,7 @@ export const FALLE_SEGUITE = [
   { id: "php2shell", nome: "PHP2Shell", cve: "CVE-2026-109618/109619", colpisce: "PHP non aggiornato, qualunque applicazione", dal: "10/2026", esca: "Sito PHP" },
   { id: "java4shell", nome: "Java4Shell", cve: "CVE-2026-114938", colpisce: "Java (OpenJDK, Tomcat, Spring Boot) con Base64 da fuori", dal: "11/2026", esca: "Sito Java (Tomcat)" },
   { id: "fortimanager", nome: "FortiManager", cve: "CVE-2026-147577", colpisce: "FortiManager, accesso senza login", dal: "12/2026", esca: "FortiManager" },
+  { id: "routeros-ssh", nome: "MikroTik SSH", cve: "CVE-2026-67279/67276/86060", colpisce: "RouterOS con SSH raggiungibile: comandi senza login", dal: "09/2026", esca: "—" },
 ] as const;
 export type IdFalla = (typeof FALLE_SEGUITE)[number]["id"];
 
@@ -27,6 +28,7 @@ export const RIMEDIO_FALLA: Record<IdFalla, string> = {
   owa: "Nessuna correzione ancora: applicare la mitigazione di Microsoft o togliere OWA da internet.",
   php2shell: "Aggiornare PHP a 8.2.35, 8.3.36, 8.4.27 o 8.5.12; per 7.4-8.1 solo il pacchetto corretto della distribuzione.",
   java4shell: "Aggiornare Java a 17.0.21.1, 21.0.13.1, 25.0.5.1 o 27.0.1.1; in attesa avviare con -XX:-UseBASE64Intrinsics.",
+  "routeros-ssh": "Aggiornare RouterOS a 7.24.2 o successivo (7.23.4 long-term, 6.49.21 per la 6) e limitare SSH agli indirizzi di gestione.",
   fortimanager: "Aggiornare FortiManager a 8.0.3 o 7.6.9; non tornare a versioni precedenti.",
 };
 
@@ -166,15 +168,19 @@ export function leggiCve(db: Db, hostIds: readonly number[]): Map<number, CveSer
     if (c.massimo != null && (v.massimo == null || c.massimo > v.massimo)) v.massimo = c.massimo;
     out.set(id, v);
   };
-  const eset = db.prepare(`SELECT a.host_id AS id, COUNT(DISTINCT v.cve) AS totale, COUNT(DISTINCT CASE WHEN v.cvss >= 9 THEN v.cve END) AS critiche,
-      COUNT(DISTINCT CASE WHEN v.kev = 1 OR v.exploit = 1 THEN v.cve END) AS sfruttate, MAX(v.cvss) AS massimo
-    FROM eset_vuln v JOIN eset_abbinamento a ON a.macchina_uuid = v.macchina_uuid
-    WHERE a.host_id IN (${segnaposti}) GROUP BY a.host_id`).all(...hostIds) as (CveServer & { id: number })[];
-  for (const r of eset) somma(r.id, r);
-  const scanner = db.prepare(`SELECT host_id AS id, COUNT(DISTINCT cve_id) AS totale, COUNT(DISTINCT CASE WHEN cvss_score >= 9 THEN cve_id END) AS critiche,
-      0 AS sfruttate, MAX(cvss_score) AS massimo
-    FROM vuln_findings_attuali WHERE host_id IN (${segnaposti}) AND cve_id IS NOT NULL AND cve_id <> '' GROUP BY host_id`).all(...hostIds) as (CveServer & { id: number })[];
-  for (const r of scanner) somma(r.id, r);
+  // ESET, Wazuh e scanner insieme, CVE contate una volta sola anche se più fonti le vedono (14/12/2026).
+  const righe = db.prepare(`SELECT id, COUNT(DISTINCT cve) AS totale, COUNT(DISTINCT CASE WHEN cvss >= 9 THEN cve END) AS critiche,
+      COUNT(DISTINCT CASE WHEN sfr = 1 THEN cve END) AS sfruttate, MAX(cvss) AS massimo FROM (
+      SELECT a.host_id AS id, v.cve AS cve, v.cvss AS cvss, (v.kev = 1 OR v.exploit = 1) AS sfr
+        FROM eset_vuln v JOIN eset_abbinamento a ON a.macchina_uuid = v.macchina_uuid WHERE a.host_id IN (${segnaposti})
+      UNION ALL
+      SELECT g.host_id, w.cve, COALESCE(w.cvss3_score, w.cvss2_score), 0
+        FROM wazuh_vuln w JOIN wazuh_agent g ON g.agent_id = w.agent_id
+        WHERE g.host_id IN (${segnaposti}) AND COALESCE(w.status, 'VALID') NOT IN ('SOLVED', 'OBSOLETE')
+      UNION ALL
+      SELECT host_id, cve_id, cvss_score, 0 FROM vuln_findings_attuali WHERE host_id IN (${segnaposti}) AND cve_id IS NOT NULL AND cve_id <> ''
+    ) GROUP BY id`).all(...hostIds, ...hostIds, ...hostIds) as (CveServer & { id: number })[];
+  for (const r of righe) somma(r.id, r);
   return out;
 }
 

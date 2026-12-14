@@ -7,6 +7,8 @@
  * - PHP2Shell CVE-2026-109618/109619: corretti 8.2.35, 8.3.36, 8.4.27, 8.5.12; 7.4-8.1 solo coi pacchetti della distribuzione.
  * - Java4Shell CVE-2026-114938: corretti 17.0.21.1, 21.0.13.1, 25.0.5.1, 27.0.1.1 (Oracle/OpenJDK); 8 e 11 non colpiti.
  * - FortiManager CVE-2026-147577 (FG-IR-26-290): colpiti 8.0.1-8.0.2 e 7.6.8; corretti 8.0.3 e 7.6.9.
+ * - MikroTik RouterOS SSH CVE-2026-67279/86060/67276 (avviso di settembre 2026): corretti 7.24.2, 7.23.4 (long-term), 6.49.21.
+ *   https://mikrotik.com/supportsec/september-2026-vulnerability/
  * Mai un KB o una versione inventati: fuori da queste tabelle l'esito è «non si sa».
  */
 import type { Esito, Verdetto } from "./regola-nemesiis";
@@ -113,4 +115,17 @@ const PESO: Record<Esito, number> = { colpito: 5, senza_correzione: 4, da_riavvi
 /** L'esito peggiore fra più falle: è quello che si mostra in riga. */
 export function peggiore(verdetti: Verdetto[]): Verdetto {
   return verdetti.reduce((a, b) => (PESO[b.esito] > PESO[a.esito] ? b : a), { esito: "non_riguarda", motivo: "Nessuna delle falle seguite lo riguarda", rimedio: null } as Verdetto);
+}
+
+/** RouterOS come lo scrive l'IPAM in `firmware` («7.24.8 (long-term)», «7.25.3»). */
+export function verdettoRouterOsSsh(versione: string | null): Verdetto {
+  const p = versione ? num(versione) : null;
+  if (!p) return { esito: "non_si_sa", motivo: "Versione di RouterOS non letta: serve un accesso all'apparato", rimedio: null };
+  const v = p.slice(0, 3).join(".");
+  const colpito = p[0] === 7
+    ? (p[1] < 23 || (p[1] === 23 && p[2] < 4) || (p[1] === 24 && p[2] < 2))
+    : p[0] === 6 ? (p[1] < 49 || (p[1] === 49 && p[2] < 21)) : p[0] < 6;
+  return colpito
+    ? { esito: "colpito", motivo: `RouterOS ${v}`, rimedio: "Aggiornare RouterOS a 7.24.2 o successivo (o 7.23.4 long-term, 6.49.21 per la 6) e limitare SSH agli indirizzi di gestione" }
+    : { esito: "corretto", motivo: `RouterOS ${v}`, rimedio: null };
 }

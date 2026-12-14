@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { verdettoFortiManager, verdettoIis2Bleed, verdettoIisPercorso, verdettoJava, verdettoPhp, peggiore } from "../regole";
+import { verdettoRouterOsSsh, verdettoFortiManager, verdettoIis2Bleed, verdettoIisPercorso, verdettoJava, verdettoPhp, peggiore } from "../regole";
 
 test("IIS 10/12: 2022 senza KB5143584 colpito, con il KB o con UBR 6019 corretto", () => {
   const l = { build: "20348", ubr: 5000, iis: true, kb: ["KB5133464"] };
@@ -33,4 +33,13 @@ test("FortiManager e peggiore", () => {
   assert.equal(verdettoFortiManager("v7.6.8-build3456").esito, "colpito");
   assert.equal(verdettoFortiManager("v7.4.12").esito, "non_riguarda");
   assert.equal(peggiore([verdettoFortiManager("8.0.3"), verdettoPhp("PHP 8.2.1")]).esito, "colpito");
+});
+
+test("RouterOS SSH di settembre: 7.24.1 e 7.23.3 colpiti, 7.24.8 long-term e 6.49.21 corretti, senza versione non si sa", () => {
+  assert.equal(verdettoRouterOsSsh("7.24.1").esito, "colpito");
+  assert.equal(verdettoRouterOsSsh("7.23.3 (long-term)").esito, "colpito");
+  assert.equal(verdettoRouterOsSsh("7.24.8 (long-term)").esito, "corretto");
+  assert.equal(verdettoRouterOsSsh("6.49.21").esito, "corretto");
+  assert.equal(verdettoRouterOsSsh("6.48.6").esito, "colpito");
+  assert.equal(verdettoRouterOsSsh(null).esito, "non_si_sa");
 });

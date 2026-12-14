@@ -11,6 +11,13 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 ### Corretto
 - Sui server Windows letti con l'acquisizione nuova, «Aggiorna» scriveva solo la data: servizi, aggiornamenti installati e utenti restavano vuoti (o fermi a mesi prima). Ora, come per i MikroTik, dopo l'acquisizione si rilegge anche la lettura completa via WinRM.
 
+## 2026-12-14 — Falle: verifica mirata con ESET, Wazuh e apparati di rete
+
+### Aggiunto
+- La verifica usa prima gli agenti che il cliente ha già: una CVE della falla elencata da ESET o da Wazuh (stato non SOLVED) = colpito, «risolta» in Wazuh = corretto. Vale anche per i server senza accesso Windows o SSH. La lettura diretta, dove c'è, resta quella che decide.
+- Sezione «Apparati di rete»: MikroTik giudicati per la falla SSH di settembre 2026 (corretti 7.24.2, 7.23.4, 6.49.21) e FortiManager, dalla versione già letta dall'IPAM. Nessuna connessione in più.
+- «Vulnerabilità trovate» e «Nella tua rete» contano anche Wazuh, ogni CVE una volta sola fra le fonti.
+
 ## 2026-12-14 — Falle: le falle già seguite si riconoscono, le macchine per nome
 
 ### Corretto

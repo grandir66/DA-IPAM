@@ -63,6 +63,11 @@ export function macchinePerCve(db: Db, cves: readonly string[]): Map<string, Mac
       FROM eset_vuln v LEFT JOIN eset_abbinamento a ON a.macchina_uuid = v.macchina_uuid LEFT JOIN hosts h ON h.id = a.host_id
       WHERE v.cve IN (${segnaposti})`).all(...cves) as never[]);
   }
+  if (tabella(db, "wazuh_vuln") && tabella(db, "wazuh_agent")) {
+    aggiungi(db.prepare(`SELECT w.cve AS cve, COALESCE('h' || g.host_id, 'w' || g.agent_id) AS chi, g.host_id AS hostId,
+      COALESCE(${NOME}, g.name, g.ip) AS nome FROM wazuh_vuln w JOIN wazuh_agent g ON g.agent_id = w.agent_id LEFT JOIN hosts h ON h.id = g.host_id
+      WHERE w.cve IN (${segnaposti}) AND COALESCE(w.status, 'VALID') NOT IN ('SOLVED', 'OBSOLETE')`).all(...cves) as never[]);
+  }
   if (tabella(db, "cve_inferred")) {
     aggiungi(db.prepare(`SELECT c.cve_id AS cve, 'h' || c.host_id AS chi, c.host_id AS hostId, ${NOME} AS nome FROM cve_inferred c
       LEFT JOIN hosts h ON h.id = c.host_id WHERE c.cve_id IN (${segnaposti})`).all(...cves) as never[]);

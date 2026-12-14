@@ -9,6 +9,8 @@ import { createWinrmClient } from "@/lib/devices/winrm-client";
 import { verdettoNemesiis, type Esito, type LetturaWindows, type Verdetto } from "./regola-nemesiis";
 import { COMANDO_LINUX, SCRIPT_VERIFICA } from "./lettura.ps1";
 import { peggiore, verdettoFortiManager, verdettoIis2Bleed, verdettoIisPercorso, verdettoJava, verdettoOwa, verdettoPhp } from "./regole";
+import { leggiAgenti, verdettoAgenti, cveDiFalla } from "./agenti";
+import { FALLE_SEGUITE, RIMEDIO_FALLA } from "../falle-del-momento";
 import { sshExec } from "@/lib/devices/ssh-helper";
 import { opzioniSshDiApparato } from "@/lib/devices/router-client";
 import { frasiTracce, gravitaTracce, processiSospetti, RIMEDIO_TRACCE, type Gravita, type Tracce } from "./tracce";
@@ -100,12 +102,20 @@ export async function verificaServer(hostId: number, chi: string | null): Promis
       const out = (await sshExec({ ...opts, timeout: 30_000 }, COMANDO_LINUX)).stdout;
       const riga = (k: string) => out.split("\n").find((l) => l.startsWith(`${k}=`))?.slice(k.length + 1).trim() || null;
       voci.push({ nome: "PHP2Shell", v: verdettoPhp(riga("PHP")) }, { nome: "Java4Shell", v: verdettoJava(riga("JAVA")) });
-    } else if (voci.length === 0) {
-      salva(db, hostId, "non_si_sa", "Nessun accesso Windows o SSH già provato per questo server: aggiungerlo in Credenziali", null, null, chi);
-      return leggiVerifica(hostId)!;
     }
   } catch (e) {
     voci.push({ nome: "Lettura", v: { esito: "non_si_sa", motivo: `non riuscita: ${(e instanceof Error ? e.message : String(e)).slice(0, 200)}`, rimedio: null } });
+  }
+  // ESET e Wazuh: dove la lettura diretta non dice niente (o non c'è), parlano gli agenti.
+  for (const f of FALLE_SEGUITE) {
+    const diretta = voci.find((x) => x.nome.replace(/ .*/, "") === f.nome.replace(/ .*/, "") && x.v.esito !== "non_si_sa");
+    if (diretta) continue;
+    const v = verdettoAgenti(leggiAgenti(db, hostId, cveDiFalla(f.cve)), RIMEDIO_FALLA[f.id]);
+    if (v) voci.push({ nome: f.nome, v });
+  }
+  if (voci.length === 0) {
+    salva(db, hostId, "non_si_sa", "Nessun accesso Windows o SSH già provato, e ESET e Wazuh non ne dicono niente: aggiungere l'accesso in Credenziali", null, null, chi);
+    return leggiVerifica(hostId)!;
   }
   const contano = voci.filter((x) => x.v.esito !== "non_riguarda");
   const peg = peggiore(voci.map((x) => x.v));

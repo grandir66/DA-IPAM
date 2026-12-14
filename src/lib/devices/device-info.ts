@@ -883,7 +883,7 @@ async function getDeviceInfoFromLinux(opts: SshOpts): Promise<Partial<DeviceInfo
   }
 
   // Servizi in esecuzione (systemctl)
-  const svcOutput = await exec("systemctl list-units --type=service --state=running --no-pager 2>/dev/null | head -30");
+  const svcOutput = await exec("systemctl list-units --type=service --state=running --no-pager 2>/dev/null | head -400");
   if (svcOutput && svcOutput.includes("loaded")) {
     const services = parseLinuxServices(svcOutput);
     if (services.length > 0) result.important_services = services;
@@ -1083,7 +1083,7 @@ function parseLinuxServices(output: string): Array<{ name: string; display_name:
       }
     }
   }
-  return services.slice(0, 20);
+  return services.slice(0, 400);
 }
 
 function parseLinuxUsers(output: string): Array<{ name: string; full_name?: string; disabled?: boolean }> {
@@ -1453,7 +1453,7 @@ if($board){if(-not $r.serial_number){$r.serial_number=$board.SerialNumber};if(-n
 $adapters=@();foreach($a in qa "SELECT * FROM Win32_NetworkAdapterConfiguration WHERE IPEnabled=True"){$obj=@{name=$a.Description;mac=$a.MACAddress;dhcp=$a.DHCPEnabled};if($a.IPAddress){$obj.ips=@($a.IPAddress)};if($a.IPSubnet){$obj.subnets=@($a.IPSubnet)};if($a.DefaultIPGateway){$obj.gateway=@($a.DefaultIPGateway)};if($a.DNSServerSearchOrder){$obj.dns=@($a.DNSServerSearchOrder)};$adapters+=$obj};if($adapters.Count){$r.network_adapters=$adapters}
 $mem=@();foreach($m in qa "Win32_PhysicalMemory"){$obj=@{};if($m.Capacity){$obj.size_gb=[int]($m.Capacity/1GB)};if($m.Speed){$obj.speed_mhz=$m.Speed};if($m.Manufacturer){$obj.manufacturer=$m.Manufacturer};if($obj.Count){$mem+=$obj}};if($mem.Count){$r.memory_modules=$mem}
 if($r.is_server){$roles=@();foreach($f in qa "SELECT * FROM Win32_ServerFeature WHERE ParentID=0" 20){if($f.Name){$roles+=$f.Name}};if($roles.Count){$r.server_roles=$roles}}
-$svc=@();$kw=@('SQL Server','Exchange','IIS','Active Directory','DNS','DHCP','Hyper-V','Print Spooler','Windows Update','Remote Desktop');foreach($s in qa "SELECT * FROM Win32_Service WHERE State='Running'" 100){$dn=$s.DisplayName;if($kw|?{$dn -match $_}){$svc+=@{name=$s.Name;display_name=$dn;state=$s.State;start_mode=$s.StartMode}}};if($svc.Count){$r.important_services=$svc}
+$svc=@();foreach($s in qa "SELECT Name,DisplayName,State,StartMode FROM Win32_Service WHERE State='Running' OR StartMode='Auto'" 400){$svc+=@{name=$s.Name;display_name=$s.DisplayName;state=$s.State;start_mode=$s.StartMode}};if($svc.Count){$r.important_services=$svc}
 $users=@();foreach($u in qa "SELECT * FROM Win32_UserAccount WHERE LocalAccount=True" 20){$users+=@{name=$u.Name;full_name=$u.FullName;disabled=$u.Disabled}};if($users.Count){$r.local_users=$users}
 try{$av=Get-CimInstance -Namespace root/SecurityCenter2 AntivirusProduct -EA 0;if(-not $av){$av=Get-WmiObject -Namespace root/SecurityCenter2 AntivirusProduct -EA 0};$avList=@();foreach($a in $av){$avList+=@{name=$a.displayName;state=$a.productState}};if($avList.Count){$r.antivirus=$avList}}catch{}
 if($os.LastBootUpTime){try{$boot=if($os.LastBootUpTime -is [datetime]){$os.LastBootUpTime}else{[Management.ManagementDateTimeConverter]::ToDateTime($os.LastBootUpTime)};$r.uptime_days=[int]((Get-Date)-$boot).TotalDays}catch{}}

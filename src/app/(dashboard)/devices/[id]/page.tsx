@@ -1403,7 +1403,7 @@ function DeviceDetailPage() {
               {di.important_services && di.important_services.length > 0 && (
                 <div>
                   <dt className="text-xs text-muted-foreground mb-1">Servizi principali attivi</dt>
-                  <div className="flex flex-wrap gap-1">{di.important_services.map((s, i) => <Badge key={i} variant="secondary" className="text-xs gap-1"><Activity className="h-2.5 w-2.5 text-emerald-500" />{s.display_name}</Badge>)}</div>
+                  <div className="flex flex-wrap gap-1">{di.important_services.slice(0, 40).map((s, i) => <Badge key={i} variant="secondary" className="text-xs gap-1"><Activity className="h-2.5 w-2.5 text-emerald-500" />{s.display_name}</Badge>)}{di.important_services.length > 40 && <span className="text-xs text-muted-foreground">e altri {di.important_services.length - 40}: elenco intero nella scheda, «Servizi»</span>}</div>
                 </div>
               )}
             </div>

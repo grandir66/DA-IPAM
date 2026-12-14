@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-14 — Servizi: tutti, non solo dieci nomi
+
+### Corretto
+- La lettura Windows teneva solo i servizi in esecuzione il cui nome conteneva una di dieci parole (SQL Server, IIS, DNS…), fra i primi 100: su un server se ne vedevano tre o quattro. Ora si salvano tutti i servizi in esecuzione o ad avvio automatico (fino a 400), con lo stato; su Linux fino a 400 invece di 20. Nella pagina vecchia dell'apparato se ne mostrano 40, l'elenco intero sta nella scheda, «Servizi».
+
 ## 2026-12-14 — Windows: «Aggiorna» rilegge servizi, aggiornamenti e utenti
 
 ### Corretto

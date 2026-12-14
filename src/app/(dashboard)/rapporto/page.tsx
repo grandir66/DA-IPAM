@@ -45,6 +45,10 @@ export default async function RapportoPage() {
       </div>
 
       <ComandiRapporto destinatari={dest.a.join(", ")} daNotifiche={dest.daNotifiche} />
+      <div className="flex gap-3 text-[13px]">
+        <a href="/api/rapporto?pdf=tecnico" className="rounded-md border px-3 py-1.5 hover:bg-muted">Scarica PDF tecnico</a>
+        <a href="/api/rapporto?pdf=cliente" className="rounded-md border px-3 py-1.5 hover:bg-muted">Scarica PDF per il cliente</a>
+      </div>
 
       {invii.length > 0 && (
         <table className="w-full max-w-[820px] text-[13px]">
@@ -62,7 +66,7 @@ export default async function RapportoPage() {
       )}
 
       <div className="rounded-md border bg-white p-4">
-        <div className="mb-3 text-[12px] text-muted-foreground">Anteprima: è il rapporto che partirebbe adesso.</div>
+        <div className="mb-3 text-[12px] text-muted-foreground">Anteprima della posta che partirebbe adesso; i due PDF vanno in allegato.</div>
         {errore ? <p className="text-[13px]">■ Rapporto non composto: {errore}</p> : <div dangerouslySetInnerHTML={{ __html: html }} />}
       </div>
     </div>

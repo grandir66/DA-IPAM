@@ -47,7 +47,7 @@ async function sendSmtp(msg: NotificationMessage): Promise<ChannelResult> {
  * Posta con il server SMTP delle notifiche ma destinatari e corpo propri (rapporto settimanale, 15/12/2026).
  * Non guarda `smtpEnabled`: il rapporto ha la sua levetta; serve solo che il server sia configurato.
  */
-export async function inviaPosta(m: { to: string[]; subject: string; text: string; html?: string }): Promise<ChannelResult> {
+export async function inviaPosta(m: { to: string[]; subject: string; text: string; html?: string; allegati?: { nome: string; dati: Buffer }[] }): Promise<ChannelResult> {
   const cfg = getNotificationConfig();
   if (!cfg.smtpHost || !cfg.smtpFrom) return { channel: "smtp", ok: false, error: "SMTP non configurato (Opzioni › Notifiche: host e mittente)" };
   if (m.to.length === 0) return { channel: "smtp", ok: false, error: "nessun destinatario" };
@@ -59,7 +59,10 @@ export async function inviaPosta(m: { to: string[]; subject: string; text: strin
       secure: cfg.smtpSecure,
       ...(cfg.smtpUser ? { auth: { user: cfg.smtpUser, pass: cfg.smtpPassword } } : {}),
     });
-    await transport.sendMail({ from: cfg.smtpFrom, to: m.to, subject: m.subject, text: m.text, html: m.html });
+    await transport.sendMail({
+      from: cfg.smtpFrom, to: m.to, subject: m.subject, text: m.text, html: m.html,
+      attachments: (m.allegati ?? []).map((a) => ({ filename: a.nome, content: a.dati, contentType: "application/pdf" })),
+    });
     return { channel: "smtp", ok: true };
   } catch (e) {
     return { channel: "smtp", ok: false, error: (e as Error).message };

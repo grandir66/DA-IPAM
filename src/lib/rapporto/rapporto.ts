@@ -10,6 +10,7 @@ import { getNotificationConfig, parseRecipients } from "@/lib/notifications/conf
 import { inviaPosta } from "@/lib/notifications/notifier";
 import { leggiTentativi } from "@/lib/protezione/tentativi";
 import { NOME_AREA, raccogliFatti, segno, type Fatti, type Fatto } from "./fatti";
+import { pdfRapporto, type Blocco } from "./pdf";
 
 type Db = Database.Database;
 
@@ -60,17 +61,12 @@ export interface Rapporto {
   html: string;
   testo: string;
   numeri: Record<string, number>;
+  pdfTecnico: () => Promise<Buffer>;
+  pdfCliente: () => Promise<Buffer>;
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const fmt = (n: number) => n.toLocaleString("it-IT");
-
-function variazione(f: Fatto, prima: Record<string, number> | null): string {
-  if (!prima || !(f.id in prima)) return "";
-  const d = f.numero - prima[f.id];
-  if (d === 0) return "uguale alla settimana scorsa";
-  return d > 0 ? `+${fmt(d)} rispetto alla settimana scorsa` : `${fmt(d)} rispetto alla settimana scorsa`;
-}
 
 /** Tentativi sulle esche negli ultimi 7 giorni: fuori dal database, nei file della protezione. */
 function fattoEsche(adesso: Date): Fatto | null {
@@ -81,7 +77,7 @@ function fattoEsche(adesso: Date): Fatto | null {
   return {
     id: "esche",
     area: "accessi",
-    titolo: `${fmt(t.length)} tentativi sulle esche in 7 giorni da ${fmt(perIp.size)} indirizzi`,
+    titolo: `${fmt(t.length)} tentativi sulle esche da ${fmt(perIp.size)} indirizzi`,
     numero: t.length,
     peso: Math.min(75, 50 + perIp.size),
     azione: "Un'esca non la usa nessuno: chi la tocca sta esplorando la rete. Se l'indirizzo è interno, controllare quella macchina.",
@@ -90,6 +86,60 @@ function fattoEsche(adesso: Date): Fatto | null {
   };
 }
 
+/** Come è cambiata una voce rispetto all'ultimo invio riuscito. */
+export type Andamento = "nuova" | "peggiora" | "migliora" | "uguale" | "risolta" | null;
+export function andamento(id: string, ora: number, prima: Record<string, number> | null): Andamento {
+  if (!prima) return null;
+  const p = prima[id];
+  if (p === undefined || p === 0) return ora > 0 ? "nuova" : null;
+  if (ora === 0) return "risolta";
+  return ora > p ? "peggiora" : ora < p ? "migliora" : "uguale";
+}
+const PAROLA: Record<Exclude<Andamento, null>, string> = { nuova: "NUOVA", peggiora: "in aumento", migliora: "in calo", uguale: "invariata", risolta: "risolta" };
+
+/** «nb-marzia, da-dc01 e altre 19»: i primi nomi della voce, senza il dettaglio dopo «·». */
+const VOCI_DI_COSE = new Set(["os_fuori_supporto", "falle_colpite", "ad_utenti_fermi", "ad_password_vecchie", "ad_amministratori", "ad_computer_fermi", "wazuh_scollegati", "eset_ferme", "porte_in_chiaro", "servizi_nuovi"]);
+function dove(f: Fatto, totale: number | null): string {
+  const nomi = [...new Set(f.righe.map((r) => r.split(" · ")[0]))].slice(0, 2);
+  if (nomi.length === 0) return "";
+  if (totale === null) return f.righe.slice(0, 2).join("; ");
+  const altre = Math.max(0, totale - nomi.length);
+  return altre > 0 ? `${nomi.join(", ")} e altre ${fmt(altre)}` : nomi.join(", ");
+}
+/** La prima frase dell'azione, per la tabella della posta. */
+const primaFrase = (s: string) => s.split(/(?<=[.;])\s/)[0].replace(/[.;]$/, "");
+
+/** Per il cliente: parole semplici, niente indirizzi, account o firme. */
+const PER_CLIENTE: Record<string, (n: number) => string> = {
+  os_fuori_supporto: (n) => `${n} sistemi non ricevono più aggiornamenti di sicurezza dal produttore: ne pianifichiamo sostituzione o isolamento.`,
+  falle_colpite: (n) => `${n} server sono esposti a una vulnerabilità sfruttata in queste settimane: applichiamo la correzione.`,
+  cve_sfruttate: (n) => `${n} computer hanno vulnerabilità già usate dagli attaccanti: li aggiorniamo per primi.`,
+  wazuh_critiche: () => `Restano vulnerabilità critiche da aggiornare: procediamo per ordine di rischio.`,
+  accessi_falliti: (n) => `${fmt(n)} tentativi di accesso falliti al dominio: verifichiamo le sorgenti più insistenti (spesso password vecchie salvate su PC o servizi).`,
+  modifiche_account: () => `Controlliamo le modifiche agli account e ai gruppi della settimana.`,
+  ad_utenti_fermi: (n) => `${n} account attivi non sono usati da oltre due mesi: proponiamo di disattivarli.`,
+  ad_password_vecchie: (n) => `${n} account hanno la password invariata da oltre un anno: va cambiata.`,
+  ad_amministratori: (n) => `${n} account hanno diritti di amministratore: proponiamo di ridurli.`,
+  ad_computer_fermi: (n) => `${n} computer del dominio non si collegano da mesi: li togliamo dall'elenco.`,
+  wazuh_scollegati: (n) => `${n} computer non inviano i dati di sicurezza: ripristiniamo il collegamento.`,
+  eset_ferme: (n) => `${n} computer non aggiornano l'antivirus da oltre una settimana: verifichiamo.`,
+  eset_patch_fallite: (n) => `${n} aggiornamenti automatici non sono andati a buon fine: li completiamo a mano.`,
+  eset_incidenti: (n) => `${n} segnalazioni dell'antivirus nella settimana: le stiamo esaminando.`,
+  porte_in_chiaro: (n) => `${n} servizi trasmettono password in chiaro sulla rete: li sostituiamo con versioni sicure.`,
+  porte_gestione: () => `Verifichiamo che gli accessi di gestione siano raggiungibili solo dai tecnici.`,
+  servizi_nuovi: (n) => `${n} servizi nuovi comparsi in rete: verifichiamo che siano voluti.`,
+  traffico_avvisi: (n) => `${n} segnalazioni del controllo del traffico di rete: le stiamo esaminando.`,
+  esche: () => `Qualcuno ha provato ad accedere ai sistemi trappola: verifichiamo da dove.`,
+};
+const AREE_CLIENTE: { nome: string; aree: string[] }[] = [
+  { nome: "Vulnerabilità", aree: ["vulnerabilita"] },
+  { nome: "Accessi", aree: ["accessi"] },
+  { nome: "Account", aree: ["ad"] },
+  { nome: "Protezione dei computer", aree: ["agenti"] },
+  { nome: "Rete", aree: ["porte", "traffico"] },
+];
+const statoCliente = (p: number) => (p >= 70 ? "Da intervenire" : p >= 40 ? "Da migliorare" : "Sotto controllo");
+
 export function componi(db: Db, opz: { cliente: string; url: string; adesso?: Date }): Rapporto {
   const adesso = opz.adesso ?? new Date();
   const dati: Fatti = raccogliFatti(db, adesso);
@@ -97,81 +147,133 @@ export function componi(db: Db, opz: { cliente: string; url: string; adesso?: Da
   if (esche) dati.fatti.push(esche);
   dati.fatti.sort((a, b) => b.peso - a.peso);
 
-  const prima = storico(db).find((s) => s.ok)?.numeri ?? null;
-  const daFare = dati.fatti.filter((f) => f.peso > 0);
-  const aPosto = dati.fatti.filter((f) => f.peso === 0);
+  const invii = storico(db).filter((s) => s.ok);
+  const prima = invii[0]?.numeri ?? null;
   const giorno = new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "2-digit", month: "2-digit", year: "numeric" }).format(adesso);
-  const prime = daFare.filter((f) => f.peso >= 70).length;
-  const oggetto = `[${opz.cliente}] Rapporto settimanale ${giorno} — ${prime > 0 ? `${prime} cose da fare subito` : daFare.length > 0 ? `${daFare.length} cose da sistemare` : "niente di urgente"}`;
   const link = (p: string) => `${opz.url.replace(/\/$/, "")}${p}`;
+  const da = dati.fatti.filter((f) => f.peso > 0);
+  const and = new Map(dati.fatti.map((f) => [f.id, andamento(f.id, f.numero, prima)]));
+  // In cima le nuove e quelle in aumento, a parità di peso: sono il motivo per cui si legge la posta.
+  const urgenza = (f: Fatto) => f.peso + (and.get(f.id) === "nuova" ? 15 : and.get(f.id) === "peggiora" ? 5 : 0);
+  const ordinate = [...da].sort((a, b) => urgenza(b) - urgenza(a));
+  const inTabella = ordinate.slice(0, 5);
+  const resto = ordinate.slice(5);
+  const nuove = da.filter((f) => and.get(f.id) === "nuova").length;
+  const risolte = dati.fatti.filter((f) => and.get(f.id) === "risolta");
+  const uguali = da.filter((f) => and.get(f.id) === "uguale").length;
+  const subito = da.filter((f) => f.peso >= 70).length;
 
-  // ── Testo semplice ────────────────────────────────────────────────────────────────────────────
-  const t: string[] = [oggetto, ""];
-  t.push(`Rete: ${fmt(dati.inventario.host)} indirizzi conosciuti, ${fmt(dati.inventario.accesi)} accesi nelle ultime 24 ore, ${fmt(dati.inventario.nuovi7)} nuovi in settimana.`, "");
-  t.push("DA FARE, IN ORDINE (■ prima di tutto · ▲ questa settimana · ● quando c'è tempo)", "");
-  daFare.forEach((f, i) => {
-    t.push(`${i + 1}. ${segno(f.peso)} ${f.titolo}  [${NOME_AREA[f.area]}]`);
-    const v = variazione(f, prima);
-    if (v) t.push(`   ${v}`);
-    t.push(`   Cosa fare: ${f.azione}`);
-    for (const r of f.righe) t.push(`   - ${r}`);
-    t.push(`   ${link(f.pagina)}`, "");
-  });
-  if (aPosto.length) t.push("A POSTO: " + aPosto.map((f) => f.titolo).join("; "), "");
-  if (dati.assenti.length) t.push("NON CONTROLLATO: " + dati.assenti.map((a) => `${a.cosa} (${a.perche})`).join("; "), "");
+  const oggetto = `[${opz.cliente}] Rapporto settimanale ${giorno} · ${subito > 0 ? `${subito} da fare subito` : `${da.length} da sistemare`}${nuove ? ` · ${nuove} nuove` : ""}`;
+  const frase = prima
+    ? `Rispetto all'ultimo rapporto: ${nuove} ${nuove === 1 ? "problema nuovo" : "problemi nuovi"}, ${risolte.length} ${risolte.length === 1 ? "risolto" : "risolti"}, ${uguali} invariati.`
+    : `Primo rapporto: il confronto con la settimana prima parte dal prossimo.`;
+  /** Quante cose (macchine, account, servizi) conta la voce; null se conta eventi: allora niente «e altre N». */
+  const totaleDi = (f: Fatto): number | null => {
+    const m = f.titolo.match(/su ([\d.]+) macchine/);
+    if (m) return Number(m[1].replace(/\./g, ""));
+    return VOCI_DI_COSE.has(f.id) ? f.numero : null;
+  };
 
-  // ── HTML (stili in linea: la posta non legge i fogli di stile) ────────────────────────────────
+  // ── Posta: oggetto, una frase, al più 5 righe, una riga per il resto ─────────────────────────
   const NAVY = "#002B49";
-  const fondo = (p: number) => (p >= 70 ? "#1f2937" : p >= 40 ? "#6b7280" : "#d1d5db");
-  const testoSegno = (p: number) => (p >= 40 ? "#ffffff" : "#111827");
   const h: string[] = [];
-  h.push(`<div style="font-family:Signika,Segoe UI,Arial,sans-serif;max-width:820px;color:#111827;font-size:14px;line-height:1.45">`);
-  h.push(`<div style="background:${NAVY};color:#fff;padding:14px 18px"><div style="font-size:18px;font-weight:600">Rapporto settimanale · ${esc(opz.cliente)}</div><div style="opacity:.85">${giorno} · dati raccolti da DA-IPAM</div></div>`);
-  const conteggi = [
-    { n: dati.inventario.host, t: "indirizzi conosciuti" },
-    { n: dati.inventario.accesi, t: "accesi nelle ultime 24 ore" },
-    { n: dati.inventario.nuovi7, t: "nuovi in settimana" },
-    { n: dati.inventario.windows, t: "Windows" },
-    { n: dati.inventario.linux, t: "Linux" },
-  ];
-  h.push(`<table style="width:100%;border-collapse:collapse;margin:12px 0"><tr>${conteggi.map((c) => `<td style="border:1px solid #e5e7eb;padding:8px;text-align:center"><div style="font-size:20px;font-weight:600">${fmt(c.n)}</div><div style="color:#4b5563;font-size:12px">${c.t}</div></td>`).join("")}</tr></table>`);
-  if (dati.inventario.apparati.length)
-    h.push(`<div style="color:#4b5563;font-size:12px;margin-bottom:10px">Apparati: ${dati.inventario.apparati.map((a) => `${esc(a.tipo)} ${a.n}`).join(" · ")}</div>`);
+  h.push(`<div style="font-family:Signika,Segoe UI,Arial,sans-serif;max-width:760px;color:#111827;font-size:14px;line-height:1.45">`);
+  h.push(`<div style="background:${NAVY};color:#fff;padding:12px 16px"><div style="font-size:17px;font-weight:600">Rapporto settimanale · ${esc(opz.cliente)}</div><div style="opacity:.85">${giorno}</div></div>`);
+  h.push(`<p style="margin:12px 0">${esc(frase)}</p>`);
+  if (inTabella.length === 0) h.push(`<p>✓ Niente da fare questa settimana.</p>`);
+  else {
+    h.push(`<table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="background:${NAVY};color:#fff;text-align:left"><th style="padding:6px">Peso</th><th style="padding:6px">Cosa</th><th style="padding:6px">Dove</th><th style="padding:6px">Da fare</th></tr>`);
+    for (const f of inTabella) {
+      const a = and.get(f.id);
+      h.push(`<tr style="border-bottom:1px solid #e5e7eb;vertical-align:top"><td style="padding:6px;font-size:16px">${segno(f.peso)}</td><td style="padding:6px">${a === "nuova" ? "<b>NUOVA</b> · " : ""}<a href="${esc(link(f.pagina))}" style="color:${NAVY}">${esc(f.titolo)}</a>${a && a !== "nuova" ? `<div style="color:#6b7280;font-size:12px">${PAROLA[a]}</div>` : ""}</td><td style="padding:6px">${esc(dove(f, totaleDi(f)))}</td><td style="padding:6px">${esc(primaFrase(f.azione))}</td></tr>`);
+    }
+    h.push(`</table>`);
+    h.push(`<div style="color:#4b5563;font-size:12px;margin-top:4px">■ prima di tutto · ▲ questa settimana · ● quando c'è tempo</div>`);
+  }
+  if (resto.length) h.push(`<p style="font-size:13px">Altre ${resto.length} voci minori${resto.every((f) => and.get(f.id) === "uguale") ? ", tutte invariate" : ""}: nel PDF tecnico.</p>`);
+  if (risolte.length) h.push(`<p style="font-size:13px">✓ Risolte: ${risolte.map((f) => esc(f.titolo.replace(/^0 /, ""))).join("; ")}.</p>`);
+  h.push(`<p style="font-size:12px;color:#4b5563">In allegato: il dettaglio per il tecnico e la versione da inoltrare al cliente.</p></div>`);
 
-  h.push(`<h2 style="font-size:16px;color:${NAVY};margin:18px 0 6px">Da fare, in ordine</h2>`);
-  h.push(`<div style="color:#4b5563;font-size:12px;margin-bottom:8px">■ prima di tutto · ▲ questa settimana · ● quando c'è tempo</div>`);
-  if (daFare.length === 0) h.push(`<p>Niente da segnalare questa settimana.</p>`);
-  daFare.forEach((f, i) => {
-    const v = variazione(f, prima);
-    h.push(`<div style="border:1px solid #e5e7eb;border-left:6px solid ${fondo(f.peso)};padding:10px 12px;margin:8px 0">`);
-    h.push(`<div><span style="display:inline-block;min-width:22px;text-align:center;background:${fondo(f.peso)};color:${testoSegno(f.peso)};font-weight:700;margin-right:6px">${segno(f.peso)}</span><b>${i + 1}. ${esc(f.titolo)}</b> <span style="color:#6b7280;font-size:12px">· ${NOME_AREA[f.area]}</span></div>`);
-    if (v) h.push(`<div style="color:#4b5563;font-size:12px;margin-top:2px">${esc(v)}</div>`);
-    h.push(`<div style="margin-top:6px"><b>Cosa fare:</b> ${esc(f.azione)}</div>`);
-    if (f.righe.length) h.push(`<ul style="margin:6px 0 0 18px;padding:0;font-family:Menlo,Consolas,monospace;font-size:12px">${f.righe.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>`);
-    h.push(`<div style="margin-top:6px;font-size:12px"><a href="${esc(link(f.pagina))}" style="color:${NAVY}">Apri in DA-IPAM ›</a></div></div>`);
-  });
-  if (aPosto.length) {
-    h.push(`<h2 style="font-size:16px;color:${NAVY};margin:18px 0 6px">A posto</h2><ul style="margin:0 0 0 18px;padding:0">`);
-    for (const f of aPosto) h.push(`<li>✓ ${esc(f.titolo)}</li>`);
-    h.push(`</ul>`);
-  }
-  if (dati.assenti.length) {
-    h.push(`<h2 style="font-size:16px;color:${NAVY};margin:18px 0 6px">Non controllato</h2><ul style="margin:0 0 0 18px;padding:0">`);
-    for (const a of dati.assenti) h.push(`<li>? ${esc(a.cosa)} — ${esc(a.perche)}</li>`);
-    h.push(`</ul>`);
-  }
-  h.push(`<p style="color:#6b7280;font-size:11px;margin-top:18px">Il peso di ogni voce è calcolato dai dati (gravità, quante macchine, se è sfruttata, se è nuova), sempre allo stesso modo. Rapporto generato da DA-IPAM.</p></div>`);
+  const testo = [oggetto, "", frase, "", ...inTabella.map((f, i) => `${i + 1}. ${segno(f.peso)} ${and.get(f.id) === "nuova" ? "NUOVA · " : ""}${f.titolo} — ${dove(f, totaleDi(f))} — ${primaFrase(f.azione)}\n   ${link(f.pagina)}`), "", resto.length ? `Altre ${resto.length} voci minori nel PDF tecnico.` : ""].join("\n");
+
+  // ── PDF tecnico ──────────────────────────────────────────────────────────────────────────────
+  const pdfTecnico = () => {
+    const b: Blocco[] = [{ t: "par", testo: frase }];
+    b.push({ t: "titolo", testo: "Da fare, in ordine" });
+    ordinate.forEach((f, i) => {
+      const a = and.get(f.id);
+      b.push({ t: "sotto", testo: `${i + 1}. ${segno(f.peso)} ${f.titolo}${a ? ` (${PAROLA[a]})` : ""}` });
+      b.push({ t: "par", testo: `${NOME_AREA[f.area]} · peso ${f.peso} su 100${prima && f.id in prima ? ` · lunedì scorso ${fmt(prima[f.id])}` : ""}`, grigio: true });
+      b.push({ t: "par", testo: `Cosa fare: ${f.azione}` });
+      if (f.righe.length) b.push({ t: "elenco", voci: f.righe, mono: true });
+      b.push({ t: "par", testo: link(f.pagina), grigio: true });
+    });
+    const storia = invii.slice(0, 4).reverse();
+    if (storia.length) {
+      b.push({ t: "titolo", testo: "Le ultime settimane" });
+      b.push({
+        t: "tabella",
+        colonne: ["Voce", ...storia.map((s) => s.il.slice(5, 10).split("-").reverse().join("/")), "Oggi"],
+        larghezze: [5, ...storia.map(() => 1.3), 1.3],
+        righe: dati.fatti.map((f) => [f.titolo.replace(/^[\d.]+ /, ""), ...storia.map((s) => (f.id in s.numeri ? fmt(s.numeri[f.id]) : "—")), fmt(f.numero)]),
+      });
+    }
+    if (dati.esclusi.length) {
+      b.push({ t: "titolo", testo: "Escluso perché già noto" });
+      b.push({ t: "tabella", colonne: ["Cosa", "Quanti", "Perché"], larghezze: [2.2, 1, 5], righe: dati.esclusi.map((e) => [e.cosa, fmt(e.n), e.perche]) });
+    }
+    const aPosto = dati.fatti.filter((f) => f.peso === 0);
+    if (aPosto.length) b.push({ t: "titolo", testo: "A posto" }, { t: "elenco", voci: aPosto.map((f) => `✓ ${f.titolo}`) });
+    if (dati.assenti.length) b.push({ t: "titolo", testo: "Non controllato" }, { t: "elenco", voci: dati.assenti.map((a) => `${a.cosa}: ${a.perche}`) });
+    b.push({ t: "titolo", testo: "Inventario" });
+    const inv = dati.inventario;
+    b.push({ t: "par", testo: `${fmt(inv.host)} indirizzi conosciuti, ${fmt(inv.accesi)} accesi nelle ultime 24 ore, ${fmt(inv.nuovi7)} nuovi in settimana; ${fmt(inv.windows)} Windows, ${fmt(inv.linux)} Linux.` });
+    if (inv.apparati.length) b.push({ t: "par", testo: `Apparati: ${inv.apparati.map((a) => `${a.tipo} ${a.n}`).join(", ")}.` });
+    b.push({ t: "par", testo: "Il peso di ogni voce è calcolato dai dati (gravità, quante macchine, se è sfruttata, se è nuova), sempre allo stesso modo.", grigio: true });
+    return pdfRapporto({ titolo: "Rapporto settimanale · dettaglio tecnico", cliente: opz.cliente, data: giorno, blocchi: b });
+  };
+
+  // ── PDF cliente ─────────────────────────────────────────────────────────────────────────────
+  const pdfCliente = () => {
+    const peggiore = Math.max(0, ...da.map((f) => f.peso));
+    const b: Blocco[] = [{ t: "par", testo: `Stato complessivo: ${statoCliente(peggiore)}`, forte: true }];
+    b.push({ t: "titolo", testo: "Le cinque aree" });
+    b.push({
+      t: "tabella",
+      colonne: ["Area", "Stato", "Andamento"],
+      larghezze: [3, 3, 3],
+      righe: AREE_CLIENTE.map((ar) => {
+        const fs = dati.fatti.filter((f) => ar.aree.includes(f.area));
+        const p = Math.max(0, ...fs.map((f) => f.peso));
+        const su = fs.filter((f) => ["nuova", "peggiora"].includes(and.get(f.id) ?? "")).length;
+        const giu = fs.filter((f) => ["migliora", "risolta"].includes(and.get(f.id) ?? "")).length;
+        return [ar.nome, fs.length ? statoCliente(p) : "non controllata", !prima ? "—" : su > giu ? "in peggioramento" : giu > su ? "in miglioramento" : "stabile"];
+      }),
+    });
+    b.push({ t: "titolo", testo: "Cosa stiamo facendo" });
+    b.push({ t: "elenco", voci: ordinate.filter((f) => PER_CLIENTE[f.id]).map((f) => PER_CLIENTE[f.id](f.numero)) });
+    const inv = dati.inventario;
+    b.push({ t: "titolo", testo: "I vostri sistemi" });
+    b.push({ t: "par", testo: `${fmt(inv.host)} dispositivi conosciuti in rete, di cui ${fmt(inv.windows)} Windows e ${fmt(inv.linux)} Linux; ${fmt(inv.nuovi7)} nuovi questa settimana.` });
+    if (inv.apparati.length) b.push({ t: "par", testo: `Apparati di rete: ${inv.apparati.map((a) => `${a.tipo} ${a.n}`).join(", ")}.` });
+    return pdfRapporto({ titolo: "Rapporto settimanale sulla sicurezza", cliente: opz.cliente, data: giorno, blocchi: b });
+  };
 
   const numeri: Record<string, number> = {};
   for (const f of dati.fatti) numeri[f.id] = f.numero;
-  return { oggetto, html: h.join(""), testo: t.join("\n"), numeri };
+  return { oggetto, html: h.join(""), testo, numeri, pdfTecnico, pdfCliente };
 }
 
 /** Compone e spedisce; registra l'esito nello storico (anche se fallisce, per vederlo nella pagina). */
 export async function inviaRapporto(db: Db, opz: { cliente: string; url: string; a?: string[] }): Promise<Invio> {
   const r = componi(db, opz);
   const a = opz.a ?? destinatari(db).a;
-  const esito = await inviaPosta({ to: a, subject: r.oggetto, text: r.testo, html: r.html });
+  const g = new Date().toISOString().slice(0, 10);
+  const allegati = [
+    { nome: `rapporto-tecnico-${g}.pdf`, dati: await r.pdfTecnico() },
+    { nome: `rapporto-cliente-${g}.pdf`, dati: await r.pdfCliente() },
+  ];
+  const esito = await inviaPosta({ to: a, subject: r.oggetto, text: r.testo, html: r.html, allegati });
   const invio: Invio = {
     il: new Date().toISOString().replace("T", " ").slice(0, 19),
     ok: esito.ok,

@@ -10,6 +10,8 @@
  * Il peso: 0-100. ≥70 ■ «prima di tutto», 40-69 ▲ «questa settimana», <40 ● «quando c'è tempo».
  */
 import type Database from "better-sqlite3";
+import { gruppoAvviso, indirizzoInterno } from "@/lib/traffico/avvisi";
+import { CHIAVE_SONDE, indirizziPropri, ipValido } from "@/lib/traffico/sonde";
 
 type Db = Database.Database;
 
@@ -54,10 +56,18 @@ export interface Assenza {
   perche: string;
 }
 
+/** Ciò che il rapporto non conta perché è già noto (Riccardo, 15/12: «contiene falsi positivi già noti»). */
+export interface Escluso {
+  cosa: string;
+  n: number;
+  perche: string;
+}
+
 export interface Fatti {
   fatti: Fatto[];
   inventario: Inventario;
   assenti: Assenza[];
+  esclusi: Escluso[];
 }
 
 /** Una lettura che non deve far cadere il rapporto: tabella o colonna mancante → null. */
@@ -102,11 +112,12 @@ const EVENTI_ACCOUNT: Record<string, string> = {
   "4728": "aggiunte a gruppi globali", "4732": "aggiunte a gruppi locali", "4756": "aggiunte a gruppi universali",
   "4738": "account modificati", "4719": "politica di audit cambiata", "4697": "servizi installati", "7045": "servizi installati",
 };
-const EVENTI_GRAVI = new Set(["4720", "4728", "4732", "4756", "4719"]);
+const EVENTI_GRAVI = new Set(["4720", "4728", "4732", "4756"]);
 
 export function raccogliFatti(db: Db, adesso = new Date()): Fatti {
   const fatti: Fatto[] = [];
   const assenti: Assenza[] = [];
+  const esclusi: Escluso[] = [];
   const ora = adesso.toISOString().replace("T", " ").slice(0, 19);
   const giorni = (n: number) => `julianday('${ora}') - ${n}`;
 
@@ -225,7 +236,7 @@ export function raccogliFatti(db: Db, adesso = new Date()): Fatti {
   const falliti = leggi<{ event_id: string; source_ip: string | null; target_user: string | null; n: number }>(
     db,
     `SELECT event_id, source_ip, target_user, sum(occurrence_count) n FROM wazuh_alert_event
-      WHERE event_id IN ('4625','4771','4776') AND ${JD("last_seen_at")} >= ${giorni(7)}
+      WHERE event_id IN ('4625','4771','4776') AND COALESCE(acknowledged,0) = 0 AND ${JD("last_seen_at")} >= ${giorni(7)}
       GROUP BY event_id, source_ip, target_user`,
   );
   if (falliti) {
@@ -255,9 +266,17 @@ export function raccogliFatti(db: Db, adesso = new Date()): Fatti {
     const mod = leggi<{ event_id: string; target_user: string | null; n: number }>(
       db,
       `SELECT event_id, target_user, sum(occurrence_count) n FROM wazuh_alert_event
-        WHERE event_id IN (${Object.keys(EVENTI_ACCOUNT).map((k) => `'${k}'`).join(",")}) AND ${JD("last_seen_at")} >= ${giorni(7)}
+        WHERE event_id IN (${Object.keys(EVENTI_ACCOUNT).map((k) => `'${k}'`).join(",")}) AND COALESCE(acknowledged,0) = 0 AND ${JD("last_seen_at")} >= ${giorni(7)}
         GROUP BY event_id, target_user ORDER BY n DESC`,
     ) ?? [];
+    const presi = uno(db, `SELECT COALESCE(sum(occurrence_count),0) n FROM wazuh_alert_event WHERE acknowledged = 1 AND ${JD("last_seen_at")} >= ${giorni(7)}`) ?? 0;
+    if (presi > 0) esclusi.push({ cosa: "Eventi Wazuh", n: presi, perche: "già presi in carico in Wazuh" });
+    // 4719 (politica di audit) si ripete a ogni applicazione dei criteri di gruppo: una riga negli esclusi, non una voce.
+    const audit = mod.filter((r) => r.event_id === "4719").reduce((s, r) => s + Number(r.n), 0);
+    if (audit > 0) esclusi.push({ cosa: "Cambi della politica di audit (4719)", n: audit, perche: "si ripetono a ogni applicazione dei criteri di gruppo; da guardare solo se compaiono fuori dai controller" });
+    const modVere = mod.filter((r) => r.event_id !== "4719");
+    mod.length = 0;
+    mod.push(...modVere);
     const perTipo = new Map<string, number>();
     for (const r of mod) perTipo.set(EVENTI_ACCOUNT[r.event_id], (perTipo.get(EVENTI_ACCOUNT[r.event_id]) ?? 0) + Number(r.n));
     const gravi = mod.filter((r) => EVENTI_GRAVI.has(r.event_id)).reduce((s, r) => s + Number(r.n), 0);
@@ -456,11 +475,29 @@ export function raccogliFatti(db: Db, adesso = new Date()): Fatti {
   // ── Traffico: avvisi della sonda (Suricata) ───────────────────────────────────────────────────
   const sonde = uno(db, `SELECT count(*) n FROM traffico_collector`);
   if (sonde && sonde > 0) {
-    const avvisi = leggi<{ client: string; server: string; porta: number; volte: number; gravita: number; testo: string | null }>(
+    const grezzi = leggi<{ sid: number; client: string; server: string; porta: number; proto: number; volte: number; gravita: number; stato: string; testo: string | null }>(
       db,
-      `SELECT a.client, a.server, a.porta, a.volte, a.gravita, f.testo FROM traffico_avvisi a LEFT JOIN traffico_firme f ON f.sid = a.sid
-        WHERE ${JD("a.ultima_vista")} >= ${giorni(7)} AND a.gravita <= 2 ORDER BY a.gravita, a.volte DESC`,
+      `SELECT a.sid, a.client, a.server, a.porta, a.proto, a.volte, a.gravita, a.stato, f.testo FROM traffico_avvisi a
+         LEFT JOIN traffico_firme f ON f.sid = a.sid WHERE ${JD("a.ultima_vista")} >= ${giorni(7)} ORDER BY a.gravita, a.volte DESC`,
     ) ?? [];
+    // Le sonde note (IPAM stesso e quelle scritte in Traffico) e, firma per firma, chi ha già un avviso segnato falso positivo.
+    const sonde = new Set([
+      ...indirizziPropri(),
+      ...((leggi<{ value: string }>(db, `SELECT value FROM tenant_settings WHERE key = ?`, CHIAVE_SONDE) ?? [])[0]?.value ?? "").split(",").map((x) => x.trim()).filter(ipValido),
+    ]);
+    const falsi = new Set(grezzi.filter((a) => a.stato === "falso_positivo").map((a) => `${a.sid}|${a.client}`));
+    const conto = { sonda: 0, falso: 0, chiuso: 0, info: 0 };
+    const avvisi = grezzi.filter((a) => {
+      if (sonde.has(a.client) || (sonde.has(a.server) && (a.porta === 0 || a.proto === 1))) return (conto.sonda++, false);
+      if (a.stato === "falso_positivo" || falsi.has(`${a.sid}|${a.client}`)) return (conto.falso++, false);
+      if (a.stato === "chiuso") return (conto.chiuso++, false);
+      if (gruppoAvviso({ sid: a.sid, gravita: a.gravita, testo: a.testo, clientInterno: indirizzoInterno(a.client) }) !== "avviso") return (conto.info++, false);
+      return true;
+    });
+    if (conto.sonda) esclusi.push({ cosa: "Avvisi di rete", n: conto.sonda, perche: "traffico delle sonde note (IPAM e quelle scritte in Traffico)" });
+    if (conto.falso) esclusi.push({ cosa: "Avvisi di rete", n: conto.falso, perche: "segnati falso positivo, o stessa firma dallo stesso indirizzo di uno segnato" });
+    if (conto.chiuso) esclusi.push({ cosa: "Avvisi di rete", n: conto.chiuso, perche: "già chiusi" });
+    if (conto.info) esclusi.push({ cosa: "Avvisi di rete", n: conto.info, perche: "informativi (stessa regola della pagina Avvisi di rete)" });
     const gravi = avvisi.filter((a) => a.gravita === 1).length;
     fatti.push({
       id: "traffico_avvisi",
@@ -477,7 +514,7 @@ export function raccogliFatti(db: Db, adesso = new Date()): Fatti {
   }
 
   fatti.sort((a, b) => b.peso - a.peso);
-  return { fatti, inventario, assenti };
+  return { fatti, inventario, assenti, esclusi };
 }
 
 /** Il segno per chi non distingue i colori (Riccardo è daltonico): forma, non tinta. */

@@ -6,6 +6,12 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-15 — Rapporto settimanale: posta breve, due PDF, falsi positivi esclusi
+
+### Cambiato
+- Riccardo: la prima versione era «ingestibile, completamente non chiara» e conteneva falsi positivi già noti (la sonda NDR mostrata come origine di attacchi log4j). Ora la posta ha una frase di confronto con l'ultimo invio e al più 5 righe (peso, cosa, dove, da fare); il resto va nel PDF tecnico allegato. In allegato anche il PDF per il cliente: stato per area e «cosa stiamo facendo» senza indirizzi, account o firme. Tavola approvata il 15/12.
+- Esclusi dal conteggio, e scritti nel PDF tecnico con quanti e perché: avvisi di rete delle sonde note, segnati falso positivo (anche la stessa firma dallo stesso indirizzo), chiusi o informativi (stessa regola della pagina Avvisi di rete); eventi Wazuh già presi in carico; i cambi della politica di audit (4719), che si ripetono a ogni applicazione dei criteri di gruppo.
+
 ## 2026-12-15 — Rapporto settimanale per posta
 
 ### Aggiunto

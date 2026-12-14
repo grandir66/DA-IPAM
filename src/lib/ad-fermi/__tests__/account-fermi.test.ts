@@ -4,7 +4,7 @@ import { scegliFermi, vivoInRete, type AccountAd } from "../account-fermi";
 
 const adesso = Date.parse("2026-12-14T08:00:00Z");
 const a = (nome: string, ultimoAccesso: string | null, inRete: string | null = null): AccountAd =>
-  ({ tipo: "computer", nome, descrizione: null, ou: null, ultimoAccesso, attivo: true, inRete, hostId: null });
+  ({ tipo: "computer", nome, descrizione: null, ou: null, ultimoAccesso, attivo: true, inRete, hostId: null, ip: null });
 
 test("oltre la soglia e i mai entrati, i più vecchi in cima", () => {
   const r = scegliFermi([a("recente", "2026-12-01 10:00:00"), a("vecchio", "2026-01-01 10:00:00"), a("mai", null), a("medio", "2026-09-01T10:00:00Z")], 60, adesso);

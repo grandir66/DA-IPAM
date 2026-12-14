@@ -17,6 +17,8 @@ export interface AccountAd {
   /** Solo per i computer abbinati a un host: quando ha risposto in rete l'ultima volta. */
   inRete: string | null;
   hostId: number | null;
+  /** Indirizzo del computer: quello dell'host abbinato, altrimenti quello letto da AD. */
+  ip: string | null;
 }
 
 export const SOGLIE = [30, 60, 90, 180] as const;
@@ -53,9 +55,9 @@ export function leggiAccountAd(): AccountAd[] {
   if (!codice) throw new Error("account fermi: fuori dal contesto del cliente");
   const db = getTenantDb(codice);
   const utenti = db.prepare(`SELECT 'utente' AS tipo, sam_account_name AS nome, NULLIF(display_name, '') AS descrizione, ou,
-      last_logon_at AS ultimoAccesso, enabled AS attivo, NULL AS inRete, NULL AS hostId FROM ad_users`).all() as (Omit<AccountAd, "attivo"> & { attivo: number })[];
+      last_logon_at AS ultimoAccesso, enabled AS attivo, NULL AS inRete, NULL AS hostId, NULL AS ip FROM ad_users`).all() as (Omit<AccountAd, "attivo"> & { attivo: number })[];
   const computer = db.prepare(`SELECT 'computer' AS tipo, c.sam_account_name AS nome, NULLIF(c.operating_system, '') AS descrizione, c.ou,
-      c.last_logon_at AS ultimoAccesso, c.enabled AS attivo, h.last_seen AS inRete, c.host_id AS hostId
+      c.last_logon_at AS ultimoAccesso, c.enabled AS attivo, h.last_seen AS inRete, c.host_id AS hostId, COALESCE(h.ip, NULLIF(c.ip_address, '')) AS ip
     FROM ad_computers c LEFT JOIN hosts h ON h.id = c.host_id`).all() as (Omit<AccountAd, "attivo"> & { attivo: number })[];
   return [...utenti, ...computer].map((r) => ({ ...r, attivo: r.attivo === 1 }));
 }

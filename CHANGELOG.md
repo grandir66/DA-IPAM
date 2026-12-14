@@ -9,7 +9,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 ## 2026-12-14 — Account fermi di Active Directory
 
 ### Aggiunto
-- Pagina **Dominio › Account fermi** (`/account-fermi`): utenti e computer di AD che non entrano da più di 60 giorni (soglia 30/90/180), mai entrati compresi, per proporre la pulizia all'IT del cliente. Segnala i computer fermi in AD che rispondono ancora in rete. Esporta CSV. Solo lettura: la pulizia si fa in AD.
+- Pagina **Dominio › Account fermi** (`/account-fermi`): utenti e computer di AD che non entrano da più di 60 giorni (soglia 30/90/180), divisi in Utenti e Computer, mai entrati compresi, per proporre la pulizia all'IT del cliente. Segnala i computer fermi in AD che rispondono ancora in rete, con l'indirizzo a cui rispondono. Esporta CSV. Solo lettura: la pulizia si fa in AD.
 
 ## 2026-12-14 — Falle del momento: sistema vero, vulnerabilità trovate, acceso o spento
 

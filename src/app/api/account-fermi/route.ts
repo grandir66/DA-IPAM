@@ -24,8 +24,8 @@ export async function GET(req: Request) {
     try {
       const adesso = Date.now();
       const righe = scegliFermi(leggiAccountAd(), giorni, adesso).filter((a) => !tipo || a.tipo === tipo);
-      const testo = ["account;tipo;descrizione;ou;ultimo_accesso;giorni_fermo;stato;risponde_in_rete",
-        ...righe.map((a) => [a.nome, a.tipo, a.descrizione, a.ou, a.ultimoAccesso ?? "mai", giorniFermo(a, adesso) ?? "", a.attivo ? "attivo" : "disattivo", vivoInRete(a, adesso) ? "si" : ""].map(campo).join(";"))].join("\n");
+      const testo = ["account;tipo;descrizione;ou;ultimo_accesso;giorni_fermo;stato;risponde_in_rete;ip",
+        ...righe.map((a) => [a.nome, a.tipo, a.descrizione, a.ou, a.ultimoAccesso ?? "mai", giorniFermo(a, adesso) ?? "", a.attivo ? "attivo" : "disattivo", vivoInRete(a, adesso) ? "si" : "", a.ip].map(campo).join(";"))].join("\n");
       return new NextResponse(`﻿${testo}\n`, { headers: { ...NO_STORE, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="account-fermi-${giorni}g.csv"` } });
     } catch (e) {
       console.error("[account-fermi] elenco:", e instanceof Error ? e.message : "sconosciuto");

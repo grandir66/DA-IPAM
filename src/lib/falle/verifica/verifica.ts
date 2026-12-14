@@ -79,15 +79,33 @@ function salva(db: Db, hostId: number, esito: Esito, motivo: string | null, rime
 export async function verificaServer(hostId: number, chi: string | null): Promise<Verifica> {
   const db = dbCliente();
   const device = getNetworkDeviceByHostId(hostId);
-  const provato = device
-    ? db.prepare("SELECT 1 FROM device_credential_bindings WHERE device_id = ? AND protocol_type = 'winrm' AND test_status = 'success' LIMIT 1").get(device.id)
-    : undefined;
   const voci: { nome: string; v: Verdetto }[] = [];
   let tracce: Tracce | null = null;
   // FortiManager: la versione è quella che l'IPAM ha già letto dall'apparato, nessun accesso in più.
   if (device?.vendor === "fortinet" && /fortimanager|fmg/i.test(`${device.name} ${device.model ?? ""}`)) voci.push({ nome: "FortiManager", v: verdettoFortiManager(device.firmware) });
-  const winrm = device ? db.prepare("SELECT 1 FROM device_credential_bindings WHERE device_id = ? AND protocol_type = 'winrm' AND test_status = 'success' LIMIT 1").get(device.id) : undefined;
-  const ssh = device ? db.prepare("SELECT 1 FROM device_credential_bindings WHERE device_id = ? AND protocol_type = 'ssh' AND test_status = 'success' LIMIT 1").get(device.id) : undefined;
+  const provato = (p: string) => !!device && !!db.prepare("SELECT 1 FROM device_credential_bindings WHERE device_id = ? AND protocol_type = ? AND test_status = 'success' LIMIT 1").get(device.id, p);
+  // Riccardo 14/12/2026: «continuiamo a vedere Nessun accesso quando l'accesso c'è». Un accesso registrato ma mai provato
+  // si prova qui UNA volta (un solo logon, chiesto da un amministratore col pulsante) e l'esito resta sul legame: i giri
+  // automatici continuano a non provare credenziali nuove.
+  const daProvare = (p: string) => device ? db.prepare("SELECT id FROM device_credential_bindings WHERE device_id = ? AND protocol_type = ? AND COALESCE(test_status, 'untested') = 'untested' ORDER BY sort_order LIMIT 1").get(device.id, p) as { id: number } | undefined : undefined;
+  const segna = (id: number, ok: boolean, msg: string) => db.prepare("UPDATE device_credential_bindings SET test_status = ?, test_message = ?, tested_at = datetime('now') WHERE id = ?").run(ok ? "success" : "failed", msg.slice(0, 200), id);
+  let winrm = provato("winrm");
+  let ssh = provato("ssh");
+  const legameWinrm = !winrm ? daProvare("winrm") : undefined;
+  if (device && legameWinrm) {
+    try {
+      winrm = await (await createWinrmClient(device)).testConnection();
+      segna(legameWinrm.id, winrm, winrm ? "provato dalla verifica delle falle" : "accesso rifiutato (verifica delle falle)");
+    } catch (e) { segna(legameWinrm.id, false, e instanceof Error ? e.message : "errore"); }
+  }
+  const legameSsh = !winrm && !ssh ? daProvare("ssh") : undefined;
+  if (device && legameSsh) {
+    const opts = opzioniSshDiApparato(device);
+    try {
+      ssh = !!opts && (await sshExec({ ...opts, timeout: 20_000 }, "true")).code === 0;
+      segna(legameSsh.id, ssh, ssh ? "provato dalla verifica delle falle" : "accesso rifiutato (verifica delle falle)");
+    } catch (e) { segna(legameSsh.id, false, e instanceof Error ? e.message : "errore"); }
+  }
   try {
     if (device && winrm) {
       const client = await createWinrmClient(device);
@@ -114,7 +132,7 @@ export async function verificaServer(hostId: number, chi: string | null): Promis
     if (v) voci.push({ nome: f.nome, v });
   }
   if (voci.length === 0) {
-    salva(db, hostId, "non_si_sa", "Nessun accesso Windows o SSH già provato, e ESET e Wazuh non ne dicono niente: aggiungere l'accesso in Credenziali", null, null, chi);
+    salva(db, hostId, "non_si_sa", legameWinrm || legameSsh ? "L'accesso registrato è stato provato ed è stato rifiutato: correggere la credenziale in Credenziali" : "Nessun accesso Windows o SSH registrato, e ESET e Wazuh non ne dicono niente: aggiungere l'accesso in Credenziali", null, null, chi);
     return leggiVerifica(hostId)!;
   }
   const contano = voci.filter((x) => x.v.esito !== "non_riguarda");

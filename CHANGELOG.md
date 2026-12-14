@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-14 — Falle: un accesso registrato ma mai provato si prova col pulsante
+
+### Corretto
+- «Verifica adesso» diceva «Nessun accesso» sui server con la credenziale Windows registrata ma mai provata (SRV-DC, SRV-PDM). Ora, solo quando lo preme un amministratore, prova quell'accesso una volta (un logon), ne scrive l'esito sul legame e, se entra, legge il server. I giri automatici continuano a non provare credenziali nuove. Se l'accesso viene rifiutato la riga lo dice.
+
 ## 2026-12-14 — Servizi: tutti, non solo dieci nomi
 
 ### Corretto

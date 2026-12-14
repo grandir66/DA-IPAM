@@ -27,6 +27,13 @@ function quando(ultimo: string, adesso: Date): string {
   return giorni <= 0 ? "oggi" : giorni === 1 ? "ieri" : `${giorni} giorni fa`;
 }
 
+/** Se l'host risponde ancora: oltre un giorno senza risposta è «spento?», da non contare fra gli esposti di oggi. */
+function acceso(ultimo: string, adesso: Date): string {
+  if (!ultimo) return "mai visto";
+  const ore = (adesso.getTime() - new Date(`${ultimo.replace(" ", "T")}Z`).getTime()) / 3_600_000;
+  return ore <= 24 ? "sì" : `spento? (${quando(ultimo, adesso)})`;
+}
+
 export default async function FallePage() {
   const ruolo = ((await auth())?.user as { role?: string } | undefined)?.role;
   if (!eAdmin(ruolo)) return <SoloAdmin />;
@@ -62,7 +69,7 @@ export default async function FallePage() {
         {righe.length === 0 ? <Vuoto titolo="Nessun server esposto fra quelli visti" testo="Le sonde non hanno visto IIS, PHP, Tomcat o FortiManager, né Windows 2012." /> : (
           <Table>
             <TableHeader>
-              <TableRow><TableHead>Server</TableHead><TableHead>Cosa espone</TableHead><TableHead>Falle che lo riguardano</TableHead><TableHead>Stato</TableHead><TableHead>Visto</TableHead></TableRow>
+              <TableRow><TableHead>Server</TableHead><TableHead>Cosa espone</TableHead><TableHead>Falle che lo riguardano</TableHead><TableHead>Vulnerabilità trovate</TableHead><TableHead>Stato</TableHead><TableHead>Acceso</TableHead></TableRow>
             </TableHeader>
             <TableBody>
               {righe.map((r) => (
@@ -76,8 +83,15 @@ export default async function FallePage() {
                     {r.vecchio && <span className="block">Nessuna patch possibile</span>}
                     {r.falle.map((f) => <span key={f} className="block">{NOME_FALLA.get(f)}</span>)}
                   </TableCell>
+                  <TableCell className="text-[13px]">
+                    {!r.cve || r.cve.totale === 0 ? <span className="text-muted-foreground">nessuna trovata</span> : (<>
+                      {r.cve.sfruttate > 0 && <span className="block font-semibold">■ {conta(r.cve.sfruttate, "sfruttata", "sfruttate")}</span>}
+                      {r.cve.critiche > 0 && <span className="block font-semibold">▲ {conta(r.cve.critiche, "critica", "critiche")} (CVSS ≥ 9)</span>}
+                      <span className="block text-muted-foreground">{r.cve.totale.toLocaleString("it-IT")} in tutto{r.cve.massimo != null ? ` · massimo ${r.cve.massimo}` : ""}</span>
+                    </>)}
+                  </TableCell>
                   <TableCell>{r.stato === "senza_patch" ? <Segno tono="pieno" segno="■">senza patch</Segno> : <Segno tono="avviso" segno="▲">da verificare</Segno>}</TableCell>
-                  <TableCell className="text-[13px] text-muted-foreground">{quando(r.ultimoVisto, adesso)}</TableCell>
+                  <TableCell className="text-[13px] text-muted-foreground">{acceso(r.vistoHost ?? "", adesso)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

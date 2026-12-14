@@ -6,6 +6,15 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-14 — Falle del momento: sistema vero, vulnerabilità trovate, acceso o spento
+
+### Corretto
+- Il sistema di un server viene dalla lettura dall'interno quando è sicura (≥ 80), non dall'impronta da fuori: un Debian compariva come Windows 2012 «senza patch».
+- La colonna «Visto» diceva quando si era visto il servizio, non se la macchina è accesa: ora «Acceso» dall'ultima risposta dell'host, «spento?» oltre un giorno.
+
+### Aggiunto
+- Colonna «Vulnerabilità trovate» (ESET abbinato all'host e scanner): sfruttate (KEV o exploit), critiche (CVSS ≥ 9), totale e massimo; i server con vulnerabilità sfruttate salgono in cima.
+
 ## 2026-12-13 — Le esche ripartono da sole dopo un riavvio
 
 ### Corretto

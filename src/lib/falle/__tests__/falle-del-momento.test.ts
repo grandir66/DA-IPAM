@@ -25,3 +25,10 @@ test("un server per riga; i Windows 2012 in cima, anche senza servizio web, e se
   assert.equal(righe[1].espone.length, 2);
   assert.equal(righe[1].stato, "da_verificare");
 });
+
+test("un Debian letto dall'interno non diventa Windows 2012 per l'impronta vecchia (14/12/2026)", async () => {
+  const { sistemaDi, serverEsposti } = await import("../falle-del-momento");
+  const h = { id: 1, ip: "10.0.0.3", nome: "srv", os_info: "Windows Server 2012 R2 Standard", attr_os_name: "Debian GNU/Linux 12 (bookworm)", attr_confidence_os: 100 };
+  assert.equal(sistemaDi(h), "Debian GNU/Linux 12 (bookworm)");
+  assert.equal(serverEsposti([], [h]).length, 0);
+});

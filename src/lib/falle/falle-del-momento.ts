@@ -36,6 +36,28 @@ export interface HostVisto {
   ip: string;
   nome: string | null;
   os_info: string | null;
+  /** Sistema letto dall'interno (agente, WMI, SSH) e quanto è sicuro: vince sull'impronta da fuori se ≥ 80. */
+  attr_os_name?: string | null;
+  attr_confidence_os?: number | null;
+  /** Ultima volta che l'host ha risposto (ping/ARP). */
+  last_seen?: string | null;
+}
+
+/** Le vulnerabilità che l'antivirus (ESET) e lo scanner hanno trovato su quel server. */
+export interface CveServer {
+  totale: number;
+  critiche: number;
+  sfruttate: number;
+  massimo: number | null;
+}
+
+/**
+ * Il sistema da mostrare. Il 14/12/2026 un server Debian (3CX) compariva come «Windows Server 2012 R2»: l'impronta
+ * da fuori era rimasta quella vecchia, mentre la lettura dall'interno diceva Debian con certezza 100.
+ */
+export function sistemaDi(h: HostVisto): string | null {
+  if (h.attr_os_name && (h.attr_confidence_os ?? 0) >= 80) return h.attr_os_name;
+  return h.os_info;
 }
 
 export interface ServerEsposto {
@@ -49,6 +71,9 @@ export interface ServerEsposto {
   iis: boolean;
   vecchio: boolean;
   ultimoVisto: string;
+  /** Quando l'host ha risposto l'ultima volta: dice se è acceso, non quando si è visto il servizio. */
+  vistoHost?: string | null;
+  cve?: CveServer | null;
 }
 
 /** Windows Server 2012 o 2012 R2, senza più aggiornamenti dall'ottobre 2026. */
@@ -78,14 +103,14 @@ export function falleDelServizio(s: ServizioVisto): { espone: string; falle: IdF
 }
 
 /** Mette insieme servizi e host: un server per riga, i più gravi in cima (senza patch, poi IIS, poi gli altri). */
-export function serverEsposti(servizi: readonly ServizioVisto[], hosts: readonly HostVisto[]): ServerEsposto[] {
+export function serverEsposti(servizi: readonly ServizioVisto[], hosts: readonly HostVisto[], cve?: ReadonlyMap<number, CveServer>): ServerEsposto[] {
   const perHost = new Map<number, ServerEsposto>();
   const host = new Map(hosts.map((h) => [h.id, h]));
   for (const s of servizi) {
     const f = falleDelServizio(s);
     const h = host.get(s.host_id);
     if (!f || !h) continue;
-    const r = perHost.get(h.id) ?? { hostId: h.id, ip: h.ip, nome: h.nome, sistema: h.os_info, espone: [], falle: [], stato: "da_verificare" as Stato, iis: false, vecchio: eWindows2012(h.os_info), ultimoVisto: s.ultimo_visto };
+    const r = perHost.get(h.id) ?? { hostId: h.id, ip: h.ip, nome: h.nome, sistema: sistemaDi(h), espone: [], falle: [], stato: "da_verificare" as Stato, iis: false, vecchio: eWindows2012(sistemaDi(h)), ultimoVisto: s.ultimo_visto, vistoHost: h.last_seen ?? null };
     if (!r.espone.includes(f.espone)) r.espone.push(f.espone);
     for (const id of f.falle) if (!r.falle.includes(id)) r.falle.push(id);
     if (f.falle.includes("nemesiis")) r.iis = true;
@@ -94,12 +119,41 @@ export function serverEsposti(servizi: readonly ServizioVisto[], hosts: readonly
   }
   // I Windows 2012 compaiono anche senza un servizio web visto: sono esposti a tutto ciò che esce da qui in avanti.
   for (const h of hosts) {
-    if (!eWindows2012(h.os_info) || perHost.has(h.id)) continue;
-    perHost.set(h.id, { hostId: h.id, ip: h.ip, nome: h.nome, sistema: h.os_info, espone: [], falle: [], stato: "senza_patch", iis: false, vecchio: true, ultimoVisto: "" });
+    if (!eWindows2012(sistemaDi(h)) || perHost.has(h.id)) continue;
+    perHost.set(h.id, { hostId: h.id, ip: h.ip, nome: h.nome, sistema: sistemaDi(h), espone: [], falle: [], stato: "senza_patch", iis: false, vecchio: true, ultimoVisto: "", vistoHost: h.last_seen ?? null });
   }
-  const righe = [...perHost.values()].map((r) => ({ ...r, stato: (r.vecchio ? "senza_patch" : "da_verificare") as Stato }));
+  const righe = [...perHost.values()].map((r) => ({ ...r, stato: (r.vecchio ? "senza_patch" : "da_verificare") as Stato, cve: cve?.get(r.hostId) ?? null }));
   const peso = (r: ServerEsposto) => (r.stato === "senza_patch" ? 0 : r.iis ? 1 : 2);
-  return righe.sort((a, b) => peso(a) - peso(b) || (a.nome ?? a.ip).localeCompare(b.nome ?? b.ip, "it"));
+  const gravi = (r: ServerEsposto) => (r.cve?.sfruttate ?? 0) * 1000 + (r.cve?.critiche ?? 0);
+  return righe.sort((a, b) => peso(a) - peso(b) || gravi(b) - gravi(a) || (a.nome ?? a.ip).localeCompare(b.nome ?? b.ip, "it"));
+}
+
+type Db = ReturnType<typeof getTenantDb>;
+
+/**
+ * Le vulnerabilità trovate sui server della pagina: ESET (abbinato all'host) e lo scanner. «Critiche» = CVSS ≥ 9,
+ * «sfruttate» = nell'elenco KEV o con un exploit noto. Riccardo, 14/12/2026: la pagina non le mostrava pur essendoci.
+ */
+export function leggiCve(db: Db, hostIds: readonly number[]): Map<number, CveServer> {
+  const out = new Map<number, CveServer>();
+  if (hostIds.length === 0) return out;
+  const segnaposti = hostIds.map(() => "?").join(",");
+  const somma = (id: number, c: CveServer) => {
+    const v = out.get(id) ?? { totale: 0, critiche: 0, sfruttate: 0, massimo: null };
+    v.totale += c.totale; v.critiche += c.critiche; v.sfruttate += c.sfruttate;
+    if (c.massimo != null && (v.massimo == null || c.massimo > v.massimo)) v.massimo = c.massimo;
+    out.set(id, v);
+  };
+  const eset = db.prepare(`SELECT a.host_id AS id, COUNT(DISTINCT v.cve) AS totale, COUNT(DISTINCT CASE WHEN v.cvss >= 9 THEN v.cve END) AS critiche,
+      COUNT(DISTINCT CASE WHEN v.kev = 1 OR v.exploit = 1 THEN v.cve END) AS sfruttate, MAX(v.cvss) AS massimo
+    FROM eset_vuln v JOIN eset_abbinamento a ON a.macchina_uuid = v.macchina_uuid
+    WHERE a.host_id IN (${segnaposti}) GROUP BY a.host_id`).all(...hostIds) as (CveServer & { id: number })[];
+  for (const r of eset) somma(r.id, r);
+  const scanner = db.prepare(`SELECT host_id AS id, COUNT(DISTINCT cve_id) AS totale, COUNT(DISTINCT CASE WHEN cvss_score >= 9 THEN cve_id END) AS critiche,
+      0 AS sfruttate, MAX(cvss_score) AS massimo
+    FROM vuln_findings_attuali WHERE host_id IN (${segnaposti}) AND cve_id IS NOT NULL AND cve_id <> '' GROUP BY host_id`).all(...hostIds) as (CveServer & { id: number })[];
+  for (const r of scanner) somma(r.id, r);
+  return out;
 }
 
 /** Dal database del cliente. Dentro `withTenant`. */
@@ -114,8 +168,11 @@ export function leggiServerEsposti(): ServerEsposto[] {
          OR http_json LIKE '%Jetty%' OR prodotto LIKE '%FortiManager%' OR http_json LIKE '%FortiManager%'`)
     .all() as ServizioVisto[];
   const hosts = db
-    .prepare(`SELECT id, ip, COALESCE(NULLIF(custom_name, ''), NULLIF(hostname, '')) AS nome, os_info FROM hosts
-      WHERE id IN (SELECT DISTINCT host_id FROM servizi_rete) OR (os_info LIKE '%Windows%' AND os_info LIKE '%2012%')`)
+    .prepare(`SELECT id, ip, COALESCE(NULLIF(custom_name, ''), NULLIF(hostname, '')) AS nome, os_info, attr_os_name,
+        attr_confidence_os, last_seen FROM hosts
+      WHERE id IN (SELECT DISTINCT host_id FROM servizi_rete)
+         OR (os_info LIKE '%Windows%' AND os_info LIKE '%2012%') OR (attr_os_name LIKE '%Windows%' AND attr_os_name LIKE '%2012%')`)
     .all() as HostVisto[];
-  return serverEsposti(servizi, hosts);
+  const ids = serverEsposti(servizi, hosts).map((r) => r.hostId);
+  return serverEsposti(servizi, hosts, leggiCve(db, ids));
 }

@@ -4,7 +4,7 @@ tono: ok
 famiglia: 01-nucleo
 ordine: 10
 stato: cantiere
-prossimo: Protezione: rileggere l'osservazione dell'hub dal 03/12 e accendere il filtro; collaudo hub dei controlli Findings
+prossimo: RICORDARE A RICCARDO (dal 14/12, al ritorno dal viaggio): rapporto settimanale per posta, approvare le voci misurate (TASKS.md 2026-12-14) poi scriverlo; verificare Falle 1571 su 172.16.0.2 e hub. Poi: Protezione: rileggere l'osservazione dell'hub dal 03/12 e accendere il filtro; collaudo hub dei controlli Findings
 applicazione: ipam
 ---
 IPAM e inventario per le appliance cliente (un'installazione = un cliente:

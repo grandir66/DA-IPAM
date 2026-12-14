@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-14 — Windows: «Aggiorna» rilegge servizi, aggiornamenti e utenti
+
+### Corretto
+- Sui server Windows letti con l'acquisizione nuova, «Aggiorna» scriveva solo la data: servizi, aggiornamenti installati e utenti restavano vuoti (o fermi a mesi prima). Ora, come per i MikroTik, dopo l'acquisizione si rilegge anche la lettura completa via WinRM.
+
 ## 2026-12-14 — Falle: le falle già seguite si riconoscono, le macchine per nome
 
 ### Corretto

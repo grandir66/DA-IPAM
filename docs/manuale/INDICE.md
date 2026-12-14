@@ -92,6 +92,7 @@ Senza il modulo la voce del menu resta grigia.
 - [Scansioni](pagine/scans.md): le scansioni interne.
 - [Esposizione](pagine/esposizione.md): cosa router e firewall aprono verso internet.
 - [Falle del momento](pagine/falle.md): server esposti alle vulnerabilità sfruttate adesso.
+- [Account fermi](pagine/account-fermi.md): utenti e computer di AD fermi da più di 60 giorni, per la pulizia.
 - [Honeypot](pagine/protezione-tentativi.md): chi ha provato a entrare, e le [esche](pagine/protezione-esche.md).
 - [Alert sicurezza](pagine/security-alerts.md): gli allarmi dei computer (Wazuh). Col SIEM acceso sono la voce
   **Allarmi** del SIEM.

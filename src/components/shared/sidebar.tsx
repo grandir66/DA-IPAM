@@ -64,7 +64,7 @@ import {
   Tags,
   ArrowLeftRight,
   Radio,
-  PlusCircle, Settings as IconaImpostazioni, Footprints, ShieldPlus, PackageCheck, Laptop, FileText, Play, CalendarClock, SlidersHorizontal,
+  PlusCircle, UserX, Settings as IconaImpostazioni, Footprints, ShieldPlus, PackageCheck, Laptop, FileText, Play, CalendarClock, SlidersHorizontal,
 } from "lucide-react";
 import { nomeSezione, voceAccesaDallaSezione } from "@/lib/menu/sezioni";
 import { Suspense, useState, useEffect, useMemo, useRef } from "react";
@@ -178,6 +178,8 @@ const trafficoSubItems: readonly SubItem[] = [
 const dominioSubItems: readonly SubItem[] = [
   { href: "/active-directory", label: "Active Directory", icon: FolderTree },
   { href: "/sicurezza-dominio", label: "Sicurezza del dominio", icon: KeyRound },
+  // «Account fermi» (Riccardo, 14/12/2026, tavola approvata): utenti e computer che non entrano da più di 60 giorni.
+  { href: "/account-fermi", label: "Account fermi", icon: UserX },
 ];
 
 // Credenziali (Riccardo, 07/12/2026: «servono in generale ai moduli comuni che vanno da ipam ad ad alla security… non deve

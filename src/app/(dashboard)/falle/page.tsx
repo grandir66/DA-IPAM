@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Segno, SoloAdmin } from "@/components/protezione/pezzi";
 import { eAdmin } from "@/lib/permessi/ruolo";
 import { leggiTentativi } from "@/lib/protezione/tentativi";
-import { FALLE_SEGUITE, leggiServerEsposti, type ServerEsposto } from "@/lib/falle/falle-del-momento";
+import { FALLE_SEGUITE, RIMEDIO_FALLA, fallaDiCve, leggiServerEsposti, type ServerEsposto } from "@/lib/falle/falle-del-momento";
 import { GIORNI_NUOVE, leggiNuove, leggiSeguite, type Nuova, type Seguita } from "@/lib/falle/nuove";
 import { PulsanteSegui } from "@/components/falle/pulsante-segui";
 import { PulsanteVerifica } from "@/components/falle/pulsante-verifica";
@@ -87,6 +87,7 @@ export default async function FallePage() {
           <Link href="/protezione/tentativi" className={COLLEGAMENTO_TESTATA}>Chi ha provato a entrare ▸</Link>
         </RiquadroTestata>
       </div>
+      <div id="server-esposti" className="scroll-mt-4" />
       <Pannello titolo="Server esposti" conteggio={righe.length} sottotitolo="Ordinati per gravità. «Verifica adesso» legge il server in sola lettura con l'accesso Windows già provato: patch installate e tracce di compromissione.">
         {righe.length === 0 ? <Vuoto titolo="Nessun server esposto fra quelli visti" testo="Le sonde non hanno visto IIS, PHP, Tomcat o FortiManager, né Windows 2012." /> : (
           <Table>
@@ -131,7 +132,7 @@ export default async function FallePage() {
                 <TableCell className="text-[13px]"><span className="font-semibold">{s.kev?.nome ?? s.nome ?? s.cve}</span> <span className="font-mono text-muted-foreground">{s.cve}</span></TableCell>
                 <TableCell className="text-[13px]">
                   {[s.kev?.produttore, s.kev?.prodotto].filter(Boolean).join(" ") || "—"}
-                  <span className="block font-semibold">{s.macchine > 0 ? `■ presente su ${conta(s.macchine, "macchina", "macchine")}` : "nessuna macchina la ha"}</span>
+                  <Macchine nomi={s.nomi} />
                 </TableCell>
                 <TableCell className="text-[13px]">{s.kev?.dataAggiunta ?? "—"}</TableCell>
                 <TableCell className="text-[13px]"><PulsanteSegui cve={s.cve} nome={s.nome} seguita /></TableCell>
@@ -170,13 +171,16 @@ export default async function FallePage() {
                     {n.epss != null && <span className="block">EPSS {Math.round(n.epss * 100)}%</span>}
                     {n.edb > 0 && <span className="block">▲ {conta(n.edb, "exploit pubblico", "exploit pubblici")}</span>}
                   </TableCell>
-                  <TableCell className="align-top text-[13px]">{n.macchine > 0 ? <span className="font-semibold">■ {conta(n.macchine, "macchina", "macchine")}</span> : <span className="text-muted-foreground">nessuna vista</span>}</TableCell>
+                  <TableCell className="align-top text-[13px]"><Macchine nomi={n.nomi} /></TableCell>
                   <TableCell className="align-top text-[13px]">
-                    {n.azione ?? "—"}
+                    {fallaDiCve(n.cve) ? (<>
+                      <span className="block">{RIMEDIO_FALLA[fallaDiCve(n.cve)!.id]}</span>
+                      <a href="#server-esposti" className="block font-semibold hover:underline">Esito per ogni server ▸</a>
+                    </>) : (n.azione ?? "—")}
                     {n.scadenza && <span className="block text-muted-foreground">CISA chiede di farlo entro il {n.scadenza}</span>}
                     <a href={`https://nvd.nist.gov/vuln/detail/${n.cve}`} target="_blank" rel="noreferrer" className="block hover:underline">Scheda NVD ▸</a>
                   </TableCell>
-                  <TableCell className="align-top"><PulsanteSegui cve={n.cve} nome={n.nome} seguita={n.seguita} /></TableCell>
+                  <TableCell className="align-top text-[13px]">{n.fallaFissa ? <span className="text-muted-foreground">Già seguita: {n.fallaFissa}</span> : <PulsanteSegui cve={n.cve} nome={n.nome} seguita={n.seguita} />}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -213,5 +217,17 @@ function CelleVerifica({ r, v }: { r: ServerEsposto; v: Verifica | undefined }) 
         : v.frasi.map((f) => <span key={f} className={f.startsWith("■") ? "block font-semibold" : "block"}>{f}</span>)}
     </TableCell>
     <TableCell className="align-top whitespace-pre-line text-[13px]">{v?.rimedio ?? (v ? "—" : <span className="text-muted-foreground">dopo la verifica</span>)}</TableCell>
+  </>);
+}
+
+/** Le macchine della rete che hanno la CVE, per nome, collegate alla loro scheda. */
+function Macchine({ nomi }: { nomi: { hostId: number | null; nome: string }[] }) {
+  if (nomi.length === 0) return <span className="text-muted-foreground">nessuna vista</span>;
+  return (<>
+    <span className="block font-semibold">■ {conta(nomi.length, "macchina", "macchine")}</span>
+    {nomi.slice(0, 8).map((m) => m.hostId
+      ? <Link key={`${m.hostId}`} href={`/hosts/${m.hostId}`} className="block hover:underline">{m.nome}</Link>
+      : <span key={m.nome} className="block">{m.nome}</span>)}
+    {nomi.length > 8 && <span className="block text-muted-foreground">e altre {nomi.length - 8}</span>}
   </>);
 }

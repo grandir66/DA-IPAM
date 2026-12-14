@@ -19,6 +19,28 @@ export const FALLE_SEGUITE = [
 ] as const;
 export type IdFalla = (typeof FALLE_SEGUITE)[number]["id"];
 
+/** Rimedio in breve di ogni falla seguita (dagli avvisi ufficiali, vedi `verifica/regole.ts`): sostituisce il testo generico di CISA. */
+export const RIMEDIO_FALLA: Record<IdFalla, string> = {
+  nemesiis: "Installare l'aggiornamento di dicembre di .NET Framework (KB per versione di Windows), riavviare, cambiare le machineKey di ASP.NET. «Verifica adesso» dice il KB giusto per ogni server.",
+  iis2bleed: "Installare l'aggiornamento di Windows dell'8/12 (o quello del 10/12, che lo contiene) e riavviare; cambiare le machineKey.",
+  "iis-percorso": "Installare l'aggiornamento fuori ciclo del 10/12 per la propria versione di Windows e riavviare.",
+  owa: "Nessuna correzione ancora: applicare la mitigazione di Microsoft o togliere OWA da internet.",
+  php2shell: "Aggiornare PHP a 8.2.35, 8.3.36, 8.4.27 o 8.5.12; per 7.4-8.1 solo il pacchetto corretto della distribuzione.",
+  java4shell: "Aggiornare Java a 17.0.21.1, 21.0.13.1, 25.0.5.1 o 27.0.1.1; in attesa avviare con -XX:-UseBASE64Intrinsics.",
+  fortimanager: "Aggiornare FortiManager a 8.0.3 o 7.6.9; non tornare a versioni precedenti.",
+};
+
+/** La falla seguita a cui appartiene una CVE (anche «CVE-2026-109618/109619»). */
+export function fallaDiCve(cve: string): (typeof FALLE_SEGUITE)[number] | null {
+  const c = cve.toUpperCase();
+  return FALLE_SEGUITE.find((f) => {
+    const [base, ...altre] = f.cve.split("/");
+    if (base === c) return true;
+    const anno = base.split("-").slice(0, 2).join("-");
+    return altre.some((n) => `${anno}-${n}` === c);
+  }) ?? null;
+}
+
 export type Stato = "senza_patch" | "da_verificare";
 
 export interface ServizioVisto {

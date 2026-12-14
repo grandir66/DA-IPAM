@@ -6,6 +6,12 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-14 — Falle: le falle già seguite si riconoscono, le macchine per nome
+
+### Corretto
+- «Nuove dell'ultimo periodo» proponeva «Segui» anche per NemesIIS e le altre falle già seguite, e come rimedio dava solo il testo generico di CISA: ora dice «Già seguita», dà il rimedio concreto della falla e rimanda all'esito per ogni server.
+- «Nella tua rete» diceva solo quante macchine: ora le nomina, collegate alla scheda.
+
 ## 2026-12-14 — Falle: regole di tutte le falle seguite, lettura anche dei Linux
 
 ### Aggiunto

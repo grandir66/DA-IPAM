@@ -5,6 +5,7 @@
  * Solo dati che ci sono già: nessuna prova verso le macchine.
  */
 import { getCurrentTenantCode, getTenantDb } from "@/lib/db-tenant";
+import { fallaDiCve } from "./falle-del-momento";
 import { archivioExploit, kevRecenti, type KevRecente } from "@/lib/vuln/exploit-feed/archivio";
 
 export const GIORNI_NUOVE = 30;
@@ -12,8 +13,14 @@ export const GIORNI_NUOVE = 30;
 export interface Nuova extends KevRecente {
   /** Macchine di questa rete in cui la CVE risulta, da qualunque fonte. */
   macchine: number;
+  /** I loro nomi (i primi), per dire quali e non solo quante. */
+  nomi: Macchina[];
   seguita: boolean;
+  /** La falla fissa a cui appartiene (NemesIIS…): già seguita, con verifica e rimedio nostri. */
+  fallaFissa: string | null;
 }
+
+export interface Macchina { hostId: number | null; nome: string }
 
 export interface Seguita {
   cve: string;
@@ -21,6 +28,7 @@ export interface Seguita {
   aggiuntaDa: string | null;
   aggiuntaIl: string;
   macchine: number;
+  nomi: Macchina[];
   kev: KevRecente | null;
 }
 
@@ -36,25 +44,34 @@ function tabella(db: Db, nome: string): boolean {
   return !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(nome);
 }
 
-/** Per ogni CVE, quante macchine diverse la hanno (host IPAM, o macchina ESET non abbinata). */
-export function macchinePerCve(db: Db, cves: readonly string[]): Map<string, number> {
-  const out = new Map<string, Set<string>>();
+/** Per ogni CVE, le macchine diverse che la hanno (host IPAM, o macchina ESET non abbinata), col nome. */
+export function macchinePerCve(db: Db, cves: readonly string[]): Map<string, Macchina[]> {
+  const out = new Map<string, Map<string, Macchina>>();
   if (cves.length === 0) return new Map();
   const segnaposti = cves.map(() => "?").join(",");
-  const aggiungi = (righe: { cve: string; chi: string }[]) => {
-    for (const r of righe) { const s = out.get(r.cve) ?? new Set<string>(); s.add(r.chi); out.set(r.cve, s); }
+  const aggiungi = (righe: { cve: string; chi: string; hostId: number | null; nome: string | null }[]) => {
+    for (const r of righe) {
+      const m = out.get(r.cve) ?? new Map<string, Macchina>();
+      if (!m.has(r.chi)) m.set(r.chi, { hostId: r.hostId, nome: r.nome ?? r.chi.slice(1) });
+      out.set(r.cve, m);
+    }
   };
+  const NOME = "COALESCE(NULLIF(h.custom_name,''), NULLIF(h.hostname,''), h.ip)";
   if (tabella(db, "eset_vuln")) {
-    aggiungi(db.prepare(`SELECT v.cve AS cve, COALESCE('h' || a.host_id, 'e' || v.macchina_uuid) AS chi FROM eset_vuln v
-      LEFT JOIN eset_abbinamento a ON a.macchina_uuid = v.macchina_uuid WHERE v.cve IN (${segnaposti})`).all(...cves) as { cve: string; chi: string }[]);
+    aggiungi(db.prepare(`SELECT v.cve AS cve, COALESCE('h' || a.host_id, 'e' || v.macchina_uuid) AS chi, a.host_id AS hostId,
+      COALESCE(${NOME}, (SELECT nome FROM eset_macchina m WHERE m.uuid = v.macchina_uuid)) AS nome
+      FROM eset_vuln v LEFT JOIN eset_abbinamento a ON a.macchina_uuid = v.macchina_uuid LEFT JOIN hosts h ON h.id = a.host_id
+      WHERE v.cve IN (${segnaposti})`).all(...cves) as never[]);
   }
   if (tabella(db, "cve_inferred")) {
-    aggiungi(db.prepare(`SELECT cve_id AS cve, 'h' || host_id AS chi FROM cve_inferred WHERE cve_id IN (${segnaposti})`).all(...cves) as { cve: string; chi: string }[]);
+    aggiungi(db.prepare(`SELECT c.cve_id AS cve, 'h' || c.host_id AS chi, c.host_id AS hostId, ${NOME} AS nome FROM cve_inferred c
+      LEFT JOIN hosts h ON h.id = c.host_id WHERE c.cve_id IN (${segnaposti})`).all(...cves) as never[]);
   }
   if (tabella(db, "vuln_findings_attuali")) {
-    aggiungi(db.prepare(`SELECT cve_id AS cve, COALESCE('h' || host_id, 'i' || ip) AS chi FROM vuln_findings_attuali WHERE cve_id IN (${segnaposti})`).all(...cves) as { cve: string; chi: string }[]);
+    aggiungi(db.prepare(`SELECT f.cve_id AS cve, COALESCE('h' || f.host_id, 'i' || f.ip) AS chi, f.host_id AS hostId, COALESCE(${NOME}, f.ip) AS nome
+      FROM vuln_findings_attuali f LEFT JOIN hosts h ON h.id = f.host_id WHERE f.cve_id IN (${segnaposti})`).all(...cves) as never[]);
   }
-  return new Map([...out].map(([k, s]) => [k, s.size]));
+  return new Map([...out].map(([k, m]) => [k, [...m.values()].sort((a, b) => a.nome.localeCompare(b.nome))]));
 }
 
 /** Le nuove dell'ultimo periodo. Dentro `withTenant`. */
@@ -64,7 +81,11 @@ export function leggiNuove(giorni = GIORNI_NUOVE): Nuova[] {
   const quante = macchinePerCve(db, kev.map((k) => k.cve));
   const seguite = new Set((db.prepare("SELECT cve FROM falle_seguite").all() as { cve: string }[]).map((r) => r.cve));
   // Quelle che ci riguardano in cima: poi l'ordine del KEV (EPSS, data).
-  return kev.map((k) => ({ ...k, macchine: quante.get(k.cve) ?? 0, seguita: seguite.has(k.cve) }))
+  return kev.map((k) => {
+    const nomi = quante.get(k.cve) ?? [];
+    const fissa = fallaDiCve(k.cve);
+    return { ...k, macchine: nomi.length, nomi, seguita: seguite.has(k.cve) || !!fissa, fallaFissa: fissa?.nome ?? null };
+  })
     .sort((a, b) => Number(b.macchine > 0) - Number(a.macchine > 0));
 }
 
@@ -74,7 +95,7 @@ export function leggiSeguite(): Seguita[] {
   const righe = db.prepare("SELECT cve, nome, aggiunta_da AS aggiuntaDa, aggiunta_il AS aggiuntaIl FROM falle_seguite ORDER BY aggiunta_il DESC").all() as Omit<Seguita, "macchine" | "kev">[];
   const quante = macchinePerCve(db, righe.map((r) => r.cve));
   const kev = new Map(kevRecenti(archivioExploit(), 3650).map((k) => [k.cve, k]));
-  return righe.map((r) => ({ ...r, macchine: quante.get(r.cve) ?? 0, kev: kev.get(r.cve) ?? null }));
+  return righe.filter((r) => !fallaDiCve(r.cve)).map((r) => ({ ...r, macchine: quante.get(r.cve)?.length ?? 0, nomi: quante.get(r.cve) ?? [], kev: kev.get(r.cve) ?? null }));
 }
 
 export const CVE_VALIDA = /^CVE-\d{4}-\d{4,7}$/;

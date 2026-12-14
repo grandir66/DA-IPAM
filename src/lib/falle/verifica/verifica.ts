@@ -6,8 +6,11 @@
  */
 import { getCurrentTenantCode, getTenantDb, getNetworkDeviceByHostId } from "@/lib/db-tenant";
 import { createWinrmClient } from "@/lib/devices/winrm-client";
-import { verdettoNemesiis, type Esito, type LetturaWindows } from "./regola-nemesiis";
-import { SCRIPT_VERIFICA } from "./lettura.ps1";
+import { verdettoNemesiis, type Esito, type LetturaWindows, type Verdetto } from "./regola-nemesiis";
+import { COMANDO_LINUX, SCRIPT_VERIFICA } from "./lettura.ps1";
+import { peggiore, verdettoFortiManager, verdettoIis2Bleed, verdettoIisPercorso, verdettoJava, verdettoOwa, verdettoPhp } from "./regole";
+import { sshExec } from "@/lib/devices/ssh-helper";
+import { opzioniSshDiApparato } from "@/lib/devices/router-client";
 import { frasiTracce, gravitaTracce, processiSospetti, RIMEDIO_TRACCE, type Gravita, type Tracce } from "./tracce";
 
 export interface Verifica {
@@ -29,7 +32,7 @@ function dbCliente(): Db {
 }
 
 interface Grezzo {
-  build?: string; sistema?: string; iis?: boolean; riavvio?: boolean;
+  build?: string; sistema?: string; iis?: boolean; riavvio?: boolean; ubr?: number; kb?: string[] | string; exchange?: boolean; php?: string; java?: string;
   systemWeb?: { p?: string; v?: string }[] | { p?: string; v?: string };
   fileNuovi?: { p?: string; q?: string }[] | { p?: string; q?: string };
   figli?: string[] | string; defender?: string[] | string; richieste?: number;
@@ -37,11 +40,16 @@ interface Grezzo {
 const lista = <T,>(x: T[] | T | undefined | null): T[] => (x == null ? [] : Array.isArray(x) ? x : [x]);
 
 /** Dal JSON di PowerShell alla lettura e alle tracce. Esportata per le prove. */
-export function interpreta(testo: string): { lettura: LetturaWindows; tracce: Tracce } {
+export function interpreta(testo: string): { lettura: LetturaWindows; tracce: Tracce; ubr: number | null; kb: string[]; exchange: boolean; php: string | null; java: string | null } {
   const inizio = testo.indexOf("{");
   if (inizio < 0) throw new Error("risposta del server non leggibile");
   const g = JSON.parse(testo.slice(inizio)) as Grezzo;
   return {
+    ubr: typeof g.ubr === "number" ? g.ubr : null,
+    kb: lista(g.kb).map(String),
+    exchange: g.exchange === true,
+    php: g.php?.trim() || null,
+    java: g.java?.trim() || null,
     lettura: {
       build: g.build ? String(g.build) : null,
       sistema: g.sistema ?? null,
@@ -72,20 +80,39 @@ export async function verificaServer(hostId: number, chi: string | null): Promis
   const provato = device
     ? db.prepare("SELECT 1 FROM device_credential_bindings WHERE device_id = ? AND protocol_type = 'winrm' AND test_status = 'success' LIMIT 1").get(device.id)
     : undefined;
-  if (!device || !provato) {
-    salva(db, hostId, "non_si_sa", "Nessun accesso Windows già provato per questo server: aggiungerlo in Credenziali", null, null, chi);
-    return leggiVerifica(hostId)!;
-  }
+  const voci: { nome: string; v: Verdetto }[] = [];
+  let tracce: Tracce | null = null;
+  // FortiManager: la versione è quella che l'IPAM ha già letto dall'apparato, nessun accesso in più.
+  if (device?.vendor === "fortinet" && /fortimanager|fmg/i.test(`${device.name} ${device.model ?? ""}`)) voci.push({ nome: "FortiManager", v: verdettoFortiManager(device.firmware) });
+  const winrm = device ? db.prepare("SELECT 1 FROM device_credential_bindings WHERE device_id = ? AND protocol_type = 'winrm' AND test_status = 'success' LIMIT 1").get(device.id) : undefined;
+  const ssh = device ? db.prepare("SELECT 1 FROM device_credential_bindings WHERE device_id = ? AND protocol_type = 'ssh' AND test_status = 'success' LIMIT 1").get(device.id) : undefined;
   try {
-    const client = await createWinrmClient(device);
-    const { lettura, tracce } = interpreta(await client.runCommand(SCRIPT_VERIFICA, true));
-    const v = verdettoNemesiis(lettura);
-    const grave = gravitaTracce(tracce) === "grave";
-    const rimedio = grave ? `${RIMEDIO_TRACCE}${v.rimedio ? `; poi: ${v.rimedio}` : ""}` : v.rimedio;
-    salva(db, hostId, v.esito, v.motivo, rimedio, tracce, chi);
+    if (device && winrm) {
+      const client = await createWinrmClient(device);
+      const x = interpreta(await client.runCommand(SCRIPT_VERIFICA, true));
+      const lk = { build: x.lettura.build, ubr: x.ubr, iis: x.lettura.iis, kb: x.kb };
+      voci.push({ nome: "NemesIIS", v: verdettoNemesiis(x.lettura) }, { nome: "IIS 10/12", v: verdettoIisPercorso(lk) }, { nome: "IIS2Bleed", v: verdettoIis2Bleed(lk) },
+        { nome: "Exchange OWA", v: verdettoOwa(x.exchange) }, { nome: "PHP2Shell", v: verdettoPhp(x.php) }, { nome: "Java4Shell", v: verdettoJava(x.java) });
+      tracce = x.tracce;
+    } else if (device && ssh) {
+      const opts = opzioniSshDiApparato(device);
+      if (!opts) throw new Error("credenziali SSH non lette");
+      const out = (await sshExec({ ...opts, timeout: 30_000 }, COMANDO_LINUX)).stdout;
+      const riga = (k: string) => out.split("\n").find((l) => l.startsWith(`${k}=`))?.slice(k.length + 1).trim() || null;
+      voci.push({ nome: "PHP2Shell", v: verdettoPhp(riga("PHP")) }, { nome: "Java4Shell", v: verdettoJava(riga("JAVA")) });
+    } else if (voci.length === 0) {
+      salva(db, hostId, "non_si_sa", "Nessun accesso Windows o SSH già provato per questo server: aggiungerlo in Credenziali", null, null, chi);
+      return leggiVerifica(hostId)!;
+    }
   } catch (e) {
-    salva(db, hostId, "non_si_sa", `Lettura non riuscita: ${(e instanceof Error ? e.message : String(e)).slice(0, 200)}`, null, null, chi);
+    voci.push({ nome: "Lettura", v: { esito: "non_si_sa", motivo: `non riuscita: ${(e instanceof Error ? e.message : String(e)).slice(0, 200)}`, rimedio: null } });
   }
+  const contano = voci.filter((x) => x.v.esito !== "non_riguarda");
+  const peg = peggiore(voci.map((x) => x.v));
+  const motivo = contano.length ? contano.map((x) => `${x.nome}: ${x.v.motivo}`).join("\n") : peg.motivo;
+  const rimedi = contano.filter((x) => x.v.rimedio).map((x) => `${x.nome}: ${x.v.rimedio}`);
+  if (tracce && gravitaTracce(tracce) === "grave") rimedi.unshift(RIMEDIO_TRACCE);
+  salva(db, hostId, peg.esito, motivo, rimedi.length ? rimedi.join("\n") : null, tracce, chi);
   return leggiVerifica(hostId)!;
 }
 

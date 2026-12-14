@@ -6,6 +6,12 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-14 — Falle: regole di tutte le falle seguite, lettura anche dei Linux
+
+### Aggiunto
+- La verifica giudica anche IIS percorso equivalente (KB fuori ciclo del 10/12 per versione di Windows), IIS2Bleed (KB dell'8/12; 2016 non colpito), Exchange OWA (nessuna correzione: mitigazione), PHP2Shell (8.2.35/8.3.36/8.4.27/8.5.12; 7.4-8.1 dipende dalla distribuzione), Java4Shell (17.0.21.1/21.0.13.1/25.0.5.1/27.0.1.1; 8 e 11 non colpiti) e FortiManager (colpiti 8.0.1-8.0.2 e 7.6.8, dalla versione già letta). Le tabelle vengono dagli avvisi ufficiali; fuori tabella l'esito è «non si sa».
+- I server Linux con un accesso SSH già provato si leggono per PHP e Java. In riga l'esito peggiore, sotto una riga per falla con il suo rimedio.
+
 ## 2026-12-14 — Falle: verifica reale dei server e tracce di compromissione
 
 ### Aggiunto

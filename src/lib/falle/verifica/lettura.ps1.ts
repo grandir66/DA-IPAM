@@ -7,6 +7,11 @@ $ErrorActionPreference='SilentlyContinue'
 $r=@{}
 $cv=Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
 $r.build=[string]$cv.CurrentBuildNumber
+$r.ubr=[int]$cv.UBR
+$r.kb=@(Get-HotFix -EA 0 | ForEach-Object { $_.HotFixID })
+$r.exchange=(Test-Path 'HKLM:\SOFTWARE\Microsoft\ExchangeServer\v15\Setup')
+$ph=(Get-Command php.exe -EA 0).Source; if($ph){ $r.php=[string](& $ph -v 2>&1 | Select-Object -First 1) }
+$jv=(Get-Command java.exe -EA 0).Source; if($jv){ $r.java=[string](& $jv -version 2>&1 | Select-Object -First 1) }
 $r.sistema=[string](Get-CimInstance Win32_OperatingSystem).Caption
 $r.iis=[bool](Get-Service W3SVC -EA 0)
 $sw=@()
@@ -30,3 +35,6 @@ foreach($l in $logs){ $n+=@(Select-String -Path $l.FullName -Pattern '%22','%u20
 $r.richieste=$n
 $r | ConvertTo-Json -Depth 4 -Compress
 `;
+
+/** La lettura sui Linux (sola lettura): versioni di PHP e Java, se ci sono. */
+export const COMANDO_LINUX = "echo \"PHP=$(php -v 2>/dev/null | head -n1)\"; echo \"JAVA=$(java -version 2>&1 | head -n1)\"; command -v java >/dev/null || echo JAVA=";

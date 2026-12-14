@@ -203,7 +203,7 @@ function CelleVerifica({ r, v }: { r: ServerEsposto; v: Verifica | undefined }) 
     <TableCell className="align-top text-[13px]">
       {e ? <Segno tono={e.tono} segno={e.segno}>{e.testo}</Segno>
         : r.stato === "senza_patch" ? <Segno tono="pieno" segno="■">senza patch</Segno> : <Segno tono="avviso" segno="?">da verificare</Segno>}
-      {v?.motivo && <span className="block text-muted-foreground">{v.motivo}</span>}
+      {v?.motivo && <span className="block whitespace-pre-line text-muted-foreground">{v.motivo}</span>}
       <span className="mt-1 block"><PulsanteVerifica hostId={r.hostId} gia={!!v} /></span>
       {quando && <span className="block text-muted-foreground">ultima {quando}</span>}
     </TableCell>
@@ -212,6 +212,6 @@ function CelleVerifica({ r, v }: { r: ServerEsposto; v: Verifica | undefined }) 
         : v.frasi.length === 0 ? "nessuna"
         : v.frasi.map((f) => <span key={f} className={f.startsWith("■") ? "block font-semibold" : "block"}>{f}</span>)}
     </TableCell>
-    <TableCell className="align-top text-[13px]">{v?.rimedio ?? (v ? "—" : <span className="text-muted-foreground">dopo la verifica</span>)}</TableCell>
+    <TableCell className="align-top whitespace-pre-line text-[13px]">{v?.rimedio ?? (v ? "—" : <span className="text-muted-foreground">dopo la verifica</span>)}</TableCell>
   </>);
 }

@@ -370,6 +370,17 @@ export const DDL_FALLE_SEGUITE = `CREATE TABLE IF NOT EXISTS falle_seguite (
   aggiunta_il TEXT NOT NULL DEFAULT (datetime('now'))
 );`;
 
+/** Ultima verifica in sola lettura di un server dalla pagina Falle (14/12/2026). */
+export const DDL_FALLE_VERIFICHE = `CREATE TABLE IF NOT EXISTS falle_verifiche (
+  host_id INTEGER PRIMARY KEY,
+  verificata_il TEXT NOT NULL DEFAULT (datetime('now')),
+  esito TEXT NOT NULL,
+  motivo TEXT,
+  rimedio TEXT,
+  tracce_json TEXT,
+  verificata_da TEXT
+);`;
+
 export const DDL_TRIAGE_RILIEVI = `CREATE TABLE IF NOT EXISTS triage_rilievi (
   chiave TEXT PRIMARY KEY,
   stato TEXT NOT NULL DEFAULT 'da_fare' CHECK(stato IN ('da_fare','in_corso','fatto','ignorato')),
@@ -566,6 +577,7 @@ export function migraCredenzialiWmi(db: Database.Database, chi: string): void {
     db.exec(DDL_SERVIZI_RETE);
     db.exec(DDL_TRIAGE_RILIEVI);
     db.exec(DDL_FALLE_SEGUITE);
+    db.exec(DDL_FALLE_VERIFICHE);
     db.exec(DDL_IDENTITA);
     db.exec(DDL_SEGMENTAZIONE);
     if (assicuraColonnaNtlmServizi(db)) console.info(`${chi}: servizi_rete.ntlm_json aggiunto`);
@@ -1840,6 +1852,7 @@ ${DDL_SERVIZI_RETE}
 
 ${DDL_TRIAGE_RILIEVI}
 ${DDL_FALLE_SEGUITE}
+${DDL_FALLE_VERIFICHE}
 
 ${DDL_IDENTITA}
 

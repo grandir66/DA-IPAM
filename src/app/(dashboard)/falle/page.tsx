@@ -11,6 +11,8 @@ import { leggiTentativi } from "@/lib/protezione/tentativi";
 import { FALLE_SEGUITE, leggiServerEsposti, type ServerEsposto } from "@/lib/falle/falle-del-momento";
 import { GIORNI_NUOVE, leggiNuove, leggiSeguite, type Nuova, type Seguita } from "@/lib/falle/nuove";
 import { PulsanteSegui } from "@/components/falle/pulsante-segui";
+import { PulsanteVerifica } from "@/components/falle/pulsante-verifica";
+import { leggiVerifiche, type Verifica } from "@/lib/falle/verifica/verifica";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Falle del momento — DA-IPAM" };
@@ -41,12 +43,14 @@ export default async function FallePage() {
   if (!eAdmin(ruolo)) return <SoloAdmin />;
   const adesso = new Date();
   let righe: ServerEsposto[] = [];
+  let verifiche = new Map<number, Verifica>();
   let nuove: Nuova[] = [];
   let seguite: Seguita[] = [];
   let erroreNuove = false;
   const codice = await getServerTenantCode();
   try {
     righe = withTenant(codice, () => leggiServerEsposti());
+    verifiche = withTenant(codice, () => leggiVerifiche());
   } catch (e) {
     console.error("[falle] server esposti non letti:", e);
   }
@@ -57,6 +61,9 @@ export default async function FallePage() {
     console.error("[falle] nuove dell'ultimo periodo non lette:", e);
   }
   const iis = righe.filter((r) => r.iis).length;
+  const colpiti = righe.filter((r) => ["colpito", "senza_correzione", "da_riavviare"].includes(verifiche.get(r.hostId)?.esito ?? "")).length;
+  const conTracce = righe.filter((r) => verifiche.get(r.hostId)?.gravita === "grave").length;
+  const verificati = righe.filter((r) => verifiche.has(r.hostId)).length;
   const vecchi = righe.filter((r) => r.vecchio).length;
   const tentativi = leggiTentativi(7, adesso, 500_000).filter((t) => t.fonte === "esca" && ESCHE_MIRATE.test(t.cosa));
   const daQuanti = new Set(tentativi.map((t) => t.indirizzo ?? "")).size;
@@ -66,7 +73,10 @@ export default async function FallePage() {
     <div className="space-y-3">
       <h1 className="sr-only">Falle del momento</h1>
       <p className="text-[13px] text-muted-foreground">Vulnerabilità sfruttate in queste settimane · aggiornato {ora}</p>
-      <div className="grid gap-3 xl:grid-cols-3">
+      <div className="grid gap-3 xl:grid-cols-4">
+        <RiquadroTestata titolo="Rischio oggi" grande={verificati === 0 ? "Non verificato" : `${colpiti} ${colpiti === 1 ? "server colpito" : "server colpiti"}`}>
+          <span className="text-muted-foreground">{verificati === 0 ? "Premi «Verifica adesso» sui server qui sotto." : `${conTracce === 0 ? "nessuno" : conTracce} con tracce · ${verificati} di ${righe.length} verificati`}</span>
+        </RiquadroTestata>
         <RiquadroTestata titolo="Server IIS con ASP.NET" grande={String(iis)}>
           <span className="text-muted-foreground">NemesIIS, IIS2Bleed: da aggiornare e riavviare.</span>
         </RiquadroTestata>
@@ -77,11 +87,11 @@ export default async function FallePage() {
           <Link href="/protezione/tentativi" className={COLLEGAMENTO_TESTATA}>Chi ha provato a entrare ▸</Link>
         </RiquadroTestata>
       </div>
-      <Pannello titolo="Server esposti" conteggio={righe.length} sottotitolo="Ordinati per gravità. Da fuori le patch non si vedono: «da verificare» va controllato sul server.">
+      <Pannello titolo="Server esposti" conteggio={righe.length} sottotitolo="Ordinati per gravità. «Verifica adesso» legge il server in sola lettura con l'accesso Windows già provato: patch installate e tracce di compromissione.">
         {righe.length === 0 ? <Vuoto titolo="Nessun server esposto fra quelli visti" testo="Le sonde non hanno visto IIS, PHP, Tomcat o FortiManager, né Windows 2012." /> : (
           <Table>
             <TableHeader>
-              <TableRow><TableHead>Server</TableHead><TableHead>Cosa espone</TableHead><TableHead>Falle che lo riguardano</TableHead><TableHead>Vulnerabilità trovate</TableHead><TableHead>Stato</TableHead><TableHead>Acceso</TableHead></TableRow>
+              <TableRow><TableHead>Server</TableHead><TableHead>Cosa espone</TableHead><TableHead>Falle che lo riguardano</TableHead><TableHead>Vulnerabilità trovate</TableHead><TableHead>Esito della verifica</TableHead><TableHead>Tracce</TableHead><TableHead>Come risolvere</TableHead><TableHead>Acceso</TableHead></TableRow>
             </TableHeader>
             <TableBody>
               {righe.map((r) => (
@@ -102,7 +112,7 @@ export default async function FallePage() {
                       <span className="block text-muted-foreground">{r.cve.totale.toLocaleString("it-IT")} in tutto{r.cve.massimo != null ? ` · massimo ${r.cve.massimo}` : ""}</span>
                     </>)}
                   </TableCell>
-                  <TableCell>{r.stato === "senza_patch" ? <Segno tono="pieno" segno="■">senza patch</Segno> : <Segno tono="avviso" segno="▲">da verificare</Segno>}</TableCell>
+                  <CelleVerifica r={r} v={verifiche.get(r.hostId)} />
                   <TableCell className="text-[13px] text-muted-foreground">{acceso(r.vistoHost ?? "", adesso)}</TableCell>
                 </TableRow>
               ))}
@@ -175,4 +185,33 @@ export default async function FallePage() {
       </Pannello>
     </div>
   );
+}
+
+const ESITI: Record<string, { tono: "pieno" | "avviso" | "vuoto"; segno: string; testo: string }> = {
+  colpito: { tono: "pieno", segno: "■", testo: "colpito" },
+  senza_correzione: { tono: "pieno", segno: "■", testo: "senza patch" },
+  da_riavviare: { tono: "avviso", segno: "▲", testo: "da riavviare" },
+  corretto: { tono: "vuoto", segno: "✓", testo: "corretto" },
+  non_riguarda: { tono: "vuoto", segno: "✓", testo: "non riguarda" },
+  non_si_sa: { tono: "avviso", segno: "?", testo: "non si sa" },
+};
+
+function CelleVerifica({ r, v }: { r: ServerEsposto; v: Verifica | undefined }) {
+  const e = v ? ESITI[v.esito] : null;
+  const quando = v ? new Date(v.verificataIl.replace(" ", "T") + "Z").toLocaleString("it-IT", { timeZone: "Europe/Rome", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : null;
+  return (<>
+    <TableCell className="align-top text-[13px]">
+      {e ? <Segno tono={e.tono} segno={e.segno}>{e.testo}</Segno>
+        : r.stato === "senza_patch" ? <Segno tono="pieno" segno="■">senza patch</Segno> : <Segno tono="avviso" segno="?">da verificare</Segno>}
+      {v?.motivo && <span className="block text-muted-foreground">{v.motivo}</span>}
+      <span className="mt-1 block"><PulsanteVerifica hostId={r.hostId} gia={!!v} /></span>
+      {quando && <span className="block text-muted-foreground">ultima {quando}</span>}
+    </TableCell>
+    <TableCell className="align-top text-[13px]">
+      {!v?.tracce ? <span className="text-muted-foreground">—</span>
+        : v.frasi.length === 0 ? "nessuna"
+        : v.frasi.map((f) => <span key={f} className={f.startsWith("■") ? "block font-semibold" : "block"}>{f}</span>)}
+    </TableCell>
+    <TableCell className="align-top text-[13px]">{v?.rimedio ?? (v ? "—" : <span className="text-muted-foreground">dopo la verifica</span>)}</TableCell>
+  </>);
 }

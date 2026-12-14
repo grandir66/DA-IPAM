@@ -6,6 +6,12 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-14 — Falle: verifica reale dei server e tracce di compromissione
+
+### Aggiunto
+- Pagina Falle, «Verifica adesso» per ogni server: una lettura in sola lettura via WinRM con l'accesso già provato (nessuna credenziale nuova, nessuna prova di porta). Dice se il server è davvero colpito da NemesIIS confrontando ogni copia di `System.Web.dll` con il build corretto che Microsoft elenca per quella versione di Windows (KB giusto nel rimedio; 2012 senza correzione; build sconosciuto = «non si sa», mai un KB inventato), e cerca tracce: pagine nuove nei siti negli ultimi 14 giorni, comandi avviati da IIS, rilevamenti di Defender, richieste con caratteri codificati nei log di IIS. Esito, tracce e rimedio restano in `falle_verifiche` con la data.
+- Riquadro «Rischio oggi» in cima: server colpiti, con tracce, verificati.
+
 ## 2026-12-14 — Falle: nuove vulnerabilità dell'ultimo periodo e «Segui»
 
 ### Aggiunto

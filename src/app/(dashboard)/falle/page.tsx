@@ -185,16 +185,15 @@ export default async function FallePage() {
           : nuove.length === 0 ? <Vuoto titolo="Nessuna voce nuova" testo="L'archivio degli exploit è vuoto o non è stato scaricato: Vulnerabilità › Aggiorna ora." /> : (
           <Table>
             <TableHeader>
-              <TableRow><TableHead>Vulnerabilità</TableHead><TableHead>Quanto è sfruttata</TableHead><TableHead>Nella tua rete</TableHead><TableHead>Come risolvere (CISA)</TableHead><TableHead /></TableRow>
+              <TableRow><TableHead className="w-[26%]">Vulnerabilità</TableHead><TableHead>Quanto è sfruttata</TableHead><TableHead>Nella tua rete</TableHead><TableHead>Come risolvere (CISA)</TableHead><TableHead /></TableRow>
             </TableHeader>
             <TableBody>
               {nuove.map((n) => (
                 <TableRow key={n.cve}>
                   <TableCell className="align-top text-[13px]">
                     <span className="block font-semibold">{n.produttore || n.prodotto ? [n.produttore, n.prodotto].filter(Boolean).join(" · ") : "prodotto non ancora letto"}</span>
-                    {n.nome && <span className="block">{n.nome}</span>}
+                    {tipoFalla(n) && <span className="block">{tipoFalla(n)}</span>}
                     <span className="block font-mono text-[12px] text-muted-foreground">{n.cve}</span>
-                    {(n.produttore || n.prodotto) && <span className="block text-muted-foreground">{[n.produttore, n.prodotto].filter(Boolean).join(" · ")}</span>}
                   </TableCell>
                   <TableCell className="align-top text-[13px]">
                     <span className="block font-semibold">■ sfruttata dal {n.dataAggiunta}</span>
@@ -203,15 +202,15 @@ export default async function FallePage() {
                     {n.edb > 0 && <span className="block">▲ {conta(n.edb, "exploit pubblico", "exploit pubblici")}</span>}
                   </TableCell>
                   <TableCell className="align-top text-[13px]"><Macchine nomi={n.nomi} /></TableCell>
-                  <TableCell className="align-top text-[13px]">
+                  <TableCell className="min-w-[320px] align-top whitespace-normal text-[13px]">
                     {fallaDiCve(n.cve) ? (<>
                       <span className="block">{RIMEDIO_FALLA[fallaDiCve(n.cve)!.id]}</span>
                       <a href="#server-esposti" className="block font-semibold hover:underline">Esito per ogni server ▸</a>
-                    </>) : (n.azione ?? "—")}
+                    </>) : <span className="block">{azioneCisa(n.azione)}</span>}
                     {n.scadenza && <span className="block text-muted-foreground">CISA chiede di farlo entro il {n.scadenza}</span>}
                     <a href={`https://nvd.nist.gov/vuln/detail/${n.cve}`} target="_blank" rel="noreferrer" className="block hover:underline">Scheda NVD ▸</a>
                   </TableCell>
-                  <TableCell className="align-top text-[13px]">{n.fallaFissa ? <span className="text-muted-foreground">Già seguita: {n.fallaFissa}</span> : <PulsanteSegui cve={n.cve} nome={n.nome} seguita={n.seguita} />}</TableCell>
+                  <TableCell className="align-top text-[13px]">{n.fallaFissa ? <span className="block text-muted-foreground">Già seguita<br />{n.fallaFissa}</span> : <PulsanteSegui cve={n.cve} nome={n.nome} seguita={n.seguita} />}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -242,6 +241,21 @@ function CellaEsito({ r, v }: { r: ServerEsposto; v: Verifica | undefined }) {
       {quando && <span className="block text-muted-foreground">ultima {quando}</span>}
     </TableCell>
   );
+}
+
+/** Il tipo di falla dal nome CISA, senza ripetere produttore e prodotto («BerriAI LiteLLM Path Traversal…» → «Path Traversal…»). */
+function tipoFalla(n: { nome: string | null; produttore: string | null; prodotto: string | null }): string | null {
+  let s = n.nome ?? "";
+  for (const p of [n.produttore, n.prodotto]) if (p && s.toLowerCase().startsWith(p.toLowerCase())) s = s.slice(p.length).trim();
+  s = s.replace(/\s*Vulnerability$/i, "").trim();
+  return s || null;
+}
+
+/** L'azione di CISA in breve: la frase fissa «Apply mitigations per vendor instructions…» diventa una riga in italiano. */
+function azioneCisa(a: string | null): string {
+  if (!a) return "—";
+  if (/^apply mitigations/i.test(a)) return "Applicare le correzioni del produttore; se non ci sono, smettere di usare il prodotto.";
+  return a;
 }
 
 function Voci({ testo }: { testo: string | null }) {

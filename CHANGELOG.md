@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-14 — Falle: elenco delle nuove in ordine
+
+### Corretto
+- Prodotto scritto una volta sola, tipo di falla senza ripetere produttore e prodotto, frase fissa di CISA resa in una riga italiana, colonna «Come risolvere» che va a capo invece di spingere «Segui» fuori dallo schermo.
+
 ## 2026-12-14 — Falle: le nuove dicono il prodotto
 
 ### Cambiato

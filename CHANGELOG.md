@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-14 — Falle: tabella dei server leggibile
+
+### Cambiato
+- Nella tabella dei server esposti il perché, le tracce e come risolvere stanno in una riga sotto il server, a tutta larghezza, una voce per falla col nome in grassetto: prima erano colonne strette che allungavano la riga e tagliavano le tracce fuori dallo schermo.
+
 ## 2026-12-14 — Falle: le nostre scansioni VA non sono tracce di attacco
 
 ### Corretto

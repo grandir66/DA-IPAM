@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { auth } from "@/lib/auth";
 import { getServerTenantCode } from "@/lib/api-tenant";
 import { withTenant } from "@/lib/db-tenant";
@@ -95,11 +96,12 @@ export default async function FallePage() {
         {righe.length === 0 ? <Vuoto titolo="Nessun server esposto fra quelli visti" testo="Le sonde non hanno visto IIS, PHP, Tomcat o FortiManager, né Windows 2012." /> : (
           <Table>
             <TableHeader>
-              <TableRow><TableHead>Server</TableHead><TableHead>Cosa espone</TableHead><TableHead>Falle che lo riguardano</TableHead><TableHead>Vulnerabilità trovate</TableHead><TableHead>Esito della verifica</TableHead><TableHead>Tracce</TableHead><TableHead>Come risolvere</TableHead><TableHead>Acceso</TableHead></TableRow>
+              <TableRow><TableHead>Server</TableHead><TableHead>Cosa espone</TableHead><TableHead>Falle che lo riguardano</TableHead><TableHead>Vulnerabilità trovate</TableHead><TableHead>Esito della verifica</TableHead><TableHead>Acceso</TableHead></TableRow>
             </TableHeader>
             <TableBody>
               {righe.map((r) => (
-                <TableRow key={r.hostId}>
+                <Fragment key={r.hostId}>
+                <TableRow className={verifiche.get(r.hostId) ? "border-b-0" : undefined}>
                   <TableCell>
                     <Link href={`/hosts/${r.hostId}`} className="font-semibold hover:underline">{r.nome ?? r.ip}</Link>
                     <span className="block text-[13px] text-muted-foreground">{r.ip}{r.sistema ? ` · ${r.sistema}` : ""}</span>
@@ -116,9 +118,11 @@ export default async function FallePage() {
                       <span className="block text-muted-foreground">{r.cve.totale.toLocaleString("it-IT")} in tutto{r.cve.massimo != null ? ` · massimo ${r.cve.massimo}` : ""}</span>
                     </>)}
                   </TableCell>
-                  <CelleVerifica r={r} v={verifiche.get(r.hostId)} />
+                  <CellaEsito r={r} v={verifiche.get(r.hostId)} />
                   <TableCell className="text-[13px] text-muted-foreground">{acceso(r.vistoHost ?? "", adesso)}</TableCell>
                 </TableRow>
+                {verifiche.get(r.hostId) && <RigaDettaglio v={verifiche.get(r.hostId)!} />}
+                </Fragment>
               ))}
             </TableBody>
           </Table>
@@ -226,24 +230,46 @@ const ESITI: Record<string, { tono: "pieno" | "avviso" | "vuoto"; segno: string;
   non_si_sa: { tono: "avviso", segno: "?", testo: "non si sa" },
 };
 
-function CelleVerifica({ r, v }: { r: ServerEsposto; v: Verifica | undefined }) {
+function CellaEsito({ r, v }: { r: ServerEsposto; v: Verifica | undefined }) {
   const e = v ? ESITI[v.esito] : null;
   const quando = v ? new Date(v.verificataIl.replace(" ", "T") + "Z").toLocaleString("it-IT", { timeZone: "Europe/Rome", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : null;
-  return (<>
-    <TableCell className="align-top text-[13px]">
+  return (
+    <TableCell className="whitespace-nowrap text-[13px]">
       {e ? <Segno tono={e.tono} segno={e.segno}>{e.testo}</Segno>
         : r.stato === "senza_patch" ? <Segno tono="pieno" segno="■">senza patch</Segno> : <Segno tono="avviso" segno="?">da verificare</Segno>}
-      {v?.motivo && <span className="block whitespace-pre-line text-muted-foreground">{v.motivo}</span>}
       <span className="mt-1 block"><PulsanteVerifica hostId={r.hostId} gia={!!v} /></span>
       {quando && <span className="block text-muted-foreground">ultima {quando}</span>}
     </TableCell>
-    <TableCell className="align-top text-[13px]">
-      {!v?.tracce ? <span className="text-muted-foreground">—</span>
-        : v.frasi.length === 0 ? "nessuna"
-        : v.frasi.map((f) => <span key={f} className={f.startsWith("■") ? "block font-semibold" : "block"}>{f}</span>)}
-    </TableCell>
-    <TableCell className="align-top whitespace-pre-line text-[13px]">{v?.rimedio ?? (v ? "—" : <span className="text-muted-foreground">dopo la verifica</span>)}</TableCell>
+  );
+}
+
+function Voci({ testo }: { testo: string | null }) {
+  return (<>
+    {(testo ?? "").split("\n").filter(Boolean).map((x, k) => {
+      const i = x.indexOf(": ");
+      return i > 0 && i < 30
+        ? <span key={k} className="block"><span className="font-semibold">{x.slice(0, i)}: </span>{x.slice(i + 2)}</span>
+        : <span key={k} className="block">{x}</span>;
+    })}
   </>);
+}
+
+/** Sotto la riga del server, a tutta larghezza: perché (una riga per falla), tracce, come risolvere. */
+function RigaDettaglio({ v }: { v: Verifica }) {
+  return (
+    <TableRow className="bg-muted/30 hover:bg-muted/30">
+      <TableCell colSpan={6} className="pt-0 text-[13px]">
+        <div className="grid gap-4 pt-2 xl:grid-cols-3">
+          <div><span className="block text-[12px] uppercase tracking-wide text-muted-foreground">Perché</span><Voci testo={v.motivo} /></div>
+          <div><span className="block text-[12px] uppercase tracking-wide text-muted-foreground">Tracce</span>
+            {!v.tracce ? <span className="text-muted-foreground">non lette</span> : v.frasi.length === 0 ? "nessuna"
+              : v.frasi.map((f) => <span key={f} className={f.startsWith("■") ? "block font-semibold" : "block"}>{f}</span>)}
+          </div>
+          <div><span className="block text-[12px] uppercase tracking-wide text-muted-foreground">Come risolvere</span>{v.rimedio ? <Voci testo={v.rimedio} /> : <span className="text-muted-foreground">niente da fare</span>}</div>
+        </div>
+      </TableCell>
+    </TableRow>
+  );
 }
 
 /** Le macchine della rete che hanno la CVE, per nome, collegate alla loro scheda. */

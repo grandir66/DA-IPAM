@@ -9,6 +9,8 @@ import { Segno, SoloAdmin } from "@/components/protezione/pezzi";
 import { eAdmin } from "@/lib/permessi/ruolo";
 import { leggiTentativi } from "@/lib/protezione/tentativi";
 import { FALLE_SEGUITE, leggiServerEsposti, type ServerEsposto } from "@/lib/falle/falle-del-momento";
+import { GIORNI_NUOVE, leggiNuove, leggiSeguite, type Nuova, type Seguita } from "@/lib/falle/nuove";
+import { PulsanteSegui } from "@/components/falle/pulsante-segui";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Falle del momento — DA-IPAM" };
@@ -39,10 +41,20 @@ export default async function FallePage() {
   if (!eAdmin(ruolo)) return <SoloAdmin />;
   const adesso = new Date();
   let righe: ServerEsposto[] = [];
+  let nuove: Nuova[] = [];
+  let seguite: Seguita[] = [];
+  let erroreNuove = false;
+  const codice = await getServerTenantCode();
   try {
-    righe = withTenant(await getServerTenantCode(), () => leggiServerEsposti());
+    righe = withTenant(codice, () => leggiServerEsposti());
   } catch (e) {
     console.error("[falle] server esposti non letti:", e);
+  }
+  try {
+    [nuove, seguite] = withTenant(codice, () => [leggiNuove(), leggiSeguite()] as const);
+  } catch (e) {
+    erroreNuove = true;
+    console.error("[falle] nuove dell'ultimo periodo non lette:", e);
   }
   const iis = righe.filter((r) => r.iis).length;
   const vecchi = righe.filter((r) => r.vecchio).length;
@@ -98,12 +110,23 @@ export default async function FallePage() {
           </Table>
         )}
       </Pannello>
-      <Pannello titolo="Vulnerabilità seguite" conteggio={FALLE_SEGUITE.length}>
+      <Pannello titolo="Vulnerabilità seguite" conteggio={FALLE_SEGUITE.length + seguite.length}>
         <Table>
           <TableHeader>
             <TableRow><TableHead>Vulnerabilità</TableHead><TableHead>Cosa colpisce</TableHead><TableHead>Sfruttata dal</TableHead><TableHead>Esca che la riconosce</TableHead></TableRow>
           </TableHeader>
           <TableBody>
+            {seguite.map((s) => (
+              <TableRow key={s.cve}>
+                <TableCell className="text-[13px]"><span className="font-semibold">{s.kev?.nome ?? s.nome ?? s.cve}</span> <span className="font-mono text-muted-foreground">{s.cve}</span></TableCell>
+                <TableCell className="text-[13px]">
+                  {[s.kev?.produttore, s.kev?.prodotto].filter(Boolean).join(" ") || "—"}
+                  <span className="block font-semibold">{s.macchine > 0 ? `■ presente su ${conta(s.macchine, "macchina", "macchine")}` : "nessuna macchina la ha"}</span>
+                </TableCell>
+                <TableCell className="text-[13px]">{s.kev?.dataAggiunta ?? "—"}</TableCell>
+                <TableCell className="text-[13px]"><PulsanteSegui cve={s.cve} nome={s.nome} seguita /></TableCell>
+              </TableRow>
+            ))}
             {FALLE_SEGUITE.map((f) => (
               <TableRow key={f.id}>
                 <TableCell className="text-[13px]"><span className="font-semibold">{f.nome}</span> <span className="font-mono text-muted-foreground">{f.cve}</span></TableCell>
@@ -114,6 +137,41 @@ export default async function FallePage() {
             ))}
           </TableBody>
         </Table>
+      </Pannello>
+      <Pannello titolo="Nuove dell'ultimo periodo" conteggio={nuove.length}
+        sottotitolo={`Entrate negli ultimi ${GIORNI_NUOVE} giorni nell'elenco di CISA delle vulnerabilità sfruttate (KEV), con EPSS ed Exploit-DB: si aggiorna ogni mattina.`}>
+        {erroreNuove ? <Vuoto titolo="Elenco non letto" testo="L'archivio degli exploit non si è aperto: vedi il registro del servizio." />
+          : nuove.length === 0 ? <Vuoto titolo="Nessuna voce nuova" testo="L'archivio degli exploit è vuoto o non è stato scaricato: Vulnerabilità › Aggiorna ora." /> : (
+          <Table>
+            <TableHeader>
+              <TableRow><TableHead>Vulnerabilità</TableHead><TableHead>Quanto è sfruttata</TableHead><TableHead>Nella tua rete</TableHead><TableHead>Come risolvere (CISA)</TableHead><TableHead /></TableRow>
+            </TableHeader>
+            <TableBody>
+              {nuove.map((n) => (
+                <TableRow key={n.cve}>
+                  <TableCell className="align-top text-[13px]">
+                    <span className="font-semibold">{n.nome ?? n.cve}</span>
+                    <span className="block font-mono text-muted-foreground">{n.cve}</span>
+                    {(n.produttore || n.prodotto) && <span className="block text-muted-foreground">{[n.produttore, n.prodotto].filter(Boolean).join(" · ")}</span>}
+                  </TableCell>
+                  <TableCell className="align-top text-[13px]">
+                    <span className="block font-semibold">■ sfruttata dal {n.dataAggiunta}</span>
+                    {n.ransomware && <span className="block font-semibold">■ usata dai ransomware</span>}
+                    {n.epss != null && <span className="block">EPSS {Math.round(n.epss * 100)}%</span>}
+                    {n.edb > 0 && <span className="block">▲ {conta(n.edb, "exploit pubblico", "exploit pubblici")}</span>}
+                  </TableCell>
+                  <TableCell className="align-top text-[13px]">{n.macchine > 0 ? <span className="font-semibold">■ {conta(n.macchine, "macchina", "macchine")}</span> : <span className="text-muted-foreground">nessuna vista</span>}</TableCell>
+                  <TableCell className="align-top text-[13px]">
+                    {n.azione ?? "—"}
+                    {n.scadenza && <span className="block text-muted-foreground">CISA chiede di farlo entro il {n.scadenza}</span>}
+                    <a href={`https://nvd.nist.gov/vuln/detail/${n.cve}`} target="_blank" rel="noreferrer" className="block hover:underline">Scheda NVD ▸</a>
+                  </TableCell>
+                  <TableCell className="align-top"><PulsanteSegui cve={n.cve} nome={n.nome} seguita={n.seguita} /></TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
       </Pannello>
     </div>
   );

@@ -6,6 +6,12 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-14 — Falle: nuove vulnerabilità dell'ultimo periodo e «Segui»
+
+### Aggiunto
+- Pagina Falle, sezione «Nuove dell'ultimo periodo»: le voci entrate negli ultimi 30 giorni nel KEV di CISA (vulnerabilità sfruttate), con EPSS, exploit pubblici di Exploit-DB, quante macchine di questa rete le hanno (ESET, CVE dedotte, scanner) e l'azione richiesta da CISA. «Segui» le aggiunge alle vulnerabilità seguite (tabella `falle_seguite`).
+- Archivio exploit: del KEV si tengono anche produttore, prodotto, nome, descrizione, azione richiesta e scadenza.
+
 ## 2026-12-14 — MikroTik: «Aggiorna» rilegge anche risorse e firmware RouterBOARD
 
 ### Corretto

@@ -362,6 +362,14 @@ CREATE INDEX IF NOT EXISTS idx_segmentazione_prove_celle ON segmentazione_prove(
  * sono pochi di proposito. La chiave è quella del rilievo aggregato (`CVE-…` o `nvt:…`), stabile
  * fra una scansione e l'altra. Per tenant.
  */
+/** Falle seguite aggiunte dall'elenco «Nuove dell'ultimo periodo» (pagina Falle, Riccardo 14/12/2026). */
+export const DDL_FALLE_SEGUITE = `CREATE TABLE IF NOT EXISTS falle_seguite (
+  cve TEXT PRIMARY KEY,
+  nome TEXT,
+  aggiunta_da TEXT,
+  aggiunta_il TEXT NOT NULL DEFAULT (datetime('now'))
+);`;
+
 export const DDL_TRIAGE_RILIEVI = `CREATE TABLE IF NOT EXISTS triage_rilievi (
   chiave TEXT PRIMARY KEY,
   stato TEXT NOT NULL DEFAULT 'da_fare' CHECK(stato IN ('da_fare','in_corso','fatto','ignorato')),
@@ -557,6 +565,7 @@ export function migraCredenzialiWmi(db: Database.Database, chi: string): void {
     db.exec(DDL_SCELTE_GRUPPO);
     db.exec(DDL_SERVIZI_RETE);
     db.exec(DDL_TRIAGE_RILIEVI);
+    db.exec(DDL_FALLE_SEGUITE);
     db.exec(DDL_IDENTITA);
     db.exec(DDL_SEGMENTAZIONE);
     if (assicuraColonnaNtlmServizi(db)) console.info(`${chi}: servizi_rete.ntlm_json aggiunto`);
@@ -1830,6 +1839,7 @@ ${DDL_ACCESSO_WINDOWS_ESITI}
 ${DDL_SERVIZI_RETE}
 
 ${DDL_TRIAGE_RILIEVI}
+${DDL_FALLE_SEGUITE}
 
 ${DDL_IDENTITA}
 

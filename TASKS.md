@@ -4660,4 +4660,4 @@ Riccardo, 08/12: «1 ok» alla proposta 1 (riscaldare prima di servire). La 2 (r
 - [x] v0.9.1566: «Nuove dell'ultimo periodo» (KEV 30 g + EPSS + Exploit-DB + macchine della rete + azione CISA) e «Segui» (`falle_seguite`); il KEV ora tiene nome, prodotto, azione, scadenza (riempiti al primo scaricamento dopo l'aggiornamento).
 - [x] v0.9.1567: «Verifica adesso» per server (WinRM già provato, sola lettura): regola NemesIIS dai build di System.Web dell'avviso MSRC, tracce (pagine nuove 14 g, comandi figli di w3wp, Defender, log IIS con caratteri codificati), rimedio, riquadro «Rischio oggi». Prove 7/0, tsc, eslint. Su 172.16.0.2 e hub.
 - [ ] Non verificato: nessuna verifica lanciata su un server vero (serve la sessione di Riccardo); pagina non vista resa.
-- [ ] Da scrivere: regole di IIS2Bleed, PHP, Java, FortiManager (oggi «? non si sa» non c'è: la verifica giudica solo NemesIIS); lettura via SSH per i Linux.
+- [x] v0.9.1568: regole di IIS 10/12, IIS2Bleed, OWA, PHP, Java, FortiManager; Linux via SSH (PHP, Java). Prove 12/0. SRV-3CX (Linux) senza accesso SSH: per leggerlo serve una credenziale SSH provata.

@@ -4661,3 +4661,8 @@ Riccardo, 08/12: «1 ok» alla proposta 1 (riscaldare prima di servire). La 2 (r
 - [x] v0.9.1567: «Verifica adesso» per server (WinRM già provato, sola lettura): regola NemesIIS dai build di System.Web dell'avviso MSRC, tracce (pagine nuove 14 g, comandi figli di w3wp, Defender, log IIS con caratteri codificati), rimedio, riquadro «Rischio oggi». Prove 7/0, tsc, eslint. Su 172.16.0.2 e hub.
 - [ ] Non verificato: nessuna verifica lanciata su un server vero (serve la sessione di Riccardo); pagina non vista resa.
 - [x] v0.9.1568: regole di IIS 10/12, IIS2Bleed, OWA, PHP, Java, FortiManager; Linux via SSH (PHP, Java). Prove 12/0. SRV-3CX (Linux) senza accesso SSH: per leggerlo serve una credenziale SSH provata.
+
+## 2026-12-14 — Rapporto settimanale per posta (studio, niente codice)
+- Riccardo: «un report sensato preso da tutti i moduli… dando peso a problemi presenti che riguardano porte, traffico, vulnerabilità, Active Directory; generato settimanalmente e inviato per posta a un'email dedicata; per ora integrato con una IA per l'analisi migliore, poi lo faremo deterministico senza IA».
+- Proposta: fatti raccolti e pesati in modo deterministico (gravità × esposizione × sfruttamento × novità), IA solo per il testo (gateway DA-AI, modello interno DGX: dati di clienti), ogni frase dell'IA deve citare un fatto o si scarta; senza IA testo a modelli. Lunedì mattina, spento di serie, PDF + posta via SMTP già configurato, storico in una pagina.
+- [ ] Tavola del rapporto e della pagina, in attesa delle risposte (indirizzo, destinatario tecnico o cliente, giorno e ora).

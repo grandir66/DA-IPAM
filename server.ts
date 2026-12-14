@@ -245,6 +245,14 @@ app.prepare().then(() => {
       console.error("WARNING: CVE potenziali non avviate:", error);
     });
 
+    // Rapporto settimanale (15/12/2026): lunedì alle 7:00, solo i clienti che l'hanno acceso in Opzioni.
+    import("./src/lib/rapporto/job").then(({ avviaRapportoSettimanale }) => {
+      avviaRapportoSettimanale();
+      console.log("> Rapporto settimanale: lunedì alle 7:00 (se acceso in Opzioni)");
+    }).catch((error) => {
+      console.error("WARNING: rapporto settimanale non avviato:", error);
+    });
+
     // Chi si collega ai PC (23/10/2026, piano assegnatari da AD): Wazuh e WinRM ogni ora al
     // minuto 17. Spento di serie, si accende per cliente in Opzioni (automatismo.accessi_pc).
     import("./src/lib/assegnatari/job").then(({ avviaGiroAccessi }) => {

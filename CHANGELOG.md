@@ -6,6 +6,13 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-15 — Rapporto settimanale per posta
+
+### Aggiunto
+- Pagina «Rapporto settimanale» (menu Sicurezza) e posta del lunedì alle 7:00, spenta di serie (Opzioni › Rapporto settimanale). Riccardo: un rapporto da tutti i moduli che dia peso ai problemi e «deve aiutare e non generare ulteriori domande». Per questo ogni voce porta i nomi (macchine, account, indirizzi), cosa fare e il collegamento alla pagina, in ordine di peso (■ ▲ ●), col confronto con la settimana prima; ciò che non si è potuto controllare è scritto come tale («Non controllato»), mai taciuto. Peso deterministico, niente IA per ora: i dati dei clienti non escono e ogni frase nasce da un dato.
+- Fonti: sistemi fuori supporto, Falle del momento, vulnerabilità sfruttate (ESET), critiche di Wazuh, accessi falliti e modifiche agli account (Wazuh), account fermi, password vecchie e amministratori (AD), agenti Wazuh ed ESET che non rispondono, aggiornamenti ESET falliti e incidenti, porte di gestione, Telnet/FTP, servizi nuovi, avvisi della sonda di traffico, esche.
+- Destinatari propri del rapporto; se vuoti, quelli delle notifiche. Usa il server SMTP delle notifiche.
+
 ## 2026-12-14 — Falle: elenco delle nuove in ordine
 
 ### Corretto

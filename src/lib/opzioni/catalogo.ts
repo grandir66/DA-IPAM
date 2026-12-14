@@ -51,6 +51,7 @@ import { leggiConfigDalink } from "@/lib/dalink/config";
 import { leggiConfigVulcan } from "@/lib/vulcan/config";
 import { CHIAVE_GIRO_ACCESO, dbCliente, giroAccessiAcceso, scriviImpostazione, ultimoGiroAccessi } from "@/lib/assegnatari/db";
 import { giroAccessiAdesso } from "@/lib/assegnatari/job";
+import { CHIAVE_ACCESO as CHIAVE_RAPPORTO, rapportoAcceso, scriviImp as scriviImpRapporto, storico as storicoRapporto } from "@/lib/rapporto/rapporto";
 import { giroRegolaAsset, impostaRegolaAsset, regolaAssetAccesa, ultimoGiroRegola } from "@/lib/inventory/regola-asset";
 import { modoEventiDc, motivoPerNonLeggere, scriviModoEventiDc, wazuhLeggeGliAllarmi } from "@/lib/security/eventi-dc/raccolta";
 import { giroEventiDcAdesso, ultimoGiroDc } from "@/lib/security/eventi-dc/job";
@@ -912,6 +913,31 @@ function opzioniAutomatismi(): Opzione[] {
         scriviImpostazione(db, CHIAVE_GIRO_ACCESO, acceso ? "1" : "0");
         // Accendendo, il primo giro parte subito (in sottofondo): la scheda dell'asset ha dati senza aspettare l'ora.
         if (acceso) void giroAccessiAdesso(tenant());
+      },
+    },
+    {
+      // Rapporto settimanale (Riccardo, 15/12/2026): lunedì alle 7:00 per posta. Spento di serie.
+      id: "automatismo.rapporto_settimanale",
+      gruppo: "job",
+      nome: "Rapporto settimanale",
+      cosa: "il lunedì alle 7:00 una posta con i problemi di tutti i moduli, in ordine di peso, e cosa fare",
+      valePer: "cliente",
+      forma: "levetta",
+      diSerie: "spento",
+      configura: { href: "/rapporto", etichetta: "Rapporto settimanale ›" },
+      spegnendo: {
+        siFerma: "la posta del lunedì.",
+        resta: "la pagina Rapporto settimanale, con l'anteprima e l'invio a mano.",
+      },
+      leggi() {
+        const db = dbCliente();
+        const acceso = rapportoAcceso(db);
+        const ultimo = storicoRapporto(db)[0];
+        if (!ultimo) return diSerieStato(acceso, esito("neutro", acceso ? "acceso, non ancora inviato" : "spento"));
+        return diSerieStato(acceso, esito(ultimo.ok ? "ok" : "errore", `ultimo invio ${oraItaliana(ultimo.il)} · ${ultimo.esito}`));
+      },
+      cambia(r) {
+        scriviImpRapporto(dbCliente(), CHIAVE_RAPPORTO, soloAcceso(r) ? "1" : "0");
       },
     },
     {

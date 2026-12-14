@@ -8,6 +8,7 @@
  * Opzioni hanno una riga loro (job di serie, pulizia, controller, Chocolatey, dati sugli exploit) dalla stessa opzione,
  * così la lapide e il «spento da … il …» restano gli stessi; gli altri job dal loro interruttore, come la pagina dei job.
  */
+import { rapportoAcceso, storico as storicoRapporto } from "@/lib/rapporto/rapporto";
 import { getCurrentTenantCode, getHypervisorSyncSchedule, getScheduledJobs, getTenantDb, listNetworksLite } from "@/lib/db-tenant";
 import { parseDbDate } from "@/lib/db-date";
 import { ETICHETTE_JOB, scheduledJobLabel, unifiJobKind } from "@/lib/scheduled-job-types";
@@ -358,6 +359,7 @@ export const TIMER_DI_SERVER: Readonly<Record<string, string>> = {
   "./src/lib/servizi-rete/job": "timer.servizi_rete",
   "./src/lib/segmentazione/job": "timer.segmentazione",
   "./src/lib/traffico/job": "timer.traffico",
+  "./src/lib/rapporto/job": "timer.rapporto",
   "./src/lib/integrations/eset-dalink-job": "timer.eset_dalink",
   "./src/lib/integrations/esva-dalink-job": "timer.esva_dalink",
   "./src/lib/protezione/tentativi-job": "timer.tentativi_accesso",
@@ -683,6 +685,29 @@ async function righeTimer(adesso: Date): Promise<RigaSchedulazione[]> {
             : esito("neutro", "non ancora partito"),
       dove: { href: m.href, etichetta: m.etichetta },
       perche: "Si accende quando il modulo è acceso per il cliente e c'è il file di DA-Link sull'appliance",
+    });
+  }
+
+  // Rapporto settimanale (15/12/2026): lunedì alle 7:00, levetta per cliente, spento di serie.
+  {
+    const accesoRapporto = rapportoAcceso(dbCliente);
+    const ultimoRapporto = storicoRapporto(dbCliente)[0];
+    righe.push({
+      ...base,
+      id: "timer.rapporto",
+      nome: "Rapporto settimanale per posta",
+      cosa: "il ritmo è fisso; si accende per cliente in Opzioni",
+      su: "posta",
+      quando: "lunedì alle 7:00",
+      prossimo: null,
+      stato: accesoRapporto ? "acceso" : "spento",
+      esito: !ultimoRapporto
+        ? esito("neutro", accesoRapporto ? "non ancora partito" : "spento per questo cliente")
+        : ultimoRapporto.ok
+          ? esito("ok", "ultimo invio riuscito")
+          : esito("errore", taglia(ultimoRapporto.esito)),
+      dove: { href: "/rapporto", etichetta: "Rapporto settimanale ›" },
+      perche: "Si accende per cliente in Opzioni; nasce spento",
     });
   }
 

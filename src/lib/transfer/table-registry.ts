@@ -52,6 +52,8 @@ export const TENANT_TABLES: TableSpec[] = [
   // Triage dei rilievi (09/11): stato e nota decisi a mano per chiave di rilievo (`CVE-…`, `nvt:…`). È lavoro
   // dell'operatore, non si ricostruisce da una scansione: viaggia col tenant.
   { table: "triage_rilievi", scope: "tenant", tier: "asset" },
+  // Vulnerabilità aggiunte a mano alle seguite nella pagina Falle (14/12): scelta di una persona, senza id di host.
+  { table: "falle_seguite", scope: "tenant", tier: "asset" },
   { table: "mobile_devices", scope: "tenant", tier: "asset" },
   { table: "inventory_assets", scope: "tenant", tier: "asset" },
   { table: "asset_assignees", scope: "tenant", tier: "asset" },
@@ -228,6 +230,8 @@ export const EXCLUDED_TENANT_TABLES: string[] = [
   // Esito dell'ultimo tentativo di accesso Windows (revisione del 04/11/2026): lo riscrive ogni scansione, e un'altra
   // istanza prova dalla sua rete. Le credenziali viaggiano già in `host_credentials`.
   "accesso_windows_esiti",
+  // Ultima verifica dei server nella pagina Falle (14/12): una fotografia con data, si rifà con «Verifica adesso».
+  "falle_verifiche",
   // Storico dei numeri della dashboard senza accesso (05/12/2026): numeri di questa istanza, ricalcolati a ogni
   // conto e tenuti 70 giorni; altrove si raccoglie da capo.
   "vetrina_storico",

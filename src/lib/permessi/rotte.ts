@@ -171,6 +171,12 @@ export const ECCEZIONI: Eccezione[] = [
   { rotta: "/api/integrations/inventory-agent/install/linux.sh", metodi: ["GET"], tipo: "pubblica", guardia: "nessuna", motivo: "script d'installazione scaricato dall'host del cliente, senza sessione" },
   { rotta: "/api/integrations/inventory-agent/install/macos.sh", metodi: ["GET"], tipo: "pubblica", guardia: "nessuna", motivo: "script d'installazione scaricato dall'host del cliente, senza sessione" },
   { rotta: "/api/integrations/inventory-agent/install/windows.ps1", metodi: ["GET"], tipo: "pubblica", guardia: "nessuna", motivo: "script d'installazione scaricato dall'host del cliente, senza sessione" },
+  // Sonda di traffico installata da IPAM (ADR 0047): il nodo non ha una sessione. Ogni gestore passa dal freno (10 al
+  // minuto) e da `conInvito` in `src/lib/traffico/invito-rotte.ts`; un codice che non vale riceve sempre lo stesso 404.
+  { rotta: "/api/traffico/sonde/invito/[codice]/script", metodi: ["GET"], tipo: "pubblica", guardia: "nessuna", motivo: "script d'installazione della sonda; vale il solo codice dell'invito (uso singolo, un'ora, ADR 0047)" },
+  { rotta: "/api/traffico/sonde/invito/[codice]/pacchetto", metodi: ["GET"], tipo: "pubblica", guardia: "nessuna", motivo: "pacchetto del collector scaricato dal nodo; vale il solo codice dell'invito (uso singolo, un'ora, ADR 0047)" },
+  { rotta: "/api/traffico/sonde/invito/[codice]/passo", metodi: ["POST"], tipo: "pubblica", guardia: "nessuna", motivo: "il nodo dice a che passo è l'installazione; vale il solo codice dell'invito (uso singolo, un'ora, ADR 0047)" },
+  { rotta: "/api/traffico/sonde/invito/[codice]/registra", metodi: ["POST"], tipo: "pubblica", guardia: "nessuna", motivo: "la sonda si registra, e IPAM la richiama solo all'indirizzo scritto nell'invito; vale il solo codice dell'invito (uso singolo, un'ora, ADR 0047)" },
 
   // --- scritture senza ruolo admin, per scelta
   { rotta: "/api/auth/change-password", metodi: ["POST"], tipo: "motivata", guardia: "auth-diretto", motivo: "ogni utente cambia la propria password" },

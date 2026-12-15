@@ -6,6 +6,14 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-15 — Prove di dev di nuovo verdi prima del rilascio
+
+### Corretto
+- Le quattro rotte dell'invito della sonda (ADR 0047) sono dichiarate fra quelle senza sessione, col motivo: il censimento dei permessi era rosso dal 10/12.
+- Esporta e importa: le vulnerabilità seguite a mano in Falle viaggiano col cliente; l'ultima verifica dei server no, si rifà con «Verifica adesso».
+- Guida della pagina «Rapporto settimanale» nel manuale.
+- Prova «tenant non migrato»: rossa solo quando girava con le altre, perché la cache dei database chiudeva il suo e alla riapertura lo migrava. Ora lo tiene aperto; il codice della scansione non cambia.
+
 ## 2026-12-15 — Rapporto settimanale: posta breve, due PDF, falsi positivi esclusi
 
 ### Cambiato

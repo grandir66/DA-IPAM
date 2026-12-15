@@ -641,7 +641,11 @@ for (const tipo of TIPI) {
         wmi: (ip) => (ip === ipDi(4) ? rifiutoWmi() : "PC-WMI"),
       });
 
-      const log = await giro(t, tipo, b);
+      // Il database di questa prova deve restare aperto: i giri dei servizi di rete delle prove finite riaprono i loro, e
+      // oltre i 20 la cache chiude il meno usato. Riaperto, si migra da sé (CHECK con wmi) e il tenant non è più quello
+      // «non migrato» che si prova qui (15/12/2026: rossa in CI, verde da sola). Il battito lo tiene il più recente.
+      const battito = setInterval(() => void t.d, 5);
+      const log = await giro(t, tipo, b).finally(() => clearInterval(battito));
 
       assert.equal(b.chiamate.wmi.length, 3, "un tenant guasto non ferma le prove");
       assert.equal(log.split("\n").filter((r) => r.includes("non accetta il protocollo wmi")).length, 1, log);

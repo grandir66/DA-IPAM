@@ -6,6 +6,17 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-15 — Rapporto settimanale: terza versione, cause al posto degli elenchi
+
+### Corretto
+- Accessi falliti e modifiche agli account: il numero era il contatore accumulato da mesi (`occurrence_count`), spacciato per quello della settimana, circa venti volte il vero. Ora si contano per data nell'indice di Wazuh, solo per le macchine del cliente; se l'indice non risponde si scrive «non controllato», senza ripieghi.
+- Antivirus fermo: i PC muti da oltre 60 giorni (dismessi) e le voci doppie di un PC reinstallato non si contano più come PC scoperti.
+- Firma di malware sulla porta di un programma di assistenza remota (TeamViewer, AnyDesk): resta in tabella come probabile falso allarme e non dà l'allarme. Il nostro apparato di ascolto e i collegamenti SSH ripetuti verso poche macchine vanno negli esclusi, col numero.
+
+### Cambiato
+- Riccardo: i dati erano «impresentabili, liste inutili, senza schemi, senza indicazioni, senza considerazione». Tavola approvata il 15/12: giudizio, quattro indicatori col confronto, stato per area, cosa è cambiato, tre azioni con dove ed effetto atteso; nel PDF ogni area ha considerazione, grafico e tabella delle cause (quale programma aggiornare e dove, quale operazione pianificata ha la password sbagliata, quali amministratori sono fermi). Regole fisse, niente IA.
+- PDF per il cliente di una pagina: per ogni area cosa abbiamo trovato e cosa facciamo, senza nomi né indirizzi.
+
 ## 2026-12-15 — Prove di dev di nuovo verdi prima del rilascio
 
 ### Corretto

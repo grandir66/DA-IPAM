@@ -10,8 +10,10 @@
  * Il peso: 0-100. ≥70 ■ «prima di tutto», 40-69 ▲ «questa settimana», <40 ● «quando c'è tempo».
  */
 import type Database from "better-sqlite3";
-import { gruppoAvviso, indirizzoInterno } from "@/lib/traffico/avvisi";
+import { gruppoAvviso, indirizzoInterno, tipologiaAvviso, TIPOLOGIE, type Tipologia } from "@/lib/traffico/avvisi";
 import { CHIAVE_SONDE, indirizziPropri, ipValido } from "@/lib/traffico/sonde";
+
+import { EVENTI_ACCOUNT, type LetturaWazuh } from "./wazuh";
 
 type Db = Database.Database;
 
@@ -38,6 +40,8 @@ export interface Fatto {
   azione: string;
   /** I primi nomi (al più 8): «SRV-01 · 12 CVE sfruttate». */
   righe: string[];
+  /** Tutti i nomi (non solo i primi 8): servono al confronto con la settimana prima. */
+  nomi?: string[];
   /** Pagina di IPAM dove si lavora. */
   pagina: string;
 }
@@ -63,7 +67,24 @@ export interface Escluso {
   perche: string;
 }
 
+/** Una macchina con falle sfruttate, e i programmi da cui vengono. */
+export interface MacchinaSfruttata { nome: string; kev: number; tot: number; programmi: string[] }
+export interface ProgrammaSfruttato { nome: string; macchine: string[]; cve: number }
+/** Avvisi di rete raccolti per origine: un'origine è una cosa da guardare, non le sue cento righe. */
+export interface OrigineRete { ip: string; nome: string; interno: boolean; tipo: Tipologia; destinazioni: number; volte: number; firma: string; gravita: number; /** Probabile falso allarme, e perché: resta in tabella ma non dà l'allarme. */ dubbio: string }
+
+/** I dati già raggruppati per causa, da cui il modello scrive grafici, tabelle e considerazioni. */
+export interface Dettagli {
+  macchine: MacchinaSfruttata[];
+  programmi: ProgrammaSfruttato[];
+  eset: { attive: number; mute: string[]; dismesse: string[] } | null;
+  origini: OrigineRete[];
+  accessi: LetturaWazuh | null;
+  incidenti: { nome: string; grave: boolean; il: string }[];
+}
+
 export interface Fatti {
+  dettagli: Dettagli;
   fatti: Fatto[];
   inventario: Inventario;
   assenti: Assenza[];
@@ -107,14 +128,20 @@ const PORTE_GESTIONE: Record<number, string> = {
 };
 const PORTE_IN_CHIARO = new Set([21, 23]);
 
-const EVENTI_ACCOUNT: Record<string, string> = {
-  "4720": "account creati", "4722": "account riattivati", "4724": "password reimpostate", "4726": "account cancellati",
-  "4728": "aggiunte a gruppi globali", "4732": "aggiunte a gruppi locali", "4756": "aggiunte a gruppi universali",
-  "4738": "account modificati", "4719": "politica di audit cambiata", "4697": "servizi installati", "7045": "servizi installati",
-};
-const EVENTI_GRAVI = new Set(["4720", "4728", "4732", "4756"]);
+/** Un indirizzo vero di Internet (non interno, non locale della macchina, non un nome). */
+export const daInternet = (ip: string) => /^\d+\.\d+\.\d+\.\d+$|^[23][0-9a-f]{3}:/i.test(ip) && !/^(127\.|0\.)/.test(ip) && !indirizzoInterno(ip);
+/** Porte di programmi di assistenza remota: una firma di malware lì sopra è quasi sempre il programma stesso. */
+const PORTE_ASSISTENZA: Record<number, string> = { 5938: "TeamViewer", 6568: "AnyDesk", 7070: "AnyDesk" };
+/** Apparati che ascoltano la rete: nel loro traffico si vede ciò che hanno rilevato, non sono l'origine (Riccardo, 15/12). */
+const APPARATO_DI_ASCOLTO = /\b(lecs|ndr)\b/i;
 
-export function raccogliFatti(db: Db, adesso = new Date()): Fatti {
+/** «7-Zip 24.08 (x64)» e «7-Zip» sono lo stesso programma. */
+export function nomeProgramma(x: string): string {
+  return x.replace(/\s*\([^)]*\)/g, "").replace(/\s+v?\d+(\.\d+)+.*$/, "").replace(/^Microsoft (?=Windows|\.NET|ASP)/, "").trim();
+}
+
+export function raccogliFatti(db: Db, adesso = new Date(), wazuh: LetturaWazuh | { errore: string } | null = null): Fatti {
+  const dettagli: Dettagli = { macchine: [], programmi: [], eset: null, origini: [], accessi: null, incidenti: [] };
   const fatti: Fatto[] = [];
   const assenti: Assenza[] = [];
   const esclusi: Escluso[] = [];
@@ -189,22 +216,45 @@ export function raccogliFatti(db: Db, adesso = new Date()): Fatti {
   }
 
   // ── CVE sfruttate (CISA KEV o exploit pubblico) sulle macchine, da ESET ───────────────────────
-  const kev = leggi<{ nome: string; kev: number; exploit: number }>(
+  // Le macchine che ESET non sente da oltre 60 giorni sono quasi sempre dismesse: le loro falle non si contano.
+  const vuln = leggi<{ uuid: string; nome: string; cve: string; kev: number; oggetto: string }>(
     db,
-    `SELECT m.nome, count(DISTINCT CASE WHEN v.kev=1 THEN v.cve END) kev, count(DISTINCT v.cve) exploit
+    `SELECT m.uuid, m.nome, v.cve, v.kev, COALESCE(v.oggetto,'') oggetto
        FROM eset_vuln v JOIN eset_macchina m ON m.uuid = v.macchina_uuid
-      WHERE v.kev = 1 OR v.exploit = 1 GROUP BY m.uuid ORDER BY kev DESC, exploit DESC`,
+      WHERE (v.kev = 1 OR v.exploit = 1) AND ${JD("m.ultimo_contatto")} >= ${giorni(60)}`,
   );
-  if (kev) {
-    const cve = uno(db, `SELECT count(DISTINCT cve) n FROM eset_vuln WHERE kev = 1 OR exploit = 1`) ?? 0;
+  if (vuln) {
+    const perMacchina = new Map<string, { nome: string; kev: Set<string>; tot: Set<string>; prog: Map<string, Set<string>> }>();
+    const perProg = new Map<string, { macchine: Set<string>; cve: Set<string> }>();
+    for (const v of vuln) {
+      const m = perMacchina.get(v.uuid) ?? { nome: v.nome, kev: new Set(), tot: new Set(), prog: new Map() };
+      perMacchina.set(v.uuid, m);
+      m.tot.add(v.cve);
+      if (v.kev) m.kev.add(v.cve);
+      const p = nomeProgramma(v.oggetto) || "altro";
+      m.prog.set(p, (m.prog.get(p) ?? new Set()).add(v.cve));
+      const pr = perProg.get(p) ?? { macchine: new Set(), cve: new Set() };
+      perProg.set(p, pr);
+      pr.macchine.add(v.nome);
+      pr.cve.add(v.cve);
+    }
+    dettagli.macchine = [...perMacchina.values()]
+      .map((m) => ({ nome: m.nome, kev: m.kev.size, tot: m.tot.size, programmi: [...m.prog].sort((x, y) => y[1].size - x[1].size).map(([n]) => n) }))
+      .sort((x, y) => y.tot - x.tot || y.kev - x.kev);
+    dettagli.programmi = [...perProg]
+      .map(([nome, p]) => ({ nome, macchine: [...p.macchine], cve: p.cve.size }))
+      .sort((x, y) => y.cve * y.macchine.length - x.cve * x.macchine.length);
+    const cve = new Set(vuln.map((v) => v.cve)).size;
+    const n = dettagli.macchine.length;
     fatti.push({
       id: "cve_sfruttate",
       area: "vulnerabilita",
-      titolo: `${fmt(cve)} vulnerabilità già sfruttate dagli attaccanti, su ${fmt(kev.length)} macchine`,
-      numero: kev.length,
-      peso: kev.length > 0 ? Math.min(90, 60 + Math.round(5 * Math.log2(kev.length + 1))) : 0,
-      azione: "Aggiornare queste macchine per prime (sono in ordine: in cima quelle con più falle sfruttate).",
-      righe: kev.slice(0, 8).map((k) => `${k.nome} · ${k.kev} nel catalogo CISA, ${k.exploit} con exploit`),
+      titolo: `${fmt(n)} macchine con vulnerabilità già sfruttate dagli attaccanti (${fmt(cve)} diverse)`,
+      numero: n,
+      peso: n > 0 ? Math.min(90, 60 + Math.round(5 * Math.log2(n + 1))) : 0,
+      azione: "Aggiornare o togliere i programmi indicati, partendo dalle macchine in cima.",
+      righe: dettagli.macchine.map((m) => `${m.nome} · ${m.tot} sfruttate (${m.kev} nel catalogo CISA) · ${m.programmi.slice(0, 4).join(", ")}`),
+      nomi: dettagli.macchine.map((m) => m.nome),
       pagina: "/eset",
     });
   } else {
@@ -232,67 +282,38 @@ export function raccogliFatti(db: Db, adesso = new Date()): Fatti {
     });
   }
 
-  // ── Accessi falliti (Wazuh dai controller di dominio) ──────────────────────────────────────────
-  const falliti = leggi<{ event_id: string; source_ip: string | null; target_user: string | null; n: number }>(
-    db,
-    `SELECT event_id, source_ip, target_user, sum(occurrence_count) n FROM wazuh_alert_event
-      WHERE event_id IN ('4625','4771','4776') AND COALESCE(acknowledged,0) = 0 AND ${JD("last_seen_at")} >= ${giorni(7)}
-      GROUP BY event_id, source_ip, target_user`,
-  );
-  if (falliti) {
-    const tot = falliti.reduce((s, r) => s + Number(r.n), 0);
-    const perIp = new Map<string, number>();
-    const perUtente = new Map<string, number>();
-    for (const r of falliti) {
-      if (r.source_ip) perIp.set(r.source_ip, (perIp.get(r.source_ip) ?? 0) + Number(r.n));
-      if (r.target_user) perUtente.set(r.target_user, (perUtente.get(r.target_user) ?? 0) + Number(r.n));
-    }
-    const primi = (m: Map<string, number>, k: number) => [...m].sort((a, b) => b[1] - a[1]).slice(0, k);
+  // ── Accessi falliti e modifiche agli account: contati per data nell'indice di Wazuh (`wazuh.ts`) ──
+  if (wazuh && !("errore" in wazuh)) {
+    dettagli.accessi = wazuh;
+    const esterni = wazuh.indirizzi.some(daInternet);
     fatti.push({
       id: "accessi_falliti",
       area: "accessi",
-      titolo: `${fmt(tot)} accessi falliti al dominio in 7 giorni`,
-      numero: tot,
-      peso: pesoVolume(tot, 25, 80),
-      azione:
-        "Per ogni sorgente in cima: se è un PC o un servizio con una password vecchia salvata, correggerla; se non si sa cos'è, bloccarla. Un account bersagliato da molte sorgenti va controllato (password, blocco).",
-      righe: [
-        ...primi(perIp, 5).map(([ip, n]) => `da ${ip} · ${fmt(n)} tentativi`),
-        ...primi(perUtente, 3).map(([u, n]) => `verso ${u} · ${fmt(n)} tentativi`),
-      ],
+      titolo: `${fmt(wazuh.falliti)} accessi falliti in 7 giorni`,
+      numero: wazuh.falliti,
+      peso: wazuh.falliti === 0 ? 0 : esterni ? 75 : pesoVolume(wazuh.falliti, 20, 65),
+      azione: "Correggere la password o il nome utente dove è salvato.",
+      righe: wazuh.account.slice(0, 8).map((a) => `${a.account} · ${fmt(a.n)} tentativi · ${[...new Set(a.modi.map((m) => m.macchina))].slice(0, 4).join(", ")}`),
+      nomi: wazuh.account.map((a) => a.account),
       pagina: "/protezione/tentativi",
     });
-
-    const mod = leggi<{ event_id: string; target_user: string | null; n: number }>(
-      db,
-      `SELECT event_id, target_user, sum(occurrence_count) n FROM wazuh_alert_event
-        WHERE event_id IN (${Object.keys(EVENTI_ACCOUNT).map((k) => `'${k}'`).join(",")}) AND COALESCE(acknowledged,0) = 0 AND ${JD("last_seen_at")} >= ${giorni(7)}
-        GROUP BY event_id, target_user ORDER BY n DESC`,
-    ) ?? [];
-    const presi = uno(db, `SELECT COALESCE(sum(occurrence_count),0) n FROM wazuh_alert_event WHERE acknowledged = 1 AND ${JD("last_seen_at")} >= ${giorni(7)}`) ?? 0;
-    if (presi > 0) esclusi.push({ cosa: "Eventi Wazuh", n: presi, perche: "già presi in carico in Wazuh" });
-    // 4719 (politica di audit) si ripete a ogni applicazione dei criteri di gruppo: una riga negli esclusi, non una voce.
-    const audit = mod.filter((r) => r.event_id === "4719").reduce((s, r) => s + Number(r.n), 0);
-    if (audit > 0) esclusi.push({ cosa: "Cambi della politica di audit (4719)", n: audit, perche: "si ripetono a ogni applicazione dei criteri di gruppo; da guardare solo se compaiono fuori dai controller" });
-    const modVere = mod.filter((r) => r.event_id !== "4719");
-    mod.length = 0;
-    mod.push(...modVere);
-    const perTipo = new Map<string, number>();
-    for (const r of mod) perTipo.set(EVENTI_ACCOUNT[r.event_id], (perTipo.get(EVENTI_ACCOUNT[r.event_id]) ?? 0) + Number(r.n));
-    const gravi = mod.filter((r) => EVENTI_GRAVI.has(r.event_id)).reduce((s, r) => s + Number(r.n), 0);
-    const totMod = mod.reduce((s, r) => s + Number(r.n), 0);
+    // Le modifiche fatte da un computer (nome che finisce con $) o dal sistema sono automatismi di Windows.
+    const umane = wazuh.modifiche.filter((m) => !m.chi.endsWith("$") && m.chi !== "-" && m.chi !== "SYSTEM");
+    const auto = wazuh.modifiche.filter((m) => !umane.includes(m)).reduce((t, m) => t + m.n, 0);
+    if (auto) esclusi.push({ cosa: "Modifiche agli account", n: auto, perche: "fatte da Windows stesso, non da una persona" });
+    const tot = umane.reduce((t, m) => t + m.n, 0);
     fatti.push({
       id: "modifiche_account",
       area: "ad",
-      titolo: `${fmt(totMod)} modifiche ad account, gruppi e servizi in 7 giorni`,
-      numero: totMod,
-      peso: gravi > 0 ? Math.min(65, 45 + gravi) : totMod > 0 ? 20 : 0,
-      azione: "Controllare che ogni creazione di account, aggiunta a un gruppo o cambio della politica di audit sia stata fatta da chi doveva.",
-      righe: [...perTipo].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t, n]) => `${t} · ${fmt(n)}`),
+      titolo: `${fmt(tot)} modifiche ad account e gruppi in 7 giorni`,
+      numero: tot,
+      peso: tot > 0 ? 35 : 0,
+      azione: "Confermare che le abbia fatte davvero la persona indicata.",
+      righe: umane.slice(0, 12).map((m) => `${m.su === "-" ? "(nome non registrato)" : m.su} · ${EVENTI_ACCOUNT[m.evento] ?? m.evento} da ${m.chi}${m.n > 1 ? ` (${m.n} volte)` : ""}`),
       pagina: "/active-directory",
     });
   } else {
-    assenti.push({ cosa: "Accessi falliti e modifiche agli account", perche: "Wazuh non è collegato" });
+    assenti.push({ cosa: "Accessi falliti e modifiche agli account", perche: wazuh ? `Wazuh non ha risposto (${wazuh.errore.slice(0, 120)})` : "Wazuh non è collegato" });
   }
 
   // ── Active Directory ────────────────────────────────────────────────────────────────────────────
@@ -313,7 +334,8 @@ export function raccogliFatti(db: Db, adesso = new Date()): Fatti {
       numero: fermi.length,
       peso: fermi.length > 0 ? Math.min(50, 30 + fermi.length) : 0,
       azione: "Disabilitare quelli di persone uscite o di servizi dismessi: sono porte aperte che nessuno guarda.",
-      righe: fermi.slice(0, 8).map((u) => `${u.nome} · ultimo accesso ${giorniFa(u.last_logon_at)} fa`),
+      nomi: fermi.map((u) => u.nome),
+      righe: fermi.slice(0, 8).map((u) => `${u.nome} · ultimo accesso ${u.last_logon_at ? `${giorniFa(u.last_logon_at)} fa` : "mai"}`),
       pagina: "/active-directory",
     });
     fatti.push({
@@ -323,7 +345,8 @@ export function raccogliFatti(db: Db, adesso = new Date()): Fatti {
       numero: vecchiePw.length,
       peso: vecchiePw.length > 0 ? Math.min(45, 25 + vecchiePw.length) : 0,
       azione: "Cambiare la password, a partire dagli account amministrativi e di servizio.",
-      righe: vecchiePw.slice(0, 8).map((u) => `${u.nome} · cambiata ${giorniFa(u.password_last_set_at)} fa`),
+      nomi: vecchiePw.map((u) => u.nome),
+      righe: vecchiePw.slice(0, 8).map((u) => `${u.nome} · cambiata ${u.password_last_set_at ? `${giorniFa(u.password_last_set_at)} fa` : "mai"}`),
       pagina: "/active-directory",
     });
     fatti.push({
@@ -333,7 +356,8 @@ export function raccogliFatti(db: Db, adesso = new Date()): Fatti {
       numero: admin.length,
       peso: admin.length > 5 ? Math.min(45, 20 + 2 * admin.length) : 0,
       azione: "Ridurli a chi ne ha bisogno; per il lavoro di tutti i giorni si usa un utente normale.",
-      righe: admin.slice(0, 8).map((u) => u.nome),
+      nomi: admin.map((u) => u.nome),
+      righe: admin.map((u) => u.nome),
       pagina: "/active-directory",
     });
   } else {
@@ -352,6 +376,7 @@ export function raccogliFatti(db: Db, adesso = new Date()): Fatti {
       numero: fermi.length,
       peso: fermi.length > 0 ? Math.min(35, 15 + Math.round(fermi.length / 10)) : 0,
       azione: "Disabilitare e poi togliere dal dominio quelli dismessi: l'elenco pulito rende visibili quelli nuovi.",
+      nomi: fermi.map((c) => c.nome),
       righe: fermi.slice(0, 8).map((c) => c.nome),
       pagina: "/active-directory",
     });
@@ -370,6 +395,7 @@ export function raccogliFatti(db: Db, adesso = new Date()): Fatti {
       numero: wAgenti.length,
       peso: wAgenti.length > 0 ? Math.min(55, 30 + wAgenti.length) : 0,
       azione: "Per ognuna: se è dismessa, togliere l'agente dal manager; se è viva, riavviare il servizio Wazuh. Finché è scollegata non si vede cosa le succede.",
+      nomi: wAgenti.map((a) => a.name),
       righe: wAgenti.slice(0, 8).map((a) => `${a.name} · ${a.status === "never_connected" ? "mai collegato" : `scollegato${a.last_keep_alive ? ` dal ${a.last_keep_alive.slice(0, 10)}` : ""}`}`),
       pagina: "/hosts",
     });
@@ -379,14 +405,34 @@ export function raccogliFatti(db: Db, adesso = new Date()): Fatti {
     `SELECT nome, ultimo_contatto FROM eset_macchina WHERE ${JD("ultimo_contatto")} < ${giorni(7)} ORDER BY ultimo_contatto DESC`,
   );
   if (eFerme) {
+    const tutte = uno(db, `SELECT count(*) n FROM eset_macchina`) ?? 0;
+    // Un PC reinstallato lascia una voce vecchia col suo stesso nome: se quello nuovo parla, non è fermo.
+    const vive = new Set((leggi<{ nome: string }>(db, `SELECT nome FROM eset_macchina WHERE ${JD("ultimo_contatto")} >= ${giorni(7)}`) ?? []).map((m) => m.nome.toLowerCase()));
+    const ferme = unici(eFerme, (m) => m.nome).filter((m) => !vive.has(m.nome.toLowerCase()));
+    const mute = ferme.filter((m) => eta(m.ultimo_contatto) <= 60);
+    const dismesse = ferme.filter((m) => eta(m.ultimo_contatto) > 60);
+    dettagli.eset = { attive: tutte - eFerme.length, mute: mute.map((m) => m.nome), dismesse: dismesse.map((m) => m.nome) };
+    const riga = (m: { nome: string; ultimo_contatto: string | null }) => `${m.nome} · ultimo contatto ${m.ultimo_contatto?.slice(0, 10) ?? "mai"}`;
     fatti.push({
-      id: "eset_ferme",
+      id: "eset_mute",
       area: "agenti",
-      titolo: `${fmt(eFerme.length)} macchine che non sentono ESET da oltre 7 giorni`,
-      numero: eFerme.length,
-      peso: eFerme.length > 0 ? Math.min(55, 30 + eFerme.length) : 0,
-      azione: "Togliere dalla console quelle dismesse; sulle altre l'antivirus non si aggiorna: verificare che l'agente giri.",
-      righe: unici(eFerme, (m) => m.nome).slice(0, 8).map((m) => `${m.nome} · ultimo contatto ${m.ultimo_contatto?.slice(0, 10) ?? "mai"}`),
+      titolo: `${fmt(mute.length)} PC con l'antivirus fermo da 7-60 giorni`,
+      numero: mute.length,
+      peso: mute.length > 0 ? Math.min(68, 45 + 2 * mute.length) : 0,
+      azione: "Accendere il PC e verificare che l'agente ESET si colleghi.",
+      righe: mute.map(riga),
+      nomi: mute.map((m) => m.nome),
+      pagina: "/eset",
+    });
+    fatti.push({
+      id: "eset_dismesse",
+      area: "agenti",
+      titolo: `${fmt(dismesse.length)} macchine mute da oltre 60 giorni, probabilmente dismesse`,
+      numero: dismesse.length,
+      peso: dismesse.length > 0 ? 25 : 0,
+      azione: "Toglierle dalla console ESET: occupano licenze e falsano i conti.",
+      righe: dismesse.slice(0, 30).map(riga),
+      nomi: dismesse.map((m) => m.nome),
       pagina: "/eset",
     });
     const fallite = leggi<{ nome: string; n: number }>(
@@ -407,20 +453,24 @@ export function raccogliFatti(db: Db, adesso = new Date()): Fatti {
         pagina: "/eset",
       });
     }
-    const incidenti = leggi<{ nome: string; gravita: string | null }>(
+    const incidenti = leggi<{ nome: string; gravita: string | null; stato: string | null; creato: string }>(
       db,
-      `SELECT nome, gravita FROM eset_incidente WHERE ${JD("creato")} >= ${giorni(7)} ORDER BY creato DESC`,
+      `SELECT nome, gravita, stato, creato FROM eset_incidente WHERE ${JD("creato")} >= ${giorni(7)} ORDER BY creato DESC`,
     );
     if (incidenti) {
-      const alti = incidenti.filter((i) => /high|alta|critic/i.test(i.gravita ?? "")).length;
+      const aperti = incidenti.filter((i) => !/closed|resolved|chius/i.test(i.stato ?? ""));
+      dettagli.incidenti = aperti
+        .map((i) => ({ nome: i.nome, grave: /high|alta|critic/i.test(i.gravita ?? ""), il: i.creato.slice(0, 10) }))
+        .sort((x, y) => Number(y.grave) - Number(x.grave));
+      const alti = dettagli.incidenti.filter((i) => i.grave).length;
       fatti.push({
         id: "eset_incidenti",
         area: "agenti",
-        titolo: `${fmt(incidenti.length)} incidenti ESET nuovi in 7 giorni${alti ? `, ${alti} gravi` : ""}`,
-        numero: incidenti.length,
-        peso: alti > 0 ? 75 : incidenti.length > 0 ? 35 : 0,
-        azione: "Aprire gli incidenti gravi nella console ESET e chiuderli con una decisione (falso allarme o intervento).",
-        righe: incidenti.slice(0, 8).map((i) => `${i.nome}${i.gravita ? ` · ${i.gravita}` : ""}`),
+        titolo: `${fmt(aperti.length)} incidenti ESET della settimana ancora aperti${alti ? `, ${alti} gravi` : ""}`,
+        numero: aperti.length,
+        peso: alti > 0 ? 75 : aperti.length > 0 ? 45 : 0,
+        azione: "Aprirli nella console ESET e chiuderli con una decisione: falso allarme o intervento.",
+        righe: dettagli.incidenti.map((i) => `${i.nome} · ${i.grave ? "grave" : "media gravità"} · ${i.il}`),
         pagina: "/eset",
       });
     }
@@ -446,6 +496,7 @@ export function raccogliFatti(db: Db, adesso = new Date()): Fatti {
       numero: inChiaro.length,
       peso: inChiaro.length > 0 ? Math.min(60, 45 + inChiaro.length) : 0,
       azione: "Spegnerli o sostituirli con SSH/SFTP: chiunque ascolti la rete legge le password.",
+      nomi: [...new Set(inChiaro.map((p) => p.nome))],
       righe: inChiaro.slice(0, 8).map((p) => `${p.nome} · ${PORTE_GESTIONE[p.porta]} (${p.porta})`),
       pagina: "/esposizione",
     });
@@ -463,11 +514,11 @@ export function raccogliFatti(db: Db, adesso = new Date()): Fatti {
     fatti.push({
       id: "servizi_nuovi",
       area: "porte",
-      titolo: `${fmt(nuove.length)} servizi comparsi questa settimana`,
+      titolo: `${fmt(nuove.length)} servizi comparsi questa settimana su ${fmt(new Set(nuove.map((p) => p.nome)).size)} macchine`,
       numero: nuove.length,
       peso: nuove.length > 0 ? Math.min(50, 25 + nuove.filter((p) => PORTE_GESTIONE[p.porta]).length * 3) : 0,
       azione: "Confermare che ognuno sia voluto (installazione nuova, apparato nuovo); quelli che nessuno riconosce vanno chiusi.",
-      righe: nuove.slice(0, 8).map((p) => `${p.nome} · porta ${p.porta}${PORTE_GESTIONE[p.porta] ? ` (${PORTE_GESTIONE[p.porta]})` : ""}`),
+      righe: [...new Set(nuove.map((p) => p.nome))].slice(0, 25).map((n) => `${n} · porte ${nuove.filter((p) => p.nome === n).map((p) => `${p.porta}${PORTE_GESTIONE[p.porta] ? ` ${PORTE_GESTIONE[p.porta]}` : ""}`).join(", ")}`),
       pagina: "/esposizione",
     });
   }
@@ -498,15 +549,48 @@ export function raccogliFatti(db: Db, adesso = new Date()): Fatti {
     if (conto.falso) esclusi.push({ cosa: "Avvisi di rete", n: conto.falso, perche: "segnati falso positivo, o stessa firma dallo stesso indirizzo di uno segnato" });
     if (conto.chiuso) esclusi.push({ cosa: "Avvisi di rete", n: conto.chiuso, perche: "già chiusi" });
     if (conto.info) esclusi.push({ cosa: "Avvisi di rete", n: conto.info, perche: "informativi (stessa regola della pagina Avvisi di rete)" });
-    const gravi = avvisi.filter((a) => a.gravita === 1).length;
+    const nomiIp = new Map((leggi<{ ip: string; n: string | null }>(db, `SELECT ip, COALESCE(NULLIF(custom_name,''), NULLIF(hostname,'')) n FROM hosts`) ?? []).map((h) => [h.ip, h.n ?? ""]));
+    const perOrigine = new Map<string, OrigineRete & { dest: Set<string> }>();
+    let contorno = 0, ascolto = 0;
+    for (const a of avvisi) {
+      if (APPARATO_DI_ASCOLTO.test(nomiIp.get(a.client) ?? "")) { ascolto++; continue; }
+      const tipo = tipologiaAvviso(a.testo);
+      const interno = indirizzoInterno(a.client);
+      // Nomi DNS, programmi e indirizzi di cattiva fama che bussano da fuori: contorno, non cose da guardare.
+      if (tipo === "dns" || tipo === "info" || tipo === "policy" || (tipo === "fama" && !interno)) { contorno++; continue; }
+      const programma = tipo === "malware" ? PORTE_ASSISTENZA[a.porta] : undefined;
+      const k = `${a.client}|${tipo}|${programma ?? ""}`;
+      const o = perOrigine.get(k) ?? { ip: a.client, nome: nomiIp.get(a.client) ?? "", interno, tipo, destinazioni: 0, volte: 0, firma: a.testo ?? "", gravita: 9, dubbio: programma ? `porta ${a.porta}, usata da ${programma}` : "", dest: new Set<string>() };
+      perOrigine.set(k, o);
+      o.dest.add(a.server);
+      o.volte += a.volte;
+      if (a.gravita < o.gravita) { o.gravita = a.gravita; o.firma = a.testo ?? o.firma; }
+    }
+    const peggio: Partial<Record<Tipologia, number>> = { malware: 0, attacchi: 1, fama: 2, scansioni: 3 };
+    // Una macchina nostra che apre SSH di continuo verso una o due macchine non sta scansionando: una scansione ne tocca molte.
+    let normali = 0;
+    dettagli.origini = [...perOrigine.values()]
+      .map(({ dest, ...o }) => ({ ...o, destinazioni: dest.size }))
+      .filter((o) => {
+        const poco = o.interno && !o.dubbio && ((o.tipo === "scansioni" && o.destinazioni < 5) || o.tipo === "altro" || (o.gravita > 1 && o.tipo === "attacchi" && o.volte < 3));
+        if (poco) normali++;
+        return !poco;
+      })
+      .sort((x, y) => Number(y.interno) - Number(x.interno) || Number(!!x.dubbio) - Number(!!y.dubbio) || (peggio[x.tipo] ?? 4) - (peggio[y.tipo] ?? 4) || y.volte - x.volte);
+    if (normali) esclusi.push({ cosa: "Macchine interne", n: normali, perche: "collegamenti ripetuti verso poche macchine (SSH, telefonia), non una scansione né un attacco" });
+    if (ascolto) esclusi.push({ cosa: "Avvisi di rete", n: ascolto, perche: "dal nostro apparato di ascolto della rete (NDR): mostra ciò che ha rilevato, non ne è l'origine" });
+    if (contorno) esclusi.push({ cosa: "Avvisi di rete", n: contorno, perche: "richieste di nomi, programmi riconosciuti e indirizzi di cattiva fama che bussano da Internet" });
+    const n = new Set(dettagli.origini.filter((o) => o.interno).map((o) => o.ip)).size;
+    const seri = dettagli.origini.some((o) => o.interno && !o.dubbio && o.gravita === 1 && (o.tipo === "malware" || o.tipo === "attacchi"));
     fatti.push({
       id: "traffico_avvisi",
       area: "traffico",
-      titolo: `${fmt(avvisi.length)} avvisi di rete importanti in 7 giorni${gravi ? `, ${gravi} di gravità massima` : ""}`,
-      numero: avvisi.length,
-      peso: gravi > 0 ? 70 : avvisi.length > 0 ? 40 : 0,
-      azione: "Partire dagli avvisi di gravità massima: se la macchina interna non ha motivo di quel traffico, isolarla e controllarla.",
-      righe: unici(avvisi, (a) => `${a.client}>${a.server}:${a.porta}`).slice(0, 8).map((a) => `${a.client} → ${a.server}:${a.porta} · ${a.testo ?? "firma " + a.gravita} · ${fmt(a.volte)} volte`),
+      titolo: `${fmt(n)} macchine interne con traffico sospetto in 7 giorni`,
+      numero: n,
+      peso: dettagli.origini.length === 0 ? 0 : dettagli.origini.some((o) => o.interno && o.tipo === "malware" && !o.dubbio) ? 92 : seri ? 70 : 45,
+      azione: "Controllare le macchine interne in cima; se il traffico è voluto, segnarlo falso positivo in Avvisi di rete.",
+      righe: [...dettagli.origini.filter((o) => o.interno).slice(0, 30), ...dettagli.origini.filter((o) => !o.interno).slice(0, 8)].map((o) => `${o.nome || o.ip} (${o.ip}) · ${TIPOLOGIE[o.tipo]} · ${fmt(o.volte)} volte verso ${o.destinazioni} · ${o.firma}`),
+      nomi: [...new Set(dettagli.origini.filter((o) => o.interno).map((o) => o.nome || o.ip))],
       pagina: "/traffico",
     });
   } else {
@@ -514,7 +598,7 @@ export function raccogliFatti(db: Db, adesso = new Date()): Fatti {
   }
 
   fatti.sort((a, b) => b.peso - a.peso);
-  return { fatti, inventario, assenti, esclusi };
+  return { fatti, inventario, assenti, esclusi, dettagli };
 }
 
 /** Il segno per chi non distingue i colori (Riccardo è daltonico): forma, non tinta. */

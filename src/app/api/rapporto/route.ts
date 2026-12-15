@@ -4,7 +4,7 @@ import { withTenantFromSession } from "@/lib/api-tenant";
 import { NO_STORE } from "@/lib/controllers/route-helpers";
 import { getCurrentTenantCode, getTenantDb } from "@/lib/db-tenant";
 import { parseRecipients } from "@/lib/notifications/config";
-import { CHIAVE_DESTINATARI, componi, scriviImp } from "@/lib/rapporto/rapporto";
+import { CHIAVE_DESTINATARI, componiAdesso, scriviImp } from "@/lib/rapporto/rapporto";
 import { indirizzoIpam, nomeCliente, rapportoAdesso } from "@/lib/rapporto/job";
 
 export const dynamic = "force-dynamic";
@@ -45,7 +45,7 @@ export async function GET(req: Request) {
   return withTenantFromSession(async () => {
     const codice = getCurrentTenantCode();
     if (!codice) return NextResponse.json({ error: "cliente non scelto" }, { status: 400 });
-    const r = componi(getTenantDb(codice), { cliente: nomeCliente(codice), url: indirizzoIpam() });
+    const r = await componiAdesso(getTenantDb(codice), { cliente: nomeCliente(codice), url: indirizzoIpam() });
     const pdf = quale === "tecnico" ? await r.pdfTecnico() : await r.pdfCliente();
     return new NextResponse(new Uint8Array(pdf), {
       headers: { ...NO_STORE, "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="rapporto-${quale}-${new Date().toISOString().slice(0, 10)}.pdf"` },

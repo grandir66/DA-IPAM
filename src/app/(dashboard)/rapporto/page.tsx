@@ -4,7 +4,7 @@ import { getTenantDb } from "@/lib/db-tenant";
 import Link from "@/components/link";
 import { SoloAdmin } from "@/components/protezione/pezzi";
 import { eAdmin } from "@/lib/permessi/ruolo";
-import { componi, destinatari, rapportoAcceso, storico, type Invio } from "@/lib/rapporto/rapporto";
+import { componiAdesso, destinatari, rapportoAcceso, storico, type Invio } from "@/lib/rapporto/rapporto";
 import { indirizzoIpam, nomeCliente } from "@/lib/rapporto/job";
 import { ComandiRapporto } from "@/components/rapporto/comandi";
 
@@ -26,7 +26,7 @@ export default async function RapportoPage() {
   let html = "";
   let errore = "";
   try {
-    html = componi(db, { cliente: nomeCliente(codice), url: indirizzoIpam() }).html;
+    html = (await componiAdesso(db, { cliente: nomeCliente(codice), url: indirizzoIpam() })).html;
   } catch (e) {
     errore = e instanceof Error ? e.message : String(e);
     console.error("[rapporto] anteprima non composta:", e);

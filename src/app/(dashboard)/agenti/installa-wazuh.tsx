@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Esito, Gruppi } from "@/lib/agenti/installa-wazuh";
-import { GIORNI_LONTANO, MINUTI_ATTESA } from "@/lib/agenti/installa-wazuh-soglie";
+import { MINUTI_ATTESA } from "@/lib/agenti/installa-wazuh-soglie";
 import { parseDbDate } from "@/lib/db-date";
 import { comandoDaIncollare } from "@/lib/integrations/wazuh-agent-script";
 
@@ -18,6 +18,8 @@ const APERTI = new Set<Esito["stato"]>(["attesa", "in_corso", "da_sentire"]);
 
 const ms = (v: string | null): number | null => { const t = v ? parseDbDate(v).getTime() : NaN; return Number.isNaN(t) ? null : t; };
 const ora = (v: string | null) => { const t = ms(v); return t === null ? "" : new Date(t).toLocaleTimeString("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit" }); };
+const giorno = (t: number) => new Date(t).toLocaleDateString("it-IT", { timeZone: "Europe/Rome" });
+const quando = (v: string | null) => { const t = ms(v); return t === null ? "mai" : `${giorno(t) === giorno(Date.now()) ? "oggi" : giorno(t)} ${ora(v)}`; };
 const giorni = (v: string | null) => { const t = ms(v); return t === null ? "mai" : `${Math.floor((Date.now() - t) / 86_400_000)} giorni fa`; };
 
 async function chiama<T>(url: string, corpo?: unknown): Promise<T> {
@@ -177,7 +179,7 @@ export function InstallaWazuh() {
                             onChange={(ev) => setScelti((v) => { const n = new Set(v); if (ev.target.checked) n.add(p.hostId); else n.delete(p.hostId); return n; })} /></TableCell>
                           <TableCell><span className="font-semibold">{p.nome}</span><span className="block text-[13px] text-muted-foreground">{p.sistema} · <span className="font-mono">{p.ip}</span></span></TableCell>
                           <TableCell className="text-[14px]">{p.via}</TableCell>
-                          <TableCell className="text-[14px]">{p.lontano ? <><Segno tono="avviso" segno="▲">{giorni(p.visto)}</Segno><span className="block text-[13px] text-muted-foreground">forse è spento</span></> : `negli ultimi ${GIORNI_LONTANO} giorni`}</TableCell>
+                          <TableCell className="text-[14px]">{p.lontano ? <><Segno tono="avviso" segno="▲">{giorni(p.visto)}</Segno><span className="block text-[13px] text-muted-foreground">forse è spento</span></> : quando(p.visto)}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>

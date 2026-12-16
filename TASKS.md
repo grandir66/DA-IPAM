@@ -1,6 +1,14 @@
 # TASKS — DA-IPAM
 
 
+## 2026-12-16 — Un asset, una riga; agente Wazuh da IPAM
+
+Riccardo: «un asset deve rimanere tale»; «dovremmo valutare come installare l'agent di Wazuh dalla config del sistema, nelle macchine che non lo hanno».
+
+- [x] Righe dello stesso computer unite per identità (nome, seriale, schede di rete), non per indirizzo: `hosts/identita-computer.ts`.
+- [x] Giro che aggiorna e ripulisce dopo ogni Discovery e di notte: `hosts/asset-unico.ts`.
+- [ ] Wazuh da «Agenti» (proposta, aspetta il sì): l'installazione c'è già, una macchina per volta, in Gestione patch (`/api/patch/install-wazuh` WinRM, `/api/patch/install-linux-ssh` SSH). Manca il comando dove si vede chi ne è senza, con scelta delle macchine e solo credenziali già verificate; per chi non ha credenziali (Mac, portatili, VM) il comando da incollare. Prima di allargarla: l'installatore Windows e macOS ha la versione fissa nel codice e va confrontata con quella del manager; nessun automatismo notturno (Chocolatey dell'11/11: allarme dell'MDR di un cliente).
+
 ## 2026-12-16 — Collector di traffico: buffer di pmacct troppo grande
 
 - [x] `plugin_buffer_size` da 262144 a 1024 nei tre demoni (collector 0.8.3). Misura prima e dopo in `collector-traffico/README.md`, «Buffer di pmacct».

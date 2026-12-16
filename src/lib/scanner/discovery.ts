@@ -3956,6 +3956,14 @@ async function runDiscovery(
     } catch (pcErr) {
       log(`Stesso PC: ${pcErr instanceof Error ? pcErr.message : "errore"}`);
     }
+    // Un asset, una riga (16/12/2026): ciò che è della macchina passa all'indirizzo di adesso, quello di prima va in archivio.
+    try {
+      const { giroAsset } = await import("@/lib/hosts/asset-unico");
+      const g = await giroAsset("scansione");
+      if (g && g.passati.length > 0) log(`Stessa macchina, nuovo indirizzo: ${g.passati.length} indirizzi passati in archivio`);
+    } catch (assetErr) {
+      log(`Stessa macchina: ${assetErr instanceof Error ? assetErr.message : "errore"}`);
+    }
   }
 
   const totalPorts = Array.from(nmapResults.values()).reduce((sum, r) => sum + r.ports.length, 0);

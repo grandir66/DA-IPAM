@@ -491,7 +491,7 @@ export async function runJob(jobId: number, opzioni?: OpzioniRunJob): Promise<Es
       // Pulizia notturna degli host assenti (piano 2026-10-20, Task 5). Un guasto lancia (fra i falliti, niente
       // last_run); il resoconto è di soli numeri, i nomi stanno nel registro JSONL della pulizia.
       // Prima le macchine che hanno cambiato indirizzo (16/12/2026), così ciò che è loro le segue invece di bloccare la pulizia.
-      const asset = await giroAsset();
+      const asset = giroAsset();
       const r = runPuliziaHost();
       // Stesso giro notturno: evidenze superate da più di GIORNI_EVIDENZE_SUPERATE giorni (17/11/2026).
       const evidenzeTolte = runSfoltimentoEvidenze();

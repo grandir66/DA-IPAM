@@ -13,8 +13,15 @@
  */
 import type Database from "better-sqlite3";
 import { parseDbDate } from "@/lib/db-date";
+// Statico: mai db-tenant con un import dinamico (ADR 0002).
+import { getActiveTenants } from "@/lib/db-hub";
+import { getCurrentTenantCode, getTenantDb, recomputeMultihomedLinks, runInTenantTransaction, withTenant } from "@/lib/db-tenant";
+import { seguiIpVivoPc } from "@/lib/devices/stesso-pc-apparati";
+import { giroSullaRete } from "@/lib/scanner/network-scan-lock";
 import { macPrivato } from "./cambio-inquilino";
+import { dbCorrente } from "./db-corrente";
 import { macOggetto, nomiPropri } from "./identita-computer";
+import { archiviaHost } from "./pulizia-archivio";
 
 /** Di quanto la riga di adesso dev'essere stata vista dopo: un portatile passa dal cavo al Wi-Fi nello stesso giorno. */
 export const ORE_DI_STACCO = 24;
@@ -95,23 +102,39 @@ const DELLA_MACCHINA = [
   "mc_node", "mc_remote_session", "mc_command_log", "mobile_devices", "inv_agent_report", "inv_agent_endpoint", "wazuh_agent",
 ] as const;
 
-/** Più schede asset sulla stessa macchina: ne resta una, la più vecchia fra quelle di una persona; le altre, copiate intere nel registro, si tolgono. */
+/** Ciò che dice quale scheda è, non com'è la macchina: non passa da una scheda all'altra. */
+const PROPRIE_DELLA_SCHEDA = new Set(["id", "asset_id", "host_id", "ip_address", "created_at", "updated_at", "last_sync_at", "last_sync_source"]);
+
+/**
+ * Più schede asset sulla stessa macchina: ne resta una, la più vecchia fra quelle di una persona. Si tolgono quelle
+ * automatiche, e quelle con lo stesso nome e senza un assegnatario o un'etichetta diversi; la copia intera va nel registro.
+ */
 function unisciAsset(db: Database.Database, hostId: number): void {
   const schede = db.prepare(`SELECT ia.*, ${ASSET_AUTOMATICO} AS automatico FROM inventory_assets ia WHERE ia.host_id = ? ORDER BY automatico, ia.id`).all(hostId) as Array<Record<string, unknown> & { id: number; automatico: number }>;
   const [resta, ...altre] = schede;
   const corto = (v: unknown) => String(v ?? "").trim().toLowerCase().split(".")[0];
+  const pieno = (v: unknown) => v !== null && v !== undefined && v !== "";
   for (const { automatico, ...via } of altre) {
-    if (!automatico) continue;
-    // I dati passano solo se la scheda porta lo stesso nome: su un indirizzo riusato può essere di un'altra macchina.
-    if (corto(via.hostname) === corto(resta.hostname)) {
-      for (const c of ["serial_number", "marca", "modello", "sistema_operativo", "versione_os", "cpu", "ram_gb", "storage_gb", "storage_tipo", "firmware_version"]) {
-        if (via[c] != null && via[c] !== "") db.prepare(`UPDATE inventory_assets SET "${c}" = ? WHERE id = ? AND COALESCE("${c}", '') = ''`).run(via[c], resta.id);
-      }
-    }
-    for (const t of ["inventory_audit_log", "service_asset_dependencies"]) db.prepare(`UPDATE OR IGNORE ${t} SET asset_id = ? WHERE asset_id = ?`).run(resta.id, via.id);
+    // Su un indirizzo riusato la scheda automatica può essere di un'altra macchina: si toglie, ma i dati non passano.
+    const stessoNome = corto(via.hostname) !== "" && corto(via.hostname) === corto(resta.hostname);
+    const contrasto = ["asset_assignee_id", "asset_tag"].some((c) => pieno(via[c]) && pieno(resta[c]) && via[c] !== resta[c]);
+    if (!automatico && (!stessoNome || contrasto)) continue;
     db.prepare("INSERT INTO inventory_audit_log (asset_id, user_id, action, field_name, old_value, new_value) VALUES (?, NULL, 'update', 'unione', ?, 'stessa macchina')").run(resta.id, JSON.stringify(via));
+    for (const t of ["inventory_audit_log", "service_asset_dependencies"]) db.prepare(`UPDATE OR IGNORE ${t} SET asset_id = ? WHERE asset_id = ?`).run(resta.id, via.id);
     db.prepare("DELETE FROM inventory_assets WHERE id = ?").run(via.id);
+    if (!stessoNome) continue;
+    for (const [c, v] of Object.entries(via)) {
+      if (PROPRIE_DELLA_SCHEDA.has(c) || !pieno(v) || pieno(resta[c])) continue;
+      db.prepare(`UPDATE inventory_assets SET "${c}" = ? WHERE id = ?`).run(v, resta.id);
+      resta[c] = v;
+    }
   }
+}
+
+/** Dopo che l'apparato ha seguito il PC, la sua scheda può trovarsi accanto a quella che c'era già. */
+export function unisciAssetDoppi(db: Database.Database): void {
+  const ids = db.prepare("SELECT host_id FROM inventory_assets WHERE host_id IS NOT NULL GROUP BY host_id HAVING COUNT(*) > 1").pluck().all() as number[];
+  for (const id of ids) db.transaction(() => unisciAsset(db, id))();
 }
 
 /** Porta sulla riga di adesso ciò che è della macchina. Dove la riga nuova ha già il suo, vince il suo. */
@@ -133,10 +156,7 @@ export function passaAllaRigaNuova(db: Database.Database, p: Pick<Passaggio, "da
 export interface EsitoAsset { passati: Passaggio[]; fermi: PianoAsset["fermi"]; rinviati: number }
 
 /** Il giro sul cliente del contesto. `null` = la pulizia è spenta: non si tocca niente. */
-export async function giroAsset(da = "job"): Promise<EsitoAsset | null> {
-  const [{ dbCorrente }, { archiviaHost }, { recomputeMultihomedLinks, runInTenantTransaction, getCurrentTenantCode }, { giroSullaRete }] = await Promise.all([
-    import("./db-corrente"), import("./pulizia-archivio"), import("@/lib/db-tenant"), import("@/lib/scanner/network-scan-lock"),
-  ]);
+export function giroAsset(da = "job"): EsitoAsset | null {
   const db = dbCorrente();
   if (!db.prepare("SELECT 1 FROM scheduled_jobs WHERE job_type = 'pulizia_host' AND enabled = 1").get()) return null;
   recomputeMultihomedLinks();
@@ -160,14 +180,14 @@ export async function giroAsset(da = "job"): Promise<EsitoAsset | null> {
 
 /** Il giro della mezz'ora, cliente per cliente. Nel journal solo numeri: i nomi stanno nel registro della pulizia. */
 export async function giroAssetTutti(): Promise<void> {
-  const [{ getActiveTenants }, { withTenant, getTenantDb }, { seguiIpVivoPc }] = await Promise.all([
-    import("@/lib/db-hub"), import("@/lib/db-tenant"), import("@/lib/devices/stesso-pc-apparati"),
-  ]);
   for (const { codice_cliente: code } of getActiveTenants()) {
     try {
-      const g = await withTenant(code, async () => {
-        const esito = await giroAsset();
-        if (esito) seguiIpVivoPc(getTenantDb(code));
+      const g = await withTenant(code, () => {
+        const esito = giroAsset();
+        if (esito) {
+          seguiIpVivoPc(getTenantDb(code));
+          unisciAssetDoppi(getTenantDb(code));
+        }
         return esito;
       });
       if (g && g.passati.length + g.rinviati > 0) console.info(`[asset] cliente ${code}: ${g.passati.length} macchine su un nuovo indirizzo, ${g.rinviati} rinviate`);

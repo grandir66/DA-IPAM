@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ScanTriggerSchema } from "@/lib/validators";
-import { getHostById, relinkAdComputersForNetwork, addScanHistory } from "@/lib/db";
+import { getHostById, relinkAdComputers, addScanHistory } from "@/lib/db";
 import { discoverNetwork } from "@/lib/scanner/discovery";
 import { corpoScanInCorso, isScanInCorso } from "@/lib/scanner/network-scan-lock";
 import { ARGOMENTI_VUOTI, argomentiNmap } from "@/lib/scanner/argomenti-nmap";
@@ -126,7 +126,7 @@ export async function POST(request: Request) {
         }
 
         try {
-          const adResult = relinkAdComputersForNetwork(parsed.data.network_id);
+          const adResult = relinkAdComputers();
           phases.push(`AD relink: ${adResult.linked} linkati, ${adResult.enriched} arricchiti`);
         } catch (e) {
           errors.push(`AD relink: ${e instanceof Error ? e.message : "errore"}`);

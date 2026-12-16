@@ -12,6 +12,7 @@
  * il primo per id, e l'host non si raddoppia. Gli apparati senza riga in `hosts`
  * non vanno nella versione 1: si contano.
  */
+import { AD_RIGHE } from "@/lib/ad/computer-righe";
 import type { Database } from "better-sqlite3";
 
 export interface RigaRete {
@@ -115,10 +116,10 @@ export function leggiDatiInventario(db: Database): DatiInventario {
   const osAd = new Map<number, string>();
   const computer = db
     .prepare(
-      `SELECT ac.host_id, ac.operating_system, ac.operating_system_version
-         FROM ad_computers ac
-        WHERE ac.enabled = 1 AND ac.host_id IS NOT NULL
-        ORDER BY ac.host_id, ac.id`,
+      `SELECT r.host_id, ac.operating_system, ac.operating_system_version
+         FROM ${AD_RIGHE} r JOIN ad_computers ac ON ac.id = r.ad_id
+        WHERE ac.enabled = 1
+        ORDER BY r.host_id, ac.id`,
     )
     .all() as { host_id: number; operating_system: string | null; operating_system_version: string | null }[];
   for (const c of computer) {

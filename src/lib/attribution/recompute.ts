@@ -1,3 +1,4 @@
+import { adDiHost } from "@/lib/ad/computer-righe";
 import type Database from "better-sqlite3";
 import { annunciDelHost } from "./annunci";
 import { gemelloDiMac } from "./gemelli";
@@ -85,7 +86,7 @@ function getAttributionSignalsFromHandle(
   if (!host) return null;
   const adComputer = dbh.prepare(
     `SELECT operating_system, operating_system_version FROM ad_computers
-     WHERE host_id = ? ORDER BY synced_at DESC LIMIT 1`
+     WHERE id IN ${adDiHost()} ORDER BY synced_at DESC LIMIT 1`
   ).get(hostId) as AttributionSignals["adComputer"] ?? null;
   const wazuh = dbh.prepare(
     `SELECT wo.os_platform, wo.os_name, wo.os_version, wh.board_vendor

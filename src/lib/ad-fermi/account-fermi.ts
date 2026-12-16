@@ -3,6 +3,7 @@
  * entrano da più di N giorni (60 di serie), da proporre per la pulizia. Solo lettura: la pulizia si fa in AD.
  * Il modulo puro (`scegliFermi`) è separato dalla lettura del database per poterlo provare.
  */
+import { AD_RIGHE } from "@/lib/ad/computer-righe";
 import { getCurrentTenantCode, getTenantDb } from "@/lib/db-tenant";
 
 export type TipoAccount = "utente" | "computer";
@@ -57,7 +58,7 @@ export function leggiAccountAd(): AccountAd[] {
   const utenti = db.prepare(`SELECT 'utente' AS tipo, sam_account_name AS nome, NULLIF(display_name, '') AS descrizione, ou,
       last_logon_at AS ultimoAccesso, enabled AS attivo, NULL AS inRete, NULL AS hostId, NULL AS ip FROM ad_users`).all() as (Omit<AccountAd, "attivo"> & { attivo: number })[];
   const computer = db.prepare(`SELECT 'computer' AS tipo, c.sam_account_name AS nome, NULLIF(c.operating_system, '') AS descrizione, c.ou,
-      c.last_logon_at AS ultimoAccesso, c.enabled AS attivo, h.last_seen AS inRete, c.host_id AS hostId, COALESCE(h.ip, NULLIF(c.ip_address, '')) AS ip
+      c.last_logon_at AS ultimoAccesso, c.enabled AS attivo, (SELECT MAX(v.last_seen) FROM ${AD_RIGHE} r JOIN hosts v ON v.id = r.host_id WHERE r.ad_id = c.id) AS inRete, c.host_id AS hostId, COALESCE(h.ip, NULLIF(c.ip_address, '')) AS ip
     FROM ad_computers c LEFT JOIN hosts h ON h.id = c.host_id`).all() as (Omit<AccountAd, "attivo"> & { attivo: number })[];
   return [...utenti, ...computer].map((r) => ({ ...r, attivo: r.attivo === 1 }));
 }

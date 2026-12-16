@@ -3905,8 +3905,8 @@ async function runDiscovery(
   if (scanType === "network_discovery" || scanType === "ipam_full" || scanType === "nmap") {
     progress.phase = "Collegamento dati Active Directory";
     try {
-      const { relinkAdComputersForNetwork } = await import("@/lib/db");
-      const adResult = relinkAdComputersForNetwork(networkId);
+      const { relinkAdComputers } = await import("@/lib/db");
+      const adResult = relinkAdComputers();
       if (adResult.linked > 0 || adResult.enriched > 0) {
         log(`Active Directory: ${adResult.linked} computer collegati, ${adResult.enriched} host arricchiti`);
       } else {

@@ -9,6 +9,7 @@
  * Functions that reference hub settings (getSetting) import from db-hub.ts.
  */
 
+import { AD_RIGHE, adDiHost } from "@/lib/ad/computer-righe";
 import { ePacchettoKernel, kernelNonAvviato } from "@/lib/rilievi/kernel";
 import { CONFIG_ANOMALIE_DEL_GIRO, CONFIG_GIRO_CAMBIAMENTI } from "@/lib/cambiamenti/giro-notturno";
 import { apparatoDelCluster } from "@/lib/devices/apparato-del-cluster";
@@ -3746,9 +3747,9 @@ export function getAllHostsEnriched(limit = 5000): Array<Host & {
     ) mpe ON mpe.mac = h.mac
     LEFT JOIN network_devices sw ON sw.id = mpe.device_id
     LEFT JOIN (
-      SELECT host_id, MAX(dns_host_name) AS ad_dns
-      FROM ad_computers WHERE host_id IS NOT NULL
-      GROUP BY host_id
+      SELECT r.host_id, MAX(c.dns_host_name) AS ad_dns
+      FROM ${AD_RIGHE} r JOIN ad_computers c ON c.id = r.ad_id
+      GROUP BY r.host_id
     ) ac ON ac.host_id = h.id
     LEFT JOIN (
       SELECT host_id, MAX(id) AS id, MAX(asset_tag) AS asset_tag, MAX(categoria) AS categoria
@@ -3815,10 +3816,9 @@ export function getHostsByNetworkWithDevices(networkId: number): (Host & {
      FROM hosts h
      LEFT JOIN network_devices nd ON nd.host = h.ip
      LEFT JOIN (
-       SELECT host_id, MAX(dns_host_name) as ad_dns
-       FROM ad_computers
-       WHERE host_id IS NOT NULL
-       GROUP BY host_id
+       SELECT r.host_id, MAX(c.dns_host_name) as ad_dns
+       FROM ${AD_RIGHE} r JOIN ad_computers c ON c.id = r.ad_id
+       GROUP BY r.host_id
      ) ac ON ac.host_id = h.id
      LEFT JOIN multihomed_links ml ON ml.host_id = h.id
      WHERE h.network_id = ?`
@@ -4397,7 +4397,7 @@ export function getAttributionSignalsForHost(hostId: number): AttributionSignals
   if (!host) return null;
   const adComputer = d.prepare(
     `SELECT operating_system, operating_system_version FROM ad_computers
-     WHERE host_id = ? ORDER BY synced_at DESC LIMIT 1`
+     WHERE id IN ${adDiHost()} ORDER BY synced_at DESC LIMIT 1`
   ).get(hostId) as AttributionSignals["adComputer"] ?? null;
   const wazuh = d.prepare(
     `SELECT wo.os_platform, wo.os_name, wo.os_version, wh.board_vendor
@@ -9091,68 +9091,11 @@ export function upsertAdComputer(integrationId: number, input: { object_guid: st
   db().prepare(`INSERT INTO ad_computers (integration_id, object_guid, sam_account_name, dns_host_name, display_name, distinguished_name, operating_system, operating_system_version, last_logon_at, enabled, host_id, ip_address, ou, raw_data, synced_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now')) ON CONFLICT(integration_id, object_guid) DO UPDATE SET sam_account_name = excluded.sam_account_name, dns_host_name = excluded.dns_host_name, display_name = excluded.display_name, distinguished_name = excluded.distinguished_name, operating_system = excluded.operating_system, operating_system_version = excluded.operating_system_version, last_logon_at = excluded.last_logon_at, enabled = excluded.enabled, host_id = excluded.host_id, ip_address = excluded.ip_address, ou = excluded.ou, raw_data = excluded.raw_data, synced_at = datetime('now')`).run(integrationId, input.object_guid, input.sam_account_name, input.dns_host_name ?? null, input.display_name ?? null, input.distinguished_name, input.operating_system ?? null, input.operating_system_version ?? null, input.last_logon_at ?? null, input.enabled ?? 1, input.host_id ?? null, input.ip_address ?? null, input.ou ?? null, input.raw_data ?? null);
 }
 
-export function linkAdComputerToHost(integrationId: number, objectGuid: string, hostId: number): void {
-  db().prepare("UPDATE ad_computers SET host_id = ? WHERE integration_id = ? AND object_guid = ?").run(hostId, integrationId, objectGuid);
-}
-
-export function relinkAdComputersForNetwork(networkId: number): { linked: number; enriched: number } {
-  const d = db();
+export function relinkAdComputers(): { linked: number; enriched: number } {
   // Import tardivo: il modulo passa dall'attribuzione, che a sua volta arriva qui.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { AD_ANCORA_ELENCATO, collegabile, indiceAd, sciogliCollegamentiAd } = require("@/lib/ad/collegamenti") as typeof import("@/lib/ad/collegamenti");
-  sciogliCollegamentiAd(d);
-  const indice = indiceAd(d);
-  let linked = 0;
-  let enriched = 0;
-  const hosts = d.prepare(`SELECT id, ip, mac, hostname, hostname_source, custom_name, dns_forward, dns_reverse, os_info FROM hosts WHERE network_id = ?`).all(networkId) as Array<{ id: number; ip: string; mac: string | null; hostname: string | null; hostname_source: string | null; custom_name: string | null; dns_forward: string | null; dns_reverse: string | null; os_info: string | null }>;
-  if (hosts.length === 0) return { linked: 0, enriched: 0 };
-  const unlinked = d.prepare(`SELECT ac.id, ac.integration_id, ac.object_guid, ac.dns_host_name, ac.sam_account_name, ac.ip_address, ac.operating_system, ac.host_id FROM ad_computers ac WHERE (ac.host_id IS NULL OR ac.host_id IN (SELECT id FROM hosts WHERE network_id = ?)) AND ${AD_ANCORA_ELENCATO("ac")}`).all(networkId) as Array<{ id: number; integration_id: number; object_guid: string; dns_host_name: string | null; sam_account_name: string; ip_address: string | null; operating_system: string | null; host_id: number | null }>;
-  const hostByIp = new Map(hosts.map((h) => [h.ip, h]));
-  const hostByHostname = new Map<string, typeof hosts[0]>();
-  for (const h of hosts) {
-    if (h.hostname) hostByHostname.set(h.hostname.toLowerCase(), h);
-    if (h.dns_reverse) hostByHostname.set(h.dns_reverse.toLowerCase(), h);
-    if (h.dns_forward) hostByHostname.set(h.dns_forward.toLowerCase(), h);
-  }
-  const linkStmt = d.prepare(`UPDATE ad_computers SET host_id = ? WHERE integration_id = ? AND object_guid = ?`);
-  // Fase 4: l'euristica server_windows/workstation (da os_info) è stata
-  // rimossa — l'evidenza "ad" già emessa in emitters.ts (dimension category,
-  // claim compute.server/compute.workstation) la sostituisce nella fusione
-  // v2. os_info/hostname restano: sono anagrafica, non attribuzione.
-  function enrichHost(hostId: number, comp: typeof unlinked[0], currentHost: typeof hosts[0]) {
-    const adHostname = comp.dns_host_name || comp.sam_account_name.replace(/\$$/, "");
-    const osRaw = comp.operating_system ?? "";
-    const sets: string[] = [];
-    const vals: unknown[] = [];
-    if (adHostname) { sets.push("hostname = ?", "hostname_source = 'ad'"); vals.push(adHostname); }
-    if (adHostname && !currentHost.hostname) { sets.push("custom_name = CASE WHEN custom_name IS NULL OR custom_name = '' THEN ? ELSE custom_name END"); vals.push(adHostname); }
-    if (osRaw && (!currentHost.os_info || currentHost.os_info === "unknown")) { sets.push("os_info = ?"); vals.push(osRaw); }
-    if (sets.length > 0) { sets.push("updated_at = datetime('now')"); d.prepare(`UPDATE hosts SET ${sets.join(", ")} WHERE id = ?`).run(...vals, hostId); enriched++; }
-  }
-  const touchedHostIds: number[] = [];
-  d.transaction(() => {
-    for (const comp of unlinked) {
-      const dnsHostName = comp.dns_host_name?.toLowerCase() ?? "";
-      const samName = comp.sam_account_name.replace(/\$$/, "").toLowerCase();
-      const shortDns = dnsHostName.split(".")[0];
-      let host = hostByHostname.get(dnsHostName) ?? hostByHostname.get(samName) ?? hostByHostname.get(shortDns);
-      if (!host && comp.ip_address) { host = hostByIp.get(comp.ip_address); }
-      if (!host || !collegabile(comp, host, indice)) continue;
-      if (comp.host_id !== host.id) { linkStmt.run(host.id, comp.integration_id, comp.object_guid); linked++; }
-      enrichHost(host.id, comp, host);
-      touchedHostIds.push(host.id);
-    }
-  })();
-
-  // Attribution v2 (fase 1, parallel-run): rifusione evidenze sugli host toccati
-  try {
-    const { recomputeAttributionSafe } = require("@/lib/attribution/recompute") as typeof import("@/lib/attribution/recompute");
-    for (const id of touchedHostIds) recomputeAttributionSafe(id, "scan");
-  } catch (e) {
-    console.error("[attribution] recompute da relinkAdComputersForNetwork fallito:", e);
-  }
-
-  return { linked, enriched };
+  const { ricollegaAccountAd } = require("@/lib/ad/collegamenti") as typeof import("@/lib/ad/collegamenti");
+  return ricollegaAccountAd(db());
 }
 
 const MH_HOSTNAME_BLACKLIST = new Set(["localhost", "router", "switch", "firewall", "gateway", "server", "ap", "nas", "printer", "unknown", "default", "test"]);
@@ -9594,7 +9537,7 @@ export function impostaCorrezioniDnsAd(integrationId: number, v: { dns_scrittura
  */
 export function getHostPerDnsAd(): { id: number; ip: string; hostname: string | null; status: string | null; last_seen: string | null; inAd: boolean }[] {
   const righe = db().prepare(`SELECT h.id, h.ip, h.hostname, h.custom_name, h.status, h.last_seen,
-      EXISTS(SELECT 1 FROM ad_computers c WHERE c.host_id = h.id) AS in_ad
+      EXISTS(SELECT 1 FROM ${adDiHost("h.id")}) AS in_ad
     FROM hosts h`).all() as { id: number; ip: string; hostname: string | null; custom_name: string | null; status: string | null; last_seen: string | null; in_ad: number }[];
   const nomeDns = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/;
   return righe.map(({ in_ad, custom_name, ...h }) => {
@@ -9759,6 +9702,7 @@ export function resetConfiguration(): void {
       DELETE FROM network_devices;
       DELETE FROM networks;
       DELETE FROM ad_dhcp_leases;
+      DELETE FROM ad_computer_host;
       DELETE FROM ad_computers;
       DELETE FROM ad_users;
       DELETE FROM ad_groups;

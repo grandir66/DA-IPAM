@@ -8,6 +8,7 @@
  *
  * Sola lettura. `null` = host inesistente (la rotta risponde 404).
  */
+import { adDiHost } from "@/lib/ad/computer-righe";
 import { getDb, getHostById } from "@/lib/db";
 import { ruoliDaJson } from "@/lib/classification/canonico";
 
@@ -75,7 +76,7 @@ export function adDelHost(hostId: number): RispostaAd | null {
   const c = db
     .prepare(
       `SELECT integration_id, ou, distinguished_name, operating_system, last_logon_at, enabled
-         FROM ad_computers WHERE host_id = ? ORDER BY synced_at DESC, id DESC LIMIT 1`,
+         FROM ad_computers WHERE id IN ${adDiHost()} ORDER BY synced_at DESC, id DESC LIMIT 1`,
     )
     .get(hostId) as RigaComputer | undefined;
   const computer: ComputerAd | null = c

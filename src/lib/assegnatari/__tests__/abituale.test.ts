@@ -146,7 +146,8 @@ test("descrizione di AD: vale dove gli accessi non bastano; gli accessi vincono;
   assert.deepEqual([m.get(4)?.account, m.get(4)?.calcolo?.fonte], ["massimo", "ad"], "pochi dati negli accessi: vale AD");
   assert.deepEqual([m.get(1)?.account, m.get(1)?.calcolo?.fonte], ["marzia", "accessi"], "gli accessi vincono sull'ultimo utente di AD");
   assert.equal(m.has(8), false, "descrizione più vecchia della finestra");
-  assert.deepEqual([m.get(9)?.account, m.get(9)?.calcolo?.computer], ["massimo", "HP-CATS"], "computer non legato: host trovato con l'IP della descrizione");
+  // Fino al 16/12/2026 qui si ripiegava sull'IP della descrizione. Riccardo: «né con l'IP neppure col MAC address».
+  assert.equal(m.has(9), false, "computer non legato: l'indirizzo non basta");
   assert.equal(m.get(2), undefined, "server: niente");
   assert.equal(m.has(10), false, "account di servizio: niente");
   assert.equal(m.get(5)?.origine, "condiviso");

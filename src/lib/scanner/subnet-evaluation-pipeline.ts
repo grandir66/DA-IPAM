@@ -57,7 +57,7 @@ export const SUBNET_EVALUATION_PHASES: readonly SubnetEvaluationPhase[] = [
     title: "Computer Active Directory",
     description:
       "Allineamento computer AD agli host IPAM (nome DNS, OS) quando l’integrazione è configurata.",
-    implementationHint: "syncActiveDirectory → ad_computers, linkComputersToHosts",
+    implementationHint: "syncActiveDirectory → ad_computers, ricollegaAccountAd",
   },
   {
     id: "icmp_discovery",

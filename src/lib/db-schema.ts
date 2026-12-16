@@ -649,6 +649,13 @@ CREATE TABLE IF NOT EXISTS ad_computers (
 CREATE INDEX IF NOT EXISTS idx_ad_computers_integration ON ad_computers(integration_id);
 CREATE INDEX IF NOT EXISTS idx_ad_computers_host ON ad_computers(host_id);
 CREATE INDEX IF NOT EXISTS idx_ad_computers_dns ON ad_computers(dns_host_name);
+-- Tutte le righe (indirizzi) del computer di un account di AD; ad_computers.host_id è la principale. Regole in lib/ad/collegamenti.ts.
+CREATE TABLE IF NOT EXISTS ad_computer_host (
+  ad_computer_id INTEGER NOT NULL REFERENCES ad_computers(id) ON DELETE CASCADE,
+  host_id INTEGER NOT NULL REFERENCES hosts(id) ON DELETE CASCADE,
+  PRIMARY KEY (ad_computer_id, host_id)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS idx_ad_computer_host_host ON ad_computer_host(host_id);
 
 -- Utenti AD sincronizzati
 CREATE TABLE IF NOT EXISTS ad_users (

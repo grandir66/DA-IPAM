@@ -463,12 +463,13 @@ export async function syncActiveDirectory(integrationId: number): Promise<AdSync
   }
 
   // ═══════════════════════════════════════════════════════════════
-  // Link computers to existing hosts + crea/arricchisce host IPAM
+  // Account di AD sui computer di IPAM, per nome (lib/ad/collegamenti.ts)
   // ═══════════════════════════════════════════════════════════════
   try {
-    const linkResult = await linkComputersToHosts(integrationId);
+    const { getDb: getDbLink } = await import("@/lib/db");
+    const { ricollegaAccountAd } = await import("./collegamenti");
+    const linkResult = ricollegaAccountAd(getDbLink(), { tutti: true });
     result.linked_hosts = linkResult.linked;
-    result.hosts_created = linkResult.created;
     result.hosts_enriched = linkResult.enriched;
   } catch (err) {
     result.errors.push(`Host linking error: ${err instanceof Error ? err.message : String(err)}`);
@@ -724,7 +725,7 @@ export async function syncAdDhcpLeases(integration: AdIntegration, esegui?: type
         if (lease.HostName) {
           const hn = String(lease.HostName).toLowerCase().trim();
           db.prepare(`UPDATE ad_computers SET ip_address = ? WHERE integration_id = ? AND (LOWER(dns_host_name) LIKE ? OR LOWER(sam_account_name) = ?) AND ip_address IS NULL`)
-            .run(ip, integration.id, `${hn}%`, hn.replace(/\$$/, ""));
+            .run(ip, integration.id, `${hn.split(".")[0]}.%`, hn.split(".")[0].replace(/\$$/, ""));
         }
 
         total++;
@@ -733,146 +734,6 @@ export async function syncAdDhcpLeases(integration: AdIntegration, esegui?: type
   }
 
   return total;
-}
-
-/**
- * Collega computer AD agli host IPAM, arricchisce i dati esistenti e crea nuovi host
- * se l'IP è noto (da DNS/DHCP) e cade in una subnet gestita.
- */
-async function linkComputersToHosts(integrationId: number): Promise<{ linked: number; created: number; enriched: number }> {
-  const { getDb, linkAdComputerToHost: linkHost, updateHostIfExists, getNetworkContainingIp } = await import("@/lib/db");
-  const db = getDb();
-  const { AD_ANCORA_ELENCATO, collegabile, indiceAd, sciogliCollegamentiAd } = await import("./collegamenti");
-  sciogliCollegamentiAd(db);
-  const indice = indiceAd(db);
-  let linked = 0;
-  const created = 0;
-  let enriched = 0;
-  const linkedHostIds: number[] = [];
-
-  const computers = db
-    .prepare(`SELECT id, object_guid, dns_host_name, sam_account_name, ip_address,
-                     display_name, operating_system
-              FROM ad_computers c WHERE integration_id = ? AND host_id IS NULL AND ${AD_ANCORA_ELENCATO("c")}`)
-    .all(integrationId) as Array<{
-      id: number; object_guid: string; dns_host_name: string | null;
-      sam_account_name: string; ip_address: string | null;
-      display_name: string | null; operating_system: string | null;
-    }>;
-
-  for (const comp of computers) {
-    try {
-      const dnsHostName = comp.dns_host_name?.toLowerCase() ?? "";
-      const samName = comp.sam_account_name.replace(/\$$/, "").toLowerCase();
-      const shortDns = dnsHostName.split(".")[0];
-
-      type HostRow = { id: number; ip: string; hostname: string | null; hostname_source: string | null; custom_name: string | null; dns_forward: string | null; dns_reverse: string | null; os_info: string | null };
-
-      // 1. Cerca per hostname/dns nei host IPAM
-      let host: HostRow | undefined = (dnsHostName || samName) ? db.prepare(`
-        SELECT id, ip, hostname, hostname_source, custom_name, dns_forward, dns_reverse, os_info FROM hosts
-        WHERE LOWER(hostname) = ? OR LOWER(hostname) = ? OR LOWER(hostname) = ?
-           OR LOWER(dns_forward) LIKE ? OR LOWER(dns_reverse) LIKE ?
-        LIMIT 1
-      `).get(dnsHostName || samName, samName, shortDns || samName, dnsHostName ? `%${dnsHostName}%` : samName, dnsHostName ? `%${dnsHostName}%` : samName) as HostRow | undefined : undefined;
-
-      // 2. Cerca per IP (da DNS lookup o DHCP)
-      if (!host && comp.ip_address) {
-        host = db.prepare("SELECT id, ip, hostname, hostname_source, custom_name, dns_forward, dns_reverse, os_info FROM hosts WHERE ip = ? LIMIT 1")
-          .get(comp.ip_address) as HostRow | undefined;
-      }
-
-      // 3. Cerca per MAC (da ad_dhcp_leases — Windows Server DHCP)
-      if (!host && (dnsHostName || samName)) {
-        const dhcpLease = db.prepare(`
-          SELECT mac_address FROM ad_dhcp_leases
-          WHERE integration_id = ? AND hostname IS NOT NULL
-            AND (LOWER(hostname) LIKE ? OR LOWER(hostname) LIKE ? OR LOWER(hostname) LIKE ?)
-          LIMIT 1
-        `).get(integrationId, `${dnsHostName}%`, `${samName}%`, `${shortDns}%`) as { mac_address: string } | undefined;
-        if (dhcpLease?.mac_address) {
-          host = db.prepare("SELECT id, ip, hostname, hostname_source, custom_name, dns_forward, dns_reverse, os_info FROM hosts WHERE LOWER(mac) = ? LIMIT 1")
-            .get(dhcpLease.mac_address.toLowerCase()) as HostRow | undefined;
-        }
-      }
-
-      // 4. Cerca per MAC (da mac_ip_mapping — DHCP MikroTik e altri)
-      if (!host && (dnsHostName || samName)) {
-        const mipLease = db.prepare(`
-          SELECT mac_normalized FROM mac_ip_mapping
-          WHERE source = 'dhcp' AND hostname IS NOT NULL
-            AND (LOWER(hostname) = ? OR LOWER(hostname) = ? OR LOWER(hostname) = ?
-                 OR LOWER(hostname) LIKE ? OR LOWER(hostname) LIKE ?)
-          ORDER BY last_seen DESC LIMIT 1
-        `).get(samName, dnsHostName, shortDns, `${samName}.%`, `${shortDns}.%`) as { mac_normalized: string } | undefined;
-        if (mipLease?.mac_normalized) {
-          host = db.prepare(`
-            SELECT id, ip, hostname, hostname_source, custom_name, dns_forward, dns_reverse, os_info FROM hosts
-            WHERE LOWER(mac) = ? OR LOWER(REPLACE(mac, ':', '')) = LOWER(REPLACE(?, ':', ''))
-            LIMIT 1
-          `).get(mipLease.mac_normalized, mipLease.mac_normalized) as HostRow | undefined;
-        }
-      }
-
-      // Trovato, ma è un altro computer (indirizzo riassegnato, server rinominato): niente collegamento né ripiego per IP.
-      if (host && !collegabile(comp, host, indice)) continue;
-
-      // OS string per enrich/create. Fase 4: l'euristica server_windows/workstation
-      // (da os_info) è stata rimossa — un solo scrittore (attribution v2).
-      // L'evidenza "ad" emessa da emitEvidenceFromSignals (dimension category,
-      // claim compute.server/compute.workstation da questo stesso operating_system)
-      // la sostituisce nella fusione.
-      const osRaw = comp.operating_system ?? "";
-      const hostname = comp.dns_host_name ?? comp.sam_account_name.replace(/\$$/, "");
-
-      if (host) {
-        // ── Host trovato: collega e arricchisce ──────────────────────────
-        linkHost(integrationId, comp.object_guid, host.id);
-
-        const updates: Record<string, string> = {};
-        if (osRaw && (!host.os_info || host.os_info === "unknown")) updates.os_info = osRaw;
-        // AD è la fonte più affidabile per hostname: sovrascrive SEMPRE
-        if (hostname) { updates.hostname = hostname; updates.hostname_source = "ad"; }
-
-        if (Object.keys(updates).length > 0) {
-          const setClause = Object.keys(updates).map((k) => `${k} = ?`).join(", ");
-          db.prepare(`UPDATE hosts SET ${setClause}, updated_at = datetime('now') WHERE id = ?`)
-            .run(...Object.values(updates), host.id);
-          enriched++;
-        }
-
-        linked++;
-        linkedHostIds.push(host.id);
-      } else if (comp.ip_address) {
-        // ── AD ha un IP ma IPAM non ha l'host: aggiorna solo se esiste ──
-        // AD è una fonte PASSIVA (computer rimangono in AD anche se spenti/dismessi):
-        // non creiamo host da AD. Il primo scan ICMP/discovery li creerà; al successivo
-        // AD sync verranno linkati. Evita di re-introdurre host cancellati dall'utente.
-        const network = getNetworkContainingIp(comp.ip_address);
-        if (network) {
-          const updated = updateHostIfExists({
-            network_id: network.id,
-            ip: comp.ip_address,
-            hostname,
-            hostname_source: "ad",
-            os_info: osRaw || undefined,
-          });
-          if (updated) {
-            linkHost(integrationId, comp.object_guid, updated.id);
-            linked++;
-            enriched++;
-            linkedHostIds.push(updated.id);
-          }
-        }
-      }
-    } catch { /* errore su singolo computer, continua */ }
-  }
-
-  // Attribution v2 (fase 1, parallel-run): rifusione evidenze sugli host linkati/arricchiti
-  const { recomputeAttributionSafe } = await import("@/lib/attribution/recompute");
-  for (const id of linkedHostIds) recomputeAttributionSafe(id, "scan");
-
-  return { linked, created, enriched };
 }
 
 /**

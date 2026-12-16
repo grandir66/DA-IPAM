@@ -143,6 +143,7 @@ export const TENANT_TABLES: TableSpec[] = [
   { table: "wazuh_process", scope: "tenant", tier: "mirror" },
   { table: "wazuh_service", scope: "tenant", tier: "mirror" },
   { table: "ad_computers", scope: "tenant", tier: "mirror" },
+  { table: "ad_computer_host", scope: "tenant", tier: "mirror" },
   { table: "ad_users", scope: "tenant", tier: "mirror" },
   { table: "ad_groups", scope: "tenant", tier: "mirror" },
   { table: "ad_dhcp_leases", scope: "tenant", tier: "mirror" },

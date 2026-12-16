@@ -4,6 +4,7 @@ import { gruppiApparato } from "@/lib/assegnatari/abbinamenti";
 import { utentiAbituali } from "@/lib/assegnatari/abituale";
 import { eAccountDiServizio, eNomeAmministrativo } from "@/lib/assegnatari/account";
 import { RISPOSTA_DI_SAMBA, type SistemaScelto } from "./sistema";
+import { leggiIdentita, trovaIdentita } from "@/lib/hosts/identita-computer";
 import { componi, type Copertura, type HostComputer, type IdAgente, type Segnale } from "./copertura";
 
 const haTabella = (db: Database.Database, t: string): boolean =>
@@ -20,6 +21,20 @@ function elencoMac(json: string | null): string[] {
 
 type Riga = { host_id: number | null; nome: string | null; mac: string | null; sistema: string | null; visto: string | null };
 const aSegnale = (agente: IdAgente) => (r: Riga): Segnale => ({ agente, hostId: r.host_id, nome: r.nome, mac: r.mac ? [r.mac] : [], sistema: r.sistema, visto: r.visto });
+
+/**
+ * L'inventario si aggancia per nome o indirizzo, e i Mac si chiamano tutti «MacBook-Pro»: se il suo seriale è di un computer
+ * che IPAM riconosce su altre righe, vale quello (16/12/2026: era sulla riga di un altro Mac).
+ */
+function delComputer(db: Database.Database, r: { host_id: number | null; nome: string | null; mac: string | null; seriale: string | null }): number | null {
+  if (!r.seriale) return r.host_id;
+  const trova = trovaIdentita(leggiIdentita(db));
+  const suo = trova({ mac: r.mac, nomi: [r.nome], seriale: r.seriale });
+  if (!suo) return r.host_id;
+  const righe = (db.prepare("SELECT id, mac, hostname, custom_name, serial_number FROM hosts ORDER BY last_seen DESC").all() as Array<{ id: number; mac: string | null; hostname: string | null; custom_name: string | null; serial_number: string | null }>)
+    .filter((h) => trova({ mac: h.mac, nomi: [h.hostname, h.custom_name], seriale: h.serial_number })?.id === suo.id);
+  return righe.length === 0 || righe.some((h) => h.id === r.host_id) ? r.host_id : righe[0].id;
+}
 
 /** Una fonte per agente. Aggiungerne uno: la voce in `AGENTI` e la sua lettura qui. */
 const FONTI: Record<IdAgente, { tabella: string; leggi: (db: Database.Database) => Segnale[] }> = {
@@ -42,8 +57,10 @@ const FONTI: Record<IdAgente, { tabella: string; leggi: (db: Database.Database) 
   glpi: {
     tabella: "inv_agent_endpoint",
     leggi: (db) => (db.prepare(
-      "SELECT host_id, hostname AS nome, primary_mac AS mac, COALESCE(os_name, os_family) AS sistema, last_seen_at AS visto FROM inv_agent_endpoint",
-    ).all() as Riga[]).map(aSegnale("glpi")),
+      `SELECT host_id, hostname AS nome, primary_mac AS mac, COALESCE(os_name, os_family) AS sistema, last_seen_at AS visto,
+              CASE WHEN json_valid(inventory_json) THEN COALESCE(json_extract(inventory_json, '$.hardware.serial'), json_extract(inventory_json, '$.bios.system_serial')) END AS seriale
+       FROM inv_agent_endpoint`,
+    ).all() as Array<Riga & { seriale: string | null }>).map((r) => ({ ...aSegnale("glpi")(r), hostId: delComputer(db, r) })),
   },
   ad: {
     tabella: "ad_computers",
@@ -91,9 +108,9 @@ const FONTI: Record<IdAgente, { tabella: string; leggi: (db: Database.Database) 
 function leggiHost(db: Database.Database): HostComputer[] {
   const { capo } = gruppiApparato(db);
   return (db.prepare(
-    `SELECT id, ip, mac, custom_name, hostname, dns_reverse, classification, os_info, attr_os_name, attr_confidence_os, last_seen FROM hosts`,
-  ).all() as Array<{ id: number; ip: string; mac: string | null; custom_name: string | null; hostname: string | null; dns_reverse: string | null; classification: string | null; os_info: string | null; attr_os_name: string | null; attr_confidence_os: number | null; last_seen: string | null }>)
-    .map((h) => ({ id: h.id, capo: capo(h.id), ip: h.ip, mac: h.mac, nomi: [h.custom_name, h.hostname, h.dns_reverse], classificazione: h.classification, sistema: h.os_info, attribuito: h.attr_os_name, certezza: h.attr_confidence_os, visto: h.last_seen }));
+    `SELECT id, ip, mac, custom_name, hostname, dns_reverse, classification, os_info, attr_os_name, attr_confidence_os, last_seen, serial_number FROM hosts`,
+  ).all() as Array<{ id: number; ip: string; mac: string | null; custom_name: string | null; hostname: string | null; dns_reverse: string | null; classification: string | null; os_info: string | null; attr_os_name: string | null; attr_confidence_os: number | null; last_seen: string | null; serial_number: string | null }>)
+    .map((h) => ({ id: h.id, capo: capo(h.id), ip: h.ip, mac: h.mac, nomi: [h.custom_name, h.hostname, h.dns_reverse], classificazione: h.classification, sistema: h.os_info, attribuito: h.attr_os_name, certezza: h.attr_confidence_os, visto: h.last_seen, seriale: h.serial_number?.trim() || null }));
 }
 
 export function leggiCopertura(db: Database.Database, adesso: number): Copertura {

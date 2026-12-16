@@ -12,6 +12,7 @@ import type Database from "better-sqlite3";
 import { ipToLong } from "@/lib/utils";
 import { sqlApparatoDellHost } from "./apparato-del-cluster";
 import { macAncora } from "@/lib/hosts/ancore-gruppo";
+import { nomeGenerico } from "@/lib/hosts/nomi-generici";
 
 export interface MembroCluster { host_id: number; ip: string; network_id: number; network_name: string; status: string; ha_apparato: boolean; nome?: string | null }
 
@@ -32,11 +33,9 @@ export interface InfoClusterDiscovery {
 /** Il primo nome vero fra le righe: prima la principale, poi le altre; mai un nome che è solo un indirizzo. */
 export function nomeDelGruppo(membri: readonly MembroCluster[], principale: number): string | null {
   const ordinati = [...membri].sort((a, b) => Number(b.host_id === principale) - Number(a.host_id === principale));
-  for (const m of ordinati) {
-    const n = (m.nome ?? "").trim();
-    if (n && !/^\d{1,3}(\.\d{1,3}){3}$/.test(n) && !/^\d{1,3}$/.test(n.split(".")[0])) return n;
-  }
-  return null;
+  const nomi = ordinati.map((m) => (m.nome ?? "").trim()).filter((n) => n && !/^\d{1,3}(\.\d{1,3}){3}$/.test(n) && !/^\d{1,3}$/.test(n.split(".")[0]));
+  // «Mac» o «iPhone» solo se nessuna riga ha un nome che distingue.
+  return nomi.find((n) => !nomeGenerico(n)) ?? nomi[0] ?? null;
 }
 
 const perIp = (a: { ip: string }, b: { ip: string }): number => ipToLong(a.ip) - ipToLong(b.ip);

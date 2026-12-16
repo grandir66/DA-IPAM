@@ -1,4 +1,5 @@
 "use client";
+import { nomeGenerico } from "@/lib/hosts/nomi-generici";
 import { notaSistema, testoSistema } from "@/lib/agenti/sistema";
 import { EsportaElenco, type ColonnaEsporta } from "@/components/shared/esporta-elenco";
 import { parseDbDate } from "@/lib/db-date";
@@ -351,6 +352,8 @@ async function fetchServerColumnOrder(): Promise<string[] | null> {
 
 function displayName(h: EnrichedHost): string {
   // La riga viva di un apparato che ha cambiato IP può non avere nome: vale quello delle sue altre righe (23/11/2026).
+  // «Mac» e «iPhone» sono di tutti: se un'altra riga dello stesso apparato ha un nome che distingue, vale quello.
+  if (!h.custom_name && nomeGenerico(h.hostname) && h.cluster?.nome) return h.cluster.nome;
   return h.custom_name || h.hostname || h.dns_reverse || h.ad_dns_host_name || h.cluster?.nome || "";
 }
 

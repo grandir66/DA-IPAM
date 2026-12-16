@@ -30,3 +30,12 @@ L'indirizzo e il MAC non contano, perché cambiano con Wi-Fi, cavo, dock e VPN. 
 scheda di rete virtuale. Un agente registrato due volte (PC rinominato o reinstallato) conta una volta: la registrazione viva.
 
 La pagina legge solo dati che IPAM ha già: non si collega ai computer e non installa niente. Un agente di cui l'installazione non riceve dati non ha colonna.
+
+## Un computer, una riga
+
+Un computer che cambia indirizzo, rete o dock resta una riga sola: accanto all'indirizzo di adesso, **+N IP** dice su quanti
+altri è stato visto (passa il mouse per leggerli). Si riconosce dal nome, dal seriale e dalle schede di rete lette dagli
+agenti; senza agente, dallo stesso MAC. Sotto un nome che non distingue («mac») compare il seriale, o il MAC.
+
+Un Mac o un telefono **senza agente** che entra in un'altra rete si presenta con un altro MAC e lo stesso nome di tutti gli
+altri: lì IPAM non può sapere che è lo stesso, e resta una riga a parte finché non gli si installa un agente o gli si dà un nome.

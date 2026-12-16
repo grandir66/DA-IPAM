@@ -122,7 +122,7 @@ export default async function AgentiPage({ searchParams }: { searchParams: Promi
                 const u = utente(x);
                 return (
                   <TableRow key={x.hostId}>
-                    <TableCell><Link href={`/hosts/${x.hostId}`} className="font-semibold hover:underline">{x.nome}</Link>{x.nome !== x.ip && <span className="block font-mono text-[13px] text-muted-foreground">{x.ip}</span>}</TableCell>
+                    <TableCell><Link href={`/hosts/${x.hostId}`} className="font-semibold hover:underline">{x.nome}</Link>{x.nome !== x.ip && <span className="block font-mono text-[13px] text-muted-foreground">{x.ip}{x.altriIp.length > 0 && <span className="ml-1.5 cursor-help font-sans" title={`Stesso computer, altri indirizzi: ${x.altriIp.join(", ")}`}>+{x.altriIp.length} IP</span>}</span>}{x.segno && <span className="block text-[13px] text-muted-foreground">{x.segno}</span>}</TableCell>
                     <TableCell className="max-w-[240px] truncate text-[13px]" title={x.sistemaFonte ? `${x.sistema}, ${x.sistemaFonte}` : undefined}>{x.sistema ? <>{x.sistemaDedotto && "≈ "}{x.sistema}{x.sistemaDedotto && <span className="block text-muted-foreground">{x.sistemaFonte}</span>}</> : <span className="text-muted-foreground">? non letto</span>}</TableCell>
                     <TableCell className="text-[13px]">{TIPI[x.tipo]}</TableCell>
                     <TableCell className="text-[13px]">{u ? <>{u.nome}<span className="block text-muted-foreground">{u.come}</span></> : "—"}</TableCell>

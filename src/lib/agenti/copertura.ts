@@ -6,6 +6,7 @@
  * sua lettura in `FONTI` (`lettura.ts`): colonna, riquadro, filtro e CSV vengono da soli.
  */
 import { nomeCorto } from "@/lib/integrations/eset-abbina";
+import { nomeGenerico } from "@/lib/hosts/nomi-generici";
 import { sistemaDi, type Famiglia } from "./sistema";
 
 export type { Famiglia };
@@ -73,6 +74,7 @@ export interface HostComputer {
   attribuito?: string | null;
   certezza?: number | null;
   visto: string | null;
+  seriale?: string | null;
 }
 
 export type StatoAgente =
@@ -88,6 +90,10 @@ export interface Computer {
   hostIds: number[];
   nome: string;
   ip: string;
+  /** Gli altri indirizzi su cui IPAM ha visto lo stesso computer. */
+  altriIp: string[];
+  /** Quando il nome è solo «mac» o manca: il seriale, o il MAC, per capire quale sia. */
+  segno: string | null;
   sistema: string | null;
   famiglia: Famiglia | null;
   /** Nessuno ha letto il sistema: viene dal nome o dalla rete. */
@@ -158,6 +164,9 @@ function statoDi(a: Agente, famiglia: Famiglia | null, s: Segnale | undefined, a
   return { stato: "manca" };
 }
 
+/** Il primo nome che distingue una macchina da un'altra («Mac» e «iPhone» no). */
+const nomeVero = (nomi: ReadonlyArray<string | null>): string | null => nomi.map(nomeUtile).find((n) => n !== null && !nomeGenerico(n)) ?? null;
+
 interface Gruppo { host: HostComputer[]; segnali: Segnale[] }
 
 export function componi(host: readonly HostComputer[], segnali: readonly Segnale[], adesso: number): Copertura {
@@ -214,9 +223,13 @@ export function componi(host: readonly HostComputer[], segnali: readonly Segnale
     const primo = g.host[0];
     const date: Array<[string | null, string]> = [[primo.visto, "rete"], ...recenti.filter((s) => s.agente !== "choco" && !SOLO_PRESENZA.has(s.agente)).map((s): [string | null, string] => [s.visto, AGENTI.find((a) => a.id === s.agente)!.nome])];
     const ultimo = date.filter(([d]) => ms(d) !== null).sort((x, y) => ms(y[0])! - ms(x[0])!)[0] ?? [null, null];
-    const nome = primo.nomi.map(nomeCorto).find((n) => n) ?? recenti.map((s) => nomeCorto(s.nome)).find((n) => n) ?? primo.ip;
+    // Un Mac in rete si chiama «Mac»: il nome vero lo sanno le altre righe dello stesso computer, o l'agente.
+    const vero = nomeVero(g.host.flatMap((h) => h.nomi)) ?? nomeVero(recenti.map((s) => s.nome));
+    const seriale = g.host.map((h) => h.seriale).find((x) => x);
+    const segno = vero ? null : seriale ? `seriale ${seriale}` : primo.mac ? `MAC ${primo.mac}` : null;
+    const nome = vero ?? primo.nomi.map(nomeCorto).find((n) => n) ?? recenti.map((s) => nomeCorto(s.nome)).find((n) => n) ?? primo.ip;
     computer.push({
-      hostId: primo.id, hostIds: g.host.map((h) => h.id), nome, ip: primo.ip, sistema, famiglia, sistemaDedotto: os.dedotto, sistemaFonte: os.fonte,
+      hostId: primo.id, hostIds: g.host.map((h) => h.id), nome, ip: primo.ip, altriIp: g.host.slice(1).map((h) => h.ip).filter((x) => x !== primo.ip), segno, sistema, famiglia, sistemaDedotto: os.dedotto, sistemaFonte: os.fonte,
       tipo: tipoDi(classe, sistema, famiglia), agenti, visto: ultimo[0], vistoDa: ultimo[1], mancanti,
     });
   }
@@ -247,7 +260,7 @@ export function filtra(c: readonly Computer[], f: Filtri): Computer[] {
     (!f.tipo || x.tipo === f.tipo)
     && (!f.os || (f.os === "ignoto" ? x.famiglia === null : x.famiglia === f.os))
     && (!f.manca || (f.manca === "uno" ? x.mancanti > 0 : eAtteso(x, f.manca) && (daSistemare(x.agenti[f.manca as IdAgente]) || x.agenti[f.manca as IdAgente]?.stato === "ignoto")))
-    && (!q || `${x.nome} ${x.ip} ${x.sistema ?? ""}`.toLowerCase().includes(q)));
+    && (!q || `${x.nome} ${x.ip} ${x.altriIp.join(" ")} ${x.segno ?? ""} ${x.sistema ?? ""}`.toLowerCase().includes(q)));
 }
 
 /** Per un agente, sui computer dati: quanti lo dovrebbero avere, quanti non ce l'hanno, quanti ce l'hanno fermo, quanti non si sa. */

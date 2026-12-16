@@ -31,9 +31,9 @@ export async function GET(req: Request) {
       const utente = (x: Computer) => x.hostIds.map((id) => utenti.get(id)).find((y) => y);
       const righe = ordina(filtra(nelPeriodo(c.computer, f.tutti, adesso), f), f.ord ?? "", f.giu ?? false, (x) => utente(x)?.nome ?? null).map((x) => {
         const u = utente(x);
-        return [x.nome, x.ip, x.sistema, x.sistemaFonte, x.tipo, u?.nome ?? "", u?.come ?? "", ...colonne.map((a) => statoTesto(x.agenti[a.id], a.id)), x.visto ?? "mai", x.vistoDa].map(campo).join(";");
+        return [x.nome, x.ip, x.altriIp.join(" "), x.segno, x.sistema, x.sistemaFonte, x.tipo, u?.nome ?? "", u?.come ?? "", ...colonne.map((a) => statoTesto(x.agenti[a.id], a.id)), x.visto ?? "mai", x.vistoDa].map(campo).join(";");
       });
-      const testo = [["computer", "ip", "sistema", "sistema_da", "tipo", "utente", "come", ...colonne.map((a) => a.nome.toLowerCase()), "visto_utc", "visto_da"].join(";"), ...righe].join("\n");
+      const testo = [["computer", "ip", "altri_ip", "segno", "sistema", "sistema_da", "tipo", "utente", "come", ...colonne.map((a) => a.nome.toLowerCase()), "visto_utc", "visto_da"].join(";"), ...righe].join("\n");
       return new NextResponse(`﻿${testo}\n`, { headers: { ...NO_STORE, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="agenti.csv"' } });
     } catch (e) {
       console.error("[agenti] elenco:", e instanceof Error ? e.message : "sconosciuto");

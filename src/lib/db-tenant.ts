@@ -16,6 +16,7 @@ import { apparatoDelCluster } from "@/lib/devices/apparato-del-cluster";
 import { cambioInquilinoSeServe } from "@/lib/hosts/cambio-inquilino";
 import { nomeGenerico } from "@/lib/hosts/nomi-generici";
 import { ancoraDiModello, macAncora, serialeAncora, MAX_RIGHE_STESSO_MAC_GRUPPO, confrontaPrincipale, serialeConNomiMisti, type MetaPrincipale } from "@/lib/hosts/ancore-gruppo";
+import { leggiIdentita, macOggetto, nomiPropri, trovaIdentita } from "@/lib/hosts/identita-computer";
 import { eSerialeFinto } from "@/lib/devices/seriale-valido";
 import { leggiClusterDiscovery, type InfoClusterDiscovery } from "@/lib/devices/cluster-discovery";
 import { condizioneAssente } from "@/lib/hosts/assenti";
@@ -9103,6 +9104,8 @@ export function relinkAdComputers(): { linked: number; enriched: number } {
   return ricollegaAccountAd(db());
 }
 
+/** Oltre queste righe con lo stesso MAC nella stessa rete è un router che risponde per altri, non un PC che gira. */
+const MAX_RIGHE_STESSO_MAC_RETE = 6;
 const MH_HOSTNAME_BLACKLIST = new Set(["localhost", "router", "switch", "firewall", "gateway", "server", "ap", "nas", "printer", "unknown", "default", "test"]);
 
 /**
@@ -9153,7 +9156,7 @@ export function recomputeMultihomedLinks(targetDb?: Database.Database): { groups
   // F4 v0.2.596: leggo anche hosts.physical_device_id come anchor di aggregazione.
   // Un physical_device_id condiviso è la firma più forte possibile (utente l'ha
   // dichiarato esplicitamente o l'identity-resolver l'ha trovato): prevale su tutto.
-  const hosts = d.prepare(`SELECT h.id, h.network_id, h.ip, h.mac, h.hostname, h.serial_number, h.snmp_data, h.custom_name, h.dns_reverse, h.status, h.last_seen, h.physical_device_id, nd.sysname AS dev_sysname, nd.serial_number AS dev_serial, ac.dns_host_name AS ad_dns, CASE WHEN nd.id IS NOT NULL THEN 1 ELSE 0 END AS has_device FROM hosts h LEFT JOIN network_devices nd ON nd.host = h.ip LEFT JOIN (SELECT host_id, MAX(dns_host_name) as dns_host_name FROM ad_computers WHERE host_id IS NOT NULL GROUP BY host_id) ac ON ac.host_id = h.id`).all() as Array<{ id: number; network_id: number; ip: string; mac: string | null; hostname: string | null; serial_number: string | null; snmp_data: string | null; custom_name: string | null; dns_reverse: string | null; status: string | null; last_seen: string | null; physical_device_id: number | null; dev_sysname: string | null; dev_serial: string | null; ad_dns: string | null; has_device: number }>;
+  const hosts = d.prepare(`SELECT h.id, h.network_id, h.ip, h.mac, h.hostname_source, h.classification, h.hostname, h.serial_number, h.snmp_data, h.custom_name, h.dns_reverse, h.status, h.last_seen, h.physical_device_id, nd.sysname AS dev_sysname, nd.serial_number AS dev_serial, ac.dns_host_name AS ad_dns, CASE WHEN nd.id IS NOT NULL THEN 1 ELSE 0 END AS has_device FROM hosts h LEFT JOIN network_devices nd ON nd.host = h.ip LEFT JOIN (SELECT host_id, MAX(dns_host_name) as dns_host_name FROM ad_computers WHERE host_id IS NOT NULL GROUP BY host_id) ac ON ac.host_id = h.id`).all() as Array<{ id: number; network_id: number; ip: string; mac: string | null; hostname_source: string | null; classification: string | null; hostname: string | null; serial_number: string | null; snmp_data: string | null; custom_name: string | null; dns_reverse: string | null; status: string | null; last_seen: string | null; physical_device_id: number | null; dev_sysname: string | null; dev_serial: string | null; ad_dns: string | null; has_device: number }>;
   const hostMeta = new Map<number, MetaPrincipale>();
   for (const h of hosts) hostMeta.set(h.id, { ip: h.ip, has_device: h.has_device, status: h.status, last_seen: h.last_seen });
   const nomeDellHost = new Map<number, string | null>();
@@ -9167,13 +9170,31 @@ export function recomputeMultihomedLinks(targetDb?: Database.Database): { groups
     }
   } catch { /* ad_computers assente in un DB vecchio: nessun PC di AD */ }
   const pcAdHosts = new Set<number>();
+  // Chi è la macchina, letto da dentro dagli agenti (hosts/identita-computer.ts): le righe dello stesso computer si uniscono
+  // anche nella stessa rete, e due identità diverse mai, per nessuna altra ancora (16/12/2026).
+  const identita = leggiIdentita(d);
+  const trova = trovaIdentita(identita);
+  const chi = new Map<number, string>();
+  const nomiDi = new Map<number, string[]>();
+  for (const h of hosts) {
+    const nomi = [h.hostname_source === "ad" ? null : h.hostname, h.custom_name];
+    nomiDi.set(h.id, nomiPropri(nomi));
+    const i = trova({ mac: h.mac, nomi, seriale: h.serial_number });
+    const adNome = nomiDi.get(h.id)!.find((n) => nomiPcAd.has(n));
+    if (i) chi.set(h.id, `i:${i.id}`);
+    else if (adNome) chi.set(h.id, `ad:${adNome}`);
+  }
+  const serialiNoti = new Set(identita.flatMap((i) => [...i.seriali]));
+  const unitiForte = new Set<number>();
   const buckets = new Map<string, Set<number>>();
   const hostNet = new Map<number, number>();
+  const classeDi = new Map(hosts.map((h) => [h.id, h.classification]));
+  const PERSONALI = new Set(["", "workstation", "notebook", "smartphone", "tablet"]);
   const macDellHost = new Map<number, string>();
   // F4 v0.2.596: priorità 5 a physical_device (anchor user-marked / resolver-validated).
   // «adpc» sopra «hostname»: così la riga di un PC di AD si salva come `ad_dns` e Apparati sa che è un PC (tetto dei MAC,
   // riga principale).
-  const PRIORITY: Record<string, number> = { physical_device: 5, serial_number: 4, sysname: 3, adpc: 2.5, hostname: 2, ad_dns: 1 };
+  const PRIORITY: Record<string, number> = { physical_device: 5, serial_number: 4, agente: 3.5, sysname: 3, adpc: 2.5, hostname: 2, ad_dns: 1 };
   const hostBest = new Map<number, { type: string; value: string; priority: number }>();
   function addToBucket(key: string, hostId: number, type: string, value: string) {
     if (!buckets.has(key)) buckets.set(key, new Set());
@@ -9199,7 +9220,16 @@ export function recomputeMultihomedLinks(targetDb?: Database.Database): { groups
     }
     // Ancore (hosts/ancore-gruppo.ts): un seriale finto non unisce, lo stesso MAC vero sì.
     const serial = serialeAncora(h.serial_number) ?? serialeAncora(h.dev_serial);
-    if (serial) addToBucket(`serial:${serial}`, h.id, "serial_number", serial);
+    // Il seriale di una macchina che un agente conosce lo decide l'identità: qui le righe che l'hanno ereditato dall'indirizzo.
+    if (serial && !serialiNoti.has(serial)) addToBucket(`serial:${serial}`, h.id, "serial_number", serial);
+    const suo = chi.get(h.id);
+    if (suo?.startsWith("i:")) {
+      const i = identita[Number(suo.slice(2)) - 1];
+      // Un client va come PC di AD: più dock, riga principale quella viva, indirizzi passati archiviabili.
+      addToBucket(`agente:${i.id}`, h.id, i.server ? "agente" : "adpc", i.nome ?? [...i.seriali][0] ?? suo);
+    }
+    const macLo = macOggetto(h.mac);
+    if (macLo) addToBucket(`oggetto:${macLo}`, h.id, "mac", `mac:${macLo.toUpperCase().match(/../g)!.join(":")}`);
     const macVero = macAncora(h.mac);
     if (macVero) macDellHost.set(h.id, macVero);
     if (macVero) addToBucket(`mac:${macVero}`, h.id, "mac", `mac:${macVero}`);
@@ -9221,9 +9251,39 @@ export function recomputeMultihomedLinks(targetDb?: Database.Database): { groups
   // è troppo restrittivo quando l'utente ha già dichiarato la relazione.
   const physicalLinkedHosts = new Set<number>();
   function find(x: number): number { if (!parent.has(x)) parent.set(x, x); if (parent.get(x) !== x) parent.set(x, find(parent.get(x)!)); return parent.get(x)!; }
-  function union(a: number, b: number) { const ra = find(a), rb = find(b); if (ra !== rb) parent.set(ra, rb); }
-  for (const [key, hostIds] of buckets) {
+  // Le identità già dentro a ogni gruppo: un'unione che ne metterebbe insieme due diverse non si fa.
+  const dentro = new Map<number, string>(chi);
+  function union(a: number, b: number, aMano = false): boolean {
+    const ra = find(a), rb = find(b);
+    if (ra === rb) return true;
+    const ia = dentro.get(ra), ib = dentro.get(rb);
+    if (!aMano && ia && ib && ia !== ib) return false;
+    parent.set(ra, rb);
+    if (ia && !ib) dentro.set(rb, ia);
+    return true;
+  }
+  // Prima le prove forti: un nome uguale non deve occupare il posto di un'identità.
+  const FORZA = ["physical:", "agente:", "adpc:", "oggetto:", "serial:", "mac:"];
+  const forza = (k: string): number => { const i = FORZA.findIndex((f) => k.startsWith(f)); return i === -1 ? FORZA.length : i; };
+  for (const [key, hostIds] of [...buckets].sort((a, b) => forza(a[0]) - forza(b[0]))) {
     if (hostIds.size < 2) continue;
+    if (key.startsWith("agente:")) {
+      const arr = [...hostIds];
+      for (let i = 1; i < arr.length; i++) union(arr[0], arr[i]);
+      for (const hid of arr) (hostBest.get(hid)!.type === "agente" ? unitiForte : pcAdHosts).add(hid);
+      continue;
+    }
+    if (key.startsWith("oggetto:")) {
+      // Stesso MAC, anche privato e anche nella stessa rete: lo stesso oggetto che ha cambiato indirizzo, se i nomi non si
+      // contraddicono (un dock porta lo stesso MAC a due PC). Tante righe nella stessa rete sono un router che risponde per altri.
+      const arr = [...hostIds];
+      const perRete = new Map<number, number>();
+      for (const hid of arr) perRete.set(hostNet.get(hid)!, (perRete.get(hostNet.get(hid)!) ?? 0) + 1);
+      if (Math.max(...perRete.values()) > MAX_RIGHE_STESSO_MAC_RETE || arr.length > MAX_RIGHE_STESSO_MAC_GRUPPO) continue;
+      if (new Set(arr.flatMap((hid) => nomiDi.get(hid)!.slice(0, 1))).size > 1) continue;
+      for (let i = 1; i < arr.length; i++) if (union(arr[0], arr[i])) { unitiForte.add(arr[0]); unitiForte.add(arr[i]); }
+      continue;
+    }
     if (key.startsWith("mac:") && hostIds.size > MAX_RIGHE_STESSO_MAC_GRUPPO) continue;
     // Tanti MAC veri diversi sotto lo stesso nome o seriale: è un modello, non un apparato (ancore-gruppo.ts).
     if (key.startsWith("serial:") && serialeConNomiMisti([...hostIds].map((hid) => nomeDellHost.get(hid)))) continue;
@@ -9242,7 +9302,7 @@ export function recomputeMultihomedLinks(targetDb?: Database.Database): { groups
       if (nets.size < 2) continue;
     }
     const arr = [...hostIds];
-    for (let i = 1; i < arr.length; i++) union(arr[0], arr[i]);
+    for (let i = 1; i < arr.length; i++) union(arr[0], arr[i], isPhysical);
   }
   const finalGroups = new Map<number, Set<number>>();
   for (const [hid] of parent) { const root = find(hid); if (!finalGroups.has(root)) finalGroups.set(root, new Set()); finalGroups.get(root)!.add(hid); }
@@ -9254,7 +9314,7 @@ export function recomputeMultihomedLinks(targetDb?: Database.Database): { groups
     for (const [, members] of finalGroups) {
       if (members.size < 2) continue;
       // Skip "diverse reti" check per gruppi che includono link physical (manuale).
-      const hasPhysicalAnchor = [...members].some((hid) => physicalLinkedHosts.has(hid) || pcAdHosts.has(hid));
+      const hasPhysicalAnchor = [...members].some((hid) => physicalLinkedHosts.has(hid) || pcAdHosts.has(hid) || unitiForte.has(hid));
       if (!hasPhysicalAnchor) {
         const nets = new Set<number>();
         for (const hid of members) nets.add(hostNet.get(hid)!);
@@ -9270,7 +9330,7 @@ export function recomputeMultihomedLinks(targetDb?: Database.Database): { groups
         // In un PC di AD l'apparato gestito è solo «il PC a un indirizzo» (gli apparati automatici del 10/11 ne
         // creavano uno per IP): non decide lui, vince la riga viva (NB-AGUZZOLI 3.108 offline, 23/11).
         .sort((a, b) => {
-          const pc = [...members].some((hid) => pcAdHosts.has(hid));
+          const pc = [...members].some((hid) => pcAdHosts.has(hid)) || [...members].every((hid) => PERSONALI.has(classeDi.get(hid) ?? ""));
           return confrontaPrincipale(pc ? { ...a.meta, has_device: 0 } : a.meta, pc ? { ...b.meta, has_device: 0 } : b.meta, ipv4ToInt);
         });
       const primaryHid = ranked.length > 0 ? ranked[0].hid : null;
@@ -9281,7 +9341,7 @@ export function recomputeMultihomedLinks(targetDb?: Database.Database): { groups
           // commento sopra). Lo mappiamo a 'serial_number' col marker nel value.
           // «mac» non passa il CHECK di match_type: va come «hostname», col prefisso `mac:` nel valore.
           // «adpc» (PC di AD) va come «ad_dns», che il CHECK ammette: Apparati lo legge per il tetto dei MAC.
-          const dbType = best.type === "physical_device" ? "serial_number" : best.type === "mac" ? "hostname" : best.type === "adpc" ? "ad_dns" : best.type;
+          const dbType = best.type === "physical_device" || best.type === "agente" ? "serial_number" : best.type === "mac" ? "hostname" : best.type === "adpc" ? "ad_dns" : best.type;
           ins.run(groupId, hid, dbType, best.value, hid === primaryHid ? 1 : 0);
           totalLinked++;
         }

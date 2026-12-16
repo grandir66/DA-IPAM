@@ -278,6 +278,11 @@ function statusFromExitCode(exit: number | null): {
  * Estrae le ultime N righe dello stdout per popolare `error_message` quando
  * il run fallisce. Tagliato a 2000 char per non sforare colonne TEXT lunghi.
  */
+/** Le righe che dicono l'errore: `apt` ne scrive prima, e in coda lascia solo avvisi. */
+function righeDiErrore(stderr: string): string {
+  return [...new Set(stderr.split(/\r?\n/).filter((l) => /^(E:|ERROR|sudo:)|cannot create|: error/i.test(l.trim())))].slice(-6).join("\n").slice(-2000);
+}
+
 function tailForError(stdout: string, maxLines = 20): string {
   const lines = stdout.split(/\r?\n/);
   return lines.slice(-maxLines).join("\n").slice(-2000);
@@ -921,7 +926,7 @@ export async function executeSshInstall(
       status: ok ? "success" : "failed",
       exitCode: res.exitCode,
       finishedAt: nowIso(),
-      ...(ok ? {} : { errorMessage: opts.operationId !== undefined ? (tailForError(res.stderr) || tailForError(res.stdout) || `uscita ${res.exitCode}`) : `SSH install exit ${res.exitCode}` }),
+      ...(ok ? {} : { errorMessage: opts.operationId !== undefined ? (righeDiErrore(res.stderr) || tailForError(res.stderr) || tailForError(res.stdout) || `uscita ${res.exitCode}`) : `SSH install exit ${res.exitCode}` }),
     });
     return { operationId, status: ok ? "success" : "failed" };
   } catch (err) {

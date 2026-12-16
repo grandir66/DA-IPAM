@@ -14,7 +14,7 @@ async function quadro(codice: string) {
   const db = getTenantDb(codice);
   const adesso = Date.now();
   const c = leggiCopertura(db, adesso);
-  return { db, server, gruppi: leggiGruppi(db, c, server, adesso), esiti: leggiEsiti(db, c, adesso) };
+  return { db, server, gruppi: leggiGruppi(db, c, server, adesso), esiti: leggiEsiti(db, c, adesso, server?.nome ?? null) };
 }
 
 /** GET /api/agenti/wazuh — chi può farlo IPAM, a chi serve un comando, chi è escluso, e gli esiti delle ultime 24 ore. */

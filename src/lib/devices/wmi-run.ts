@@ -60,7 +60,7 @@ export interface DipendenzeWmi {
     args: readonly string[],
     opts: OpzioniExecFile,
     cb: (error: ExecFileException | null, stdout: string, stderr: string) => void,
-  ) => { stdin: { write(chunk: string): unknown; end(): unknown } | null; kill?: (segnale?: NodeJS.Signals) => boolean };
+  ) => { stdin: { write(chunk: string): unknown; end(): unknown; on?(evento: "error", f: (e: Error) => void): unknown } | null; kill?: (segnale?: NodeJS.Signals) => boolean };
   probeTcpPort: (host: string, port: number, timeoutMs?: number) => Promise<TcpProbeResult>;
   trovaPython: () => string;
 }
@@ -153,6 +153,7 @@ export function eseguiBridge(
       }
     );
 
+    child.stdin?.on?.("error", () => {}); // EPIPE: come in winrm-run.ts
     child.stdin?.write(JSON.stringify(input));
     child.stdin?.end();
   });

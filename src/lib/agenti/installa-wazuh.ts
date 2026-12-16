@@ -69,10 +69,22 @@ const MOTIVI: ReadonlyArray<[RegExp, string]> = [
   [/Service restart|non ripreso al riavvio/, "interrotta dal riavvio di DA-IPAM"],
   [/not in the sudoers|non è nel file sudoers|incorrect password|password is required|sudo: not found|root\/sudo|Esegui come root/i, "l'utente della credenziale non è amministratore"],
   [/Download MSI failed|MSI non scaricato|Could not resolve|Failed to fetch|Unable to connect to the remote/i, "non scarica il pacchetto da packages.wazuh.com"],
+  [/cannot create \/dev\/null/, "/dev/null ha i permessi sbagliati su quella macchina: apt non funziona"],
   [/Package manager non supportato/, "distribuzione senza apt, yum o zypper"],
   [/TCP_CLOSED|TCP_TIMEOUT|\[connect_|\[unreachable\]/, "il computer non risponde"],
   [/BRIDGE_TIMEOUT|Timeout|timed out/i, "non ha finito in tempo"],
 ];
+/** Perché un agente installato tace: lo dice ciò che la macchina ha risposto (a chi punta, cosa scrive nel suo registro). */
+
+export function motivoSilenzio(risposta: string, server: string | null): string | null {
+  const punta = /MANAGER_ATTUALE=(\S+)/.exec(risposta)?.[1] ?? null;
+  const gia = risposta.includes("WAZUH_ALREADY_INSTALLED_AND_RUNNING") ? "Wazuh c'era già ed è acceso, ma " : "installato, ma ";
+  if (punta && server && punta.toLowerCase() !== server.toLowerCase()) return `${gia}punta a un altro server: ${punta}`;
+  if (/Duplicate agent name/.test(risposta)) return `${gia}sul server c'è già una macchina con lo stesso nome`;
+  if (/Unable to connect|Connection refused|timed out/i.test(risposta)) return `${gia}non raggiunge il server sulle porte 1514 e 1515`;
+  return gia.startsWith("Wazuh") ? `${gia}non si presenta: guarda il registro` : null;
+}
+
 /** Il perché in parole; se non lo si riconosce, l'ultima riga di ciò che ha risposto la macchina. */
 export function motivo(errore: string | null): string {
   const e = (errore ?? "").trim();

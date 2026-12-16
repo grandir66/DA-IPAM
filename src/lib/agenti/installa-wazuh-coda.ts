@@ -7,7 +7,7 @@ import { lookup } from "dns/promises";
 import type Database from "better-sqlite3";
 import { getTenantDb, withTenant } from "@/lib/db-tenant";
 import { getWazuhConfig } from "@/lib/integrations/wazuh-config";
-import { buildWazuhAgentScript } from "@/lib/integrations/wazuh-agent-script";
+import { buildWazuhAgentScript, registraColNome } from "@/lib/integrations/wazuh-agent-script";
 import { createWazuhClient } from "@/lib/integrations/wazuh-api";
 import { syncSingleAgent } from "@/lib/integrations/wazuh-sync";
 import { executeSshInstall, executeWazuhInstall } from "@/lib/patch/executor";
@@ -17,7 +17,7 @@ import { nomeCorto } from "@/lib/integrations/eset-abbina";
 import { ms, type Copertura } from "./copertura";
 import { leggiCopertura } from "./lettura";
 import { MINUTI_ATTESA } from "./installa-wazuh-soglie";
-import { dividi, esitoDi, viaDi, type Esito, type Gruppi, type Operazione, type Server, type Via } from "./installa-wazuh";
+import { dividi, esitoDi, motivoSilenzio, viaDi, type Esito, type Gruppi, type Operazione, type Server, type Via } from "./installa-wazuh";
 
 export const PACCHETTO = "wazuh-agent";
 const LIMITE_MS = 10 * 60_000;
@@ -48,7 +48,7 @@ export const leggiGruppi = (db: Database.Database, c: Copertura, server: Server 
   dividi(c.computer, server, verificataDb(db), adesso);
 
 /** Gli esiti delle ultime 24 ore, uno per computer: l'ultimo tentativo. */
-export function leggiEsiti(db: Database.Database, c: Copertura, adesso: number): Esito[] {
+export function leggiEsiti(db: Database.Database, c: Copertura, adesso: number, server: string | null = null): Esito[] {
   if (!patchModuleTablesExist(db)) return [];
   const righe = db.prepare(
     `SELECT id, host_id AS hostId, status AS stato, started_at AS inizio, finished_at AS fine, error_message AS errore FROM patch_operations
@@ -59,6 +59,7 @@ export function leggiEsiti(db: Database.Database, c: Copertura, adesso: number):
   const ip = db.prepare("SELECT ip FROM hosts WHERE id = ?");
   // Se l'agente non si aggancia per nome (in IPAM il computer può non averne uno), vale quello registrato da quell'indirizzo.
   const perIp = db.prepare("SELECT last_keep_alive FROM wazuh_agent WHERE ip = ? AND status = 'active' AND julianday(registered_at) >= julianday(?) ORDER BY last_keep_alive DESC LIMIT 1");
+  const risposta = db.prepare("SELECT line FROM patch_operation_logs WHERE operation_id = ? ORDER BY id DESC LIMIT 60");
   const visti = new Set<string>();
   const out: Esito[] = [];
   for (const o of righe) {
@@ -69,7 +70,9 @@ export function leggiEsiti(db: Database.Database, c: Copertura, adesso: number):
     const indirizzo = (ip.get(o.hostId) as { ip: string } | undefined)?.ip ?? "";
     const w = x?.agenti.wazuh;
     const contatto = (w?.stato === "attivo" ? w.visto : null) ?? (o.inizio ? (perIp.get(indirizzo, o.inizio) as { last_keep_alive: string | null } | undefined)?.last_keep_alive ?? null : null);
-    out.push({ operationId: o.id, hostId: o.hostId, nome: x?.nome ?? indirizzo, inizio: o.inizio, fine: o.fine, ...esitoDi(o, contatto, adesso) });
+    const esito = esitoDi(o, contatto, adesso);
+    if (esito.stato === "non_arriva") esito.motivo = motivoSilenzio((risposta.pluck().all(o.id) as string[]).reverse().join("\n"), server) ?? esito.motivo;
+    out.push({ operationId: o.id, hostId: o.hostId, nome: x?.nome ?? indirizzo, inizio: o.inizio, fine: o.fine, ...esito });
   }
   return out.reverse();
 }
@@ -82,7 +85,7 @@ export function accoda(db: Database.Database, gruppi: Gruppi, hostIds: readonly 
   return db.transaction(() => [...new Set(hostIds)].filter((id) => ammessi.has(id) && !gia.get(id, PACCHETTO)).map((id) => metti.run(id, userId, PACCHETTO)).length)();
 }
 
-export interface Lavoro { operationId: number; hostId: number; userId: number; via: Via; mac: boolean }
+export interface Lavoro { operationId: number; hostId: number; userId: number; via: Via; mac: boolean; nome: string }
 export type Installa = (codice: string, l: Lavoro) => Promise<void>;
 
 const installa: Installa = async (codice, l) => {
@@ -90,7 +93,7 @@ const installa: Installa = async (codice, l) => {
   if (!server) throw new Error("Wazuh non è configurato in questa installazione");
   const opz = { tenantCode: codice, hostId: l.hostId, userId: l.userId, operationId: l.operationId, soloVerificate: true, limiteMs: LIMITE_MS };
   if (l.via === "WinRM") await executeWazuhInstall({ ...opz, managerHost: server.nome });
-  else await executeSshInstall({ ...opz, packageId: PACCHETTO, script: buildWazuhAgentScript(l.mac ? "macos" : "linux", server.nome, server.ip ?? undefined) });
+  else await executeSshInstall({ ...opz, packageId: PACCHETTO, script: buildWazuhAgentScript(l.mac ? "macos" : "linux", server.nome, server.ip ?? undefined) + registraColNome(l.mac ? "macos" : "linux", l.nome) });
 };
 
 const memoria = globalThis as typeof globalThis & { __wazuhCoda?: Set<string>; __wazuhAttesa?: Set<string> };
@@ -109,7 +112,7 @@ export async function lavora(codice: string, deps: { installa?: Installa; senti?
         try {
           const x = leggiCopertura(db, Date.now()).computer.find((y) => y.hostId === o!.host_id);
           if (!x?.famiglia) throw new Error("il computer ha cambiato indirizzo: riapri la finestra");
-          await (deps.installa ?? installa)(codice, { operationId: o.id, hostId: o.host_id, userId: o.user_id, via: viaDi(x.famiglia), mac: x.famiglia === "macos" });
+          await (deps.installa ?? installa)(codice, { operationId: o.id, hostId: o.host_id, userId: o.user_id, via: viaDi(x.famiglia), mac: x.famiglia === "macos", nome: x.nome });
         } catch (e) {
           db.prepare("UPDATE patch_operations SET error_message = ? WHERE id = ?").run((e instanceof Error ? e.message : String(e)).slice(0, 2000), o.id);
         }

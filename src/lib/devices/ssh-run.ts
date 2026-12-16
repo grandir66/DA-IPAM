@@ -126,6 +126,8 @@ export function runSshCommand(opts: SshRunOptions): Promise<SshRunResult> {
       }
     );
 
+    // Un bridge già morto chiude il tubo: l'errore (EPIPE) arriva sullo stream e senza ascoltatore abbatte il processo. L'esito lo dà la callback.
+    child.stdin?.on?.("error", () => {});
     try {
       child.stdin?.write(payload);
       child.stdin?.end();

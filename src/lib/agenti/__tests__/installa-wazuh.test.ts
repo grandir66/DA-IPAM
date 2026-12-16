@@ -7,15 +7,18 @@ import "@/lib/__tests__/support/data-dir-isolata";
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { closeHubDb } from "@/lib/db-hub";
 import { closeTenantDb, deleteTenantDatabase, getTenantDb, withTenant } from "@/lib/db-tenant";
 import { encrypt } from "@/lib/crypto";
 import { applyPatchModuleMigrations } from "@/lib/patch/schema";
 import { comeAmministratore } from "@/lib/patch/executor";
-import { buildWazuhAgentScript, comandoDaIncollare } from "@/lib/integrations/wazuh-agent-script";
+import { buildWazuhAgentScript, comandoDaIncollare, registraColNome } from "@/lib/integrations/wazuh-agent-script";
 import { leggiCopertura } from "../lettura";
 import { accoda, lavora, leggiEsiti, leggiGruppi, type Lavoro } from "../installa-wazuh-coda";
-import { esitoDi, motivo } from "../installa-wazuh";
+import { esitoDi, motivo, motivoSilenzio } from "../installa-wazuh";
 
 const T = "WZINST";
 after(() => {
@@ -95,10 +98,40 @@ test("il motivo: le frasi conosciute, altrimenti l'ultima riga", () => {
 
 test("gli script sono sh valido, e quello mandato via SSH non vede la password", () => {
   for (const p of ["linux", "macos"] as const) {
-    const s = buildWazuhAgentScript(p, "srv-wazuh.esempio.lan", "10.0.0.9");
+    const s = buildWazuhAgentScript(p, "srv-wazuh.esempio.lan", "10.0.0.9") + registraColNome(p, "srv-due");
     for (const t of [s, comandoDaIncollare(p, s), comeAmministratore(s)]) execFileSync("sh", ["-n"], { input: t });
   }
   // Finto sudo: mangia la password come il vero, e lo script non la deve trovare sullo stdin.
   const finto = `id() { echo 1000; }; sudo() { shift 3; read -r _; "$@"; }; ${comeAmministratore('echo "letto:[$(cat)]"')}`;
   assert.equal(execFileSync("sh", ["-c", finto], { input: "segreta\nresto\n", encoding: "utf8" }).trim(), "letto:[]");
+});
+
+// 17/12/2026: due macchine con hostname «pbs», la seconda rifiutata dal server ogni minuto.
+test("l'agente non ancora registrato prende il nome di IPAM; quello registrato non si tocca", () => {
+  const d = mkdtempSync(join(tmpdir(), "ossec-"));
+  for (const x of ["etc", "logs", "bin"]) mkdirSync(join(d, x));
+  const conf = join(d, "etc/ossec.conf");
+  const giro = (xml: string, chiavi = "") => {
+    writeFileSync(conf, xml);
+    writeFileSync(join(d, "etc/client.keys"), chiavi);
+    const s = registraColNome("linux", "srv-due").replace("/var/ossec", d).replace("sleep 15", "");
+    const detto = execFileSync("sh", ["-ec", s], { encoding: "utf8" });
+    return { detto, xml: readFileSync(conf, "utf8") };
+  };
+  const base = "<ossec_config>\n  <client>\n    <server>\n      <address>wz.esempio.lan</address>\n    </server>\n  </client>\n</ossec_config>\n";
+  const a = giro(base);
+  assert.match(a.xml, /<enrollment>\s*<enabled>yes<\/enabled>\s*<agent_name>srv-due<\/agent_name>\s*<\/enrollment>\s*<\/client>/);
+  assert.match(a.detto, /MANAGER_ATTUALE=wz\.esempio\.lan/);
+  assert.equal(giro(a.xml).xml, a.xml, "una volta sola");
+  assert.match(giro(base.replace("</server>", "</server>\n    <enrollment>\n    </enrollment>")).xml, /<enrollment>\s*<agent_name>srv-due/);
+  assert.equal(giro(base, "001 srv any chiave").xml, base);
+  assert.doesNotMatch(registraColNome("linux", "10.0.0.4"), /agent_name/);
+  assert.doesNotMatch(registraColNome("linux", "a'; rm -rf /"), /rm -rf/);
+});
+
+test("perché un agente installato tace", () => {
+  const s = "wz.esempio.lan";
+  assert.match(motivoSilenzio("WAZUH_ALREADY_INSTALLED_AND_RUNNING\nMANAGER_ATTUALE=altro.lan", s)!, /c'era già.*altro server: altro\.lan/);
+  assert.match(motivoSilenzio("MANAGER_ATTUALE=wz.esempio.lan\nERROR: Duplicate agent name: pbs", s)!, /stesso nome/);
+  assert.equal(motivoSilenzio("MANAGER_ATTUALE=wz.esempio.lan", s), null);
 });

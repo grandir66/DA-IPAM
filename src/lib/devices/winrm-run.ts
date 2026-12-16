@@ -240,6 +240,8 @@ export async function runWinrmCommand(
     const uccisione = setTimeout(() => child.kill?.("SIGKILL"), timeoutMs + (deps.tolleranzaUscitaMs ?? TOLLERANZA_USCITA_MS));
     uccisione.unref();
 
+    // Un bridge già morto chiude il tubo: l'errore (EPIPE) arriva sullo stream e senza ascoltatore abbatte il processo. L'esito lo dà la callback.
+    child.stdin?.on?.("error", () => {});
     child.stdin?.write(input);
     child.stdin?.end();
   });

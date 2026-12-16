@@ -142,6 +142,34 @@ echo ">>> OK — Wazuh agent installato, manager $MGR. Comparira' in da-wazuh en
 }
 
 /**
+ * In coda allo script mandato da IPAM (Linux e Mac). L'agente si registra col nome che il computer ha in IPAM: due macchine
+ * con lo stesso hostname («pbs», 17/12/2026) sul server sono un doppione, e la seconda viene rifiutata ogni minuto per
+ * sempre. Solo se non è ancora registrato: una registrazione buona non si tocca. Poi dice a chi punta e cosa risponde.
+ */
+export function registraColNome(platform: "linux" | "macos", nome: string | null): string {
+  const base = platform === "macos" ? "/Library/Ossec" : "/var/ossec";
+  const buono = nome && /^[A-Za-z0-9][A-Za-z0-9._-]{1,62}$/.test(nome) && !/^[\d.]+$/.test(nome) ? nome : null;
+  const rinomina = buono === null ? "" : `if [ ! -s "$B/etc/client.keys" ]; then
+  C="$B/etc/ossec.conf"
+  T=$(mktemp)
+  if grep -q '<agent_name>' "$C"; then sed 's#<agent_name>.*</agent_name>#<agent_name>${buono}</agent_name>#' "$C" > "$T"
+  elif grep -q '<enrollment>' "$C"; then awk '{print} /<enrollment>/ && !f {print "      <agent_name>${buono}</agent_name>"; f=1}' "$C" > "$T"
+  else awk '/<\\/client>/ && !f {print "    <enrollment>"; print "      <enabled>yes</enabled>"; print "      <agent_name>${buono}</agent_name>"; print "    </enrollment>"; f=1} {print}' "$C" > "$T"; fi
+  if [ -s "$T" ]; then cat "$T" > "$C"; fi
+  rm -f "$T"
+  "$B/bin/wazuh-control" restart >/dev/null 2>&1 || true
+  echo ">>> Registrazione col nome ${buono}"
+fi
+`;
+  return `
+B='${base}'
+${rinomina}sleep 15
+echo "MANAGER_ATTUALE=$(sed -n 's#.*<address>\\(.*\\)</address>.*#\\1#p' "$B/etc/ossec.conf" | head -1)"
+tail -40 "$B/logs/ossec.log" 2>/dev/null | grep 'ERROR' | tail -2 || true
+`;
+}
+
+/**
  * Lo script da incollare in un terminale: passa da un file, così un errore non chiude la finestra di chi lo lancia e niente
  * legge dallo stdin il resto dello script. Da root non chiede sudo (su Proxmox e Debian spesso non c'è).
  */

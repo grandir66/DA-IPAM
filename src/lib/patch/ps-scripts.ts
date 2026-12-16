@@ -276,6 +276,13 @@ New-Item -ItemType Directory -Force -Path (Split-Path $logPath) | Out-Null
 $existing = Get-Service WazuhSvc -ErrorAction SilentlyContinue
 if ($existing -and $existing.Status -eq 'Running') {
   'WAZUH_ALREADY_INSTALLED_AND_RUNNING' | Tee-Object -FilePath $logPath -Append
+  # C'è già: se non si vede sul server, conta a chi punta e cosa scrive (17/12/2026)
+  $dir = @("\${env:ProgramFiles(x86)}\\ossec-agent", "$env:ProgramFiles\\ossec-agent") | Where-Object { Test-Path "$_\\ossec.conf" } | Select-Object -First 1
+  if ($dir) {
+    $m = Select-String -Path "$dir\\ossec.conf" -Pattern '<address>(.*?)</address>' | Select-Object -First 1
+    if ($m) { "MANAGER_ATTUALE=$($m.Matches[0].Groups[1].Value)" | Tee-Object -FilePath $logPath -Append }
+    Get-Content "$dir\\ossec.log" -Tail 60 -ErrorAction SilentlyContinue | Where-Object { $_ -match 'ERROR|WARNING' } | Select-Object -Last 3 | Tee-Object -FilePath $logPath -Append
+  }
   'EXIT_CODE=0' | Tee-Object -FilePath $logPath -Append
   exit 0
 }

@@ -58,7 +58,7 @@ function prova(vecchia: Riga, nuova: Riga): Passaggio["prova"] | null {
 
 export function pianoAsset(db: Database.Database): PianoAsset {
   const righe = db.prepare(`
-    SELECT h.id, h.network_id, h.ip, h.mac, h.hostname, h.custom_name, h.status, h.last_seen, COALESCE(h.classification, '') AS classe,
+    SELECT h.id, h.network_id, h.ip, h.mac, h.hostname, h.custom_name, h.status, h.last_seen, COALESCE(NULLIF(h.classification, 'unknown'), '') AS classe,
       ml.group_id AS gruppo, ml.match_type AS tipo,
       EXISTS (SELECT 1 FROM topology_unioni tu WHERE tu.membro = 'host:' || h.id AND tu.tolto_il IS NULL) AS unione,
       EXISTS (SELECT 1 FROM hosts_archivio a WHERE a.nuovo_host_id = h.id) AS recuperato,
@@ -77,7 +77,7 @@ export function pianoAsset(db: Database.Database): PianoAsset {
     if (!nuova) continue;
     let conApparato = nuova.apparati, conAsset = nuova.asset;
     for (const r of [...g].sort((a, b) => quando(b.last_seen) - quando(a.last_seen) || a.id - b.id)) {
-      if (r.id === nuova.id || r.status !== "offline" || !(quando(nuova.last_seen) - quando(r.last_seen) >= ORE_DI_STACCO * 3_600_000)) continue;
+      if (r.id === nuova.id || r.status === "online" || !(quando(nuova.last_seen) - quando(r.last_seen) >= ORE_DI_STACCO * 3_600_000)) continue;
       if (condivisi.has(macOggetto(r.mac))) continue;
       const p = prova(r, nuova);
       if (!p) continue;
@@ -91,6 +91,23 @@ export function pianoAsset(db: Database.Database): PianoAsset {
     }
   }
   return piano;
+}
+
+/**
+ * Copie di un indirizzo già archiviato: stessa rete, stesso IP, stesso MAC, mai più visto da allora, e niente di legato.
+ * Le rifaceva il sensore trunk dalla sua memoria (corretto il 16/12/2026); qui si tolgono quelle rimaste.
+ */
+function copieDiArchiviati(db: Database.Database): Array<{ id: number; motivo: "assente" | "cambio_ip"; dettaglio: string | null }> {
+  return db.prepare(`
+    SELECT h.id, a.motivo, a.dettaglio FROM hosts h
+    JOIN hosts_archivio a ON a.id = (SELECT MAX(x.id) FROM hosts_archivio x WHERE x.network_id = h.network_id AND x.ip = h.ip AND x.recuperato_il IS NULL
+      AND x.mac_hex = upper(replace(h.mac, ':', '')) AND x.archiviato_il >= h.last_seen)
+    WHERE h.status <> 'online' AND TRIM(COALESCE(h.custom_name, '')) = '' AND COALESCE(h.known_host, 0) = 0 AND COALESCE(h.classification_manual, 0) = 0
+      AND NOT EXISTS (SELECT 1 FROM hosts_archivio r WHERE r.nuovo_host_id = h.id)
+      AND NOT EXISTS (SELECT 1 FROM network_devices nd WHERE nd.host_id = h.id)
+      AND NOT EXISTS (SELECT 1 FROM inventory_assets ia WHERE ia.host_id = h.id)
+      AND NOT EXISTS (SELECT 1 FROM host_credentials hc WHERE hc.host_id = h.id)
+      AND NOT EXISTS (SELECT 1 FROM topology_unioni tu WHERE tu.membro = 'host:' || h.id AND tu.tolto_il IS NULL)`).all() as ReturnType<typeof copieDiArchiviati>;
 }
 
 /**
@@ -153,7 +170,7 @@ export function passaAllaRigaNuova(db: Database.Database, p: Pick<Passaggio, "da
   db.prepare(`UPDATE hosts SET classification = ${dai("classification")}, classification_manual = 1 WHERE id = @a AND COALESCE(classification_manual, 0) = 0 AND ${dai("classification_manual")} = 1`).run({ da: p.da, a: p.a });
 }
 
-export interface EsitoAsset { passati: Passaggio[]; fermi: PianoAsset["fermi"]; rinviati: number }
+export interface EsitoAsset { passati: Passaggio[]; fermi: PianoAsset["fermi"]; rinviati: number; copie: number }
 
 /** Il giro sul cliente del contesto. `null` = la pulizia è spenta: non si tocca niente. */
 export function giroAsset(da = "job"): EsitoAsset | null {
@@ -162,7 +179,9 @@ export function giroAsset(da = "job"): EsitoAsset | null {
   recomputeMultihomedLinks();
   const tenant = getCurrentTenantCode();
   const { passaggi, fermi } = pianoAsset(db);
-  const esito: EsitoAsset = { passati: [], fermi, rinviati: 0 };
+  const esito: EsitoAsset = { passati: [], fermi, rinviati: 0, copie: 0 };
+  // L'archivio vuole una riga spenta: «unknown» qui è un indirizzo mai provato, di una macchina vista altrove dopo.
+  const spegni = db.prepare("UPDATE hosts SET status = 'offline' WHERE id = ? AND status = 'unknown'");
   const rete = db.prepare("SELECT network_id FROM hosts WHERE id = ?").pluck();
   for (const p of passaggi) {
     const n = rete.get(p.da) as number | undefined;
@@ -170,11 +189,20 @@ export function giroAsset(da = "job"): EsitoAsset | null {
     runInTenantTransaction(() => {
       // Nello stesso COMMIT, o tutto o niente. La riga vecchia resta com'era: l'archivio la fotografa intera.
       passaAllaRigaNuova(db, p);
+      spegni.run(p.da);
       archiviaHost(p.da, "cambio_ip", `stessa macchina (${p.prova}), ora ${p.aIp}`, da);
     });
     esito.passati.push(p);
   }
-  if (esito.passati.length > 0) recomputeMultihomedLinks();
+  let copie = 0;
+  for (const c of copieDiArchiviati(db)) {
+    const n = rete.get(c.id) as number;
+    if (tenant !== null && giroSullaRete(tenant, n) !== undefined) { esito.rinviati++; continue; }
+    runInTenantTransaction(() => { spegni.run(c.id); archiviaHost(c.id, c.motivo, c.dettaglio ?? "", da); });
+    copie++;
+  }
+  esito.copie = copie;
+  if (esito.passati.length + copie > 0) recomputeMultihomedLinks();
   return esito;
 }
 
@@ -190,7 +218,7 @@ export async function giroAssetTutti(): Promise<void> {
         }
         return esito;
       });
-      if (g && g.passati.length + g.rinviati > 0) console.info(`[asset] cliente ${code}: ${g.passati.length} macchine su un nuovo indirizzo, ${g.rinviati} rinviate`);
+      if (g && g.passati.length + g.copie + g.rinviati > 0) console.info(`[asset] cliente ${code}: ${g.passati.length} macchine su un nuovo indirizzo, ${g.copie} copie di indirizzi già archiviati, ${g.rinviati} rinviate`);
     } catch (e) {
       console.error(`[asset] cliente ${code}:`, e instanceof Error ? e.message : "errore");
     }

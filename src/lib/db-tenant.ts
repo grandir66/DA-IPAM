@@ -9189,7 +9189,7 @@ export function recomputeMultihomedLinks(targetDb?: Database.Database): { groups
   const buckets = new Map<string, Set<number>>();
   const hostNet = new Map<number, number>();
   const classeDi = new Map(hosts.map((h) => [h.id, h.classification]));
-  const PERSONALI = new Set(["", "workstation", "notebook", "smartphone", "tablet"]);
+  const PERSONALI = new Set(["", "unknown", "workstation", "notebook", "smartphone", "tablet"]);
   const macDellHost = new Map<number, string>();
   // F4 v0.2.596: priorità 5 a physical_device (anchor user-marked / resolver-validated).
   // «adpc» sopra «hostname»: così la riga di un PC di AD si salva come `ad_dns` e Apparati sa che è un PC (tetto dei MAC,

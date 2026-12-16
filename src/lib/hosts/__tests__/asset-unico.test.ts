@@ -33,6 +33,10 @@ test("ciò che è della macchina passa alla riga di adesso e la vecchia va in ar
     const g = giroAsset();
     assert.deepEqual(g?.passati.map((p) => [p.da, p.a]), [[1, 2]]);
     assert.deepEqual(giroAsset()?.passati, [], "il giro dopo non trova altro");
+    // La stessa riga rifatta da una vecchia osservazione torna in archivio; con il nome generato dal DHCP, anche.
+    ins.run(7, 1, "10.0.1.10", "2A:00:00:00:00:01", "MAC-000001", null, "unknown", "unknown", PRIMA);
+    const copia = giroAsset();
+    assert.deepEqual([copia?.passati.length, copia?.copie], [0, 1]);
   });
   assert.deepEqual(db.prepare("SELECT id FROM hosts ORDER BY id").pluck().all(), [2, 3, 4, 5, 6]);
   assert.deepEqual(db.prepare("SELECT host_id, ip_address FROM inventory_assets WHERE id = 1").get(), { host_id: 2, ip_address: "10.0.2.10" });
@@ -46,6 +50,6 @@ test("ciò che è della macchina passa alla riga di adesso e la vecchia va in ar
   assert.deepEqual(db.prepare("SELECT id, marca, note_tecniche AS note FROM inventory_assets ORDER BY id").all(), [{ id: 1, marca: "Apple", note: "riparato" }, { id: 4, marca: null, note: null }]);
   assert.equal(db.prepare("SELECT custom_name FROM hosts WHERE id = 2").pluck().get(), "Portatile Anna");
   assert.equal(db.prepare("SELECT host_id FROM host_accessi_utente").pluck().get(), 2);
-  const a = db.prepare("SELECT motivo, dettaglio, json_extract(istantanea, '$.host.custom_name') AS nome FROM hosts_archivio").get();
+  const a = db.prepare("SELECT motivo, dettaglio, json_extract(istantanea, '$.host.custom_name') AS nome FROM hosts_archivio ORDER BY id").get();
   assert.deepEqual(a, { motivo: "cambio_ip", dettaglio: "stessa macchina (stesso nome), ora 10.0.2.10", nome: "Portatile Anna" });
 });

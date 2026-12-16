@@ -16,8 +16,8 @@ export interface Lettura { nomi: Array<string | null | undefined>; seriali: Arra
 export interface Identita { id: number; nomi: Set<string>; seriali: Set<string>; mac: Set<string>; server: boolean; mac_os: boolean; nome: string | null }
 export interface RigaHost { mac: string | null; nomi: Array<string | null | undefined>; seriale: string | null }
 
-/** Nomi che non dicono niente: «none-4», il MAC o un codice esadecimale al posto del nome, «workgroup». */
-const VUOTO = /^\(?(none|null|workgroup|android|localhost|unknown)\)?([-_]\d+)?$|^[0-9a-f]{12}$/i;
+/** Nomi che non dicono niente: «MAC-8638A7» e «Android_BH635ZGW» li inventa il DHCP, «none-4», il MAC o un codice esadecimale al posto del nome, «workgroup». */
+const VUOTO = /^\(?(none|null|workgroup|android|localhost|unknown)\)?([-_]\d+)?$|^[0-9a-f]{12}$|^mac-[0-9a-f]{6}$|^android[-_][0-9a-z]{8,}$/i;
 
 /** «MacBook-Air-di-Anna.local», «MB-Air-di-Anna» e «Air-di-Anna» sono lo stesso Mac: macOS accorcia il nome da sé. */
 export function nomeProprio(s: string | null | undefined): string | null {

@@ -9,7 +9,7 @@ import { nomeCorto } from "@/lib/integrations/eset-abbina";
 import { sistemaDi, type Famiglia } from "./sistema";
 
 export type { Famiglia };
-export type IdAgente = "wazuh" | "eset" | "glpi" | "choco" | "mesh";
+export type IdAgente = "wazuh" | "eset" | "glpi" | "choco" | "ad" | "mesh";
 
 export interface Agente {
   id: IdAgente;
@@ -18,6 +18,13 @@ export interface Agente {
   atteso: readonly Famiglia[];
   /** Su quali sistemi può esistere. */
   possibile: readonly Famiglia[];
+  /** Giorni di silenzio oltre i quali è «fermo», se non sono quelli di tutti. */
+  fermoDopo?: number;
+  /**
+   * Non è un agente ma un'appartenenza (Active Directory): chi non c'è si vede e si filtra, ma non conta fra le parti
+   * mancanti, non dice quando il computer è stato visto e non va negli agenti senza computer.
+   */
+  soloPresenza?: boolean;
 }
 
 const TUTTE: readonly Famiglia[] = ["windows", "linux", "macos"];
@@ -26,6 +33,8 @@ export const AGENTI: readonly Agente[] = [
   { id: "eset", nome: "ESET", atteso: ["windows"], possibile: TUTTE },
   { id: "glpi", nome: "GLPI", atteso: TUTTE, possibile: TUTTE },
   { id: "choco", nome: "Chocolatey", atteso: ["windows"], possibile: ["windows"] },
+  // AD aggiorna la data dell'ultimo accesso con un ritardo fino a 14 giorni: 7 darebbero falsi fermi.
+  { id: "ad", nome: "Active Directory", atteso: ["windows"], possibile: TUTTE, fermoDopo: 45, soloPresenza: true },
   { id: "mesh", nome: "MeshCentral", atteso: [], possibile: TUTTE },
 ];
 
@@ -34,6 +43,7 @@ export const GIORNI_FERMO = 7;
 /** Di serie si vedono i computer sentiti negli ultimi 30 giorni. */
 export const GIORNI_VISTI = 30;
 const GIORNO = 86_400_000;
+const SOLO_PRESENZA: ReadonlySet<IdAgente> = new Set(AGENTI.filter((a) => a.soloPresenza).map((a) => a.id));
 
 /** Ciò che una fonte dice di un agente su una macchina. */
 export interface Segnale {
@@ -46,6 +56,8 @@ export interface Segnale {
   /** Solo dove la fonte lo sa dire (Chocolatey): presente, assente, o non si è potuto guardare. Senza: presente. */
   esito?: "presente" | "assente" | "non_letto";
   motivo?: string;
+  /** L'account c'è ma è disattivato (Active Directory). */
+  disattivato?: boolean;
 }
 
 export interface HostComputer {
@@ -66,7 +78,7 @@ export interface HostComputer {
 export type StatoAgente =
   | { stato: "attivo"; visto: string | null }
   /** `giorni` null: registrato ma mai sentito. */
-  | { stato: "fermo"; giorni: number | null; visto: string | null }
+  | { stato: "fermo"; giorni: number | null; visto: string | null; disattivato?: boolean }
   | { stato: "manca" }
   | { stato: "ignoto"; motivo: string }
   | { stato: "non_atteso"; motivo: string };
@@ -131,9 +143,10 @@ function statoDi(a: Agente, famiglia: Famiglia | null, s: Segnale | undefined, a
     // Chocolatey non «si sente»: vale l'ultima verifica riuscita.
     if (a.id === "choco") return { stato: "attivo", visto: s.visto };
     const t = ms(s.visto);
+    if (s.disattivato) return { stato: "fermo", giorni: t === null ? null : Math.floor((adesso - t) / GIORNO), visto: s.visto, disattivato: true };
     if (t === null) return { stato: "fermo", giorni: null, visto: null };
     const giorni = Math.floor((adesso - t) / GIORNO);
-    return giorni > GIORNI_FERMO ? { stato: "fermo", giorni, visto: s.visto } : { stato: "attivo", visto: s.visto };
+    return giorni > (a.fermoDopo ?? GIORNI_FERMO) ? { stato: "fermo", giorni, visto: s.visto } : { stato: "attivo", visto: s.visto };
   }
   if (famiglia && !a.possibile.includes(famiglia)) return { stato: "non_atteso", motivo: "solo Windows" };
   if (famiglia && !a.atteso.includes(famiglia)) return { stato: "non_atteso", motivo: "non richiesto" };
@@ -172,7 +185,7 @@ export function componi(host: readonly HostComputer[], segnali: readonly Segnale
       ?? s.mac.map(macNorm).map((m) => (m ? perMac.get(m) : undefined)).find((x) => x)
       ?? perNome.get(nomeUtile(s.nome) ?? "");
     if (g) g.segnali.push(s);
-    else if ((s.esito ?? "presente") === "presente") orfani.push(s);
+    else if ((s.esito ?? "presente") === "presente" && !SOLO_PRESENZA.has(s.agente)) orfani.push(s);
   }
   const letti = AGENTI.filter((a) => segnali.some((s) => s.agente === a.id)).map((a) => a.id);
 
@@ -181,10 +194,10 @@ export function componi(host: readonly HostComputer[], segnali: readonly Segnale
   for (const g of gruppi) {
     const presenti = g.segnali.filter((s) => (s.esito ?? "presente") === "presente");
     const classe = g.host.map((h) => h.classificazione).find((c) => c && CLASSI.has(c)) ?? null;
-    if (!classe && presenti.length === 0) continue;
+    if (!classe && presenti.every((s) => SOLO_PRESENZA.has(s.agente))) continue;
     const recenti = [...presenti].sort((x, y) => (ms(y.visto) ?? 0) - (ms(x.visto) ?? 0));
     const os = sistemaDi(
-      recenti.filter((s) => s.agente !== "choco").map((s) => ({ testo: s.sistema, recente: adesso - (ms(s.visto) ?? 0) <= GIORNI_VISTI * GIORNO })),
+      recenti.filter((s) => s.agente !== "choco" && !SOLO_PRESENZA.has(s.agente)).map((s) => ({ testo: s.sistema, recente: adesso - (ms(s.visto) ?? 0) <= GIORNI_VISTI * GIORNO })),
       g.host.map((h) => ({ info: h.sistema, attribuito: h.attribuito ?? null, certezza: h.certezza ?? null, nomi: h.nomi })),
     );
     const { nome: sistema, famiglia } = os;
@@ -196,10 +209,10 @@ export function componi(host: readonly HostComputer[], segnali: readonly Segnale
       const scelto = recenti.find((s) => s.agente === a.id) ?? suoi.find((s) => s.esito === "assente") ?? suoi[0];
       const st = statoDi(a, famiglia, scelto, adesso);
       agenti[a.id] = st;
-      if (st.stato === "manca" || (st.stato === "fermo" && a.atteso.length > 0)) mancanti++;
+      if (!a.soloPresenza && (st.stato === "manca" || (st.stato === "fermo" && a.atteso.length > 0))) mancanti++;
     }
     const primo = g.host[0];
-    const date: Array<[string | null, string]> = [[primo.visto, "rete"], ...recenti.filter((s) => s.agente !== "choco").map((s): [string | null, string] => [s.visto, AGENTI.find((a) => a.id === s.agente)!.nome])];
+    const date: Array<[string | null, string]> = [[primo.visto, "rete"], ...recenti.filter((s) => s.agente !== "choco" && !SOLO_PRESENZA.has(s.agente)).map((s): [string | null, string] => [s.visto, AGENTI.find((a) => a.id === s.agente)!.nome])];
     const ultimo = date.filter(([d]) => ms(d) !== null).sort((x, y) => ms(y[0])! - ms(x[0])!)[0] ?? [null, null];
     const nome = primo.nomi.map(nomeCorto).find((n) => n) ?? recenti.map((s) => nomeCorto(s.nome)).find((n) => n) ?? primo.ip;
     computer.push({
@@ -251,8 +264,13 @@ export function conti(c: readonly Computer[], id: IdAgente): { attesi: number; m
 }
 
 /** Lo stato in parole, per la tabella e il CSV. */
-export function statoTesto(s: StatoAgente | undefined): string {
+export function statoTesto(s: StatoAgente | undefined, id?: IdAgente): string {
   if (!s) return "";
+  if (id && SOLO_PRESENZA.has(id)) {
+    if (s.stato === "attivo") return "nel dominio";
+    if (s.stato === "manca") return "no";
+  }
+  if (s.stato === "fermo" && s.disattivato) return "disattivato";
   switch (s.stato) {
     case "attivo": return "attivo";
     case "fermo": return s.giorni === null ? "mai sentito" : `fermo da ${s.giorni} giorni`;

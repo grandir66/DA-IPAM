@@ -45,6 +45,16 @@ const FONTI: Record<IdAgente, { tabella: string; leggi: (db: Database.Database) 
       "SELECT host_id, hostname AS nome, primary_mac AS mac, COALESCE(os_name, os_family) AS sistema, last_seen_at AS visto FROM inv_agent_endpoint",
     ).all() as Riga[]).map(aSegnale("glpi")),
   },
+  ad: {
+    tabella: "ad_computers",
+    // Si aggancia per nome: `host_id` resta sull'indirizzo di allora, e sull'hub (16/12) dava a un PC l'account di un
+    // altro. Una riga che l'ultima lettura non ha rinfrescato è un account che in AD non c'è più.
+    leggi: (db) => (db.prepare(
+      `SELECT COALESCE(NULLIF(dns_host_name, ''), RTRIM(sam_account_name, '$')) AS nome, operating_system AS sistema, last_logon_at AS visto, enabled
+       FROM ad_computers WHERE julianday(synced_at) >= (SELECT MAX(julianday(synced_at)) FROM ad_computers) - 7`,
+    ).all() as Array<{ nome: string | null; sistema: string | null; visto: string | null; enabled: number }>)
+      .map((r) => ({ agente: "ad" as const, hostId: null, nome: r.nome, mac: [], sistema: r.sistema, visto: r.visto, disattivato: r.enabled === 0 })),
+  },
   mesh: {
     tabella: "mc_node",
     leggi: (db) => (db.prepare(

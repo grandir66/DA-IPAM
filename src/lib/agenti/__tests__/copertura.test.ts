@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { componi, conti, filtra, nelPeriodo, ordina, type HostComputer, type Segnale } from "../copertura";
+import { componi, conti, filtra, nelPeriodo, ordina, statoTesto, type HostComputer, type Segnale } from "../copertura";
 
 const adesso = Date.parse("2026-12-16T12:00:00Z");
 const h = (id: number, nome: string | null, x: Partial<HostComputer> = {}): HostComputer =>
@@ -70,4 +70,14 @@ test("ordine per colonna: i numeri nei nomi contano, chi non ha il valore resta 
   assert.deepEqual(nomi("utente", false), ["pc-9", "pc-10", "pc-1"]);
   assert.deepEqual(nomi("utente", true), ["pc-10", "pc-9", "pc-1"]);
   assert.equal(nomi("wazuh", true)[0], "pc-10");
+});
+
+test("Active Directory: si vede chi è dentro, chi no e chi è fermo, ma non conta fra le parti mancanti", () => {
+  const ad = (nome: string, visto: string, x: Partial<Segnale> = {}) => s("ad", { nome, visto, ...x });
+  const c = componi([h(1, "pc-a"), h(2, "pc-b"), h(3, "pc-c"), h(4, "pc-d"), h(5, "nas", { classificazione: "storage", sistema: null }), h(6, "lin", { sistema: "Debian 13", classificazione: "server" })],
+    [ad("PC-A.rete.lan", "2026-12-01T00:00:00Z"), ad("pc-b", "2026-10-01T00:00:00Z"), ad("pc-c", "2026-12-15T00:00:00Z", { disattivato: true }), ad("nas", "2026-12-15T00:00:00Z"), ad("pc-vecchio", "2025-01-01T00:00:00Z")], adesso);
+  assert.deepEqual(["pc-a", "pc-b", "pc-c", "pc-d", "lin"].map((n) => statoTesto(di(c, n).agenti.ad, "ad")), ["nel dominio", "fermo da 76 giorni", "disattivato", "no", "non richiesto"]);
+  assert.ok(c.computer.every((x) => x.mancanti === 0 && x.vistoDa === "rete"));
+  assert.equal(c.computer.some((x) => x.nome === "nas"), false);
+  assert.equal(c.orfani.length, 0);
 });

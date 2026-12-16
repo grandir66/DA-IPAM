@@ -35,9 +35,10 @@ function quando(v: string | null, adesso: number): string {
 
 function Stato({ s, id }: { s: StatoAgente | undefined; id: string }) {
   if (!s) return null;
-  if (s.stato === "attivo") return <span className="text-[13px] whitespace-nowrap">✓ {id === "choco" ? "installato" : "attivo"}</span>;
+  if (s.stato === "attivo") return <span className="text-[13px] whitespace-nowrap">✓ {id === "choco" ? "installato" : id === "ad" ? "nel dominio" : "attivo"}</span>;
+  if (s.stato === "manca" && id === "ad") return <Segno tono="vuoto" segno="✕">no</Segno>;
   if (s.stato === "manca") return <Segno tono="pieno" segno="✕">manca</Segno>;
-  if (s.stato === "fermo") return <Segno tono="avviso" segno="◐">{s.giorni === null ? "mai sentito" : `fermo da ${s.giorni} g`}</Segno>;
+  if (s.stato === "fermo") return <Segno tono="avviso" segno="◐">{s.disattivato ? "disattivato" : s.giorni === null ? "mai sentito" : `fermo da ${s.giorni} g`}</Segno>;
   return <span className="text-[13px] text-muted-foreground">{s.stato === "ignoto" ? "?" : "–"} {s.motivo}</span>;
 }
 
@@ -71,13 +72,13 @@ export default async function AgentiPage({ searchParams }: { searchParams: Promi
   return (
     <div className="space-y-3">
       <h1 className="sr-only">Agenti</h1>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {colonne.filter((a) => a.atteso.length > 0).map((a) => {
           const n = conti(base, a.id);
           const scelto = f.manca === a.id;
           return (
             <Link key={a.id} href={link({ manca: scelto ? "" : a.id })} aria-pressed={scelto} className={scelto ? "rounded-xl ring-2 ring-foreground" : "rounded-xl hover:ring-2 hover:ring-foreground/40"}>
-              <RiquadroTestata titolo={`Senza ${a.nome}`} grande={String(n.manca)}>
+              <RiquadroTestata titolo={a.soloPresenza ? "Fuori dal dominio" : `Senza ${a.nome}`} grande={String(n.manca)}>
                 <span className="text-muted-foreground">
                   su {n.attesi} {a.atteso.length === 1 ? "Windows" : "computer"}{n.fermo > 0 && <> · ◐ {n.fermo} fermi</>}{n.ignoto > 0 && <> · ? {n.ignoto} non si sa</>}
                 </span>
@@ -109,7 +110,7 @@ export default async function AgentiPage({ searchParams }: { searchParams: Promi
       </div>
 
       <Pannello titolo="Client e server" conteggio={righe.length}
-        sottotitolo={`${f.ord ? "" : "Chi ha più mancanze in cima. "}Clic su un'intestazione per ordinare. ≈ sistema dedotto, non letto. ◐ fermo = installato, ma non si sente da più di ${GIORNI_FERMO} giorni.`}
+        sottotitolo={`${f.ord ? "" : "Chi ha più mancanze in cima. "}Clic su un'intestazione per ordinare. ≈ sistema dedotto, non letto. ◐ fermo = installato, ma non si sente da più di ${GIORNI_FERMO} giorni (in Active Directory 45).`}
         azioni={<a href={indirizzo("/api/agenti", f)} className="rounded-md border px-3 py-1.5 text-[13px] hover:bg-muted">Esporta CSV</a>}>
         {righe.length === 0 ? <Vuoto titolo="Nessun computer con questi filtri" testo="Togli un filtro per vederne altri." /> : (
           <Table fissa>

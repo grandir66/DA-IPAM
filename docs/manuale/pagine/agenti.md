@@ -19,6 +19,7 @@ Elenca client e server, di qualunque sistema, con l'utente, gli agenti installat
 - **– non richiesto**: su quel sistema la mancanza non si segnala. Wazuh e GLPI si pretendono ovunque, ESET e Chocolatey su Windows, MeshCentral mai.
 - **Sistema**: vale nell'ordine un agente sentito di recente, ciò che IPAM ha accertato (Active Directory, WinRM, SSH), un agente fermo, la scansione. Col segno **≈** il sistema è dedotto dal nome o dalla rete: nessuno l'ha letto. Fermandosi col mouse si vede da dove viene.
 - **Intestazioni**: restano ferme mentre si scorre. Un clic ordina per quella colonna, il secondo inverte, il terzo torna all'ordine di partenza. Sulle colonne degli agenti vengono prima le mancanze, poi i fermi.
+- **Active Directory**: «nel dominio» se il computer ha un account in AD, «no» se è un Windows senza account, «fermo» se l'account non accede da più di 45 giorni, «disattivato» se è spento in AD. Il confronto è sul nome del computer. Chi è fuori dal dominio non conta fra le mancanze. La colonna c'è solo se IPAM legge un dominio.
 - **Utente**: quello assegnato o abituale di Apparati; se non c'è, l'account con più accessi negli ultimi 30 giorni.
 - **Visto**: la data più recente fra la rete e gli agenti, con chi l'ha data. Un portatile fuori ufficio resta così visibile.
 - **Anche non visti da 30 giorni**: di serie la pagina li lascia fuori.

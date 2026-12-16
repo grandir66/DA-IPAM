@@ -78,6 +78,11 @@ const ALLOWED_FILES: Record<string, string> = {
     "da qui, con classification_manual=1. Non è un writer automatico: non lo chiamano scansioni, " +
     "attribution né cron. `tornaAutomatica` azzera il flag.",
 
+  "src/lib/hosts/asset-unico.ts":
+    "Passaggio della macchina al nuovo indirizzo (16/12): copia sulla riga nuova la scelta fatta a mano " +
+    "dall'utente sulla vecchia (solo se la vecchia ha classification_manual=1 e la nuova no). Non determina " +
+    "niente: porta un valore già deciso dall'utente, e lascia classification_manual=1.",
+
   "src/lib/classification/persist.ts":
     "Motore di classificazione legacy SEPARATO e preesistente (applyClassificationDecision). " +
     "CORREZIONE fix C1 (review finale fase 4): l'allowlist giustificava questa voce dicendo " +

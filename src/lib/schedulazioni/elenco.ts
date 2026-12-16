@@ -364,6 +364,7 @@ export const TIMER_DI_SERVER: Readonly<Record<string, string>> = {
   "./src/lib/integrations/esva-dalink-job": "timer.esva_dalink",
   "./src/lib/protezione/tentativi-job": "timer.tentativi_accesso",
   "./src/lib/vuln/proposta/pianificazione-job": "fuori: è il giro delle pianificazioni «Per device», le sue righe sono le pianificazioni (device.<rete>)",
+  "./src/lib/hosts/asset-unico": "fuori: gira ai minuti 10 e 40 solo dove è acceso il job «Pulizia host assenti», la cui riga lo accende e lo spegne",
   "./src/lib/cron/scheduler": "fuori: è lo scheduler dei job, le sue righe sono i job",
   "./src/lib/cron/scheduler-defaults": "fuori: correzioni all'avvio, non un giro (in Opzioni › Da file)",
   "./src/lib/vulcan/job": "fuori: deciso il 23/10, spento senza gettone su tutte le appliance (in Opzioni › Notifiche e uscite)",

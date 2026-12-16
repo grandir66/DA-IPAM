@@ -484,6 +484,23 @@ ventesimo (una porta SPAN vera consegna pacchetti da 1500 byte: la prima misura,
 **Non misurato**: migliaia di flussi diversi insieme (la misura ha un flusso solo: il costo di `pmacctd`
 cresce coi flussi, non coi byte), una scheda fisica con una porta SPAN vera, più di 200 Mbit/s, una giornata intera.
 
+### Buffer di pmacct (16/12/2026)
+
+pmacct passa i conteggi al plugin che scrive il file solo quando `plugin_buffer_size` è pieno. Con 262144 e poco
+traffico non si riempie mai: file mancanti, o conteggi nella finestra dopo. Dalla 0.8.3 i tre file usano **1024**.
+Pacchetti UDP sintetici verso la scheda in mirror del banco (1 vCPU, pmacct 1.7.7), buffer per buffer:
+
+| Prova | 262144 | 4096 | 1024 | predefinito |
+|---|---|---|---|---|
+| `pmacctd`, 5 pacchetti/s, 500 coppie: righe scritte | **0** | 492 | 498 | 500 |
+| `pmacctd`, 22.000 pacchetti/s, 4.000 coppie: CPU in 20 s | 3% | 5% | 9% | 16% |
+| `pmacctd`, 60.000 pacchetti/s, 4.000 coppie: CPU in 20 s | 9% | 14% | 25% | 57% |
+| `nfacctd`, 2 flussi/s, 140 flussi: righe scritte | **0** | 132 | 138 | non provato |
+| `nfacctd`, 15.000 flussi/s: flussi persi | 0 | 0 | 0 | non provato |
+
+Pacchetti persi: 0 in tutte le prove di `pmacctd` a carico alto. `sfacctd` non è stato misurato.
+Un collector già installato prende il valore nuovo solo rilanciando `installa.sh` con gli stessi argomenti.
+
 ### Misura di Zeek (23/11/2026)
 
 Chiesta da Riccardo per decidere la sonda avanzata. Zeek 9.0.1 LTS (`zeek-lts-core`, dal repository

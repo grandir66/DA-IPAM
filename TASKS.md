@@ -1,6 +1,13 @@
 # TASKS — DA-IPAM
 
 
+## 2026-12-16 — Collector di traffico: buffer di pmacct troppo grande
+
+- [x] `plugin_buffer_size` da 262144 a 1024 nei tre demoni (collector 0.8.3). Misura prima e dopo in `collector-traffico/README.md`, «Buffer di pmacct».
+- [x] `installa.sh` rilanciato sul banco: copia i file nuovi e riavvia il conteggio.
+- [ ] Rilanciare `installa.sh` sul collector del DA-PX-04 (riceve NetFlow), con gli argomenti che ha già e snapshot prima. Non urgente: ha tanti flussi e il buffer si riempie in pochi secondi. Gli altri collector dell'ufficio contano con Zeek.
+- [ ] `sfacctd` mai misurato: stesso valore per analogia.
+
 ## 2026-12-16 — Idee da Scanopy e NetMap (da decidere, niente avviato)
 
 Riccardo: «valuta questi due prodotti per le idee, rappresentazione e aggiunte ipam». Fonti: https://github.com/scanopy/scanopy (AGPL-3.0) e https://github.com/xoriin/NetMap (GPL-3.0): **si prendono le idee, non il codice**. Letti README, schermate e parte del codice; nessuno dei due installato. Confronto fatto sulle guide e sul codice di `origin/dev`.

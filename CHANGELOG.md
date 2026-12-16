@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-16 — Collector di traffico: conteggi persi con poco traffico
+
+### Corretto
+- Collector 0.8.3: `plugin_buffer_size` da 262144 a 1024 in `pmacctd`, `nfacctd` e `sfacctd`. pmacct consegna i conteggi solo a buffer pieno: con poco traffico il collector non scriveva niente (0 righe su 500 sul banco) o le scriveva nella finestra dopo. A 60.000 pacchetti al secondo nessuna perdita. Riguarda il profilo leggero e i flussi NetFlow/sFlow; dove conta Zeek la copia non passa da qui. I collector già installati vanno aggiornati rilanciando `installa.sh`.
+
 ## 2026-12-16 — Agenti: chi non ha le parti di base
 
 ### Aggiunto

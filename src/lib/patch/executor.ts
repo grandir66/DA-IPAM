@@ -304,6 +304,22 @@ export interface ExecutorOptions extends PatchExecOptions {
   tenantCode?: string;
 }
 
+/** Ciò che passa la coda di «Agenti»: la riga già creata, solo credenziali verificate, più tempo di una prova. */
+export interface OpzioniCoda {
+  operationId?: number;
+  soloVerificate?: boolean;
+  limiteMs?: number;
+}
+
+/**
+ * Lo script come amministratore: da root così com'è, altrimenti con sudo e la password della stessa credenziale, che passa
+ * dallo stdin e non dalla riga di comando (la leggerebbe chiunque con `ps`). Lo script non vede quello stdin.
+ */
+export function comeAmministratore(script: string): string {
+  const b64 = Buffer.from(`exec </dev/null\nexport DEBIAN_FRONTEND=noninteractive\n${script}`, "utf8").toString("base64");
+  return `S=$(echo ${b64} | base64 -d); if [ "$(id -u)" -eq 0 ]; then sh -c "$S"; else sudo -S -p '' sh -c "$S"; fi`;
+}
+
 /**
  * Probe: verifica presenza Chocolatey su un host Windows.
  * Awaited (≤30s tipico). Aggiorna `patch_operations` con status finale prima
@@ -484,10 +500,10 @@ export interface WazuhInstallResult {
 }
 
 export async function executeWazuhInstall(
-  opts: ExecutorOptions & { managerHost: string }
+  opts: ExecutorOptions & OpzioniCoda & { managerHost: string }
 ): Promise<WazuhInstallResult> {
   const db = resolveTenantDb(opts.tenantCode);
-  const operationId = createOperation(db, {
+  const operationId = opts.operationId ?? createOperation(db, {
     hostId: opts.hostId,
     userId: opts.userId,
     cveId: opts.cveId ?? null,
@@ -502,7 +518,7 @@ export async function executeWazuhInstall(
     logFilePath: logPath,
   });
 
-  const creds = loadWinrmCredentialsForHost(db, opts.hostId);
+  const creds = loadWinrmCredentialsForHost(db, opts.hostId, { soloVerificate: opts.soloVerificate });
   if (!creds) {
     updateOperation(db, operationId, {
       status: "failed",
@@ -534,7 +550,8 @@ export async function executeWazuhInstall(
       creds.password,
       script,
       true,
-      creds.realm ?? ""
+      creds.realm ?? "",
+      opts.limiteMs
     );
   } catch (err) {
     const message = (err as Error)?.message ?? String(err);
@@ -544,6 +561,12 @@ export async function executeWazuhInstall(
       errorMessage: message.slice(0, 2000),
     });
     return { operationId, success: false, alreadyInstalled: false };
+  }
+
+  // Dalla coda nessuno segue il file sul computer mentre gira: ciò che ha risposto si scrive qui.
+  if (opts.operationId !== undefined) {
+    const riga = db.prepare("INSERT INTO patch_operation_logs (operation_id, ts, stream, line) VALUES (?, ?, 'stdout', ?)");
+    for (const l of stdout.split(/\r?\n/).filter((x) => x.trim()).slice(-300)) riga.run(operationId, nowIso(), l.slice(0, 4000));
   }
 
   const exitCode = parseExitCodeFromOutput(stdout);
@@ -847,10 +870,10 @@ export async function executeUninstall(
  * runSshCommand ritorna già l'exitCode → niente parsing EXIT_CODE.
  */
 export async function executeSshInstall(
-  opts: ExecutorOptions & { script: string; packageId: string },
+  opts: ExecutorOptions & OpzioniCoda & { script: string; packageId: string },
 ): Promise<{ operationId: number; status: string }> {
   const db = resolveTenantDb(opts.tenantCode);
-  const operationId = createOperation(db, {
+  const operationId = opts.operationId ?? createOperation(db, {
     hostId: opts.hostId,
     userId: opts.userId,
     action: "install",
@@ -859,7 +882,7 @@ export async function executeSshInstall(
   updateOperation(db, operationId, { status: "running", startedAt: nowIso() });
 
   // Il perché, se non c'è una credenziale con password (anche una voce a chiave: il ponte paramiko non la usa, D6).
-  const esitoSsh = caricaSshPerHost(db, opts.hostId, "dall'installazione via SSH (ponte paramiko)");
+  const esitoSsh = caricaSshPerHost(db, opts.hostId, "dall'installazione via SSH (ponte paramiko)", { soloVerificate: opts.soloVerificate });
   if (!esitoSsh.ok) {
     updateOperation(db, operationId, {
       status: "failed",
@@ -886,8 +909,10 @@ export async function executeSshInstall(
       port: ssh.port,
       username: ssh.username,
       password: ssh.password,
-      command: opts.script,
+      command: opts.operationId !== undefined ? comeAmministratore(opts.script) : opts.script,
+      ...(opts.operationId !== undefined ? { stdin: `${ssh.password}\n` } : {}),
       timeoutSec: 600,
+      ...(opts.limiteMs ? { limiteMs: opts.limiteMs } : {}),
     });
     logStream(res.stdout, "stdout");
     logStream(res.stderr, "stderr");
@@ -896,7 +921,7 @@ export async function executeSshInstall(
       status: ok ? "success" : "failed",
       exitCode: res.exitCode,
       finishedAt: nowIso(),
-      ...(ok ? {} : { errorMessage: `SSH install exit ${res.exitCode}` }),
+      ...(ok ? {} : { errorMessage: opts.operationId !== undefined ? (tailForError(res.stderr) || tailForError(res.stdout) || `uscita ${res.exitCode}`) : `SSH install exit ${res.exitCode}` }),
     });
     return { operationId, status: ok ? "success" : "failed" };
   } catch (err) {

@@ -6,6 +6,16 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-17 — Agenti: installare Wazuh dove manca
+
+### Aggiunto
+- «Installa Wazuh…» in «Agenti» (tavola approvata da Riccardo, «Sì, scrivila»). Le macchine senza Wazuh divise in tre: quelle che può fare IPAM, quelle a cui serve un comando (uno per sistema), gli esclusi. Una alla volta, in coda, e verde solo quando l'agente si è presentato al server: «installato» da solo non dice che funziona. Usa solo credenziali già verificate su quel computer, mai l'account del dominio, e non parte mai da sola.
+- Via SSH l'installazione da «Agenti» passa da `sudo` se l'utente non è root (la password va sullo stdin, non nella riga di comando) e ha 10 minuti invece di 2: scaricare il pacchetto ne può chiedere di più.
+
+### Corretto
+- Agenti: un'installazione di Wazuh, MeshCentral o GLPI via SSH non fa più risultare Chocolatey presente. Stanno nello stesso registro.
+- Script Linux di Wazuh: installa `curl` e `gnupg` se mancano, prima di usarli.
+
 ## 2026-12-16 — La pagina «Macchine» si chiama «Hypervisor» e sta sotto Apparati
 
 ### Modificato

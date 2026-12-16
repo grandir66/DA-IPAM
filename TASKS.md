@@ -8,7 +8,8 @@ Riccardo: «un asset deve rimanere tale»; «dovremmo valutare come installare l
 - [x] Righe dello stesso computer unite per identità (nome, seriale, schede di rete), non per indirizzo: `hosts/identita-computer.ts`.
 - [x] Giro che aggiorna e ripulisce ogni mezz'ora e di notte: `hosts/asset-unico.ts`.
 - [ ] Wazuh da «Agenti» (proposta, aspetta il sì): l'installazione c'è già, una macchina per volta, in Gestione patch (`/api/patch/install-wazuh` WinRM, `/api/patch/install-linux-ssh` SSH). Manca il comando dove si vede chi ne è senza, con scelta delle macchine e solo credenziali già verificate; per chi non ha credenziali (Mac, portatili, VM) il comando da incollare. Prima di allargarla: l'installatore Windows e macOS ha la versione fissa nel codice e va confrontata con quella del manager; nessun automatismo notturno (Chocolatey dell'11/11: allarme dell'MDR di un cliente).
-- [ ] Tavola «Installa Wazuh» da «Agenti» consegnata a Riccardo il 16/12 (8 oggetti), in attesa del sì. Gruppi: può farlo IPAM (solo credenziali `validated = 1`), serve un comando (uno per sistema), esclusi (il server di Wazuh). Verde solo quando l'agente si presenta al manager.
+- [x] «Installa Wazuh» da «Agenti» (tavola consegnata il 16/12, sì di Riccardo il 17/12): `agenti/installa-wazuh.ts` (gruppi, esiti), `installa-wazuh-coda.ts` (coda, attesa dell'agente), `/api/agenti/wazuh`. Prove in `agenti/__tests__/installa-wazuh.test.ts`.
+- [ ] Prima installazione vera da «Agenti»: la lancia Riccardo. Da guardare: `sudo` via SSH, tempo del pacchetto Windows, passaggio a «attivo in Wazuh».
 - [ ] Trovato il 16/12: `/api/patch/install-wazuh` e `install-linux-ssh` (Gestione patch) usano anche credenziali non verificate, e per WinRM l'account del dominio (`FONTI_PATCH` in `patch/credentials.ts`), contro la regola «solo `validated = 1`». La funzione nuova non deve ereditarlo.
 
 ## 2026-12-16 — Collector di traffico: buffer di pmacct troppo grande

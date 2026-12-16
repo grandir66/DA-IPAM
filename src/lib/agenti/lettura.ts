@@ -82,10 +82,11 @@ const FONTI: Record<IdAgente, { tabella: string; leggi: (db: Database.Database) 
   choco: {
     tabella: "patch_operations",
     leggi: (db) => {
+      // Wazuh, MeshCentral e GLPI via SSH stanno nello stesso registro ma non passano da Chocolatey: non dicono se c'è.
       // Un codice d'uscita vuol dire che il computer ha risposto; senza codice non ci si è arrivati, e non si sa.
       const righe = db.prepare(
         `SELECT host_id, action, status, exit_code, error_message, started_at FROM patch_operations
-         WHERE package_manager = 'choco' AND status NOT IN ('queued', 'running', 'cancelled') ORDER BY started_at DESC`,
+         WHERE package_manager = 'choco' AND COALESCE(package_id, '') NOT IN ('wazuh-agent', 'meshagent', 'glpi-agent') AND status NOT IN ('queued', 'running', 'cancelled') ORDER BY started_at DESC`,
       ).all() as Array<{ host_id: number; action: string; status: string; exit_code: number | null; error_message: string | null; started_at: string | null }>;
       const per = new Map<number, Segnale>();
       for (const r of righe) {

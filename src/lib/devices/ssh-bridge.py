@@ -127,6 +127,10 @@ def main() -> None:
             get_pty=False,
         )
         try:
+            if req.get("stdin"):
+                stdin.write(str(req["stdin"]))
+                stdin.flush()
+                stdin.channel.shutdown_write()
             stdin.close()
         except Exception:
             pass

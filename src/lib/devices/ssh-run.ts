@@ -36,6 +36,10 @@ export interface SshRunOptions {
   password: string;
   command: string;
   timeoutSec?: number;
+  /** Tetto del ponte, se i 2 minuti di serie non bastano (un'installazione). */
+  limiteMs?: number;
+  /** Testo per lo stdin del comando (la password per `sudo -S`): mai nella riga di comando. */
+  stdin?: string;
 }
 
 /**
@@ -58,13 +62,14 @@ export function runSshCommand(opts: SshRunOptions): Promise<SshRunResult> {
       password: opts.password,
       command: opts.command,
       timeout_sec: timeoutSec,
+      ...(opts.stdin !== undefined ? { stdin: opts.stdin } : {}),
     });
 
     const child = execFile(
       pythonBin,
       [BRIDGE_SCRIPT],
       {
-        timeout: Math.min(HARD_TIMEOUT_MS, (timeoutSec + 10) * 1000),
+        timeout: Math.min(opts.limiteMs ?? HARD_TIMEOUT_MS, (timeoutSec + 10) * 1000),
         maxBuffer: 10 * 1024 * 1024,
         encoding: "utf-8",
       },

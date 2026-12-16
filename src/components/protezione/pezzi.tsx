@@ -12,6 +12,8 @@ const TONI = {
   pieno: "border-foreground bg-foreground text-background",
   /** Giallo pieno con testo navy: attenzione. */
   avviso: "border-[#C9A800] bg-[#FFD400] text-[#0D2537]",
+  /** Verde scuro pieno: accertato che funziona. */
+  ok: "border-[#1F7A4D] bg-[#1F7A4D] text-white",
   /** Solo bordo: chiuso, spento, a posto. */
   vuoto: "border-foreground/50 bg-card text-foreground",
 } as const;

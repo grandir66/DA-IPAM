@@ -46,6 +46,9 @@ export const FONTI_PATCH: readonly ResolvedCredentialSource[] = Object.freeze([
   "ad_fallback",
 ] as const);
 
+/** `soloVerificate`: niente credenziali mai provate su quell'host e niente account del dominio (Riccardo, 10/11 e 17/12/2026). */
+type OpzioniPatch = Pick<OpzioniMotore, "registra"> & { soloVerificate?: boolean };
+
 type HostPatch = { ip: string | null; network_id: number };
 
 function leggiHost(db: Database, hostId: number): HostPatch | undefined {
@@ -56,13 +59,13 @@ function sceltaPatch(
   db: Database,
   hostId: number,
   protocol: "winrm" | "ssh",
-  opts: Pick<OpzioniMotore, "registra">
+  opts: OpzioniPatch
 ): SceltaSegreto {
   const h = leggiHost(db, hostId);
   if (!h) return { ok: false, motivo: `L'host #${hostId} non esiste` };
   const s = scegliSegretoHostDb(db, { hostId, ip: h.ip ?? undefined, networkId: h.network_id }, protocol, {
-    fonti: FONTI_PATCH,
-    conAdFallback: protocol === "winrm",
+    fonti: opts.soloVerificate ? ["host_validated"] : FONTI_PATCH,
+    conAdFallback: protocol === "winrm" && !opts.soloVerificate,
     registra: opts.registra,
   });
   // Per l'SSH passa anche la chiave: chi la riceve (caricaSshPerHost) dice se il suo percorso la usa.
@@ -76,12 +79,12 @@ function sceltaPatch(
  * La scelta WinRM delle patch per un host, col candidato e la sua fonte. La
  * usano `loadWinrmCredentialsForHost` e la fotografia (con `registra: false`).
  */
-export function sceltaWinrmPatchDb(db: Database, hostId: number, opts: Pick<OpzioniMotore, "registra"> = {}): SceltaSegreto {
+export function sceltaWinrmPatchDb(db: Database, hostId: number, opts: OpzioniPatch = {}): SceltaSegreto {
   return sceltaPatch(db, hostId, "winrm", opts);
 }
 
 /** Come `sceltaWinrmPatchDb`, per l'SSH del terminale e dell'installazione su Linux/macOS. */
-export function sceltaSshPatchDb(db: Database, hostId: number, opts: Pick<OpzioniMotore, "registra"> = {}): SceltaSegreto {
+export function sceltaSshPatchDb(db: Database, hostId: number, opts: OpzioniPatch = {}): SceltaSegreto {
   return sceltaPatch(db, hostId, "ssh", opts);
 }
 
@@ -97,7 +100,8 @@ function utenteDi(s: SceltaSegreto): { username: string; password: string; port:
  */
 export function loadWinrmCredentialsForHost(
   db: Database,
-  hostId: number
+  hostId: number,
+  opts: OpzioniPatch = {}
 ): WinrmCredentialsResolved | null {
   const h = leggiHost(db, hostId);
   if (!h) return null;
@@ -105,7 +109,7 @@ export function loadWinrmCredentialsForHost(
     console.error(`[patch/credentials] Host ${hostId} senza IP, impossibile WinRM`);
     return null;
   }
-  const s = sceltaWinrmPatchDb(db, hostId);
+  const s = sceltaWinrmPatchDb(db, hostId, opts);
   const c = utenteDi(s);
   if (!c) {
     console.warn(`[patch/credentials] Nessuna credenziale WinRM per l'host ${hostId}: ${s.ok ? "forma non valida" : s.motivo}`);
@@ -146,11 +150,11 @@ export type EsitoSshHost = { ok: true; creds: SshCredentialsResolved } | { ok: f
  * credenziale, o se la voce scelta è a chiave e `percorso` non la usa (D6;
  * `percorso` comincia con la preposizione: «dal terminale SSH»).
  */
-export function caricaSshPerHost(db: Database, hostId: number, percorso: string): EsitoSshHost {
+export function caricaSshPerHost(db: Database, hostId: number, percorso: string, opts: OpzioniPatch = {}): EsitoSshHost {
   const h = leggiHost(db, hostId);
   if (!h) return { ok: false, motivo: `L'host #${hostId} non esiste` };
   if (!h.ip) return { ok: false, motivo: `L'host #${hostId} non ha un indirizzo IP` };
-  const s = sceltaSshPatchDb(db, hostId);
+  const s = sceltaSshPatchDb(db, hostId, opts);
   if (!s.ok) return s;
   if (s.segreto.forma === "chiave_ssh") return { ok: false, motivo: chiaveNonSupportata(percorso, nomeVoceDb(db, s.candidato.credential_id)) };
   const c = utenteDi(s);

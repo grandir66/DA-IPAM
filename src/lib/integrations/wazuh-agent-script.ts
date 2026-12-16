@@ -94,6 +94,7 @@ if [ "$(id -u)" -ne 0 ]; then echo "Esegui come root/sudo"; exit 1; fi
 MGR='${mgr}'
 ${hostsFix}if command -v apt-get >/dev/null 2>&1; then
   echo ">>> APT"
+  if ! command -v curl >/dev/null 2>&1 || ! command -v gpg >/dev/null 2>&1; then apt-get update && apt-get install -y curl gnupg; fi
   curl -s https://packages.wazuh.com/key/GPG-KEY-WAZUH | gpg --no-default-keyring --keyring gnupg-ring:/usr/share/keyrings/wazuh.gpg --import
   chmod 644 /usr/share/keyrings/wazuh.gpg
   echo "deb [signed-by=/usr/share/keyrings/wazuh.gpg] https://packages.wazuh.com/4.x/apt/ stable main" > /etc/apt/sources.list.d/wazuh.list
@@ -138,4 +139,13 @@ systemctl enable wazuh-agent 2>/dev/null || true
 systemctl start wazuh-agent 2>/dev/null || service wazuh-agent start 2>/dev/null || true
 echo ">>> OK — Wazuh agent installato, manager $MGR. Comparira' in da-wazuh entro ~1 min."
 `;
+}
+
+/**
+ * Lo script da incollare in un terminale: passa da un file, così un errore non chiude la finestra di chi lo lancia e niente
+ * legge dallo stdin il resto dello script. Da root non chiede sudo (su Proxmox e Debian spesso non c'è).
+ */
+export function comandoDaIncollare(platform: WazuhAgentPlatform, script: string): string {
+  if (platform === "windows") return `& {\n${script.trimEnd()}\n}\n`;
+  return `F=$(mktemp) && cat > "$F" <<'FINE_WAZUH'\n${script.trimEnd()}\nFINE_WAZUH\nif [ "$(id -u)" -eq 0 ]; then sh "$F"; else sudo sh "$F"; fi; rm -f "$F"\n`;
 }

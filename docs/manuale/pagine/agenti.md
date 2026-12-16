@@ -1,8 +1,8 @@
 ---
 percorso: /agenti
 titolo: Agenti — chi non ha le parti di base
-versione: 0.9.1582
-aggiornata: 2026-12-16
+versione: 0.9.1603
+aggiornata: 2026-12-17
 ---
 
 ## A cosa serve
@@ -29,7 +29,20 @@ In fondo, **Agenti senza un computer in IPAM**: l'agente c'è, ma nessun compute
 L'indirizzo e il MAC non contano, perché cambiano con Wi-Fi, cavo, dock e VPN. Solo per le macchine virtuali vale anche la
 scheda di rete virtuale. Un agente registrato due volte (PC rinominato o reinstallato) conta una volta: la registrazione viva.
 
-La pagina legge solo dati che IPAM ha già: non si collega ai computer e non installa niente. Un agente di cui l'installazione non riceve dati non ha colonna.
+Aprendola, la pagina legge solo dati che IPAM ha già: non si collega ai computer. L'unica cosa che installa è Wazuh, quando lo chiedi tu. Un agente di cui l'installazione non riceve dati non ha colonna.
+
+## Installare Wazuh
+
+Pulsante **Installa Wazuh…**, in alto a destra nella tabella. Le macchine senza Wazuh sono divise in tre gruppi:
+
+- **Può farlo IPAM**: c'è una credenziale WinRM (Windows) o SSH (Linux, Mac) **già verificata** su quel computer. Spunta e premi **Installa su N computer**. IPAM non prova altre password e non usa l'account del dominio. Chi non si vede da più di 7 giorni non è spuntato.
+- **Serve un comando**: uno per sistema, uguale per tutte le macchine. **Copia comando** e incollalo nel terminale (su Windows, PowerShell aperto come amministratore); **Scarica** dà lo stesso script in un file.
+- **Esclusi**: il server di Wazuh.
+
+Le macchine si fanno una alla volta e la finestra si può chiudere. L'esito è **✓ attivo in Wazuh** solo quando l'agente si è presentato al server. **◐ installato, non si è ancora sentito** diventa **✕ non arriva a Wazuh** dopo 10 minuti: di solito il computer non raggiunge il server sulle porte 1514 e 1515. Se non è riuscito c'è il motivo, con **Riprova** e **Registro**. Un utente SSH che non è root passa da `sudo`.
+
+Niente parte da solo. Se DA-IPAM si riavvia durante un'installazione, le macchine in coda risultano non riuscite: premi **Riprova**.
+Un Wazuh **fermo** non è fra questi: è già installato, va riavviato sul computer.
 
 ## Un computer, una riga
 

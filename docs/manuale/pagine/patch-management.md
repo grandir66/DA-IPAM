@@ -49,7 +49,7 @@ Dicono a parole cosa funziona e cosa no.
 | **IP**, **Sistema** | L'indirizzo e la versione di Windows (passa il mouse per leggerla intera). |
 | **Programmi** | Quanti programmi ha l'elenco. |
 | **Critiche**, **Alte**, **Medie**, **Basse** | Le CVE, una colonna per gravità. Un clic sull'intestazione ordina per quella colonna (la freccia ▼ dice qual è). |
-| **Accesso** | **✓ entra** se DA-IPAM ha una credenziale Windows provata per quel computer, **▲ non entra** se no. |
+| **Accesso** | **✓ entra** se DA-IPAM ha una credenziale Windows provata per quel computer, **▲ non entra** se no. L'account del dominio da solo non basta: va verificato su quel computer. |
 | **Programmi letti** | Da quanto tempo è stato letto l'elenco dei programmi, dalla scansione o dall'agente Wazuh. **▲ N giorni fa** oltre i 30 giorni. |
 | **Chocolatey** | L'ultima verifica di Chocolatey su quel computer: **✓ pronto**, **▲ verifica fallita**, **● mai verificato**. |
 

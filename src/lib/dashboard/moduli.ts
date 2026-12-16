@@ -150,7 +150,7 @@ export async function numeriModuli(
   if (accesi.has("patch_management")) {
     out["mod-aggiornamenti"] = prova("Aggiornamenti", () => dentro(() => {
       const d = db();
-      const r = riepilogoPatchDb(d, hostConCredenzialeWinrmDb(d));
+      const r = riepilogoPatchDb(d, hostConCredenzialeWinrmDb(d, { soloVerificate: true }));
       return {
         numeri: [
           { etichetta: "computer seguiti", valore: r.computer },

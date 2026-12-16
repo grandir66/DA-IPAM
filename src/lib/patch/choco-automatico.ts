@@ -12,9 +12,9 @@
  *    con credenziale WinRM che non hanno Chocolatey o hanno un tentativo fallito.
  *
  * Regole:
- * - «Windows» = `hosts.os_family` Windows; «credenziale WinRM» = la regola del
- *   loader delle patch (`hostConCredenzialeWinrmDb`), compreso l'account WinRM
- *   dell'integrazione AD;
+ * - «Windows» = `hosts.os_family` Windows; «credenziale WinRM» = una già
+ *   verificata su quell'host (`hostConCredenzialeWinrmDb`, `soloVerificate`): il
+ *   giro non prova l'account del dominio dove nessuno l'ha provato (10/11/2026);
  * - già installato (ultimo probe riuscito senza CHOCO_MISSING, o ultimo
  *   bootstrap riuscito) → non si tocca;
  * - mai due operazioni insieme sullo stesso host: si salta se nello storico ce
@@ -80,7 +80,7 @@ export interface StatoHostChoco {
  * (niente N+1). `hostIds` = solo quelli; null = tutti.
  */
 export function statoChocoHostDb(db: Database, hostIds: readonly number[] | null): StatoHostChoco[] {
-  const conWinrm = hostConCredenzialeWinrmDb(db);
+  const conWinrm = hostConCredenzialeWinrmDb(db, { soloVerificate: true });
   const righe = db
     .prepare(
       `SELECT h.id AS host_id,

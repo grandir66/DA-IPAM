@@ -224,7 +224,7 @@ export default function AggiornamentiPerComputerPage() {
           <RiquadroTestata titolo="Computer Windows seguiti" grande={riepilogo ? conta(riepilogo.computer, "computer", "computer") : "—"}>
             {riepilogo && riepilogo.computer > 0 && (riepilogo.senzaAccesso === 0
               ? <span className={SEGNO_OK}>✓ IPAM entra in tutti con l&apos;accesso Windows (WinRM)</span>
-              : <span className={SEGNO_ATTENZIONE}>▲ in {riepilogo.senzaAccesso} IPAM non entra: manca l&apos;accesso Windows</span>)}
+              : <span className={SEGNO_ATTENZIONE}>▲ in {riepilogo.senzaAccesso} IPAM non entra: manca un accesso Windows verificato</span>)}
             {riepilogo && riepilogo.computer === 0 && <span className="text-muted-foreground">Nessun computer Windows ha ancora un elenco dei programmi.</span>}
           </RiquadroTestata>
           <RiquadroTestata
@@ -383,7 +383,7 @@ export default function AggiornamentiPerComputerPage() {
                     <TableCell className="text-right"><NumeroGravita n={c.cveMedium} gravita="medium" /></TableCell>
                     <TableCell className="text-right"><NumeroGravita n={c.cveLow} gravita="low" /></TableCell>
                     <TableCell className="text-[13px]">
-                      {c.winrmValidated ? <span>✓ entra</span> : <span className={SEGNO_ATTENZIONE}>▲ non entra</span>}
+                      {c.winrmValidated ? <span>✓ entra</span> : <span className={SEGNO_ATTENZIONE} title="Nessuna credenziale Windows verificata su questo computer">▲ non entra</span>}
                     </TableCell>
                     <TableCell className="text-[13px]">
                       {giorni === null

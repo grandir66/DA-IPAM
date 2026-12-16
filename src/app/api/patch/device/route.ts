@@ -98,7 +98,7 @@ export async function GET(request: Request) {
     // Le somme della testata: una richiesta a parte, senza l'elenco.
     if (searchParams.get("riepilogo") === "1") {
       try {
-        return NextResponse.json(riepilogoPatchDb(db, hostConCredenzialeWinrmDb(db)), { headers: NO_CACHE_HEADERS });
+        return NextResponse.json(riepilogoPatchDb(db, hostConCredenzialeWinrmDb(db, { soloVerificate: true })), { headers: NO_CACHE_HEADERS });
       } catch (error) {
         console.error("[patch/device GET] errore riepilogo:", error);
         return NextResponse.json({ error: "Errore nel calcolo del riepilogo" }, { status: 500 });
@@ -216,7 +216,7 @@ export async function GET(request: Request) {
         .prepare(sql)
         .all(search, like, severity, severity, severity, severity, limit, offset) as DeviceListRow[];
 
-      const conWinrm = hostConCredenzialeWinrmDb(db);
+      const conWinrm = hostConCredenzialeWinrmDb(db, { soloVerificate: true });
       const items = rows.map((r) => ({
         hostId: r.host_id,
         ip: r.ip,

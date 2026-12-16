@@ -31,7 +31,7 @@ type Scelta =
   | { ok: false; motivo: string };
 type Nuove = {
   sceltaWinrmPatchDb: (dbh: Database.Database, hostId: number, opts?: { registra?: boolean }) => Scelta;
-  hostConCredenzialeWinrmDb: (dbh: Database.Database) => Set<number>;
+  hostConCredenzialeWinrmDb: (dbh: Database.Database, opts?: { soloVerificate?: boolean }) => Set<number>;
 };
 const nuove = patch as unknown as Nuove;
 const { loadWinrmCredentialsForHost, caricaSshPerHost } = patch;
@@ -191,5 +191,27 @@ describe("hostConCredenzialeWinrmDb: le pagine patch con la regola del loader", 
     assert.ok(!conAd.includes(adInFermo), "l'host con la riga dell'account AD in fermo resta fuori");
     assert.ok(conAd.includes(inFermo) && conAd.includes(tipoSbagliato), "gli altri arrivano al ripiego AD");
     assert.deepEqual(ordina(nuove.hostConCredenzialeWinrmDb(db)), conAd);
+  });
+
+  it("soloVerificate: conta la voce nel vault di DA-Link, non l'account del dominio né la riga mai provata", () => {
+    const colonne = (db.prepare("PRAGMA table_info(credentials)").all() as Array<{ name: string }>).map((c) => c.name);
+    if (!colonne.includes("credential_ref")) db.exec("ALTER TABLE credentials ADD COLUMN credential_ref TEXT");
+    const nelVault = voce("W nel vault", "windows", null, null);
+    db.prepare("UPDATE credentials SET credential_ref = 'clienti/X/win' WHERE id = ?").run(nelVault);
+    const provata = host("10.9.0.40");
+    riga(provata, nelVault, "winrm", 5985, 1, 0);
+    const nonProvata = host("10.9.0.41");
+    riga(nonProvata, nelVault, "winrm", 5985, 0, 0);
+    host("10.9.0.42"); // solo l'account del dominio
+    ad("ad1", nelVault);
+    const prima = process.env.DA_VAULT_DALINK;
+    try {
+      process.env.DA_VAULT_DALINK = "1";
+      assert.deepEqual([...nuove.hostConCredenzialeWinrmDb(db, { soloVerificate: true })], [provata]);
+      assert.equal(nuove.hostConCredenzialeWinrmDb(db).size, 3, "la regola larga del loader resta com'era");
+    } finally {
+      if (prima === undefined) delete process.env.DA_VAULT_DALINK;
+      else process.env.DA_VAULT_DALINK = prima;
+    }
   });
 });

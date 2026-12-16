@@ -319,7 +319,7 @@ export async function GET(
           return a.cveId.localeCompare(b.cveId);
         });
 
-      const conWinrm = hostConCredenzialeWinrmDb(db);
+      const conWinrm = hostConCredenzialeWinrmDb(db, { soloVerificate: true });
       const hosts = hostRows.map((r) => ({
         hostId: r.host_id,
         hostname: r.hostname,

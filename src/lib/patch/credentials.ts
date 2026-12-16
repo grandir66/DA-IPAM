@@ -36,6 +36,7 @@ import {
 } from "@/lib/credentials/resolve";
 import { DEFAULT_PORTS } from "@/lib/credentials/porte";
 import { tipiPerProtocollo } from "@/lib/credentials/tipi";
+import { vaultRemotoAcceso } from "@/lib/vault/stato";
 import { chiaveNonSupportata, nomeVoceDb } from "@/lib/credentials/segreti";
 import type { WinrmCredentialsResolved } from "./types";
 
@@ -173,13 +174,20 @@ export function caricaSshPerHost(db: Database, hostId: number, percorso: string,
  *   quella voce alla 5985.
  * Solo host con un IP. Che il segreto si decifri lo scopre il loader, non la
  * query.
+ *
+ * Sull'hub col vault di DA-Link una voce con `credential_ref` ha utente e password là e le colonne vuote: vale lo
+ * stesso (17/12/2026: 18 computer su 18 risultavano «non entra»).
+ *
+ * `soloVerificate`: solo le righe provate su quell'host, senza l'account del dominio. È ciò che le pagine chiamano
+ * «entra», e ciò su cui parte Chocolatey da solo.
  */
-export function hostConCredenzialeWinrmDb(db: Database): Set<number> {
+export function hostConCredenzialeWinrmDb(db: Database, opts: { soloVerificate?: boolean } = {}): Set<number> {
   const tipi = tipiPerProtocollo("winrm");
   const inTipi = tipi.map(() => "?").join(",");
   const adesso = new Date().toISOString();
+  const nelVault = (a: string): string => (vaultRemotoAcceso() ? ` OR COALESCE(${a}.credential_ref, '') != ''` : "");
   const voceBuona = (a: string): string =>
-    `${a}.credential_type IN (${inTipi}) AND COALESCE(${a}.encrypted_username, '') != '' AND COALESCE(${a}.encrypted_password, '') != ''`;
+    `${a}.credential_type IN (${inTipi}) AND ((COALESCE(${a}.encrypted_username, '') != '' AND COALESCE(${a}.encrypted_password, '') != '')${nelVault(a)})`;
   const righe = db
     .prepare(
       `WITH ad AS (
@@ -189,14 +197,14 @@ export function hostConCredenzialeWinrmDb(db: Database): Set<number> {
           WHERE ai.id = (SELECT a2.id FROM ad_integrations a2
                           WHERE a2.enabled = 1 AND a2.winrm_credential_id IS NOT NULL
                           ORDER BY a2.id ASC LIMIT 1)
-            AND ${voceBuona("c")}
+            AND ${voceBuona("c")}${opts.soloVerificate ? " AND 0" : ""}
        )
        SELECT h.id FROM hosts h
         WHERE COALESCE(h.ip, '') != ''
           AND (
             EXISTS (SELECT 1 FROM host_credentials hc
                       JOIN credentials c ON c.id = hc.credential_id
-                     WHERE hc.host_id = h.id AND hc.protocol_type = 'winrm'
+                     WHERE hc.host_id = h.id AND hc.protocol_type = 'winrm'${opts.soloVerificate ? " AND hc.validated = 1" : ""}
                        AND (hc.backoff_until IS NULL OR hc.backoff_until <= ?)
                        AND ${voceBuona("c")})
             OR EXISTS (SELECT 1 FROM ad

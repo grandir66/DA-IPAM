@@ -153,7 +153,7 @@ async function calcolaSchermo(codice: string): Promise<SchermoVetrina> {
         occupazione: dash ? prova("occupazione delle reti", () => retiPerOccupazione(dash!.networks)) : null,
         aggiornamenti: accesi.has("patch_management")
           ? prova("Aggiornamenti", () => {
-              const r = riepilogoPatchDb(db, hostConCredenzialeWinrmDb(db));
+              const r = riepilogoPatchDb(db, hostConCredenzialeWinrmDb(db, { soloVerificate: true }));
               return { computer: r.computer, senzaAccesso: r.senzaAccesso, fallite7g: r.fallite7g };
             })
           : null,

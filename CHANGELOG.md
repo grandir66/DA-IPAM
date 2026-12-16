@@ -6,6 +6,12 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-17 — Gestione patch: la colonna «Accesso»
+
+### Corretto
+- «Accesso» diceva «non entra» su tutti i computer dell'hub: la query cercava utente e password nelle colonne di IPAM, ma da quando le credenziali stanno nel vault di DA-Link quelle colonne sono vuote. Con «non entra» restavano spenti anche i pulsanti di aggiornamento.
+- «Entra» vale solo per una credenziale verificata su quel computer, come dice la guida. Prima bastava l'account del dominio, mai provato lì. Vale anche per il giro automatico di Chocolatey.
+
 ## 2026-12-17 — Agenti: installare Wazuh dove manca
 
 ### Aggiunto

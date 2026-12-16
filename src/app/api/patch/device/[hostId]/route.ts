@@ -350,7 +350,7 @@ export async function GET(
           customName: header.custom_name,
           osInfo: header.os_info,
           osFamily: header.os_family,
-          winrmValidated: hostConCredenzialeWinrmDb(db).has(header.id),
+          winrmValidated: hostConCredenzialeWinrmDb(db, { soloVerificate: true }).has(header.id),
           lastProbeStatus: header.last_probe_status,
           lastProbeAt: header.last_probe_at,
           lastScanId,

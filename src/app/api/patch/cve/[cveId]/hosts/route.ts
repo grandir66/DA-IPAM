@@ -129,7 +129,7 @@ export async function GET(
 
       const rows = db.prepare(sql).all(cveId, cveId) as HostRow[];
 
-      const conWinrm = hostConCredenzialeWinrmDb(db);
+      const conWinrm = hostConCredenzialeWinrmDb(db, { soloVerificate: true });
       const items = rows.map((r) => ({
         hostId: r.host_id,
         ip: r.ip,

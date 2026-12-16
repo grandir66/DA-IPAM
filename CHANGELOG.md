@@ -14,6 +14,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 ### Corretto
 - Active Directory: l'account è collegato al computer, non a un suo indirizzo. Riccardo: «il collegamento deve essere con l'oggetto, né con l'IP neppure col MAC address, che potrebbe cambiare al cambiare del tipo di rete: Wi-Fi, cablata, docking, VPN». Decide solo il nome; l'account sta su tutte le righe del computer (tabella `ad_computer_host`) e Discovery, rete, scheda, riconoscimento, account fermi e inventario per Vulcan lo leggono da lì. Prima un account cancellato restava sull'indirizzo di allora e dava a un altro PC il suo sistema operativo. Un nome scritto da AD non si conferma da sé, e AD non riscrive più il nome dell'host. I collegamenti si rifanno a ogni lettura di AD e a ogni scansione. Regole in `lib/ad/collegamenti.ts`. Nessuna riga di AD si cancella.
+- Lettura di AD: i collegamenti non si azzerano più mentre è in corso (e, se si interrompeva a metà, fino alla scansione dopo).
 - Utente abituale dalla descrizione di AD: non si ripiega più sull'indirizzo scritto nella descrizione.
 - Un account di AD senza nome DNS poteva finire sul primo host con un DNS qualsiasi.
 - Discovery, scheda dell'apparato e pagina della rete: lo stesso sistema operativo di «Agenti», con «≈» dove è dedotto; il dato grezzo della scansione resta nel suggerimento del mouse in Discovery. `os_info` non si riscrive, perché la classificazione lo usa.

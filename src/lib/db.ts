@@ -6473,7 +6473,7 @@ export function upsertAdComputer(integrationId: number, input: {
       operating_system_version = excluded.operating_system_version,
       last_logon_at = excluded.last_logon_at,
       enabled = excluded.enabled,
-      host_id = excluded.host_id,
+      host_id = COALESCE(excluded.host_id, ad_computers.host_id),
       ip_address = excluded.ip_address,
       ou = excluded.ou,
       raw_data = excluded.raw_data,

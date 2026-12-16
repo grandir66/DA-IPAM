@@ -6,8 +6,9 @@
  * sua lettura in `FONTI` (`lettura.ts`): colonna, riquadro, filtro e CSV vengono da soli.
  */
 import { nomeCorto } from "@/lib/integrations/eset-abbina";
+import { sistemaDi, type Famiglia } from "./sistema";
 
-export type Famiglia = "windows" | "linux" | "macos";
+export type { Famiglia };
 export type IdAgente = "wazuh" | "eset" | "glpi" | "choco" | "mesh";
 
 export interface Agente {
@@ -55,8 +56,10 @@ export interface HostComputer {
   mac: string | null;
   nomi: readonly (string | null)[];
   classificazione: string | null;
+  /** Ciò che ha scritto la scansione, e ciò che IPAM ha concluso incrociando le fonti (0-100). */
   sistema: string | null;
-  famiglia: string | null;
+  attribuito?: string | null;
+  certezza?: number | null;
   visto: string | null;
 }
 
@@ -75,6 +78,9 @@ export interface Computer {
   ip: string;
   sistema: string | null;
   famiglia: Famiglia | null;
+  /** Nessuno ha letto il sistema: viene dal nome o dalla rete. */
+  sistemaDedotto: boolean;
+  sistemaFonte: string | null;
   tipo: "client" | "server" | "vm";
   agenti: Partial<Record<IdAgente, StatoAgente>>;
   /** La data più recente fra la rete e gli agenti, e chi l'ha data. */
@@ -111,17 +117,8 @@ const nomeUtile = (n: string | null): string | null => {
   return c && !NOME_GENERICO.test(c) ? c : null;
 };
 
-export function famigliaDi(testo: string | null): Famiglia | null {
-  const t = (testo ?? "").toLowerCase();
-  if (/macos|mac os|darwin|os x/.test(t)) return "macos";
-  if (/windows/.test(t)) return "windows";
-  if (/linux|ubuntu|debian|centos|red hat|rhel|rocky|alma|fedora|suse|proxmox/.test(t)) return "linux";
-  return null;
-}
-
 function tipoDi(classe: string | null, sistema: string | null, famiglia: Famiglia | null): Computer["tipo"] {
   const s = (sistema ?? "").toLowerCase();
-  // «Windows 7 / Server 2008» è un'ipotesi della scansione, non un server.
   if (/windows (7|8|10|11)\b/.test(s)) return "client";
   if (/server/.test(s) || classe === "server" || classe === "hypervisor") return "server";
   if (classe === "workstation" || classe === "notebook" || famiglia === "macos") return "client";
@@ -186,9 +183,11 @@ export function componi(host: readonly HostComputer[], segnali: readonly Segnale
     const classe = g.host.map((h) => h.classificazione).find((c) => c && CLASSI.has(c)) ?? null;
     if (!classe && presenti.length === 0) continue;
     const recenti = [...presenti].sort((x, y) => (ms(y.visto) ?? 0) - (ms(x.visto) ?? 0));
-    // Il sistema detto dall'agente vale più dell'ipotesi della scansione.
-    const sistema = recenti.map((s) => s.sistema).find((x) => famigliaDi(x)) ?? g.host.map((h) => h.sistema).find((x) => famigliaDi(x)) ?? g.host.map((h) => h.sistema).find((x) => x) ?? null;
-    const famiglia = famigliaDi(sistema) ?? g.host.map((h) => famigliaDi(h.famiglia)).find((x) => x) ?? null;
+    const os = sistemaDi(
+      recenti.filter((s) => s.agente !== "choco").map((s) => ({ testo: s.sistema, recente: adesso - (ms(s.visto) ?? 0) <= GIORNI_VISTI * GIORNO })),
+      g.host.map((h) => ({ info: h.sistema, attribuito: h.attribuito ?? null, certezza: h.certezza ?? null, nomi: h.nomi })),
+    );
+    const { nome: sistema, famiglia } = os;
     const agenti: Computer["agenti"] = {};
     let mancanti = 0;
     for (const a of AGENTI) {
@@ -204,7 +203,7 @@ export function componi(host: readonly HostComputer[], segnali: readonly Segnale
     const ultimo = date.filter(([d]) => ms(d) !== null).sort((x, y) => ms(y[0])! - ms(x[0])!)[0] ?? [null, null];
     const nome = primo.nomi.map(nomeCorto).find((n) => n) ?? recenti.map((s) => nomeCorto(s.nome)).find((n) => n) ?? primo.ip;
     computer.push({
-      hostId: primo.id, hostIds: g.host.map((h) => h.id), nome, ip: primo.ip, sistema, famiglia,
+      hostId: primo.id, hostIds: g.host.map((h) => h.id), nome, ip: primo.ip, sistema, famiglia, sistemaDedotto: os.dedotto, sistemaFonte: os.fonte,
       tipo: tipoDi(classe, sistema, famiglia), agenti, visto: ultimo[0], vistoDa: ultimo[1], mancanti,
     });
   }
@@ -213,7 +212,7 @@ export function componi(host: readonly HostComputer[], segnali: readonly Segnale
   return { computer, orfani, letti };
 }
 
-export interface Filtri { tipo: string; os: string; manca: string; q: string; tutti: boolean }
+export interface Filtri { tipo: string; os: string; manca: string; q: string; tutti: boolean; ord?: string; giu?: boolean }
 
 /** I computer sentiti nel periodo: la base dei riquadri e della tabella. */
 export function nelPeriodo(c: readonly Computer[], tutti: boolean, adesso: number): Computer[] {
@@ -261,4 +260,39 @@ export function statoTesto(s: StatoAgente | undefined): string {
     case "ignoto": return `non si sa: ${s.motivo}`;
     case "non_atteso": return s.motivo;
   }
+}
+
+/** Le colonne che si ordinano con un clic sull'intestazione, oltre agli agenti. */
+export const COLONNE_ORDINE: readonly string[] = ["nome", "sistema", "tipo", "utente", "visto", ...AGENTI.map((a) => a.id)];
+
+/** Prima i problemi: manca, fermo da più tempo, non si sa, attivo, non richiesto. */
+function pesoStato(s: StatoAgente | undefined): number {
+  switch (s?.stato) {
+    case "manca": return 0;
+    case "fermo": return 2 - Math.min(s.giorni ?? 9999, 9999) / 10_000;
+    case "ignoto": return 3;
+    case "attivo": return 4;
+    default: return 5;
+  }
+}
+
+/** Ordine per colonna. Chi non ha il valore resta in fondo in tutti e due i versi. */
+export function ordina(c: readonly Computer[], ord: string, giu: boolean, utente: (x: Computer) => string | null): Computer[] {
+  if (!COLONNE_ORDINE.includes(ord)) return [...c];
+  const verso = giu ? -1 : 1;
+  const valore = (x: Computer): string | number | null => {
+    switch (ord) {
+      case "nome": return x.nome;
+      case "sistema": return x.sistema;
+      case "tipo": return x.tipo;
+      case "utente": return utente(x);
+      case "visto": return ms(x.visto);
+      default: return pesoStato(x.agenti[ord as IdAgente]);
+    }
+  };
+  return c.map((x) => ({ x, v: valore(x) })).sort((a, b) => {
+    if (a.v === null || b.v === null) return a.v === b.v ? 0 : a.v === null ? 1 : -1;
+    const d = typeof a.v === "number" && typeof b.v === "number" ? a.v - b.v : String(a.v).localeCompare(String(b.v), "it", { numeric: true, sensitivity: "base" });
+    return d * verso || a.x.nome.localeCompare(b.x.nome, "it", { numeric: true });
+  }).map((r) => r.x);
 }

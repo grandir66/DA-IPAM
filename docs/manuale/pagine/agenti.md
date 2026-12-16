@@ -17,6 +17,8 @@ Elenca client e server, di qualunque sistema, con l'utente, gli agenti installat
 - **✕ manca**: nessuna traccia di quell'agente per questo computer.
 - **? …**: non si sa, col motivo. Succede con Chocolatey quando il computer non risponde a WinRM o non è mai stato provato.
 - **– non richiesto**: su quel sistema la mancanza non si segnala. Wazuh e GLPI si pretendono ovunque, ESET e Chocolatey su Windows, MeshCentral mai.
+- **Sistema**: vale nell'ordine un agente sentito di recente, ciò che IPAM ha accertato (Active Directory, WinRM, SSH), un agente fermo, la scansione. Col segno **≈** il sistema è dedotto dal nome o dalla rete: nessuno l'ha letto. Fermandosi col mouse si vede da dove viene.
+- **Intestazioni**: restano ferme mentre si scorre. Un clic ordina per quella colonna, il secondo inverte, il terzo torna all'ordine di partenza. Sulle colonne degli agenti vengono prima le mancanze, poi i fermi.
 - **Utente**: quello assegnato o abituale di Apparati; se non c'è, l'account con più accessi negli ultimi 30 giorni.
 - **Visto**: la data più recente fra la rete e gli agenti, con chi l'ha data. Un portatile fuori ufficio resta così visibile.
 - **Anche non visti da 30 giorni**: di serie la pagina li lascia fuori.

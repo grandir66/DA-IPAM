@@ -7,9 +7,11 @@ import { RiquadroTestata } from "@/components/shared/riquadro-testata";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Segno, SoloAdmin } from "@/components/protezione/pezzi";
 import { eAdmin } from "@/lib/permessi/ruolo";
-import { AGENTI, GIORNI_FERMO, GIORNI_VISTI, conti, filtra, ms, nelPeriodo, type Copertura, type StatoAgente } from "@/lib/agenti/copertura";
-import { indirizzo, leggiFiltri } from "@/lib/agenti/filtri";
+import { AGENTI, GIORNI_FERMO, GIORNI_VISTI, conti, filtra, ms, nelPeriodo, ordina, type Computer, type Copertura, type StatoAgente } from "@/lib/agenti/copertura";
+import { indirizzo, leggiFiltri, prossimoOrdine } from "@/lib/agenti/filtri";
 import { leggiCopertura, leggiUtenti, type Utente } from "@/lib/agenti/lettura";
+import { nomeSistema } from "@/lib/agenti/sistema";
+import { Testata } from "./testata";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Agenti — DA-IPAM" };
@@ -55,11 +57,13 @@ export default async function AgentiPage({ searchParams }: { searchParams: Promi
   if (!c) return <Vuoto titolo="Agenti non letti" testo="La lettura dal database non è riuscita: vedi il registro del servizio." />;
 
   const base = nelPeriodo(c.computer, f.tutti, adesso);
-  const righe = filtra(base, f);
+  const utente = (x: Computer) => x.hostIds.map((id) => utenti.get(id)).find((y) => y);
+  const righe = ordina(filtra(base, f), f.ord ?? "", f.giu ?? false, (x) => utente(x)?.nome ?? null);
   const letti = c.letti;
   const colonne = AGENTI.filter((a) => letti.includes(a.id));
   const nonLetti = AGENTI.filter((a) => !letti.includes(a.id) && a.atteso.length > 0).map((a) => a.nome);
   const link = (cambia: Parameters<typeof indirizzo>[2]) => indirizzo("/agenti", f, cambia);
+  const testate: Array<[string, string]> = [["nome", "Computer"], ["sistema", "Sistema"], ["tipo", "Tipo"], ["utente", "Utente"], ...colonne.map((a): [string, string] => [a.id, a.nome]), ["visto", "Visto"]];
   const scelta = (attiva: boolean) => attiva ? "rounded-md border border-primary bg-primary px-3 py-1 font-semibold text-primary-foreground" : "rounded-md border px-3 py-1 hover:bg-muted";
   const quanti = (t: string) => base.filter((x) => x.tipo === t).length;
   const perOs = (o: string) => base.filter((x) => (o === "ignoto" ? x.famiglia === null : x.famiglia === o)).length;
@@ -88,7 +92,7 @@ export default async function AgentiPage({ searchParams }: { searchParams: Promi
         <Link href={link({ tipo: "" })} className={scelta(!f.tipo)}>Tutti {base.length}</Link>
         {(["client", "server", "vm"] as const).filter((t) => quanti(t) > 0).map((t) => <Link key={t} href={link({ tipo: f.tipo === t ? "" : t })} className={scelta(f.tipo === t)}>{t === "vm" ? "VM non lette" : TIPI[t]} {quanti(t)}</Link>)}
         <span className="mx-1 h-5 border-l" aria-hidden />
-        {([["windows", "Windows"], ["linux", "Linux"], ["macos", "macOS"], ["ignoto", "Sistema non letto"]] as const).filter(([o]) => perOs(o) > 0).map(([o, n]) => <Link key={o} href={link({ os: f.os === o ? "" : o })} className={scelta(f.os === o)}>{n} {perOs(o)}</Link>)}
+        {([["windows", "Windows"], ["linux", "Linux"], ["macos", "macOS"], ["ignoto", "Altro o non letto"]] as const).filter(([o]) => perOs(o) > 0).map(([o, n]) => <Link key={o} href={link({ os: f.os === o ? "" : o })} className={scelta(f.os === o)}>{n} {perOs(o)}</Link>)}
         <span className="mx-1 h-5 border-l" aria-hidden />
         <Link href={link({ manca: f.manca === "uno" ? "" : "uno" })} className={scelta(f.manca === "uno")}>Solo chi ha mancanze</Link>
         <Link href={link({ tutti: !f.tutti })} className={scelta(f.tutti)}>Anche non visti da {GIORNI_VISTI} giorni</Link>
@@ -98,25 +102,27 @@ export default async function AgentiPage({ searchParams }: { searchParams: Promi
           {f.manca && <input type="hidden" name="manca" value={f.manca} />}
           {f.tutti && <input type="hidden" name="tutti" value="1" />}
           <input type="search" name="q" defaultValue={f.q} placeholder="Nome, indirizzo o sistema" aria-label="Cerca un computer" className="w-56 rounded-md border bg-card px-3 py-1" />
+          {f.ord && <input type="hidden" name="ord" value={f.ord} />}
+          {f.ord && f.giu && <input type="hidden" name="giu" value="1" />}
           <button type="submit" className="rounded-md border px-3 py-1 hover:bg-muted">Cerca</button>
         </form>
       </div>
 
       <Pannello titolo="Client e server" conteggio={righe.length}
-        sottotitolo={`Chi ha più mancanze in cima. ◐ fermo = installato, ma non si sente da più di ${GIORNI_FERMO} giorni.`}
+        sottotitolo={`${f.ord ? "" : "Chi ha più mancanze in cima. "}Clic su un'intestazione per ordinare. ≈ sistema dedotto, non letto. ◐ fermo = installato, ma non si sente da più di ${GIORNI_FERMO} giorni.`}
         azioni={<a href={indirizzo("/api/agenti", f)} className="rounded-md border px-3 py-1.5 text-[13px] hover:bg-muted">Esporta CSV</a>}>
         {righe.length === 0 ? <Vuoto titolo="Nessun computer con questi filtri" testo="Togli un filtro per vederne altri." /> : (
-          <Table>
+          <Table fissa>
             <TableHeader>
-              <TableRow><TableHead>Computer</TableHead><TableHead>Sistema</TableHead><TableHead>Tipo</TableHead><TableHead>Utente</TableHead>{colonne.map((a) => <TableHead key={a.id}>{a.nome}</TableHead>)}<TableHead>Visto</TableHead></TableRow>
+              <TableRow>{testate.map(([id, nome]) => <Testata key={id} nome={nome} attiva={f.ord === id} giu={f.giu ?? false} href={link(prossimoOrdine(f, id))} />)}</TableRow>
             </TableHeader>
             <TableBody>
               {righe.map((x) => {
-                const u = x.hostIds.map((id) => utenti.get(id)).find((y) => y);
+                const u = utente(x);
                 return (
                   <TableRow key={x.hostId}>
                     <TableCell><Link href={`/hosts/${x.hostId}`} className="font-semibold hover:underline">{x.nome}</Link>{x.nome !== x.ip && <span className="block font-mono text-[13px] text-muted-foreground">{x.ip}</span>}</TableCell>
-                    <TableCell className="max-w-[240px] truncate text-[13px]" title={x.sistema ?? undefined}>{x.sistema ?? <span className="text-muted-foreground">? non letto</span>}</TableCell>
+                    <TableCell className="max-w-[240px] truncate text-[13px]" title={x.sistemaFonte ? `${x.sistema}, ${x.sistemaFonte}` : undefined}>{x.sistema ? <>{x.sistemaDedotto && "≈ "}{x.sistema}{x.sistemaDedotto && <span className="block text-muted-foreground">{x.sistemaFonte}</span>}</> : <span className="text-muted-foreground">? non letto</span>}</TableCell>
                     <TableCell className="text-[13px]">{TIPI[x.tipo]}</TableCell>
                     <TableCell className="text-[13px]">{u ? <>{u.nome}<span className="block text-muted-foreground">{u.come}</span></> : "—"}</TableCell>
                     {colonne.map((a) => <TableCell key={a.id}><Stato s={x.agenti[a.id]} id={a.id} /></TableCell>)}
@@ -132,14 +138,14 @@ export default async function AgentiPage({ searchParams }: { searchParams: Promi
       {c.orfani.length > 0 && (
         <Pannello titolo="Agenti senza un computer in IPAM" conteggio={c.orfani.length}
           sottotitolo="L'agente c'è, ma nessun computer di IPAM ha quel nome o quel MAC: macchine spente da tempo, fuori dalle reti scansionate, o con un altro nome.">
-          <Table>
+          <Table fissa>
             <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>Agente</TableHead><TableHead>Sistema</TableHead><TableHead>Ultimo contatto</TableHead></TableRow></TableHeader>
             <TableBody>
               {c.orfani.map((o, i) => (
                 <TableRow key={`${o.agente}:${o.nome}:${i}`}>
                   <TableCell className="font-semibold">{o.nome ?? "—"}</TableCell>
                   <TableCell className="text-[13px]">{AGENTI.find((a) => a.id === o.agente)?.nome}</TableCell>
-                  <TableCell className="text-[13px]">{o.sistema ?? "—"}</TableCell>
+                  <TableCell className="text-[13px]">{nomeSistema(o.sistema) ?? "—"}</TableCell>
                   <TableCell className="text-[13px]">{quando(o.visto, adesso)}</TableCell>
                 </TableRow>
               ))}

@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { componi, conti, filtra, nelPeriodo, type HostComputer, type Segnale } from "../copertura";
+import { componi, conti, filtra, nelPeriodo, ordina, type HostComputer, type Segnale } from "../copertura";
 
 const adesso = Date.parse("2026-12-16T12:00:00Z");
 const h = (id: number, nome: string | null, x: Partial<HostComputer> = {}): HostComputer =>
-  ({ id, capo: id, ip: `10.0.0.${id}`, mac: null, nomi: [nome], classificazione: "workstation", sistema: "Windows 11 Pro", famiglia: "windows", visto: "2026-12-16 11:00:00", ...x });
+  ({ id, capo: id, ip: `10.0.0.${id}`, mac: null, nomi: [nome], classificazione: "workstation", sistema: "Windows 11 Pro", visto: "2026-12-16 11:00:00", ...x });
 const s = (agente: Segnale["agente"], x: Partial<Segnale> = {}): Segnale =>
   ({ agente, hostId: null, nome: null, mac: [], sistema: null, visto: "2026-12-16T11:30:00Z", ...x });
 const di = (c: ReturnType<typeof componi>, nome: string) => c.computer.find((x) => x.nome === nome)!;
@@ -27,7 +27,7 @@ test("fermo, mai sentito e manca sono tre cose diverse; un agente senza computer
 });
 
 test("Chocolatey: riuscito c'è, risposto senza manca, non raggiunto non si sa; su Linux non si pretende", () => {
-  const c = componi([h(1, "si"), h(2, "no"), h(3, "boh"), h(4, "mai"), h(5, "lin", { sistema: "Ubuntu 24.04", famiglia: "linux", classificazione: "server" })],
+  const c = componi([h(1, "si"), h(2, "no"), h(3, "boh"), h(4, "mai"), h(5, "lin", { sistema: "Ubuntu 24.04", classificazione: "server" })],
     [s("choco", { hostId: 1 }), s("choco", { hostId: 2, esito: "assente" }), s("choco", { hostId: 3, esito: "non_letto", motivo: "WinRM non risponde" })], adesso);
   assert.deepEqual(["si", "no", "boh", "mai", "lin"].map((n) => di(c, n).agenti.choco?.stato), ["attivo", "manca", "ignoto", "ignoto", "non_atteso"]);
 });
@@ -39,7 +39,7 @@ test("un agente di cui non arrivano dati non ha colonna, e non conta come mancan
 });
 
 test("ESET su Linux si mostra se c'è e non si pretende se manca", () => {
-  const lin = { sistema: "Debian 13", famiglia: "linux", classificazione: "server" };
+  const lin = { sistema: "Debian 13", classificazione: "server" };
   const c = componi([h(1, "con", lin), h(2, "senza", lin)], [s("eset", { hostId: 1 })], adesso);
   assert.equal(di(c, "con").agenti.eset?.stato, "attivo");
   assert.equal(di(c, "senza").agenti.eset?.stato, "non_atteso");
@@ -61,4 +61,13 @@ test("il filtro sull'agente prende chi non ce l'ha e chi ce l'ha fermo", () => {
   const c = componi([h(1, "ok"), h(2, "fermo"), h(3, "senza")], [s("wazuh", { hostId: 1 }), s("wazuh", { hostId: 2, visto: "2026-11-01T00:00:00Z" })], adesso);
   const r = filtra(c.computer, { tipo: "", os: "", manca: "wazuh", q: "", tutti: false });
   assert.deepEqual(r.map((x) => x.nome).sort(), ["fermo", "senza"]);
+});
+
+test("ordine per colonna: i numeri nei nomi contano, chi non ha il valore resta in fondo nei due versi", () => {
+  const c = componi([h(1, "pc-10"), h(2, "pc-9"), h(3, "pc-1")], [s("wazuh", { hostId: 1 })], adesso).computer;
+  const nomi = (ord: string, giu: boolean) => ordina(c, ord, giu, (x) => (x.nome === "pc-1" ? null : x.nome)).map((x) => x.nome);
+  assert.deepEqual(nomi("nome", false), ["pc-1", "pc-9", "pc-10"]);
+  assert.deepEqual(nomi("utente", false), ["pc-9", "pc-10", "pc-1"]);
+  assert.deepEqual(nomi("utente", true), ["pc-10", "pc-9", "pc-1"]);
+  assert.equal(nomi("wazuh", true)[0], "pc-10");
 });

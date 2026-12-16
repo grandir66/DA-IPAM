@@ -27,7 +27,7 @@ const FONTI: Record<IdAgente, { tabella: string; leggi: (db: Database.Database) 
     leggi: (db) => (db.prepare(
       // L'agente 000 è il server Wazuh stesso: il suo contatto è una data fissa nel 9999.
       // Il nome è `name`: in `hostname` Wazuh scrive la riga di sistema («Linux |pbs |7.0…»), visto sull'hub il 16/12.
-      `SELECT host_id, name AS nome, mac, COALESCE(os_name, os_platform) AS sistema,
+      `SELECT host_id, name AS nome, mac, TRIM(COALESCE(os_name, os_platform, '') || ' ' || COALESCE(os_version, '')) AS sistema,
               CASE WHEN last_keep_alive LIKE '9999%' THEN synced_at ELSE last_keep_alive END AS visto FROM wazuh_agent`,
     ).all() as Riga[]).map(aSegnale("wazuh")),
   },
@@ -80,9 +80,9 @@ const FONTI: Record<IdAgente, { tabella: string; leggi: (db: Database.Database) 
 function leggiHost(db: Database.Database): HostComputer[] {
   const { capo } = gruppiApparato(db);
   return (db.prepare(
-    `SELECT id, ip, mac, custom_name, hostname, dns_reverse, classification, os_info, COALESCE(attr_os_family, inferred_os_family) AS famiglia, last_seen FROM hosts`,
-  ).all() as Array<{ id: number; ip: string; mac: string | null; custom_name: string | null; hostname: string | null; dns_reverse: string | null; classification: string | null; os_info: string | null; famiglia: string | null; last_seen: string | null }>)
-    .map((h) => ({ id: h.id, capo: capo(h.id), ip: h.ip, mac: h.mac, nomi: [h.custom_name, h.hostname, h.dns_reverse], classificazione: h.classification, sistema: h.os_info, famiglia: h.famiglia, visto: h.last_seen }));
+    `SELECT id, ip, mac, custom_name, hostname, dns_reverse, classification, os_info, attr_os_name, attr_confidence_os, last_seen FROM hosts`,
+  ).all() as Array<{ id: number; ip: string; mac: string | null; custom_name: string | null; hostname: string | null; dns_reverse: string | null; classification: string | null; os_info: string | null; attr_os_name: string | null; attr_confidence_os: number | null; last_seen: string | null }>)
+    .map((h) => ({ id: h.id, capo: capo(h.id), ip: h.ip, mac: h.mac, nomi: [h.custom_name, h.hostname, h.dns_reverse], classificazione: h.classification, sistema: h.os_info, attribuito: h.attr_os_name, certezza: h.attr_confidence_os, visto: h.last_seen }));
 }
 
 export function leggiCopertura(db: Database.Database, adesso: number): Copertura {

@@ -3,6 +3,7 @@
  * aggancio sbagliato si scioglie da solo; dove l'agente non c'è più si toglie anche ciò che aveva scritto lui.
  */
 import type Database from "better-sqlite3";
+import { assicuraRigheAd } from "@/lib/ad/collegamenti";
 import { recomputeAttributionForDb } from "@/lib/attribution/recompute";
 import { aggancia, indiceComputer, leggiRigheComputer, serialeUtile, stessoComputer, utili, type Aggancio, type RigaComputer } from "@/lib/agenti/aggancio";
 
@@ -31,6 +32,7 @@ export function abbinaAgentiWazuh(db: Database.Database, righe: RigaComputer[] =
 }
 
 export function ricollegaAgentiWazuh(db: Database.Database): { agganciati: number; cambiati: number } {
+  assicuraRigheAd(db);
   const righe = new Map(leggiRigheComputer(db).map((r) => [r.id, r]));
   const abbinati = abbinaAgentiWazuh(db, [...righe.values()]);
   const cambiati = abbinati.filter((a) => a.host_id !== a.nuovo.host_id);

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import Database from "better-sqlite3";
 import { TENANT_SCHEMA_SQL } from "@/lib/db-tenant-schema";
-import { ricollegaAccountAd } from "../collegamenti";
+import { assicuraRigheAd, ricollegaAccountAd } from "../collegamenti";
 import { adDiHost } from "../computer-righe";
 
 const fa = (g: number) => new Date(Date.now() - g * 86_400_000).toISOString().replace("T", " ").slice(0, 19);
@@ -100,4 +100,12 @@ test("una riga senza nome dello stesso apparato segue il computer; se il gruppo 
   account("PC-A"); account("PC-B");
   ricollegaAccountAd(db);
   assert.deepEqual([righe("PC-A"), righe("PC-B")], [[1, 2], [3]]);
+});
+
+test("tabella delle righe vuota dopo un aggiornamento: si riempie dagli account salvati, senza AD", () => {
+  const { db, host, account, righe } = prova();
+  host(1, "PC-A"); account("PC-A", { host: 1 });
+  assicuraRigheAd(db);
+  assert.deepEqual(righe("PC-A"), [1]);
+  assert.doesNotThrow(() => assicuraRigheAd(new Database(":memory:")));
 });

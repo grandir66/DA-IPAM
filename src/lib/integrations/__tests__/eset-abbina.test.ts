@@ -47,3 +47,11 @@ test("il ricalcolo scrive gli agganci e non tocca quelli fatti a mano", () => {
   togliAbbinamentoAMano(db, "e2");
   assert.deepEqual(agganci(db).e2, [2, "nome", 0]);
 });
+
+test("una macchina ferma non si aggancia da nuova, ma l'aggancio che aveva si ricontrolla", () => {
+  const db = banco();
+  db.exec("UPDATE eset_macchina SET ferma = 1");
+  const lega = db.prepare("INSERT INTO eset_abbinamento (macchina_uuid, host_id, per, a_mano, quando) VALUES (?, ?, 'mac', 0, 'x')");
+  lega.run("e1", 2); lega.run("e2", 1);
+  assert.deepEqual([riabbinaEset(db).agganciate, agganci(db)], [0, { e2: [2, "nome", 0] }]);
+});

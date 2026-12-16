@@ -180,3 +180,13 @@ export function ricollegaAccountAd(db: Database.Database, opts: { tutti?: boolea
   if (linked > 0 || sciolti.length > 0) console.info(`[ad] collegamenti: ${linked} nuovi, ${sciolti.length} sciolti`);
   return { linked, enriched, sciolti: sciolti.length };
 }
+
+/**
+ * Dopo un aggiornamento la tabella delle righe può essere vuota finché AD non risponde (16/12/2026: domain controller in
+ * timeout, e tre macchine ESET sganciate perché il nome scritto da AD non aveva più conferma). Si riempie dagli account salvati.
+ */
+export function assicuraRigheAd(db: Database.Database): void {
+  const tabelle = db.prepare("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('ad_computers', 'ad_computer_host')").pluck().get();
+  if (tabelle !== 2 || db.prepare("SELECT 1 FROM ad_computer_host LIMIT 1").get()) return;
+  if (db.prepare("SELECT 1 FROM ad_computers LIMIT 1").get()) ricollegaAccountAd(db);
+}

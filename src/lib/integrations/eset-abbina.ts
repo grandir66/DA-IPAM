@@ -7,6 +7,7 @@
  * fatto a mano vince e il giro non lo tocca.
  */
 import type Database from "better-sqlite3";
+import { assicuraRigheAd } from "@/lib/ad/collegamenti";
 import { aggancia, indiceComputer, leggiRigheComputer } from "@/lib/agenti/aggancio";
 
 export { nomeCorto, serialeUtile } from "@/lib/agenti/aggancio";
@@ -15,12 +16,18 @@ export interface ContiAbbinamento { agganciate: number; da_abbinare: number; a_m
 
 /** Ricalcola gli agganci non fatti a mano. Si chiama dopo ogni copia e dopo un aggancio a mano. */
 export function riabbinaEset(db: Database.Database, ora: Date = new Date()): ContiAbbinamento {
+  assicuraRigheAd(db);
   const hosts = leggiRigheComputer(db);
   const indice = indiceComputer(hosts);
   const esistenti = new Set(hosts.map((h) => h.id));
   const aMano = new Map((db.prepare("SELECT macchina_uuid, host_id FROM eset_abbinamento WHERE a_mano = 1").all() as Array<{ macchina_uuid: string; host_id: number | null }>).map((r) => [r.macchina_uuid, r.host_id]));
-  // Le macchine ferme (dalla versione 2 del contratto, 02/12/2026) non si agganciano: la 1 non le mandava.
-  const macchine = db.prepare("SELECT uuid, nome, hostname, mac, seriale FROM eset_macchina WHERE COALESCE(ferma, 0) = 0").all() as Array<{ uuid: string; nome: string; hostname: string | null; mac: string; seriale: string | null }>;
+  // Le macchine ferme (dalla versione 2 del contratto, 02/12/2026) non si agganciano da nuove. Un aggancio di quando erano vive
+  // però si ricontrolla: se no resta per sempre sul PC che ne ha preso il dock (16/12/2026).
+  const macchine = db.prepare(
+    `SELECT uuid, nome, hostname, mac, seriale, COALESCE(ferma, 0) AS ferma FROM eset_macchina WHERE COALESCE(ferma, 0) = 0
+       OR uuid IN (SELECT macchina_uuid FROM eset_abbinamento WHERE a_mano = 0 AND host_id IS NOT NULL)`,
+  ).all() as Array<{ uuid: string; nome: string; hostname: string | null; mac: string; seriale: string | null; ferma: number }>;
+  const sgancia = db.prepare("DELETE FROM eset_abbinamento WHERE macchina_uuid = ? AND a_mano = 0");
   const conti: ContiAbbinamento = { agganciate: 0, da_abbinare: 0, a_mano: 0, per: {} };
   const quando = ora.toISOString();
   const scrivi = db.prepare(
@@ -49,7 +56,9 @@ export function riabbinaEset(db: Database.Database, ora: Date = new Date()): Con
         mac = [];
       }
       const a = aggancia({ nomi: [m.nome, m.hostname], mac, seriale: m.seriale }, indice);
-      scrivi.run(m.uuid, a.host_id, a.per, quando);
+      if (m.ferma && a.host_id === null) sgancia.run(m.uuid);
+      else scrivi.run(m.uuid, a.host_id, a.per, quando);
+      if (m.ferma) continue;
       conti.per[a.per] = (conti.per[a.per] ?? 0) + 1;
       if (a.host_id === null) conti.da_abbinare++;
       else conti.agganciate++;

@@ -1,6 +1,17 @@
 # TASKS — DA-IPAM
 
 
+## 2026-12-16 — Idee da Scanopy e NetMap (da decidere, niente avviato)
+
+Riccardo: «valuta questi due prodotti per le idee, rappresentazione e aggiunte ipam». Fonti: https://github.com/scanopy/scanopy (AGPL-3.0) e https://github.com/xoriin/NetMap (GPL-3.0): **si prendono le idee, non il codice**. Letti README, schermate e parte del codice; nessuno dei due installato. Confronto fatto sulle guide e sul codice di `origin/dev`.
+- [ ] 1. Topologia, vista «Per rete»: un riquadro per subnet/VLAN con dentro gli host, e i router che le uniscono. La vista Mappa di Subnet mostra le caselle degli indirizzi, non i collegamenti fra le reti.
+- [ ] 2. Topologia, «Percorso»: due clic su due apparati, si accende la strada e il resto si attenua (da NetMap).
+- [ ] 3. Topologia, «Cosa si ferma»: da un apparato, ciò che resta scollegato e i servizi NIS2 toccati. Oggi c'è solo il numero degli attaccati; i servizi per host sono già in `dipendenzeDelHost`.
+- [ ] 4. Vista «Servizi»: macchine per servizio e linee fra loro. In Scanopy le linee si disegnano a mano; noi possiamo proporle dal traffico visto dai collector, dove ci sono, e farle confermare.
+- [ ] 5. Fotografie datate della mappa e confronto fra due date. «Cambiamenti» dà l'elenco degli eventi, non com'era la rete quel giorno.
+- [ ] 6. Subnet: «Prossimo libero» e prenotazione di un indirizzo con scadenza (da NetMap). Oggi si cerca a occhio la casella vuota.
+- Già fatto da noi, niente da prendere: cavi da LLDP/CDP/MAC con la prova, tavola delle porte, griglia degli indirizzi, export draw.io e stampa, VM sotto l'hypervisor, matrice fra reti. Monitoraggio con avvisi: lo fa Zabbix.
+
 ## 2026-12-16 — Pagina «Agenti»
 
 - [x] Pagina, CSV, menu, guida (tavola approvata da Riccardo il 16/12). Prove: `lib/agenti/__tests__/copertura.test.ts`

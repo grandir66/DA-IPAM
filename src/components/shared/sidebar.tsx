@@ -140,6 +140,9 @@ const apparatiSubItems: readonly SubItem[] = [
   { href: "/discovery", label: "Apparati", icon: Radar },
   // Asset (08/12/2026): ogni apparato hardware ha il suo asset, si gestiscono insieme. Era la prima voce di «Inventario».
   { href: VISTA_ASSET, label: "Asset", icon: Package },
+  // Gli hypervisor con le loro macchine virtuali. Nata «Macchine» sotto Collegamenti; Riccardo, 16/12/2026: «deve chiamarsi
+  // Hypervisor ed essere dentro alla struttura dove sono gli apparati». L'indirizzo resta /macchine.
+  { href: "/macchine", label: "Hypervisor", icon: Boxes },
   // «Agenti» (Riccardo, 16/12/2026, tavola approvata): client e server con utente, agenti di base e ultima volta visti.
   { href: "/agenti", label: "Agenti", icon: Laptop },
   // Prima era la scheda «Attribuzione» di Apparati: gli apparati classificati male, con la correzione proposta.
@@ -161,8 +164,6 @@ const assegnazioneSubItems: readonly SubItem[] = [
 // Collegamenti: com'è collegata la rete.
 const collegamentiSubItems: readonly SubItem[] = [
   { href: "/topology", label: "Topologia", icon: Workflow },
-  // Macchine virtuali e hypervisor (Riccardo, 16/12/2026, tavola approvata): ha un dato suo, quindi è una voce e non una scheda.
-  { href: "/macchine", label: "Macchine", icon: Boxes },
   // «Porte degli switch» e non «Porte»: sotto Traffico c'è «Porte e servizi», che sono le porte TCP.
   { href: "/port-map", label: "Porte degli switch", icon: EthernetPort },
 ];

@@ -139,7 +139,7 @@ export function VmHypervisor({ ctx }: { ctx: ContestoScheda }) {
       <TabellaVm vms={visibili} ab={ab} senzaNumero={!!px._fonte} altezza="max-h-[calc(100vh-20.5rem)]" />
       <p className="text-[13px] text-muted-foreground">
         {px._fonte === "hyperv" && "Hyper-V dà solo nome e stato: CPU, RAM, dischi e indirizzi non si leggono da qui. "}
-        «In IPAM» abbina la VM al suo host per IP, scheda di rete o nome; a mano si fa in <Link href="/macchine" className={lnk}>Macchine</Link>. Un IP che sta in più VM (bridge docker) non vale come abbinamento. {visibili.length} di {vms.length} mostrate.
+        «In IPAM» abbina la VM al suo host per IP, scheda di rete o nome; a mano si fa in <Link href="/macchine" className={lnk}>Hypervisor</Link>. Un IP che sta in più VM (bridge docker) non vale come abbinamento. {visibili.length} di {vms.length} mostrate.
       </p>
     </div>
   );

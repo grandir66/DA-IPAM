@@ -29,6 +29,7 @@ Riccardo: «valuta questi due prodotti per le idee, rappresentazione e aggiunte 
 - [x] 7. (16/12: schede e pagina «Macchine»; in Topologia le VM restano solo quelle di Proxmox) **VM di VMware e Hyper-V in scheda e in mappa**: i moduli `vmware-esxi` e `windows` le leggono già, ma schede VM/Nodi/Storage (`proxmox_data`) e Topologia (`parseProxmoxScan`) prendono le VM solo da `last_proxmox_scan_result`. Serve una forma comune della VM, non un altro lettore.
 - [x] 8. **Vista «Macchine»**: un riquadro per hypervisor (raggruppati per cluster), dentro le VM e i container LXC, sulla VM le sue funzioni (`classification/funzioni.ts`); blocchi richiudibili, spente e servizi di sistema raccolti in un conteggio.
   - 16/12, Riccardo: «Sì, la tavola». Disegnata (nomi di esempio): `docs/superpowers/plans/2026-12-16-macchine-tavola.html` (+ `.png`), comprende i punti 7, 8, 9 e 12. Riccardo, 16/12: «Sì, scrivila». Scritta (`lib/macchine/`, guida `macchine.md`); prove mirate e percorso nel browser su un'istanza locale con dati finti.
+  - [x] 16/12, Riccardo: la voce si chiama «Hypervisor» e sta in Rete › Apparati (era «Macchine» in Collegamenti).
   - [ ] Seconda tappa: i container Docker/Podman (punto 9).
   - [ ] Guardarla su dati veri: Proxmox, un ESXi, un Windows con Hyper-V (mai provato su una macchina vera).
 - [ ] 9. Container Docker/Podman dentro la VM che li ospita, riconosciuti da immagine e progetto compose. Oggi non li legge nessun modulo di `acquisition/`. Solo dove c'è già una credenziale convalidata.

@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-16 — La pagina «Macchine» si chiama «Hypervisor» e sta sotto Apparati
+
+### Modificato
+- La voce passa da Rete › Collegamenti a Rete › Apparati, dopo «Asset», col nome «Hypervisor» (Riccardo, 16/12). L'indirizzo resta `/macchine`.
+
 ## 2026-12-16 — Macchine: le virtuali per hypervisor
 
 ### Aggiunto

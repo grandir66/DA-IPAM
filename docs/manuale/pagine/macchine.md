@@ -1,13 +1,13 @@
 ---
 percorso: /macchine
-titolo: Macchine — quali macchine virtuali ci sono e su quale hypervisor
+titolo: Hypervisor — quali macchine virtuali ci sono e su quale hypervisor
 versione: 0.9.1598
 aggiornata: 2026-12-16
 ---
 
 ## A cosa serve
 
-Dove: menu **Rete › Collegamenti › Macchine**.
+Dove: menu **Rete › Apparati › Hypervisor**.
 
 Un riquadro per ogni hypervisor (Proxmox, VMware ESXi, Windows con Hyper-V) e dentro le sue macchine virtuali e i
 container LXC, con l'indirizzo e cosa fanno. I nodi dello stesso cluster Proxmox stanno in una cornice sola.

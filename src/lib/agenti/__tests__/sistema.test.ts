@@ -49,3 +49,9 @@ test("a schermo: il sistema scelto al posto di quello della scansione, col segno
   assert.equal(testoSistema({ os_info: "Windows 7 / Server 2008 R2", sistema: { nome: null, dedotto: false, fonte: null } }), null);
   assert.match(notaSistema({ os_info, sistema: { nome: "Ubuntu", dedotto: false, fonte: "dall'agente" } }), /dall'agente · la scansione ha scritto: Windows Server/);
 });
+
+test("un nome di fabbrica smentisce la scansione rimasta sulla macchina di prima", () => {
+  const r = sistemaDi([], [h({ info: "macOS 26.4.1 (arm64)", nomi: ["DESKTOP-AB12CD3"] })]);
+  assert.deepEqual([r.nome, r.dedotto], ["Windows", true]);
+  assert.equal(sistemaDi([], [h({ info: "Windows 11 Pro", nomi: ["DESKTOP-AB12CD3"] })]).nome, "Windows 11 Pro");
+});

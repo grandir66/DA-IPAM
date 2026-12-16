@@ -6501,14 +6501,19 @@ export function linkAdComputerToHost(integrationId: number, objectGuid: string, 
  */
 export function relinkAdComputersForNetwork(networkId: number): { linked: number; enriched: number } {
   const db = getDb();
+  // Import tardivo: il modulo passa dall'attribuzione, che a sua volta arriva qui.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { AD_ANCORA_ELENCATO, collegabile, indiceAd, sciogliCollegamentiAd } = require("@/lib/ad/collegamenti") as typeof import("@/lib/ad/collegamenti");
+  sciogliCollegamentiAd(db);
+  const indice = indiceAd(db);
   let linked = 0;
   let enriched = 0;
 
   // Host della rete
   const hosts = db.prepare(
-    `SELECT id, ip, mac, hostname, dns_forward, dns_reverse, os_info FROM hosts WHERE network_id = ?`
+    `SELECT id, ip, mac, hostname, hostname_source, custom_name, dns_forward, dns_reverse, os_info FROM hosts WHERE network_id = ?`
   ).all(networkId) as Array<{
-    id: number; ip: string; mac: string | null; hostname: string | null;
+    id: number; ip: string; mac: string | null; hostname: string | null; hostname_source: string | null; custom_name: string | null;
     dns_forward: string | null; dns_reverse: string | null;
     os_info: string | null;
   }>;
@@ -6519,8 +6524,9 @@ export function relinkAdComputersForNetwork(networkId: number): { linked: number
     `SELECT ac.id, ac.integration_id, ac.object_guid, ac.dns_host_name, ac.sam_account_name,
             ac.ip_address, ac.operating_system, ac.host_id
      FROM ad_computers ac
-     WHERE ac.host_id IS NULL
-        OR ac.host_id IN (SELECT id FROM hosts WHERE network_id = ?)`
+     WHERE (ac.host_id IS NULL
+        OR ac.host_id IN (SELECT id FROM hosts WHERE network_id = ?))
+       AND ${AD_ANCORA_ELENCATO("ac")}`
   ).all(networkId) as Array<{
     id: number; integration_id: number; object_guid: string;
     dns_host_name: string | null; sam_account_name: string;
@@ -6596,7 +6602,7 @@ export function relinkAdComputersForNetwork(networkId: number): { linked: number
         host = hostByIp.get(comp.ip_address);
       }
 
-      if (!host) continue;
+      if (!host || !collegabile(comp, host, indice)) continue;
 
       // Link + enrich (anche se già linkato allo stesso host, aggiorna hostname AD)
       if (comp.host_id !== host.id) {

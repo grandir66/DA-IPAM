@@ -111,7 +111,7 @@ export interface Copertura {
 
 const CLASSI = new Set(["server", "vm", "workstation", "notebook", "windows", "hypervisor"]);
 /** Nomi che non identificano un computer: due «localhost» non sono la stessa macchina. */
-const NOME_GENERICO = /^(localhost|debian|ubuntu|raspberrypi|android.*|iphone|ipad|workgroup|unknown|mac|macbook|macbook-pro|macbook-air|windows|desktop|server|\d+(-\d+){3})$/;
+export const NOME_GENERICO = /^(localhost|debian|ubuntu|raspberrypi|android.*|iphone|ipad|workgroup|unknown|mac|macbook|macbook-pro|macbook-air|windows|desktop|server|\d+(-\d+){3})$/;
 
 /** Data in millisecondi; il formato del DB («2026-12-16 12:00:00») è UTC. */
 export function ms(v: string | null): number | null {

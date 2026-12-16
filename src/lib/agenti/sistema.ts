@@ -67,7 +67,9 @@ export function sistemaDi(agenti: readonly SistemaAgente[], host: readonly Siste
   };
   const accertati = host.filter((h) => (h.certezza ?? 0) >= 90).map((h) => letto(h.attribuito, "accertato da IPAM")).find((x) => x && preciso(x.nome!));
   const scansione = host.flatMap((h) => [h.info, h.attribuito]).map((t) => letto(t, "dalla scansione")).filter((x): x is Sistema => x !== null);
-  const scelto = daAgenti(true) ?? accertati ?? daAgenti(false) ?? scansione.find((x) => preciso(x.nome!)) ?? dalNome(host.flatMap((h) => h.nomi));
+  const fabbrica = dalNome(host.flatMap((h) => h.nomi));
+  // Un «DESKTOP-…» che per la scansione è macOS: la scansione parla della macchina che aveva prima quell'indirizzo.
+  const scelto = daAgenti(true) ?? accertati ?? daAgenti(false) ?? scansione.find((x) => preciso(x.nome!) && (!fabbrica || x.famiglia === fabbrica.famiglia)) ?? fabbrica;
   if (scelto) return scelto;
   const rete = scansione.find((x) => x.nome !== "Linux") ?? scansione[0];
   if (rete) return { ...rete, dedotto: true, fonte: "dedotto dalla rete" };

@@ -9097,11 +9097,16 @@ export function linkAdComputerToHost(integrationId: number, objectGuid: string, 
 
 export function relinkAdComputersForNetwork(networkId: number): { linked: number; enriched: number } {
   const d = db();
+  // Import tardivo: il modulo passa dall'attribuzione, che a sua volta arriva qui.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { AD_ANCORA_ELENCATO, collegabile, indiceAd, sciogliCollegamentiAd } = require("@/lib/ad/collegamenti") as typeof import("@/lib/ad/collegamenti");
+  sciogliCollegamentiAd(d);
+  const indice = indiceAd(d);
   let linked = 0;
   let enriched = 0;
-  const hosts = d.prepare(`SELECT id, ip, mac, hostname, dns_forward, dns_reverse, os_info FROM hosts WHERE network_id = ?`).all(networkId) as Array<{ id: number; ip: string; mac: string | null; hostname: string | null; dns_forward: string | null; dns_reverse: string | null; os_info: string | null }>;
+  const hosts = d.prepare(`SELECT id, ip, mac, hostname, hostname_source, custom_name, dns_forward, dns_reverse, os_info FROM hosts WHERE network_id = ?`).all(networkId) as Array<{ id: number; ip: string; mac: string | null; hostname: string | null; hostname_source: string | null; custom_name: string | null; dns_forward: string | null; dns_reverse: string | null; os_info: string | null }>;
   if (hosts.length === 0) return { linked: 0, enriched: 0 };
-  const unlinked = d.prepare(`SELECT ac.id, ac.integration_id, ac.object_guid, ac.dns_host_name, ac.sam_account_name, ac.ip_address, ac.operating_system, ac.host_id FROM ad_computers ac WHERE ac.host_id IS NULL OR ac.host_id IN (SELECT id FROM hosts WHERE network_id = ?)`).all(networkId) as Array<{ id: number; integration_id: number; object_guid: string; dns_host_name: string | null; sam_account_name: string; ip_address: string | null; operating_system: string | null; host_id: number | null }>;
+  const unlinked = d.prepare(`SELECT ac.id, ac.integration_id, ac.object_guid, ac.dns_host_name, ac.sam_account_name, ac.ip_address, ac.operating_system, ac.host_id FROM ad_computers ac WHERE (ac.host_id IS NULL OR ac.host_id IN (SELECT id FROM hosts WHERE network_id = ?)) AND ${AD_ANCORA_ELENCATO("ac")}`).all(networkId) as Array<{ id: number; integration_id: number; object_guid: string; dns_host_name: string | null; sam_account_name: string; ip_address: string | null; operating_system: string | null; host_id: number | null }>;
   const hostByIp = new Map(hosts.map((h) => [h.ip, h]));
   const hostByHostname = new Map<string, typeof hosts[0]>();
   for (const h of hosts) {
@@ -9132,7 +9137,7 @@ export function relinkAdComputersForNetwork(networkId: number): { linked: number
       const shortDns = dnsHostName.split(".")[0];
       let host = hostByHostname.get(dnsHostName) ?? hostByHostname.get(samName) ?? hostByHostname.get(shortDns);
       if (!host && comp.ip_address) { host = hostByIp.get(comp.ip_address); }
-      if (!host) continue;
+      if (!host || !collegabile(comp, host, indice)) continue;
       if (comp.host_id !== host.id) { linkStmt.run(host.id, comp.integration_id, comp.object_guid); linked++; }
       enrichHost(host.id, comp, host);
       touchedHostIds.push(host.id);

@@ -742,6 +742,9 @@ export async function syncAdDhcpLeases(integration: AdIntegration, esegui?: type
 async function linkComputersToHosts(integrationId: number): Promise<{ linked: number; created: number; enriched: number }> {
   const { getDb, linkAdComputerToHost: linkHost, updateHostIfExists, getNetworkContainingIp } = await import("@/lib/db");
   const db = getDb();
+  const { AD_ANCORA_ELENCATO, collegabile, indiceAd, sciogliCollegamentiAd } = await import("./collegamenti");
+  sciogliCollegamentiAd(db);
+  const indice = indiceAd(db);
   let linked = 0;
   const created = 0;
   let enriched = 0;
@@ -750,7 +753,7 @@ async function linkComputersToHosts(integrationId: number): Promise<{ linked: nu
   const computers = db
     .prepare(`SELECT id, object_guid, dns_host_name, sam_account_name, ip_address,
                      display_name, operating_system
-              FROM ad_computers WHERE integration_id = ? AND host_id IS NULL`)
+              FROM ad_computers c WHERE integration_id = ? AND host_id IS NULL AND ${AD_ANCORA_ELENCATO("c")}`)
     .all(integrationId) as Array<{
       id: number; object_guid: string; dns_host_name: string | null;
       sam_account_name: string; ip_address: string | null;
@@ -763,19 +766,19 @@ async function linkComputersToHosts(integrationId: number): Promise<{ linked: nu
       const samName = comp.sam_account_name.replace(/\$$/, "").toLowerCase();
       const shortDns = dnsHostName.split(".")[0];
 
-      type HostRow = { id: number; ip: string; hostname: string | null; os_info: string | null };
+      type HostRow = { id: number; ip: string; hostname: string | null; hostname_source: string | null; custom_name: string | null; dns_forward: string | null; dns_reverse: string | null; os_info: string | null };
 
       // 1. Cerca per hostname/dns nei host IPAM
       let host: HostRow | undefined = (dnsHostName || samName) ? db.prepare(`
-        SELECT id, ip, hostname, os_info FROM hosts
+        SELECT id, ip, hostname, hostname_source, custom_name, dns_forward, dns_reverse, os_info FROM hosts
         WHERE LOWER(hostname) = ? OR LOWER(hostname) = ? OR LOWER(hostname) = ?
            OR LOWER(dns_forward) LIKE ? OR LOWER(dns_reverse) LIKE ?
         LIMIT 1
-      `).get(dnsHostName, samName, shortDns, `%${dnsHostName}%`, `%${dnsHostName}%`) as HostRow | undefined : undefined;
+      `).get(dnsHostName || samName, samName, shortDns || samName, dnsHostName ? `%${dnsHostName}%` : samName, dnsHostName ? `%${dnsHostName}%` : samName) as HostRow | undefined : undefined;
 
       // 2. Cerca per IP (da DNS lookup o DHCP)
       if (!host && comp.ip_address) {
-        host = db.prepare("SELECT id, ip, hostname, os_info FROM hosts WHERE ip = ? LIMIT 1")
+        host = db.prepare("SELECT id, ip, hostname, hostname_source, custom_name, dns_forward, dns_reverse, os_info FROM hosts WHERE ip = ? LIMIT 1")
           .get(comp.ip_address) as HostRow | undefined;
       }
 
@@ -788,7 +791,7 @@ async function linkComputersToHosts(integrationId: number): Promise<{ linked: nu
           LIMIT 1
         `).get(integrationId, `${dnsHostName}%`, `${samName}%`, `${shortDns}%`) as { mac_address: string } | undefined;
         if (dhcpLease?.mac_address) {
-          host = db.prepare("SELECT id, ip, hostname, os_info FROM hosts WHERE LOWER(mac) = ? LIMIT 1")
+          host = db.prepare("SELECT id, ip, hostname, hostname_source, custom_name, dns_forward, dns_reverse, os_info FROM hosts WHERE LOWER(mac) = ? LIMIT 1")
             .get(dhcpLease.mac_address.toLowerCase()) as HostRow | undefined;
         }
       }
@@ -804,12 +807,15 @@ async function linkComputersToHosts(integrationId: number): Promise<{ linked: nu
         `).get(samName, dnsHostName, shortDns, `${samName}.%`, `${shortDns}.%`) as { mac_normalized: string } | undefined;
         if (mipLease?.mac_normalized) {
           host = db.prepare(`
-            SELECT id, ip, hostname, os_info FROM hosts
+            SELECT id, ip, hostname, hostname_source, custom_name, dns_forward, dns_reverse, os_info FROM hosts
             WHERE LOWER(mac) = ? OR LOWER(REPLACE(mac, ':', '')) = LOWER(REPLACE(?, ':', ''))
             LIMIT 1
           `).get(mipLease.mac_normalized, mipLease.mac_normalized) as HostRow | undefined;
         }
       }
+
+      // Trovato, ma è un altro computer (indirizzo riassegnato, server rinominato): niente collegamento né ripiego per IP.
+      if (host && !collegabile(comp, host, indice)) continue;
 
       // OS string per enrich/create. Fase 4: l'euristica server_windows/workstation
       // (da os_info) è stata rimossa — un solo scrittore (attribution v2).

@@ -105,7 +105,8 @@ export function getEndpointAgentsForHosts(
   if (tableExists(d, "patch_operations")) {
     const chocoRows = d
       .prepare(
-        `SELECT po.host_id, po.exit_code, po.started_at
+        `SELECT po.host_id, po.exit_code, po.started_at, po.error_message,
+                EXISTS (SELECT 1 FROM patch_operations r WHERE r.host_id = po.host_id AND r.package_manager = 'choco' AND r.exit_code = 0) AS riuscita
            FROM patch_operations po
            JOIN (SELECT host_id, MAX(started_at) AS mx
                    FROM patch_operations
@@ -114,7 +115,7 @@ export function getEndpointAgentsForHosts(
              ON last.host_id = po.host_id AND last.mx = po.started_at
           WHERE po.package_manager = 'choco'`,
       )
-      .all(...ids) as Array<{ host_id: number; exit_code: number | null; started_at: string | null }>;
+      .all(...ids) as Array<{ host_id: number; exit_code: number | null; started_at: string | null; error_message: string | null; riuscita: number }>;
     const seenChoco = new Set<number>();
     for (const r of chocoRows) {
       if (seenChoco.has(r.host_id)) continue; // ties on started_at: take first
@@ -123,7 +124,8 @@ export function getEndpointAgentsForHosts(
       if (!caps) continue;
       const ok = r.exit_code === 0;
       caps.choco = {
-        present: true,
+        // Una verifica fallita (WinRM non risponde) o «Chocolatey non c'è» non è una presenza: serve una riuscita (16/12/2026).
+        present: ok || (r.riuscita === 1 && r.error_message !== "CHOCO_MISSING"),
         lastProbed: r.started_at ?? undefined,
         probeStatus: ok ? "active" : "stale",
       };

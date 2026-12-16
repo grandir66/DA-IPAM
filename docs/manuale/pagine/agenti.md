@@ -1,0 +1,27 @@
+---
+percorso: /agenti
+titolo: Agenti — chi non ha le parti di base
+versione: 0.9.1582
+aggiornata: 2026-12-16
+---
+
+## A cosa serve
+
+Dove: menu **Apparati › Agenti**. Solo per gli amministratori.
+
+Elenca client e server, di qualunque sistema, con l'utente, gli agenti installati e l'ultima volta che il computer è stato visto. Chi ha più mancanze sta in cima.
+
+- **Riquadri in alto**: quanti computer sono senza quell'agente. Un clic filtra la tabella; un altro clic toglie il filtro.
+- **✓ attivo**: l'agente si è sentito negli ultimi 7 giorni.
+- **◐ fermo da N g**: è installato, ma non si sente da più di 7 giorni. «Mai sentito» vuol dire registrato e mai collegato.
+- **✕ manca**: nessuna traccia di quell'agente per questo computer.
+- **? …**: non si sa, col motivo. Succede con Chocolatey quando il computer non risponde a WinRM o non è mai stato provato.
+- **– non richiesto**: su quel sistema la mancanza non si segnala. Wazuh e GLPI si pretendono ovunque, ESET e Chocolatey su Windows, MeshCentral mai.
+- **Utente**: quello assegnato o abituale di Apparati; se non c'è, l'account con più accessi negli ultimi 30 giorni.
+- **Visto**: la data più recente fra la rete e gli agenti, con chi l'ha data. Un portatile fuori ufficio resta così visibile.
+- **Anche non visti da 30 giorni**: di serie la pagina li lascia fuori.
+- **Esporta CSV**: lo stesso elenco, coi filtri scelti.
+
+In fondo, **Agenti senza un computer in IPAM**: l'agente c'è, ma nessun computer ha quel nome o quel MAC.
+
+La pagina legge solo dati che IPAM ha già: non si collega ai computer e non installa niente. Un agente di cui l'installazione non riceve dati non ha colonna.

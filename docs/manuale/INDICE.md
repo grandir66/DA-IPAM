@@ -92,6 +92,7 @@ Senza il modulo la voce del menu resta grigia.
 - [Scansioni](pagine/scans.md): le scansioni interne.
 - [Esposizione](pagine/esposizione.md): cosa router e firewall aprono verso internet.
 - [Falle del momento](pagine/falle.md): server esposti alle vulnerabilità sfruttate adesso.
+- [Agenti](pagine/agenti.md): client e server con utente, agenti di base (Wazuh, ESET, GLPI, Chocolatey) e ultima volta visti.
 - [Account fermi](pagine/account-fermi.md): utenti e computer di AD fermi da più di 60 giorni, per la pulizia.
 - [Rapporto settimanale](pagine/rapporto.md): cosa guardare questa settimana, per posta il lunedì e in due PDF.
 - [Honeypot](pagine/protezione-tentativi.md): chi ha provato a entrare, e le [esche](pagine/protezione-esche.md).

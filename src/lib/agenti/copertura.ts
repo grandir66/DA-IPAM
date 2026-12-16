@@ -1,0 +1,264 @@
+/**
+ * «Agenti» (Riccardo, 16/12/2026, tavola approvata): per ogni client e server, di qualunque sistema, chi lo usa, quali
+ * agenti di base ha e quando è stato visto. Serve a trovare chi non ha le parti basilari.
+ *
+ * Qui solo i calcoli, senza database: le letture stanno in `lettura.ts`. Un agente nuovo è una voce di `AGENTI` più la
+ * sua lettura in `FONTI` (`lettura.ts`): colonna, riquadro, filtro e CSV vengono da soli.
+ */
+import { nomeCorto } from "@/lib/integrations/eset-abbina";
+
+export type Famiglia = "windows" | "linux" | "macos";
+export type IdAgente = "wazuh" | "eset" | "glpi" | "choco" | "mesh";
+
+export interface Agente {
+  id: IdAgente;
+  nome: string;
+  /** Su quali sistemi la mancanza si segnala. Altrove l'agente si mostra se c'è, ma non si pretende. */
+  atteso: readonly Famiglia[];
+  /** Su quali sistemi può esistere. */
+  possibile: readonly Famiglia[];
+}
+
+const TUTTE: readonly Famiglia[] = ["windows", "linux", "macos"];
+export const AGENTI: readonly Agente[] = [
+  { id: "wazuh", nome: "Wazuh", atteso: TUTTE, possibile: TUTTE },
+  { id: "eset", nome: "ESET", atteso: ["windows"], possibile: TUTTE },
+  { id: "glpi", nome: "GLPI", atteso: TUTTE, possibile: TUTTE },
+  { id: "choco", nome: "Chocolatey", atteso: ["windows"], possibile: ["windows"] },
+  { id: "mesh", nome: "MeshCentral", atteso: [], possibile: TUTTE },
+];
+
+/** Oltre questi giorni senza contatto un agente installato è «fermo». */
+export const GIORNI_FERMO = 7;
+/** Di serie si vedono i computer sentiti negli ultimi 30 giorni. */
+export const GIORNI_VISTI = 30;
+const GIORNO = 86_400_000;
+
+/** Ciò che una fonte dice di un agente su una macchina. */
+export interface Segnale {
+  agente: IdAgente;
+  hostId: number | null;
+  nome: string | null;
+  mac: readonly string[];
+  sistema: string | null;
+  visto: string | null;
+  /** Solo dove la fonte lo sa dire (Chocolatey): presente, assente, o non si è potuto guardare. Senza: presente. */
+  esito?: "presente" | "assente" | "non_letto";
+  motivo?: string;
+}
+
+export interface HostComputer {
+  id: number;
+  /** La riga principale dello stesso apparato (più indirizzi, un computer). */
+  capo: number;
+  ip: string;
+  mac: string | null;
+  nomi: readonly (string | null)[];
+  classificazione: string | null;
+  sistema: string | null;
+  famiglia: string | null;
+  visto: string | null;
+}
+
+export type StatoAgente =
+  | { stato: "attivo"; visto: string | null }
+  /** `giorni` null: registrato ma mai sentito. */
+  | { stato: "fermo"; giorni: number | null; visto: string | null }
+  | { stato: "manca" }
+  | { stato: "ignoto"; motivo: string }
+  | { stato: "non_atteso"; motivo: string };
+
+export interface Computer {
+  hostId: number;
+  hostIds: number[];
+  nome: string;
+  ip: string;
+  sistema: string | null;
+  famiglia: Famiglia | null;
+  tipo: "client" | "server" | "vm";
+  agenti: Partial<Record<IdAgente, StatoAgente>>;
+  /** La data più recente fra la rete e gli agenti, e chi l'ha data. */
+  visto: string | null;
+  vistoDa: string | null;
+  mancanti: number;
+}
+
+export interface Copertura {
+  computer: Computer[];
+  /** Agenti che nessun computer di IPAM reclama. */
+  orfani: Segnale[];
+  /** Agenti di cui questa installazione riceve dati: solo questi hanno una colonna. */
+  letti: IdAgente[];
+}
+
+const CLASSI = new Set(["server", "vm", "workstation", "notebook", "windows", "hypervisor"]);
+/** Nomi che non identificano un computer: due «localhost» non sono la stessa macchina. */
+const NOME_GENERICO = /^(localhost|debian|ubuntu|raspberrypi|android.*|iphone|ipad|workgroup|unknown|mac|macbook|macbook-pro|macbook-air|windows|desktop|server|\d+(-\d+){3})$/;
+
+/** Data in millisecondi; il formato del DB («2026-12-16 12:00:00») è UTC. */
+export function ms(v: string | null): number | null {
+  if (!v) return null;
+  const t = Date.parse(v.includes("T") ? v : `${v.replace(" ", "T")}Z`);
+  return Number.isNaN(t) ? null : t;
+}
+
+const macNorm = (m: string | null): string | null => {
+  const v = (m ?? "").toLowerCase().replace(/[^0-9a-f]/g, "");
+  return v.length === 12 && !/^0+$/.test(v) ? v : null;
+};
+const nomeUtile = (n: string | null): string | null => {
+  const c = nomeCorto(n);
+  return c && !NOME_GENERICO.test(c) ? c : null;
+};
+
+export function famigliaDi(testo: string | null): Famiglia | null {
+  const t = (testo ?? "").toLowerCase();
+  if (/macos|mac os|darwin|os x/.test(t)) return "macos";
+  if (/windows/.test(t)) return "windows";
+  if (/linux|ubuntu|debian|centos|red hat|rhel|rocky|alma|fedora|suse|proxmox/.test(t)) return "linux";
+  return null;
+}
+
+function tipoDi(classe: string | null, sistema: string | null, famiglia: Famiglia | null): Computer["tipo"] {
+  const s = (sistema ?? "").toLowerCase();
+  // «Windows 7 / Server 2008» è un'ipotesi della scansione, non un server.
+  if (/windows (7|8|10|11)\b/.test(s)) return "client";
+  if (/server/.test(s) || classe === "server" || classe === "hypervisor") return "server";
+  if (classe === "workstation" || classe === "notebook" || famiglia === "macos") return "client";
+  if (famiglia === "linux") return "server";
+  return classe === "vm" ? "vm" : "client";
+}
+
+function statoDi(a: Agente, famiglia: Famiglia | null, s: Segnale | undefined, adesso: number): StatoAgente {
+  if (s && (s.esito ?? "presente") === "presente") {
+    // Chocolatey non «si sente»: vale l'ultima verifica riuscita.
+    if (a.id === "choco") return { stato: "attivo", visto: s.visto };
+    const t = ms(s.visto);
+    if (t === null) return { stato: "fermo", giorni: null, visto: null };
+    const giorni = Math.floor((adesso - t) / GIORNO);
+    return giorni > GIORNI_FERMO ? { stato: "fermo", giorni, visto: s.visto } : { stato: "attivo", visto: s.visto };
+  }
+  if (famiglia && !a.possibile.includes(famiglia)) return { stato: "non_atteso", motivo: "solo Windows" };
+  if (famiglia && !a.atteso.includes(famiglia)) return { stato: "non_atteso", motivo: "non richiesto" };
+  if (a.atteso.length === 0) return { stato: "non_atteso", motivo: "non richiesto" };
+  if (s?.esito === "assente") return { stato: "manca" };
+  if (a.id === "choco") return { stato: "ignoto", motivo: s?.motivo ?? "mai provato" };
+  // Senza sistema non si sa se l'agente è previsto: lo si dice solo per quelli previsti ovunque.
+  if (!famiglia && a.atteso.length < TUTTE.length) return { stato: "ignoto", motivo: "sistema non letto" };
+  return { stato: "manca" };
+}
+
+interface Gruppo { host: HostComputer[]; segnali: Segnale[] }
+
+export function componi(host: readonly HostComputer[], segnali: readonly Segnale[], adesso: number): Copertura {
+  // 1. Un computer per apparato: stessa riga principale, oppure stesso nome (un portatile fra cavo e wifi).
+  const perCapo = new Map<number, Gruppo>();
+  const perNome = new Map<string, Gruppo>();
+  const perMac = new Map<string, Gruppo>();
+  const perId = new Map<number, Gruppo>();
+  const gruppi = new Set<Gruppo>();
+  for (const h of [...host].sort((x, y) => (ms(y.visto) ?? 0) - (ms(x.visto) ?? 0))) {
+    const nomi = h.nomi.map(nomeUtile).filter((n): n is string => n !== null);
+    const g = perCapo.get(h.capo) ?? nomi.map((n) => perNome.get(n)).find((x) => x) ?? { host: [], segnali: [] };
+    g.host.push(h);
+    gruppi.add(g);
+    perCapo.set(h.capo, g);
+    perId.set(h.id, g);
+    for (const n of nomi) if (!perNome.has(n)) perNome.set(n, g);
+    const m = macNorm(h.mac);
+    if (m && !perMac.has(m)) perMac.set(m, g);
+  }
+  // 2. Ogni segnale al suo computer: aggancio già fatto, poi MAC, poi nome.
+  const orfani: Segnale[] = [];
+  for (const s of segnali) {
+    const g = (s.hostId !== null ? perId.get(s.hostId) : undefined)
+      ?? s.mac.map(macNorm).map((m) => (m ? perMac.get(m) : undefined)).find((x) => x)
+      ?? perNome.get(nomeUtile(s.nome) ?? "");
+    if (g) g.segnali.push(s);
+    else if ((s.esito ?? "presente") === "presente") orfani.push(s);
+  }
+  const letti = AGENTI.filter((a) => segnali.some((s) => s.agente === a.id)).map((a) => a.id);
+
+  // 3. Le righe.
+  const computer: Computer[] = [];
+  for (const g of gruppi) {
+    const presenti = g.segnali.filter((s) => (s.esito ?? "presente") === "presente");
+    const classe = g.host.map((h) => h.classificazione).find((c) => c && CLASSI.has(c)) ?? null;
+    if (!classe && presenti.length === 0) continue;
+    const recenti = [...presenti].sort((x, y) => (ms(y.visto) ?? 0) - (ms(x.visto) ?? 0));
+    // Il sistema detto dall'agente vale più dell'ipotesi della scansione.
+    const sistema = recenti.map((s) => s.sistema).find((x) => famigliaDi(x)) ?? g.host.map((h) => h.sistema).find((x) => famigliaDi(x)) ?? g.host.map((h) => h.sistema).find((x) => x) ?? null;
+    const famiglia = famigliaDi(sistema) ?? g.host.map((h) => famigliaDi(h.famiglia)).find((x) => x) ?? null;
+    const agenti: Computer["agenti"] = {};
+    let mancanti = 0;
+    for (const a of AGENTI) {
+      if (!letti.includes(a.id)) continue;
+      const suoi = g.segnali.filter((s) => s.agente === a.id);
+      const scelto = recenti.find((s) => s.agente === a.id) ?? suoi.find((s) => s.esito === "assente") ?? suoi[0];
+      const st = statoDi(a, famiglia, scelto, adesso);
+      agenti[a.id] = st;
+      if (st.stato === "manca" || (st.stato === "fermo" && a.atteso.length > 0)) mancanti++;
+    }
+    const primo = g.host[0];
+    const date: Array<[string | null, string]> = [[primo.visto, "rete"], ...recenti.filter((s) => s.agente !== "choco").map((s): [string | null, string] => [s.visto, AGENTI.find((a) => a.id === s.agente)!.nome])];
+    const ultimo = date.filter(([d]) => ms(d) !== null).sort((x, y) => ms(y[0])! - ms(x[0])!)[0] ?? [null, null];
+    const nome = primo.nomi.map(nomeCorto).find((n) => n) ?? recenti.map((s) => nomeCorto(s.nome)).find((n) => n) ?? primo.ip;
+    computer.push({
+      hostId: primo.id, hostIds: g.host.map((h) => h.id), nome, ip: primo.ip, sistema, famiglia,
+      tipo: tipoDi(classe, sistema, famiglia), agenti, visto: ultimo[0], vistoDa: ultimo[1], mancanti,
+    });
+  }
+  computer.sort((x, y) => y.mancanti - x.mancanti || x.nome.localeCompare(y.nome, "it"));
+  orfani.sort((x, y) => (ms(y.visto) ?? 0) - (ms(x.visto) ?? 0));
+  return { computer, orfani, letti };
+}
+
+export interface Filtri { tipo: string; os: string; manca: string; q: string; tutti: boolean }
+
+/** I computer sentiti nel periodo: la base dei riquadri e della tabella. */
+export function nelPeriodo(c: readonly Computer[], tutti: boolean, adesso: number): Computer[] {
+  return tutti ? [...c] : c.filter((x) => { const t = ms(x.visto); return t !== null && adesso - t <= GIORNI_VISTI * GIORNO; });
+}
+
+/** «manca» comprende il fermo: in tutti e due i casi l'agente non sta lavorando. */
+const daSistemare = (s: StatoAgente | undefined): boolean => s?.stato === "manca" || s?.stato === "fermo";
+
+/** Gli stessi computer che conta il riquadro: dove l'agente si pretende, e il sistema è noto. */
+const eAtteso = (x: Computer, id: string): boolean => {
+  const a = AGENTI.find((y) => y.id === id);
+  return !!a && x.famiglia !== null && a.atteso.includes(x.famiglia);
+};
+
+export function filtra(c: readonly Computer[], f: Filtri): Computer[] {
+  const q = f.q.trim().toLowerCase();
+  return c.filter((x) =>
+    (!f.tipo || x.tipo === f.tipo)
+    && (!f.os || (f.os === "ignoto" ? x.famiglia === null : x.famiglia === f.os))
+    && (!f.manca || (f.manca === "uno" ? x.mancanti > 0 : eAtteso(x, f.manca) && (daSistemare(x.agenti[f.manca as IdAgente]) || x.agenti[f.manca as IdAgente]?.stato === "ignoto")))
+    && (!q || `${x.nome} ${x.ip} ${x.sistema ?? ""}`.toLowerCase().includes(q)));
+}
+
+/** Per un agente, sui computer dati: quanti lo dovrebbero avere, quanti non ce l'hanno, quanti ce l'hanno fermo, quanti non si sa. */
+export function conti(c: readonly Computer[], id: IdAgente): { attesi: number; manca: number; fermo: number; ignoto: number; attivo: number } {
+  const a = AGENTI.find((x) => x.id === id)!;
+  const r = { attesi: 0, manca: 0, fermo: 0, ignoto: 0, attivo: 0 };
+  for (const x of c) {
+    if (!x.famiglia || !a.atteso.includes(x.famiglia)) continue;
+    r.attesi++;
+    const s = x.agenti[id]?.stato;
+    if (s === "manca" || s === "fermo" || s === "ignoto" || s === "attivo") r[s]++;
+  }
+  return r;
+}
+
+/** Lo stato in parole, per la tabella e il CSV. */
+export function statoTesto(s: StatoAgente | undefined): string {
+  if (!s) return "";
+  switch (s.stato) {
+    case "attivo": return "attivo";
+    case "fermo": return s.giorni === null ? "mai sentito" : `fermo da ${s.giorni} giorni`;
+    case "manca": return "manca";
+    case "ignoto": return `non si sa: ${s.motivo}`;
+    case "non_atteso": return s.motivo;
+  }
+}

@@ -1,0 +1,152 @@
+import { auth } from "@/lib/auth";
+import { getServerTenantCode } from "@/lib/api-tenant";
+import { getTenantDb, withTenant } from "@/lib/db-tenant";
+import Link from "@/components/link";
+import { Pannello, Vuoto } from "@/components/shared/console";
+import { RiquadroTestata } from "@/components/shared/riquadro-testata";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Segno, SoloAdmin } from "@/components/protezione/pezzi";
+import { eAdmin } from "@/lib/permessi/ruolo";
+import { AGENTI, GIORNI_FERMO, GIORNI_VISTI, conti, filtra, ms, nelPeriodo, type Copertura, type StatoAgente } from "@/lib/agenti/copertura";
+import { indirizzo, leggiFiltri } from "@/lib/agenti/filtri";
+import { leggiCopertura, leggiUtenti, type Utente } from "@/lib/agenti/lettura";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Agenti — DA-IPAM" };
+
+/**
+ * «Agenti» (Riccardo, 16/12/2026, tavola approvata, oggetti 1-8): client e server di ogni sistema, con utente, agenti di
+ * base e ultima volta visti, per trovare chi non ha le parti basilari. Solo lettura.
+ */
+
+const TIPI = { client: "Client", server: "Server", vm: "VM" } as const;
+
+function quando(v: string | null, adesso: number): string {
+  const t = ms(v);
+  if (t === null) return "mai";
+  const giorno = (x: number) => new Date(x).toLocaleDateString("it-IT", { timeZone: "Europe/Rome" });
+  const ora = new Date(t).toLocaleTimeString("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit" });
+  if (giorno(t) === giorno(adesso)) return `oggi ${ora}`;
+  if (giorno(t) === giorno(adesso - 86_400_000)) return `ieri ${ora}`;
+  return `${giorno(t)} · ${Math.floor((adesso - t) / 86_400_000)} giorni fa`;
+}
+
+function Stato({ s, id }: { s: StatoAgente | undefined; id: string }) {
+  if (!s) return null;
+  if (s.stato === "attivo") return <span className="text-[13px] whitespace-nowrap">✓ {id === "choco" ? "installato" : "attivo"}</span>;
+  if (s.stato === "manca") return <Segno tono="pieno" segno="✕">manca</Segno>;
+  if (s.stato === "fermo") return <Segno tono="avviso" segno="◐">{s.giorni === null ? "mai sentito" : `fermo da ${s.giorni} g`}</Segno>;
+  return <span className="text-[13px] text-muted-foreground">{s.stato === "ignoto" ? "?" : "–"} {s.motivo}</span>;
+}
+
+export default async function AgentiPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const ruolo = ((await auth())?.user as { role?: string } | undefined)?.role;
+  if (!eAdmin(ruolo)) return <SoloAdmin />;
+  const f = leggiFiltri(await searchParams);
+  const adesso = new Date().getTime();
+  let c: Copertura | null = null;
+  let utenti = new Map<number, Utente>();
+  try {
+    const codice = await getServerTenantCode();
+    [c, utenti] = withTenant(codice, () => { const db = getTenantDb(codice); return [leggiCopertura(db, adesso), leggiUtenti(db)] as const; });
+  } catch (e) {
+    console.error("[agenti] non letti:", e);
+  }
+  if (!c) return <Vuoto titolo="Agenti non letti" testo="La lettura dal database non è riuscita: vedi il registro del servizio." />;
+
+  const base = nelPeriodo(c.computer, f.tutti, adesso);
+  const righe = filtra(base, f);
+  const letti = c.letti;
+  const colonne = AGENTI.filter((a) => letti.includes(a.id));
+  const nonLetti = AGENTI.filter((a) => !letti.includes(a.id) && a.atteso.length > 0).map((a) => a.nome);
+  const link = (cambia: Parameters<typeof indirizzo>[2]) => indirizzo("/agenti", f, cambia);
+  const scelta = (attiva: boolean) => attiva ? "rounded-md border border-primary bg-primary px-3 py-1 font-semibold text-primary-foreground" : "rounded-md border px-3 py-1 hover:bg-muted";
+  const quanti = (t: string) => base.filter((x) => x.tipo === t).length;
+  const perOs = (o: string) => base.filter((x) => (o === "ignoto" ? x.famiglia === null : x.famiglia === o)).length;
+
+  return (
+    <div className="space-y-3">
+      <h1 className="sr-only">Agenti</h1>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {colonne.filter((a) => a.atteso.length > 0).map((a) => {
+          const n = conti(base, a.id);
+          const scelto = f.manca === a.id;
+          return (
+            <Link key={a.id} href={link({ manca: scelto ? "" : a.id })} aria-pressed={scelto} className={scelto ? "rounded-xl ring-2 ring-foreground" : "rounded-xl hover:ring-2 hover:ring-foreground/40"}>
+              <RiquadroTestata titolo={`Senza ${a.nome}`} grande={String(n.manca)}>
+                <span className="text-muted-foreground">
+                  su {n.attesi} {a.atteso.length === 1 ? "Windows" : "computer"}{n.fermo > 0 && <> · ◐ {n.fermo} fermi</>}{n.ignoto > 0 && <> · ? {n.ignoto} non si sa</>}
+                </span>
+              </RiquadroTestata>
+            </Link>
+          );
+        })}
+      </div>
+      {nonLetti.length > 0 && <p className="text-[13px] text-muted-foreground">Senza dati su questa installazione, quindi senza colonna: {nonLetti.join(", ")}.</p>}
+
+      <div className="flex flex-wrap items-center gap-2 text-[14px]">
+        <Link href={link({ tipo: "" })} className={scelta(!f.tipo)}>Tutti {base.length}</Link>
+        {(["client", "server", "vm"] as const).filter((t) => quanti(t) > 0).map((t) => <Link key={t} href={link({ tipo: f.tipo === t ? "" : t })} className={scelta(f.tipo === t)}>{t === "vm" ? "VM non lette" : TIPI[t]} {quanti(t)}</Link>)}
+        <span className="mx-1 h-5 border-l" aria-hidden />
+        {([["windows", "Windows"], ["linux", "Linux"], ["macos", "macOS"], ["ignoto", "Sistema non letto"]] as const).filter(([o]) => perOs(o) > 0).map(([o, n]) => <Link key={o} href={link({ os: f.os === o ? "" : o })} className={scelta(f.os === o)}>{n} {perOs(o)}</Link>)}
+        <span className="mx-1 h-5 border-l" aria-hidden />
+        <Link href={link({ manca: f.manca === "uno" ? "" : "uno" })} className={scelta(f.manca === "uno")}>Solo chi ha mancanze</Link>
+        <Link href={link({ tutti: !f.tutti })} className={scelta(f.tutti)}>Anche non visti da {GIORNI_VISTI} giorni</Link>
+        <form action="/agenti" className="ml-auto flex gap-2">
+          {f.tipo && <input type="hidden" name="tipo" value={f.tipo} />}
+          {f.os && <input type="hidden" name="os" value={f.os} />}
+          {f.manca && <input type="hidden" name="manca" value={f.manca} />}
+          {f.tutti && <input type="hidden" name="tutti" value="1" />}
+          <input type="search" name="q" defaultValue={f.q} placeholder="Nome, indirizzo o sistema" aria-label="Cerca un computer" className="w-56 rounded-md border bg-card px-3 py-1" />
+          <button type="submit" className="rounded-md border px-3 py-1 hover:bg-muted">Cerca</button>
+        </form>
+      </div>
+
+      <Pannello titolo="Client e server" conteggio={righe.length}
+        sottotitolo={`Chi ha più mancanze in cima. ◐ fermo = installato, ma non si sente da più di ${GIORNI_FERMO} giorni.`}
+        azioni={<a href={indirizzo("/api/agenti", f)} className="rounded-md border px-3 py-1.5 text-[13px] hover:bg-muted">Esporta CSV</a>}>
+        {righe.length === 0 ? <Vuoto titolo="Nessun computer con questi filtri" testo="Togli un filtro per vederne altri." /> : (
+          <Table>
+            <TableHeader>
+              <TableRow><TableHead>Computer</TableHead><TableHead>Sistema</TableHead><TableHead>Tipo</TableHead><TableHead>Utente</TableHead>{colonne.map((a) => <TableHead key={a.id}>{a.nome}</TableHead>)}<TableHead>Visto</TableHead></TableRow>
+            </TableHeader>
+            <TableBody>
+              {righe.map((x) => {
+                const u = x.hostIds.map((id) => utenti.get(id)).find((y) => y);
+                return (
+                  <TableRow key={x.hostId}>
+                    <TableCell><Link href={`/hosts/${x.hostId}`} className="font-semibold hover:underline">{x.nome}</Link>{x.nome !== x.ip && <span className="block font-mono text-[13px] text-muted-foreground">{x.ip}</span>}</TableCell>
+                    <TableCell className="max-w-[240px] truncate text-[13px]" title={x.sistema ?? undefined}>{x.sistema ?? <span className="text-muted-foreground">? non letto</span>}</TableCell>
+                    <TableCell className="text-[13px]">{TIPI[x.tipo]}</TableCell>
+                    <TableCell className="text-[13px]">{u ? <>{u.nome}<span className="block text-muted-foreground">{u.come}</span></> : "—"}</TableCell>
+                    {colonne.map((a) => <TableCell key={a.id}><Stato s={x.agenti[a.id]} id={a.id} /></TableCell>)}
+                    <TableCell className="text-[13px] whitespace-nowrap">{quando(x.visto, adesso)}<span className="block text-muted-foreground">{x.vistoDa}</span></TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
+      </Pannello>
+
+      {c.orfani.length > 0 && (
+        <Pannello titolo="Agenti senza un computer in IPAM" conteggio={c.orfani.length}
+          sottotitolo="L'agente c'è, ma nessun computer di IPAM ha quel nome o quel MAC: macchine spente da tempo, fuori dalle reti scansionate, o con un altro nome.">
+          <Table>
+            <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>Agente</TableHead><TableHead>Sistema</TableHead><TableHead>Ultimo contatto</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {c.orfani.map((o, i) => (
+                <TableRow key={`${o.agente}:${o.nome}:${i}`}>
+                  <TableCell className="font-semibold">{o.nome ?? "—"}</TableCell>
+                  <TableCell className="text-[13px]">{AGENTI.find((a) => a.id === o.agente)?.nome}</TableCell>
+                  <TableCell className="text-[13px]">{o.sistema ?? "—"}</TableCell>
+                  <TableCell className="text-[13px]">{quando(o.visto, adesso)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Pannello>
+      )}
+    </div>
+  );
+}

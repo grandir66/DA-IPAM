@@ -1,6 +1,11 @@
 # TASKS — DA-IPAM
 
 
+## 2026-12-16 — Pagina «Agenti»
+
+- [x] Pagina, CSV, menu, guida (tavola approvata da Riccardo il 16/12). Prove: `lib/agenti/__tests__/copertura.test.ts`
+- [ ] Da confermare con l'uso: ESET non preteso su Linux e macOS; «fermo» dopo 7 giorni
+
 ## 2026-12-13 — Quattro funzioni da jt-ipam (Riccardo: «Le prime quattro»)
 
 Idee prese dal confronto con jt-ipam (github.com/jasoncheng7115/jt-ipam, AGPL-3.0: si riprende l'idea e si riscrive, **mai il loro codice**). Da fare, nessuna avviata.

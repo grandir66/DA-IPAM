@@ -139,6 +139,8 @@ const apparatiSubItems: readonly SubItem[] = [
   { href: "/discovery", label: "Apparati", icon: Radar },
   // Asset (08/12/2026): ogni apparato hardware ha il suo asset, si gestiscono insieme. Era la prima voce di «Inventario».
   { href: VISTA_ASSET, label: "Asset", icon: Package },
+  // «Agenti» (Riccardo, 16/12/2026, tavola approvata): client e server con utente, agenti di base e ultima volta visti.
+  { href: "/agenti", label: "Agenti", icon: Laptop },
   // Prima era la scheda «Attribuzione» di Apparati: gli apparati classificati male, con la correzione proposta.
   { href: "/controllo-classificazione", label: "Classificazione", icon: Tags },
   { href: "/software", label: "Software", icon: Package },

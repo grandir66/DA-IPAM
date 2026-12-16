@@ -6,6 +6,14 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-16 — Agenti: chi non ha le parti di base
+
+### Aggiunto
+- Pagina «Agenti» (menu Apparati). Riccardo: «una pagina che indicasse client e server a prescindere dal sistema operativo», con utente, presenza di Wazuh, GLPI, Chocolatey, ESET e altri futuri, e l'ultima volta che il computer è stato visto. «Fermo» è distinto da «manca», e ciò che non si è potuto verificare resta «non si sa». Gli agenti che nessun computer di IPAM reclama stanno in un elenco a parte, per non dare falsi «manca». Un agente nuovo è una voce di `AGENTI` e una lettura in `lib/agenti/lettura.ts`.
+
+### Corretto
+- Discovery mostrava l'icona di Chocolatey anche dove la verifica era fallita o aveva detto che non c'è: ora serve almeno una verifica riuscita.
+
 ## 2026-12-15 — Rapporto settimanale: terza versione, cause al posto degli elenchi
 
 ### Corretto

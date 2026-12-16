@@ -1,0 +1,112 @@
+/** Le letture di «Agenti»: solo dati che IPAM ha già, nessuna connessione ai computer. */
+import type Database from "better-sqlite3";
+import { gruppiApparato } from "@/lib/assegnatari/abbinamenti";
+import { utentiAbituali } from "@/lib/assegnatari/abituale";
+import { eAccountDiServizio, eNomeAmministrativo } from "@/lib/assegnatari/account";
+import { componi, type Copertura, type HostComputer, type IdAgente, type Segnale } from "./copertura";
+
+const haTabella = (db: Database.Database, t: string): boolean =>
+  db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(t) !== undefined;
+
+function elencoMac(json: string | null): string[] {
+  try {
+    const v: unknown = JSON.parse(json ?? "[]");
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+type Riga = { host_id: number | null; nome: string | null; mac: string | null; sistema: string | null; visto: string | null };
+const aSegnale = (agente: IdAgente) => (r: Riga): Segnale => ({ agente, hostId: r.host_id, nome: r.nome, mac: r.mac ? [r.mac] : [], sistema: r.sistema, visto: r.visto });
+
+/** Una fonte per agente. Aggiungerne uno: la voce in `AGENTI` e la sua lettura qui. */
+const FONTI: Record<IdAgente, { tabella: string; leggi: (db: Database.Database) => Segnale[] }> = {
+  wazuh: {
+    tabella: "wazuh_agent",
+    leggi: (db) => (db.prepare(
+      // L'agente 000 è il server Wazuh stesso: il suo contatto è una data fissa nel 9999.
+      `SELECT host_id, COALESCE(NULLIF(hostname, ''), name) AS nome, mac, COALESCE(os_name, os_platform) AS sistema,
+              CASE WHEN last_keep_alive LIKE '9999%' THEN synced_at ELSE last_keep_alive END AS visto FROM wazuh_agent`,
+    ).all() as Riga[]).map(aSegnale("wazuh")),
+  },
+  eset: {
+    tabella: "eset_macchina",
+    leggi: (db) => (db.prepare(
+      `SELECT a.host_id, COALESCE(NULLIF(m.hostname, ''), m.nome) AS nome, m.mac, m.sistema, m.ultimo_contatto AS visto
+       FROM eset_macchina m LEFT JOIN eset_abbinamento a ON a.macchina_uuid = m.uuid`,
+    ).all() as Riga[]).map((r) => ({ ...aSegnale("eset")(r), mac: elencoMac(r.mac) })),
+  },
+  glpi: {
+    tabella: "inv_agent_endpoint",
+    leggi: (db) => (db.prepare(
+      "SELECT host_id, hostname AS nome, primary_mac AS mac, COALESCE(os_name, os_family) AS sistema, last_seen_at AS visto FROM inv_agent_endpoint",
+    ).all() as Riga[]).map(aSegnale("glpi")),
+  },
+  mesh: {
+    tabella: "mc_node",
+    leggi: (db) => (db.prepare(
+      `SELECT host_id, COALESCE(NULLIF(rname, ''), name) AS nome, primary_mac AS mac, osdesc AS sistema,
+              CASE WHEN conn > 0 THEN synced_at ELSE last_connect END AS visto FROM mc_node`,
+    ).all() as Riga[]).map(aSegnale("mesh")),
+  },
+  choco: {
+    tabella: "patch_operations",
+    leggi: (db) => {
+      // Un codice d'uscita vuol dire che il computer ha risposto; senza codice non ci si è arrivati, e non si sa.
+      const righe = db.prepare(
+        `SELECT host_id, action, status, exit_code, error_message, started_at FROM patch_operations
+         WHERE package_manager = 'choco' AND status NOT IN ('queued', 'running', 'cancelled') ORDER BY started_at DESC`,
+      ).all() as Array<{ host_id: number; action: string; status: string; exit_code: number | null; error_message: string | null; started_at: string | null }>;
+      const per = new Map<number, Segnale>();
+      for (const r of righe) {
+        const prima = per.get(r.host_id);
+        if (prima && prima.esito !== "non_letto") continue;
+        const base = { agente: "choco" as const, hostId: r.host_id, nome: null, mac: [], sistema: null, visto: r.started_at };
+        if (r.exit_code === null && r.status === "failed") {
+          if (!prima) per.set(r.host_id, { ...base, esito: "non_letto", motivo: /AUTH_REJECTED/.test(r.error_message ?? "") ? "credenziali rifiutate" : /TCP_|WinRM/i.test(r.error_message ?? "") ? "WinRM non risponde" : "verifica fallita" });
+        } else {
+          // «Non c'è» la verifica lo scrive come riuscita, con uscita 1 e CHOCO_MISSING (`patch/executor.ts`).
+          const assente = r.exit_code === 127 || (r.exit_code !== 0 && (r.action === "probe" || r.action === "bootstrap"));
+          per.set(r.host_id, { ...base, esito: assente ? "assente" : "presente" });
+        }
+      }
+      return [...per.values()];
+    },
+  },
+};
+
+function leggiHost(db: Database.Database): HostComputer[] {
+  const { capo } = gruppiApparato(db);
+  return (db.prepare(
+    `SELECT id, ip, mac, custom_name, hostname, dns_reverse, classification, os_info, COALESCE(attr_os_family, inferred_os_family) AS famiglia, last_seen FROM hosts`,
+  ).all() as Array<{ id: number; ip: string; mac: string | null; custom_name: string | null; hostname: string | null; dns_reverse: string | null; classification: string | null; os_info: string | null; famiglia: string | null; last_seen: string | null }>)
+    .map((h) => ({ id: h.id, capo: capo(h.id), ip: h.ip, mac: h.mac, nomi: [h.custom_name, h.hostname, h.dns_reverse], classificazione: h.classification, sistema: h.os_info, famiglia: h.famiglia, visto: h.last_seen }));
+}
+
+export function leggiCopertura(db: Database.Database, adesso: number): Copertura {
+  const segnali = (Object.keys(FONTI) as IdAgente[]).flatMap((id) => (haTabella(db, FONTI[id].tabella) ? FONTI[id].leggi(db) : []));
+  return componi(leggiHost(db), segnali, adesso);
+}
+
+export interface Utente { nome: string; come: string }
+
+/** L'utente abituale di Apparati; dove non c'è (server, pochi accessi) l'account con più accessi alla tastiera in 30 giorni. */
+export function leggiUtenti(db: Database.Database): Map<number, Utente> {
+  const out = new Map<number, Utente>();
+  if (haTabella(db, "host_accessi_utente")) {
+    const righe = db.prepare(
+      `SELECT host_id, account, SUM(conteggio) AS n FROM host_accessi_utente
+       WHERE giorno >= date('now', '-30 days') AND fonte <> 'wazuh_rete' GROUP BY host_id, account ORDER BY n DESC`,
+    ).all() as Array<{ host_id: number; account: string; n: number }>;
+    for (const r of righe) {
+      if (out.has(r.host_id) || eAccountDiServizio(r.account) || /^defaultuser\d*$|\$$/.test(r.account)) continue;
+      out.set(r.host_id, { nome: r.account, come: eNomeAmministrativo(r.account) ? "più accessi, amministratore" : "più accessi" });
+    }
+  }
+  for (const [id, u] of utentiAbituali(db)) {
+    if (u.origine === "condiviso") out.set(id, { nome: "condiviso", come: "più persone" });
+    else if (u.nome) out.set(id, { nome: u.nome, come: u.aMano ? "assegnato" : "abituale" });
+  }
+  return out;
+}

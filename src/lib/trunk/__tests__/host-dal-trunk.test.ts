@@ -128,3 +128,16 @@ test("Aggiungi: sonda che non risponde, la rete entra lo stesso", async () => {
     assert.match(e.giro, /non fatto.*socket assente/);
   });
 });
+
+test("un indirizzo archiviato non torna dalla memoria del trunk; torna se il trunk lo rivede dopo", () => {
+  withTenant(T, () => {
+    const d = getTenantDb(T);
+    const r = Number(d.prepare("INSERT INTO networks (cidr, name, vlan_id) VALUES ('10.12.0.0/24', 'v12', 12)").run().lastInsertRowid);
+    osserva(12, "02:00:00:00:12:01", "10.12.0.5", "portatile", "2026-10-20T10:00:00");
+    d.prepare(`INSERT INTO hosts_archivio (host_id_originale, network_id, ip, nome, motivo, istantanea, archiviato_il, archiviato_da)
+      VALUES (1, ?, '10.12.0.5', 'portatile', 'cambio_ip', '{}', '2026-10-26 10:00:00', 'job')`).run(r);
+    assert.equal(portaHostDalTrunk({ networkId: r, adesso: ADESSO }).creati, 0);
+    d.prepare("UPDATE trunk_osservazioni SET ultima_vista = '2026-10-27T11:00:00' WHERE ip = '10.12.0.5'").run();
+    assert.equal(portaHostDalTrunk({ networkId: r, adesso: ADESSO }).creati, 1);
+  });
+});

@@ -47,6 +47,9 @@ export function portaHostDalTrunk(opz: { networkId?: number; adesso?: Date } = {
   const rinfresca = d.prepare(`
     UPDATE hosts SET last_seen = ?, status = CASE WHEN ? = 1 THEN 'online' ELSE status END, updated_at = datetime('now')
     WHERE id = ? AND (last_seen IS NULL OR replace(last_seen, 'T', ' ') < ?)`);
+  // Un indirizzo archiviato dopo l'ultima volta che il trunk l'ha visto non si ricrea (16/12/2026): la memoria di 30 giorni
+  // rifaceva da capo le righe appena tolte dalla pulizia, sempre le stesse. Se il trunk lo rivede dopo, torna.
+  const archiviato = d.prepare(`SELECT 1 FROM hosts_archivio WHERE network_id = ? AND ip = ? AND recuperato_il IS NULL AND archiviato_il >= ? LIMIT 1`);
   const esito: EsitoHostDalTrunk = { creati: 0, mac: 0, rinfrescati: 0 };
   for (const rete of reti) {
     const visti = new Set<string>();
@@ -59,8 +62,9 @@ export function portaHostDalTrunk(opz: { networkId?: number; adesso?: Date } = {
       if (!mac) continue;
       const vendor = lookupVendorSync(mac);
       const c = host.get(rete.id, o.ip) as { id: number; mac: string | null } | undefined;
+      const quando = new Date(vista).toISOString().slice(0, 19).replace("T", " ");
+      if (!c && archiviato.get(rete.id, o.ip, quando)) continue;
       if (c) {
-        const quando = new Date(vista).toISOString().slice(0, 19).replace("T", " ");
         esito.rinfrescati += rinfresca.run(quando, adesso - vista <= VIVO_MINUTI * 60_000 ? 1 : 0, c.id, quando).changes;
         if (c.mac) continue;
         completa.run(mac, vendor, o.nome, o.nome, c.id);

@@ -307,7 +307,7 @@ sudo systemctl daemon-reload && sudo systemctl enable wazuh-agent && sudo system
 
   const windowsCmd = `# Wazuh agent — install + auto-enroll (Windows, PowerShell come admin).
 Invoke-WebRequest -Uri https://packages.wazuh.com/4.x/windows/wazuh-agent-4.14.0-1.msi -OutFile $env:tmp\\wazuh-agent.msi
-msiexec.exe /i $env:tmp\\wazuh-agent.msi /q WAZUH_MANAGER='${manager}' WAZUH_AGENT_NAME='${agentName}'
+msiexec.exe /i $env:tmp\\wazuh-agent.msi /q WAZUH_MANAGER="${manager}" WAZUH_AGENT_NAME="${agentName}"
 NET START WazuhSvc`;
 
   function copy(text: string, label: string) {

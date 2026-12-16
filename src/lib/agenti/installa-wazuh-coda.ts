@@ -48,7 +48,7 @@ export const leggiGruppi = (db: Database.Database, c: Copertura, server: Server 
   dividi(c.computer, server, verificataDb(db), adesso);
 
 /** Gli esiti delle ultime 24 ore, uno per computer: l'ultimo tentativo. */
-export function leggiEsiti(db: Database.Database, c: Copertura, adesso: number, server: string | null = null): Esito[] {
+export function leggiEsiti(db: Database.Database, c: Copertura, adesso: number, server: Server | null = null): Esito[] {
   if (!patchModuleTablesExist(db)) return [];
   const righe = db.prepare(
     `SELECT id, host_id AS hostId, status AS stato, started_at AS inizio, finished_at AS fine, error_message AS errore FROM patch_operations

@@ -130,7 +130,9 @@ test("l'agente non ancora registrato prende il nome di IPAM; quello registrato n
 });
 
 test("perché un agente installato tace", () => {
-  const s = "wz.esempio.lan";
+  const s = { nome: "wz.esempio.lan", ip: "10.0.0.9" };
+  assert.match(motivoSilenzio("WAZUH_ALREADY_INSTALLED_AND_RUNNING\nMANAGER_ATTUALE='10.0.0.9'", s)!, /apici/);
+  assert.equal(motivoSilenzio("MANAGER_ATTUALE=10.0.0.9", s), null, "per indirizzo è lo stesso server");
   assert.match(motivoSilenzio("WAZUH_ALREADY_INSTALLED_AND_RUNNING\nMANAGER_ATTUALE=altro.lan", s)!, /c'era già.*altro server: altro\.lan/);
   assert.match(motivoSilenzio("MANAGER_ATTUALE=wz.esempio.lan\nERROR: Duplicate agent name: pbs", s)!, /stesso nome/);
   assert.equal(motivoSilenzio("MANAGER_ATTUALE=wz.esempio.lan", s), null);

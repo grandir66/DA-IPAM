@@ -76,10 +76,11 @@ const MOTIVI: ReadonlyArray<[RegExp, string]> = [
 ];
 /** Perché un agente installato tace: lo dice ciò che la macchina ha risposto (a chi punta, cosa scrive nel suo registro). */
 
-export function motivoSilenzio(risposta: string, server: string | null): string | null {
+export function motivoSilenzio(risposta: string, server: Server | null): string | null {
   const punta = /MANAGER_ATTUALE=(\S+)/.exec(risposta)?.[1] ?? null;
   const gia = risposta.includes("WAZUH_ALREADY_INSTALLED_AND_RUNNING") ? "Wazuh c'era già ed è acceso, ma " : "installato, ma ";
-  if (punta && server && punta.toLowerCase() !== server.toLowerCase()) return `${gia}punta a un altro server: ${punta}`;
+  if (punta && /^'.*'$/.test(punta)) return `${gia}l'indirizzo del server è scritto con gli apici: premi Riprova e IPAM lo corregge`;
+  if (punta && server && ![server.nome.toLowerCase(), server.ip].includes(punta.toLowerCase())) return `${gia}punta a un altro server: ${punta}`;
   if (/Duplicate agent name/.test(risposta)) return `${gia}sul server c'è già una macchina con lo stesso nome`;
   if (/Unable to connect|Connection refused|timed out/i.test(risposta)) return `${gia}non raggiunge il server sulle porte 1514 e 1515`;
   return gia.startsWith("Wazuh") ? `${gia}non si presenta: guarda il registro` : null;

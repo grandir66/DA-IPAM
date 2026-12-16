@@ -280,6 +280,16 @@ if ($existing -and $existing.Status -eq 'Running') {
   $dir = @("\${env:ProgramFiles(x86)}\\ossec-agent", "$env:ProgramFiles\\ossec-agent") | Where-Object { Test-Path "$_\\ossec.conf" } | Select-Object -First 1
   if ($dir) {
     $m = Select-String -Path "$dir\\ossec.conf" -Pattern '<address>(.*?)</address>' | Select-Object -First 1
+    # Apici rimasti nell'indirizzo (comando lanciato dal Prompt): l'agente non lo risolve mai. Si toglie solo quello.
+    if ($m -and $m.Matches[0].Groups[1].Value -match "^'.*'$") {
+      $c = [IO.File]::ReadAllText("$dir\\ossec.conf")
+      Copy-Item "$dir\\ossec.conf" "$dir\\ossec.conf.bak-ipam" -Force
+      [IO.File]::WriteAllText("$dir\\ossec.conf", ($c -replace "<address>'[^<]*'</address>", '<address>${managerHost}</address>'))
+      Restart-Service WazuhSvc
+      'INDIRIZZO_CORRETTO' | Tee-Object -FilePath $logPath -Append
+      Start-Sleep -Seconds 15
+      $m = Select-String -Path "$dir\\ossec.conf" -Pattern '<address>(.*?)</address>' | Select-Object -First 1
+    }
     if ($m) { "MANAGER_ATTUALE=$($m.Matches[0].Groups[1].Value)" | Tee-Object -FilePath $logPath -Append }
     Get-Content "$dir\\ossec.log" -Tail 60 -ErrorAction SilentlyContinue | Where-Object { $_ -match 'ERROR|WARNING' } | Select-Object -Last 3 | Tee-Object -FilePath $logPath -Append
   }

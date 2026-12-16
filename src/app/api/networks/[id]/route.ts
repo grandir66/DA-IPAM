@@ -12,6 +12,8 @@ import { aggiornaRete, CredenzialiReteNonValide } from "@/lib/networks/salva-ret
 import { requireAdmin, isAuthError } from "@/lib/api-auth";
 import { withTenantFromSession } from "@/lib/api-tenant";
 import { auth } from "@/lib/auth";
+import { getDb } from "@/lib/db";
+import { conSistema } from "@/lib/agenti/lettura";
 import { reteSenzaSegreti, ruoloAdmin } from "@/lib/networks/senza-segreti";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -22,7 +24,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     if (!network) {
       return NextResponse.json({ error: "Rete non trovata" }, { status: 404 });
     }
-    const hosts = getHostsByNetworkWithDevices(Number(id));
+    const hosts = conSistema(getDb(), getHostsByNetworkWithDevices(Number(id)));
     const router_id = getNetworkRouterId(Number(id));
     // Dalla 2d (T17) la rete ha una lista sola: le catene vecchie per ruolo non si restituiscono più.
     const network_credentials = getNetworkCredentials(Number(id));

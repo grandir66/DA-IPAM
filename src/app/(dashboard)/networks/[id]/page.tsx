@@ -1,3 +1,5 @@
+import { conSistema } from "@/lib/agenti/lettura";
+import { getTenantDb } from "@/lib/db-tenant";
 import { notFound } from "next/navigation";
 import {
   getNetworkById,
@@ -31,7 +33,7 @@ export default async function NetworkDetailPage({
   const network = reteSenzaSegreti(grezza as unknown as Record<string, unknown>, ruoloAdmin(ruolo)) as unknown as typeof grezza;
 
   const nid = Number(id);
-  const hosts = withTenant(tenantCode, () => getHostsByNetworkWithDevices(nid));
+  const hosts = withTenant(tenantCode, () => conSistema(getTenantDb(tenantCode), getHostsByNetworkWithDevices(nid)));
   const routerId = withTenant(tenantCode, () => getNetworkRouterId(nid));
   const routers = withTenant(tenantCode, () => getArpSourceDevices());
   // v2: lista unificata credenziali subnet

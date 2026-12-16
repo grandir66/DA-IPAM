@@ -12,6 +12,7 @@
  * Il contenuto di ogni tab sta lì: per aggiungere le tab di un tipo si guarda `tab-scheda.tsx`.
  */
 
+import { famigliaDi, testoSistema } from "@/lib/agenti/sistema";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -477,8 +478,8 @@ export default function ObjectDetailPage() {
   const isMacPlatform =
     device?.vendor === "apple" ||
     isMacOsHost({
-      os_info: host.os_info,
-      inferred_os_family: host.inferred_os_family,
+      os_info: testoSistema(host),
+      inferred_os_family: host.sistema ? famigliaDi(host.sistema.nome) : host.inferred_os_family,
       device_manufacturer: host.device_manufacturer,
       model: host.model,
       vendor: host.vendor,

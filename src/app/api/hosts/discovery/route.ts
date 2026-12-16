@@ -10,6 +10,7 @@ import {
   schemaAssegnatariAdPresente,
 } from "@/lib/db-tenant";
 import { dbCliente } from "@/lib/assegnatari/db";
+import { conSistema } from "@/lib/agenti/lettura";
 import { utentiAbituali, type UtenteAbituale } from "@/lib/assegnatari/abituale";
 
 export async function GET(req: Request) {
@@ -26,7 +27,7 @@ export async function GET(req: Request) {
       const url = new URL(req.url);
       const lite = url.searchParams.get("lite") === "1";
 
-      const hosts = getAllHostsEnriched(10000);
+      const hosts = conSistema(dbCliente(), getAllHostsEnriched(10000));
       const credMap = getAllHostValidatedProtocols();
       const mhMap = getAllMultihomedLinks();
       const clusterMap = getClusterDiscovery();

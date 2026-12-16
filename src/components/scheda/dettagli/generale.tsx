@@ -6,6 +6,7 @@
  * intestazione e Panoramica; Rete e Hardware in Panoramica; IP precedenti in Storico. Restano il profilo MDM,
  * i dati d'identità che non sono in Gestione e LibreNMS con i grafici. Si svuota tipo per tipo.
  */
+import { testoSistema } from "@/lib/agenti/sistema";
 import { STILE_STATO } from "@/components/shared/stile-stato-modulo";
 import { BadgeNeutro } from "@/components/devices/rendi-apparato-esito";
 import { Button } from "@/components/ui/button";
@@ -31,7 +32,7 @@ export function DettagliGenerale({ ctx }: { ctx: ContestoScheda }) {
         <dl className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <InfoRow label="Vendor (MAC OUI)" value={host.vendor} />
           <InfoRow label="Manufacturer" value={host.device_manufacturer} />
-          <InfoRow label="OS" value={device?.device_info?.os_name ?? host.os_info} />
+          <InfoRow label="OS" value={device?.device_info?.os_name ?? testoSistema(host)} />
           <InfoRow label="Kernel/Build" value={device?.device_info?.os_version ?? device?.device_info?.kernel_version ?? null} />
           <InfoRow label="IP assignment" value={host.ip_assignment} />
         </dl>

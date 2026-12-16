@@ -5,6 +5,7 @@ import { creaApparatoDaClassificazione } from "@/lib/devices/apparato-da-classif
 import { HostUpdateSchema } from "@/lib/validators";
 import { requireAdmin, isAuthError } from "@/lib/api-auth";
 import { withTenantFromSession } from "@/lib/api-tenant";
+import { conSistema } from "@/lib/agenti/lettura";
 import { serialeDaHost } from "@/lib/inventory/un-valore";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -15,7 +16,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       if (!host) {
         return NextResponse.json({ error: "Host non trovato" }, { status: 404 });
       }
-      return NextResponse.json(host);
+      return NextResponse.json(conSistema(getDb(), [host])[0]);
     } catch (error) {
       console.error("Error fetching host:", error);
       return NextResponse.json({ error: "Errore nel recupero dell'host" }, { status: 500 });
@@ -52,7 +53,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     }
     const full = getHostById(hostId);
     return NextResponse.json({
-      ...(full ?? host),
+      ...conSistema(getDb(), [full ?? host])[0],
       ...(apparato?.creato ? { apparato_creato: { id: apparato.deviceId, nome: apparato.nome } } : {}),
     });
     } catch (error) {

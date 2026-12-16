@@ -12,6 +12,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 - Pagina «Agenti» (menu Apparati). Riccardo: «una pagina che indicasse client e server a prescindere dal sistema operativo», con utente, presenza di Wazuh, GLPI, Chocolatey, ESET e altri futuri, e l'ultima volta che il computer è stato visto. «Fermo» è distinto da «manca», e ciò che non si è potuto verificare resta «non si sa». Gli agenti che nessun computer di IPAM reclama stanno in un elenco a parte, per non dare falsi «manca». Un agente nuovo è una voce di `AGENTI` e una lettura in `lib/agenti/lettura.ts`.
 
 ### Corretto
+- Discovery, scheda dell'apparato e pagina della rete: lo stesso sistema operativo di «Agenti», con «≈» dove è dedotto; il dato grezzo della scansione resta nel suggerimento del mouse in Discovery. `os_info` non si riscrive, perché la classificazione lo usa.
 - Agenti: sistemi operativi coerenti. Riccardo: «i sistemi operativi spesso sono incoerenti». Si prendeva il campo della scansione, che resta vecchio quando l'indirizzo cambia macchina; ora vincono agenti e fonti accertate, il nome si scrive in un modo solo e ciò che è dedotto porta «≈». La risposta «Windows 7 / Server 2008 R2» non conta più come Windows: la dà Samba.
 - Agenti: intestazioni ferme e ordinamento con un clic, anche nel CSV.
 - Agenti: gli agenti Wazuh si agganciano e si mostrano col loro nome, non con la descrizione del sistema.

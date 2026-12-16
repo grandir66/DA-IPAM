@@ -1,4 +1,5 @@
 "use client";
+import { notaSistema, testoSistema } from "@/lib/agenti/sistema";
 import { EsportaElenco, type ColonnaEsporta } from "@/components/shared/esporta-elenco";
 import { parseDbDate } from "@/lib/db-date";
 
@@ -512,7 +513,7 @@ function testoCella(h: EnrichedHost, colId: string): string {
     case "location": return h.location || "";
     case "switch_port": return h.switch_port ?? "";
     case "ad_dns": return h.ad_dns_host_name ?? "";
-    case "os_info": return h.os_info ?? "";
+    case "os_info": return testoSistema(h) ?? "";
     case "open_ports": return parsePorts(h.open_ports);
     case "open_ports_tcp": return parsePortsByProtocol(h.open_ports, "tcp");
     case "open_ports_udp": return parsePortsByProtocol(h.open_ports, "udp");
@@ -1135,7 +1136,7 @@ export default function DiscoveryPage() {
     if (soloDaRivedere) criteri.push((id) => prendi(id, (h) => (h.campi_da_rivedere ?? "").trim() !== ""));
     if (lower) {
       criteri.push((id) => prendi(id, (h) =>
-        [h.ip, h.mac, displayName(h), h.vendor, h.network_name, h.network_cidr, h.notes, h.os_info, h.device_manufacturer, h.utente_abituale?.nome, h.utente_abituale?.account]
+        [h.ip, h.mac, displayName(h), h.vendor, h.network_name, h.network_cidr, h.notes, testoSistema(h), h.os_info, h.device_manufacturer, h.utente_abituale?.nome, h.utente_abituale?.account]
           .filter(Boolean).join(" ").toLowerCase().includes(lower)));
     }
     const trovati = new Map<number, string[]>();
@@ -1191,7 +1192,7 @@ export default function DiscoveryPage() {
     device_name:         (h: EnrichedHost) => h.device_name ?? "",
     switch_port:         (h: EnrichedHost) => h.switch_port ?? "",
     ad_dns:              (h: EnrichedHost) => h.ad_dns_host_name ?? "",
-    os_info:             (h: EnrichedHost) => h.os_info ?? "",
+    os_info:             (h: EnrichedHost) => (testoSistema(h) ?? "").replace("≈ ", ""),
     open_ports:          (h: EnrichedHost) => h.open_ports ?? "",
     response_time:       (h: EnrichedHost) => h.last_response_time_ms ?? 0,
     device_manufacturer: (h: EnrichedHost) => getManufacturer(h).text,
@@ -1800,7 +1801,7 @@ export default function DiscoveryPage() {
           ? <Badge variant="outline" className="text-xs bg-indigo-500/10 text-indigo-600 border-indigo-300/40">AD</Badge>
           : <span className="text-muted-foreground text-xs">—</span>;
       case "os_info":
-        return <span className="text-xs truncate max-w-[150px] block" title={h.os_info ?? ""}>{h.os_info ?? "—"}</span>;
+        return <span className="text-xs truncate max-w-[150px] block" title={notaSistema(h)}>{testoSistema(h) ?? "—"}</span>;
       case "open_ports": {
         const txt = parsePorts(h.open_ports);
         return <span className="text-xs font-mono truncate max-w-[180px] block" title={txt}>{txt || "—"}</span>;

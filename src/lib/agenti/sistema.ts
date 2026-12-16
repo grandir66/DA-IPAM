@@ -14,7 +14,7 @@ export function famigliaDi(testo: string | null): Famiglia | null {
 }
 
 /** Samba si presenta come versione 6.1: «Windows 7 / Server 2008 R2» letto dalla rete non dice che è un Windows. */
-const RISPOSTA_DI_SAMBA = /^windows 7 \/ server 2008 r2$/i;
+export const RISPOSTA_DI_SAMBA = /^windows 7 \/ server 2008 r2$/i;
 
 /** Un solo modo di scrivere lo stesso sistema: senza build, architettura, nomi in codice e «Microsoft». */
 export function nomeSistema(testo: string | null): string | null {
@@ -74,4 +74,20 @@ export function sistemaDi(agenti: readonly SistemaAgente[], host: readonly Siste
   // Un sistema che non è fra i tre (FreeBSD, il firmware di un firewall) si scrive com'è.
   const altro = host.map((h) => nomeSistema(h.info)).find((x) => x);
   return { nome: altro ?? null, famiglia: null, dedotto: false, fonte: altro ? "dalla scansione" : null };
+}
+
+/** Ciò che le API mandano accanto a `os_info`, e che l'interfaccia mostra al suo posto. */
+export interface SistemaScelto { nome: string | null; dedotto: boolean; fonte: string | null }
+
+/** Il testo da mostrare: «Windows 11 Pro», «≈ Linux» se dedotto. Dove la scelta non è arrivata, ciò che ha scritto la scansione. */
+export function testoSistema(h: { os_info: string | null; sistema?: SistemaScelto }): string | null {
+  if (!h.sistema) return h.os_info;
+  return h.sistema.nome && `${h.sistema.dedotto ? "≈ " : ""}${h.sistema.nome}`;
+}
+
+/** La spiegazione che compare fermandosi col mouse: da dove viene e cosa aveva letto la scansione. */
+export function notaSistema(h: { os_info: string | null; sistema?: SistemaScelto }): string {
+  const s = h.sistema;
+  if (!s) return h.os_info ?? "";
+  return [s.nome && s.fonte ? `${s.nome}, ${s.fonte}` : s.nome, h.os_info && h.os_info !== s.nome ? `la scansione ha scritto: ${h.os_info}` : null].filter(Boolean).join(" · ");
 }

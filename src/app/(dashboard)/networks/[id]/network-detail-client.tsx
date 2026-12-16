@@ -1,4 +1,5 @@
 "use client";
+import { famigliaDi, testoSistema } from "@/lib/agenti/sistema";
 import { useEAdmin } from "@/hooks/use-e-admin";
 import { parseDbDate } from "@/lib/db-date";
 
@@ -198,7 +199,7 @@ const COLONNE_REPORT_HOST: ColonnaEsporta<HostWithDevice>[] = [
   { titolo: "MAC", mono: true, valore: (h) => h.mac },
   { titolo: "Produttore", valore: (h) => h.device_manufacturer || h.vendor },
   { titolo: "Modello", valore: (h) => h.model },
-  { titolo: "Sistema", valore: (h) => h.os_info },
+  { titolo: "Sistema", valore: (h) => testoSistema(h) },
   { titolo: "Conosciuto", valore: (h) => (h.known_host ? "Sì" : "No") },
   { titolo: "Indirizzo", valore: (h) => ASSEGNAZIONE_REPORT[h.ip_assignment] ?? "" },
   { titolo: "In AD", valore: (h) => (h.ad_dns_host_name ? "Sì" : "") },
@@ -2186,8 +2187,8 @@ export function NetworkDetailClient({
                              * «HP iLO 4 or iLO 5» non è una famiglia, ma vale più di una cella
                              * vuota: si mostra in corsivo per dire che non è normalizzato. */
                             const vendor = host.attr_vendor_name || host.attr_vendor;
-                            const famiglia = host.attr_os_family;
-                            const grezzo = host.os_info || host.attr_os_name || null;
+                            const famiglia = host.sistema ? famigliaDi(host.sistema.nome) : host.attr_os_family;
+                            const grezzo = host.sistema ? testoSistema(host) : host.os_info || host.attr_os_name || null;
                             if (!vendor && !famiglia && !grezzo) return null;
                             return (
                               <span className="text-muted-foreground truncate max-w-[200px] block" title={[vendor, famiglia, grezzo].filter(Boolean).join(" · ")}>

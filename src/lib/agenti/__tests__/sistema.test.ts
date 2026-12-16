@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nomeSistema, sistemaDi, type SistemaHost } from "../sistema";
+import { nomeSistema, notaSistema, sistemaDi, testoSistema, type SistemaHost } from "../sistema";
 
 const h = (x: Partial<SistemaHost> = {}): SistemaHost => ({ info: null, attribuito: null, certezza: null, nomi: [], ...x });
 
@@ -39,4 +39,13 @@ test("la deduzione di rete è segnata, e la distribuzione vale più del solo Lin
   const r = sistemaDi([], [h({ info: "Linux/Unix/embedded", attribuito: "Linux/Unix/embedded", certezza: 100 }), h({ info: "Linux (Debian)" })]);
   assert.deepEqual([r.nome, r.dedotto], ["Debian", true]);
   assert.equal(sistemaDi([], [h({ info: "FreeBSD" })]).nome, "FreeBSD");
+});
+
+test("a schermo: il sistema scelto al posto di quello della scansione, col segno se dedotto", () => {
+  const os_info = "Windows Server 2022 Standard";
+  assert.equal(testoSistema({ os_info }), os_info);
+  assert.equal(testoSistema({ os_info, sistema: { nome: "Ubuntu 24.04.4 LTS", dedotto: false, fonte: "dall'agente" } }), "Ubuntu 24.04.4 LTS");
+  assert.equal(testoSistema({ os_info: null, sistema: { nome: "Linux", dedotto: true, fonte: "dedotto dalla rete" } }), "≈ Linux");
+  assert.equal(testoSistema({ os_info: "Windows 7 / Server 2008 R2", sistema: { nome: null, dedotto: false, fonte: null } }), null);
+  assert.match(notaSistema({ os_info, sistema: { nome: "Ubuntu", dedotto: false, fonte: "dall'agente" } }), /dall'agente · la scansione ha scritto: Windows Server/);
 });

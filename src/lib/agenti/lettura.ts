@@ -3,6 +3,7 @@ import type Database from "better-sqlite3";
 import { gruppiApparato } from "@/lib/assegnatari/abbinamenti";
 import { utentiAbituali } from "@/lib/assegnatari/abituale";
 import { eAccountDiServizio, eNomeAmministrativo } from "@/lib/assegnatari/account";
+import { RISPOSTA_DI_SAMBA, type SistemaScelto } from "./sistema";
 import { componi, type Copertura, type HostComputer, type IdAgente, type Segnale } from "./copertura";
 
 const haTabella = (db: Database.Database, t: string): boolean =>
@@ -110,4 +111,31 @@ export function leggiUtenti(db: Database.Database): Map<number, Utente> {
     else if (u.nome) out.set(id, { nome: u.nome, come: u.aMano ? "assegnato" : "abituale" });
   }
   return out;
+}
+
+/**
+ * Il sistema scelto, per host: lo stesso di «Agenti» anche in Discovery, nella scheda e nelle reti (Riccardo, 16/12/2026).
+ * Client e server passano da `sistemaDi`; gli altri apparati tengono ciò che ha letto la scansione, tranne la risposta di Samba.
+ * `os_info` non si riscrive: lo usano la classificazione e le altre regole.
+ */
+export function leggiSistemi(db: Database.Database, adesso = Date.now()): Map<number, SistemaScelto> {
+  const out = new Map<number, SistemaScelto>();
+  for (const c of leggiCopertura(db, adesso).computer) {
+    for (const id of c.hostIds) out.set(id, { nome: c.sistema, dedotto: c.sistemaDedotto, fonte: c.sistemaFonte });
+  }
+  for (const h of db.prepare("SELECT id, os_info FROM hosts WHERE os_info LIKE 'Windows 7 / Server%'").all() as Array<{ id: number; os_info: string }>) {
+    if (!out.has(h.id) && RISPOSTA_DI_SAMBA.test(h.os_info.trim())) out.set(h.id, { nome: null, dedotto: false, fonte: null });
+  }
+  return out;
+}
+
+/** Gli host con accanto il sistema scelto. Un guasto qui non toglie la lista: resta `os_info` e lo dice il registro. */
+export function conSistema<T extends { id: number }>(db: Database.Database, host: readonly T[]): Array<T & { sistema?: SistemaScelto }> {
+  try {
+    const s = leggiSistemi(db);
+    return host.map((h) => (s.has(h.id) ? { ...h, sistema: s.get(h.id) } : h));
+  } catch (e) {
+    console.error("[sistema] scelta del sistema operativo:", e);
+    return [...host];
+  }
 }

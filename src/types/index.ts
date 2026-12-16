@@ -52,6 +52,8 @@ export interface Host {
   status: "online" | "offline" | "unknown";
   open_ports: string | null;  // JSON: [{port, protocol, service, version}]
   os_info: string | null;
+  /** Il sistema scelto fra agenti, fonti accertate e scansione (`lib/agenti/sistema.ts`): solo nelle risposte che lo calcolano. */
+  sistema?: import("@/lib/agenti/sistema").SistemaScelto;
   model: string | null;
   serial_number: string | null;
   /** Firmware da SNMP / sysDescr (se disponibile) */

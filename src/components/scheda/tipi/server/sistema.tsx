@@ -6,6 +6,7 @@
  * Sicurezza e licenza, Storage), Dettagli > Generale (sistema e fornitore, LibreNMS, profilo MDM) e Dettagli > Rete
  * (IP collegati, Sulla mappa, SNMP): niente si perde, cambia il posto.
  */
+import { testoSistema } from "@/lib/agenti/sistema";
 import Link from "@/components/link";
 import { normalizzaDischi, testoGb } from "@/lib/scheda/server";
 import { parseDbDate } from "@/lib/db-date";
@@ -40,9 +41,9 @@ export function SistemaServer({ ctx }: { ctx: ContestoScheda }) {
   return (
     <div className="space-y-4">
       <div className="grid gap-4 xl:grid-cols-2">
-        <Riquadro titolo="Sistema operativo" vuoto={!di && !host.os_info}>
+        <Riquadro titolo="Sistema operativo" vuoto={!di && !testoSistema(host)}>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3">
-            <Campo label="Sistema" value={di?.os_name ?? host.os_info} />
+            <Campo label="Sistema" value={di?.os_name ?? testoSistema(host)} />
             <Campo label="Versione · build" value={[di?.os_version, di?.os_build].filter(Boolean).join(" · ")} />
             <Campo label="Kernel" value={di?.kernel_version} />
             <Campo label="Architettura" value={di?.architecture} />

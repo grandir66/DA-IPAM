@@ -5,6 +5,7 @@
  * operativo, hardware, schede di rete, sicurezza e licenza, aggiornamenti, processi, storage e utenti.
  * Modello, seriale, firmware e MAC sono in Gestione, le prove della classificazione dietro «Perché?».
  */
+import { famigliaDi, testoSistema } from "@/lib/agenti/sistema";
 import { Badge } from "@/components/ui/badge";
 import { Boxes, Network, HardDrive, ServerCog, Cpu, Shield, Activity, Disc, Users, Table as TableIcon } from "lucide-react";
 import { parseDbDate } from "@/lib/db-date";
@@ -26,12 +27,12 @@ export function DettagliSistema({ ctx }: { ctx: ContestoScheda }) {
         {(() => {
           const di = device?.device_info ?? null;
           const mfg = di?.manufacturer ?? host.device_manufacturer ?? null;
-          const osName = di?.os_name ?? host.os_info ?? null;
+          const osName = di?.os_name ?? testoSistema(host);
           const tipologia = host.inferred_device_type
             ?? (device?.device_type as string | undefined)
             ?? (host.classification && host.classification !== "unknown" ? host.classification : null);
           const vendor = host.inferred_vendor ?? device?.vendor ?? host.vendor ?? null;
-          const osFamily = host.inferred_os_family ?? null;
+          const osFamily = host.sistema ? famigliaDi(host.sistema.nome) : host.inferred_os_family ?? null;
           return (
             <>
             <dl className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2">

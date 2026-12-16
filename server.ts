@@ -225,6 +225,16 @@ app.prepare().then(() => {
       console.error("WARNING: giro notturno di Chocolatey non avviato:", error);
     });
 
+    // Un asset, una riga (16/12/2026): una macchina che ha cambiato indirizzo si aggiorna, il vecchio indirizzo va in archivio.
+    // Ai minuti 10 e 40, fuori dai giri rapidi del quarto d'ora. Solo dove la pulizia degli host assenti è accesa.
+    import("node-cron").then(async ({ default: cron }) => {
+      const { giroAssetTutti } = await import("./src/lib/hosts/asset-unico");
+      cron.schedule("10,40 * * * *", () => { void giroAssetTutti(); });
+      console.log("> Macchine che cambiano indirizzo: giro ai minuti 10 e 40");
+    }).catch((error) => {
+      console.error("WARNING: giro delle macchine che cambiano indirizzo non avviato:", error);
+    });
+
     // Dati sugli exploit per la pagina Vulnerabilità (22/10/2026): CISA KEV, Exploit-DB ed
     // EPSS alle 06:00, e 90 s dopo l'avvio se mancano o hanno più di 26 ore. Acceso di
     // default, levetta in Opzioni (automatismo.feed_exploit).

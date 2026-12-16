@@ -6,7 +6,8 @@
  * mano, chi la usa, sessioni remote…) passa alla riga di adesso, e il vecchio indirizzo va in archivio, da dove si recupera.
  * La pulizia di `pulizia.ts` invece teneva per sempre una riga con qualcosa di legato.
  *
- * Gira in fondo a ogni Discovery e nel giro notturno `pulizia_host`, e solo se quel lavoro è acceso. Chi sono le righe
+ * Gira ogni mezz'ora (cron in `server.ts`, lontano dai giri rapidi che tengono le reti) e nel giro notturno `pulizia_host`,
+ * e solo se quel lavoro è acceso. Non sta in fondo alla Discovery: i giri rapidi non ci passano, e la rete in scansione è chiusa. Chi sono le righe
  * dello stesso oggetto lo dice il motore dei gruppi (`recomputeMultihomedLinks`); qui si decide solo quali sono indirizzi
  * passati, con prudenza: un server o un router ha più indirizzi insieme, non uno dopo l'altro.
  */
@@ -155,4 +156,23 @@ export async function giroAsset(da = "job"): Promise<EsitoAsset | null> {
   }
   if (esito.passati.length > 0) recomputeMultihomedLinks();
   return esito;
+}
+
+/** Il giro della mezz'ora, cliente per cliente. Nel journal solo numeri: i nomi stanno nel registro della pulizia. */
+export async function giroAssetTutti(): Promise<void> {
+  const [{ getActiveTenants }, { withTenant, getTenantDb }, { seguiIpVivoPc }] = await Promise.all([
+    import("@/lib/db-hub"), import("@/lib/db-tenant"), import("@/lib/devices/stesso-pc-apparati"),
+  ]);
+  for (const { codice_cliente: code } of getActiveTenants()) {
+    try {
+      const g = await withTenant(code, async () => {
+        const esito = await giroAsset();
+        if (esito) seguiIpVivoPc(getTenantDb(code));
+        return esito;
+      });
+      if (g && g.passati.length + g.rinviati > 0) console.info(`[asset] cliente ${code}: ${g.passati.length} macchine su un nuovo indirizzo, ${g.rinviati} rinviate`);
+    } catch (e) {
+      console.error(`[asset] cliente ${code}:`, e instanceof Error ? e.message : "errore");
+    }
+  }
 }

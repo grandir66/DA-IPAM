@@ -336,7 +336,7 @@ spariscono da elenchi, conteggi e mappa; si recuperano per un certo numero di gi
   dell'archivio** e **Archivio prima della cancellazione** si cambiano da Opzioni.
 - **Mostra anteprima** calcola quali host verrebbero archiviati adesso, con l'ultima volta che sono stati visti e il
   motivo; **Archivia questi N host…** li archivia dopo aver riscritto il numero per conferma.
-- Con la pulizia notturna accesa, **una macchina che cambia indirizzo** si aggiorna da sola dopo ogni Discovery: asset,
+- Con la pulizia notturna accesa, **una macchina che cambia indirizzo** si aggiorna da sola entro mezz'ora: asset,
   apparato, credenziali, nome scritto a mano e utente passano al nuovo indirizzo; quello vecchio, non più visto da almeno
   un giorno, va in archivio col motivo «stessa macchina, ora …». Server, NAS e router con più indirizzi non si toccano.
 - **Archivio (N) ›** elenca quelli già archiviati: **Recupera** riporta un host con nome, note e classificazione (lo

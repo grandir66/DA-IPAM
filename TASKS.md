@@ -6,7 +6,7 @@
 Riccardo: «un asset deve rimanere tale»; «dovremmo valutare come installare l'agent di Wazuh dalla config del sistema, nelle macchine che non lo hanno».
 
 - [x] Righe dello stesso computer unite per identità (nome, seriale, schede di rete), non per indirizzo: `hosts/identita-computer.ts`.
-- [x] Giro che aggiorna e ripulisce dopo ogni Discovery e di notte: `hosts/asset-unico.ts`.
+- [x] Giro che aggiorna e ripulisce ogni mezz'ora e di notte: `hosts/asset-unico.ts`.
 - [ ] Wazuh da «Agenti» (proposta, aspetta il sì): l'installazione c'è già, una macchina per volta, in Gestione patch (`/api/patch/install-wazuh` WinRM, `/api/patch/install-linux-ssh` SSH). Manca il comando dove si vede chi ne è senza, con scelta delle macchine e solo credenziali già verificate; per chi non ha credenziali (Mac, portatili, VM) il comando da incollare. Prima di allargarla: l'installatore Windows e macOS ha la versione fissa nel codice e va confrontata con quella del manager; nessun automatismo notturno (Chocolatey dell'11/11: allarme dell'MDR di un cliente).
 
 ## 2026-12-16 — Collector di traffico: buffer di pmacct troppo grande

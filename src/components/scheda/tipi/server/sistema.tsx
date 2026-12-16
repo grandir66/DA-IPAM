@@ -6,7 +6,7 @@
  * Sicurezza e licenza, Storage), Dettagli > Generale (sistema e fornitore, LibreNMS, profilo MDM) e Dettagli > Rete
  * (IP collegati, Sulla mappa, SNMP): niente si perde, cambia il posto.
  */
-import { testoSistema } from "@/lib/agenti/sistema";
+import { famigliaDi, testoSistema } from "@/lib/agenti/sistema";
 import Link from "@/components/link";
 import { normalizzaDischi, testoGb } from "@/lib/scheda/server";
 import { parseDbDate } from "@/lib/db-date";
@@ -160,7 +160,7 @@ export function SistemaServer({ ctx }: { ctx: ContestoScheda }) {
           <Campo label="Tipologia" value={tipologia} />
           <Campo label="Produttore (da inferenza)" value={host.inferred_vendor ?? device?.vendor} />
           <Campo label="Produttore (MAC)" value={host.vendor} />
-          <Campo label="Famiglia di sistema" value={host.inferred_os_family} />
+          <Campo label="Famiglia di sistema" value={host.sistema ? famigliaDi(host.sistema.nome) : host.inferred_os_family} />
           <Campo label="Assegnazione IP" value={host.ip_assignment} />
           <Campo label="Classificazione automatica" value={host.inferred_at ? `${host.inferred_confidence ?? 0}% · ${parseDbDate(host.inferred_at).toLocaleDateString("it-IT")}` : null} />
         </dl>

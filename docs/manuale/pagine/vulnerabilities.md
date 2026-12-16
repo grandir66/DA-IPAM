@@ -157,7 +157,7 @@ trattino), **Vista da**, **A che punto**, **Vista**. Accanto al titolo, quante r
 
 ## Macchine ESET da abbinare {#eset}
 
-Se ESET conosce macchine che DA-IPAM non riesce ad agganciare a un host (nessun host con lo stesso MAC, seriale o
+Se ESET conosce macchine che DA-IPAM non riesce ad agganciare a un host (nessun host con lo stesso nome o seriale, o
 nome), nel dettaglio di **Da dove arrivano i dati** compare il collegamento **N macchine ESET da abbinare**, che apre
 la finestra **Macchine ESET da abbinare**. Finché restano lì, i loro rilievi e il loro software non compaiono
 nell'elenco. Per ogni macchina: **Macchina**, **Servizio**, **IP in ESET**, **Seriale**, **Perché non è agganciata**

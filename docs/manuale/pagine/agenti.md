@@ -25,6 +25,8 @@ Elenca client e server, di qualunque sistema, con l'utente, gli agenti installat
 - **Anche non visti da 30 giorni**: di serie la pagina li lascia fuori.
 - **Esporta CSV**: lo stesso elenco, coi filtri scelti.
 
-In fondo, **Agenti senza un computer in IPAM**: l'agente c'è, ma nessun computer ha quel nome o quel MAC.
+In fondo, **Agenti senza un computer in IPAM**: l'agente c'è, ma nessun computer ha quel nome o quel seriale.
+L'indirizzo e il MAC non contano, perché cambiano con Wi-Fi, cavo, dock e VPN. Solo per le macchine virtuali vale anche la
+scheda di rete virtuale. Un agente registrato due volte (PC rinominato o reinstallato) conta una volta: la registrazione viva.
 
 La pagina legge solo dati che IPAM ha già: non si collega ai computer e non installa niente. Un agente di cui l'installazione non riceve dati non ha colonna.

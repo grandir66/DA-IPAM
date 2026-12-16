@@ -215,7 +215,8 @@ export interface WazuhVulnRow {
 // Upsert / replace
 // ────────────────────────────────────────────────────────────────────────
 
-export function upsertWazuhAgent(agent: WazuhAgent, hostId: number | null, mac: string | null): void {
+/** L'aggancio all'host non si scrive qui: lo decide `ricollegaAgentiWazuh` a dati letti. */
+export function upsertWazuhAgent(agent: WazuhAgent, mac: string | null): void {
   db().prepare(
     `INSERT INTO wazuh_agent (
        agent_id, host_id, name, ip, mac, hostname,
@@ -224,7 +225,6 @@ export function upsertWazuhAgent(agent: WazuhAgent, hostId: number | null, mac: 
        last_keep_alive, registered_at, synced_at
      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
      ON CONFLICT(agent_id) DO UPDATE SET
-       host_id         = excluded.host_id,
        name            = excluded.name,
        ip              = excluded.ip,
        mac             = excluded.mac,
@@ -242,7 +242,7 @@ export function upsertWazuhAgent(agent: WazuhAgent, hostId: number | null, mac: 
        synced_at       = datetime('now')`,
   ).run(
     agent.id,
-    hostId,
+    null,
     agent.name ?? null,
     agent.ip ?? agent.registerIP ?? null,
     mac,

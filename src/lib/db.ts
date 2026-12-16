@@ -1348,7 +1348,7 @@ export function getDb(): Database.Database {
   ad_computer_id INTEGER NOT NULL REFERENCES ad_computers(id) ON DELETE CASCADE,
   host_id INTEGER NOT NULL REFERENCES hosts(id) ON DELETE CASCADE,
   PRIMARY KEY (ad_computer_id, host_id)
-) WITHOUT ROWID;
+);
 CREATE INDEX IF NOT EXISTS idx_ad_computer_host_host ON ad_computer_host(host_id);`);
   } catch { /* exists */ }
   try {

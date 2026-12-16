@@ -3,18 +3,19 @@
  *
  * Logica:
  *   1. Recupera la lista agent dal manager Wazuh.
- *   2. Per ogni agent prova il match contro gli host del tenant nell'ordine:
- *      IP > MAC (da netiface) > hostname.
- *   3. Per ogni agent (matchato o meno) persiste: agent meta, HW, OS,
+ *   2. Per ogni agent (agganciato o meno) persiste: agent meta, HW, OS,
  *      software completo (replace), vulnerability complete (replace).
- *   4. A fine giro elimina gli agent non più presenti su Wazuh.
+ *   3. Elimina gli agent non più presenti su Wazuh.
+ *   4. Aggancia gli agent ai computer per nome e seriale, mai per IP
+ *      (`wazuh-aggancio.ts`), poi arricchisce gli host.
  *
  * Da chiamare dentro `withTenant(code, () => syncWazuhForTenant())`.
  */
 
 import { aggiornaIpFidati } from "./ip-fidati";
 import { dimenticaMemoriaBreve } from "../memoria-breve";
-import { getCurrentTenantCode, getAllHostsFlat, getHostByIp, getHostByMac } from "../db-tenant";
+import { getCurrentTenantCode, getTenantDb } from "../db-tenant";
+import { ricollegaAgentiWazuh } from "./wazuh-aggancio";
 import { normalizeMac } from "../utils";
 import { getWazuhConfig } from "./wazuh-config";
 import { createWazuhClient, WazuhClient, type WazuhAgent, type WazuhSyscollectorNetiface } from "./wazuh-api";
@@ -38,6 +39,7 @@ import {
   replaceNetprotoForAgent,
   deleteWazuhAgentsExcept,
   enrichHostFromWazuh,
+  getWazuhAgentByAgentId,
   getWazuhAgentByHostId,
   type WazuhAgentRow,
 } from "./wazuh-db";
@@ -62,74 +64,21 @@ export interface WazuhSyncResult {
   errors: string[];
 }
 
-function pickAgentIp(agent: WazuhAgent): string | null {
-  const ip = agent.ip || agent.registerIP;
-  if (!ip) return null;
-  // Wazuh può restituire "any" / "0.0.0.0" → scarta
-  if (ip === "any" || ip === "0.0.0.0") return null;
-  return ip;
-}
-
-/**
- * Match agent → host. Prova IP → MAC (da netiface) → hostname.
- * Ritorna { hostId, primaryMac, netifaces }: netifaces è la lista grezza già
- * fetchata, riusata dal chiamante per persisterla in wazuh_netiface senza
- * duplicare la chiamata HTTP.
- */
-async function matchAgentToHost(
-  client: WazuhClient,
-  agent: WazuhAgent,
-  hostnameIndex: Map<string, number>,
-): Promise<{ hostId: number | null; primaryMac: string | null; netifaces: WazuhSyscollectorNetiface[] }> {
-  let hostId: number | null = null;
-  let primaryMac: string | null = null;
-  let netifaces: WazuhSyscollectorNetiface[] = [];
-
-  // 1) IP
-  const ip = pickAgentIp(agent);
-  if (ip) {
-    const h = getHostByIp(ip);
-    if (h) hostId = h.id;
-  }
-
-  // 2) MAC da netiface (utile sia per match che per arricchimento)
+/** Le schede di rete dell'agente e il primo MAC vero (informativo: fra PC non aggancia niente). */
+async function leggiSchede(client: WazuhClient, agentId: string): Promise<{ primaryMac: string | null; netifaces: WazuhSyscollectorNetiface[] }> {
   try {
-    netifaces = await client.getNetifaces(agent.id);
-    for (const n of netifaces) {
-      const mac = n.mac ? normalizeMac(n.mac) : null;
-      if (!mac) continue;
-      // Esclude MAC vuoti, virtuali, di loopback
-      if (mac === "00:00:00:00:00:00") continue;
-      if (!primaryMac) primaryMac = mac;
-      if (!hostId) {
-        // passa l'IP agent per disambiguare MAC duplicati (fix B4): evita di
-        // attribuire le CVE all'host sbagliato su MAC condiviso.
-        const hm = getHostByMac(mac, ip ?? undefined);
-        if (hm) hostId = hm.id;
-      }
-    }
+    const netifaces = await client.getNetifaces(agentId);
+    const mac = netifaces.map((n) => (n.mac ? normalizeMac(n.mac) : null)).find((m) => m && m !== "00:00:00:00:00:00");
+    return { primaryMac: mac ?? null, netifaces };
   } catch {
-    // netiface può essere vuoto / non disponibile → ignora
+    return { primaryMac: null, netifaces: [] }; // netiface può essere vuoto / non disponibile
   }
-
-  // 3) Hostname (case-insensitive)
-  if (!hostId && agent.name) {
-    const key = agent.name.toLowerCase();
-    const id = hostnameIndex.get(key);
-    if (id) hostId = id;
-  }
-
-  return { hostId, primaryMac, netifaces };
 }
 
-function buildHostnameIndex(): Map<string, number> {
-  const idx = new Map<string, number>();
-  const hosts = getAllHostsFlat();
-  for (const h of hosts) {
-    if (h.hostname) idx.set(h.hostname.toLowerCase(), h.id);
-    if (h.custom_name) idx.set(h.custom_name.toLowerCase(), h.id);
-  }
-  return idx;
+function dbDelCliente() {
+  const codice = getCurrentTenantCode();
+  if (!codice) throw new Error("Nessun contesto tenant attivo");
+  return getTenantDb(codice);
 }
 
 /** Recupera vulnerabilities da indexer se configurato, altrimenti dal manager API (legacy < 4.8). */
@@ -165,9 +114,8 @@ export async function syncSingleAgent(agentId: string): Promise<void> {
   const agent = all.find((a) => a.id === agentId);
   if (!agent) throw new Error(`Agent ${agentId} non trovato su Wazuh`);
 
-  const hostnameIndex = buildHostnameIndex();
-  const { hostId, primaryMac, netifaces } = await matchAgentToHost(client, agent, hostnameIndex);
-  upsertWazuhAgent(agent, hostId, primaryMac);
+  const { primaryMac, netifaces } = await leggiSchede(client, agent.id);
+  upsertWazuhAgent(agent, primaryMac);
   replaceNetifacesForAgent(agent.id, netifaces);
 
   const [hw, os, pkgs, ports, hotfixes, netaddrs, vulns, processes, services, netproto] = await Promise.all([
@@ -184,6 +132,8 @@ export async function syncSingleAgent(agentId: string): Promise<void> {
   ]);
   if (hw) upsertWazuhHw(agent.id, hw);
   if (os) upsertWazuhOs(agent.id, os);
+  ricollegaAgentiWazuh(dbDelCliente());
+  const hostId = getWazuhAgentByAgentId(agent.id)?.host_id ?? null;
   if (hostId && (hw || os)) {
     enrichHostFromWazuh(hostId, hw, os);
     const { recomputeAttributionSafe } = await import("@/lib/attribution/recompute");
@@ -257,7 +207,7 @@ export async function syncWazuhForTenant(): Promise<WazuhSyncResult> {
   const erroreFidati = await aggiornaIpFidati((nome) => client.getRuleFileRaw(nome));
   if (erroreFidati) result.errors.push(erroreFidati);
 
-  const hostnameIndex = buildHostnameIndex();
+  const letti = new Map<string, { hw: Parameters<typeof enrichHostFromWazuh>[1]; os: Parameters<typeof enrichHostFromWazuh>[2] }>();
   const activeAgentIds: string[] = [];
   for (const agent of agents) activeAgentIds.push(agent.id);
 
@@ -272,9 +222,8 @@ export async function syncWazuhForTenant(): Promise<WazuhSyncResult> {
   let cursor = 0;
   async function processAgent(agent: WazuhAgent): Promise<void> {
     try {
-      const { hostId, primaryMac, netifaces } = await matchAgentToHost(wzClient, agent, hostnameIndex);
-      upsertWazuhAgent(agent, hostId, primaryMac);
-      if (hostId) result.matchedHosts++;
+      const { primaryMac, netifaces } = await leggiSchede(wzClient, agent.id);
+      upsertWazuhAgent(agent, primaryMac);
 
       // Sincronizza dati per gli agent attivi e disconnected recenti.
       // Skip per never_connected (non hanno mai inviato dati).
@@ -297,11 +246,7 @@ export async function syncWazuhForTenant(): Promise<WazuhSyncResult> {
 
       if (hw) upsertWazuhHw(agent.id, hw);
       if (os) upsertWazuhOs(agent.id, os);
-      if (hostId && (hw || os)) {
-        if (enrichHostFromWazuh(hostId, hw, os) > 0) result.hostsEnriched++;
-        const { recomputeAttributionSafe } = await import("@/lib/attribution/recompute");
-        recomputeAttributionSafe(hostId, "scan");
-      }
+      if (hw || os) letti.set(agent.id, { hw, os });
       result.softwareRows += replaceSoftwareForAgent(agent.id, pkgs);
       result.portRows += replacePortsForAgent(agent.id, ports);
       result.hotfixRows += replaceHotfixesForAgent(agent.id, hotfixes);
@@ -341,6 +286,19 @@ export async function syncWazuhForTenant(): Promise<WazuhSyncResult> {
     result.removedAgents = deleteWazuhAgentsExcept(activeAgentIds);
   } catch (e) {
     result.errors.push(`Cleanup agent rimossi: ${(e as Error).message}`);
+  }
+
+  try {
+    result.matchedHosts = ricollegaAgentiWazuh(dbDelCliente()).agganciati;
+    const { recomputeAttributionSafe } = await import("@/lib/attribution/recompute");
+    for (const [agentId, { hw, os }] of letti) {
+      const hostId = getWazuhAgentByAgentId(agentId)?.host_id;
+      if (!hostId) continue;
+      if (enrichHostFromWazuh(hostId, hw, os) > 0) result.hostsEnriched++;
+      recomputeAttributionSafe(hostId, "scan");
+    }
+  } catch (e) {
+    result.errors.push(`Aggancio agli host: ${(e as Error).message}`);
   }
 
   return finalize(result, startedAt);

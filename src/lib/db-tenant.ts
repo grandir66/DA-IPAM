@@ -1473,6 +1473,11 @@ export function getTenantDb(tenantCode: string): Database.Database {
   newDb.pragma("wal_autocheckpoint = 200");
   newDb.pragma("busy_timeout = 5000");
 
+  // La 0.9.1590 creava `ad_computer_host` senza rowid, e la ricifratura del vault scorre ogni tabella per rowid. Sono dati
+  // ricalcolati: si rifà la tabella, la riempie la prossima lettura di AD o scansione (`ad_computers.host_id` resta).
+  const adRighe = newDb.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'ad_computer_host'").pluck().get() as string | undefined;
+  if (adRighe && /WITHOUT\s+ROWID/i.test(adRighe)) newDb.exec("DROP TABLE ad_computer_host");
+
   // Create schema if needed
   newDb.exec(TENANT_SCHEMA_SQL);
 

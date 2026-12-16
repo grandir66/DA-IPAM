@@ -2,7 +2,7 @@
 
 /**
  * «N macchine ESET da abbinare» (17/11/2026, oggetto approvato da Riccardo): le postazioni che ESET
- * conosce ma che non si sono agganciate a un host per MAC, seriale o nome. Finché restano qui non
+ * conosce ma che non si sono agganciate a un host per nome o seriale. Finché restano qui non
  * danno rilievi né software. Da qui un amministratore le aggancia a mano (IP o nome dell'host) o
  * dice che non sono fra gli host. Se la lettura da DA-Link è spenta e non c'è niente, non compare.
  */
@@ -84,7 +84,7 @@ export function EsetDaAbbinare({ alCambio }: { alCambio: () => void }) {
           <DialogHeader>
             <DialogTitle>Macchine ESET da abbinare</DialogTitle>
             <DialogDescription>
-              ESET le conosce, ma nessun host ha lo stesso MAC, seriale o nome. Finché restano qui i loro rilievi e il loro software non compaiono.
+              ESET le conosce, ma nessun host ha lo stesso nome o seriale. Finché restano qui i loro rilievi e il loro software non compaiono.
               {admin
                 ? <>Scrivi l&apos;IP o il nome dell&apos;host a cui corrispondono, oppure segna che non sono fra gli host.</>
                 : "Le aggancia a mano un amministratore."}

@@ -35,7 +35,7 @@ export function AgentiSiem() {
   const r = dati.riepilogo;
   return (
     <div className="space-y-4">
-      <IntestazionePagina titolo="SIEM · Agenti" sottotitolo={`Gli agenti Wazuh e l'host di IPAM a cui sono legati (per IP, poi MAC, poi nome). Versione più recente: ${r.recente?.replace(/^Wazuh /, "") ?? "—"}.`} />
+      <IntestazionePagina titolo="SIEM · Agenti" sottotitolo={`Gli agenti Wazuh e l'host di IPAM a cui sono legati (per nome, poi seriale; mai per IP). Versione più recente: ${r.recente?.replace(/^Wazuh /, "") ?? "—"}.`} />
       <div className="flex flex-wrap items-center gap-3">
         <Scelte<Filtro> voci={[["tutti", `Tutti ${num(r.totale)}`], ["scollegati", `Scollegati ${num(r.scollegati)}`], ["senza-host", `Senza host ${num(r.senzaHost)}`], ["vecchi", `Versione vecchia ${num(r.vecchi)}`], ["mai", `Mai collegati ${num(r.maiCollegati)}`]]} valore={filtro} onCambia={setFiltro} />
         <span className="ml-auto"><Cerca valore={cerca} onCerca={setCerca} segnaposto="nome, IP, host, sistema…" /></span>

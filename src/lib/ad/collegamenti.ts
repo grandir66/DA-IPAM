@@ -15,8 +15,7 @@
  */
 import type Database from "better-sqlite3";
 import { recomputeAttributionForDb } from "@/lib/attribution/recompute";
-import { nomeCorto } from "@/lib/integrations/eset-abbina";
-import { NOME_GENERICO } from "@/lib/agenti/copertura";
+import { nomeUtile, seCe } from "@/lib/agenti/aggancio";
 
 /**
  * Riga letta da AD nell'ultima settimana di letture della sua integrazione. Il confronto è con l'ultima lettura e non con
@@ -37,22 +36,8 @@ interface Riga {
 
 export interface AccountCollegato { account: Account; /** La principale per prima. */ host: number[] }
 
-const nomeUtile = (s: string | null | undefined): string | null => {
-  const n = nomeCorto(s);
-  return n && !NOME_GENERICO.test(n) ? n : null;
-};
 const macNudo = (m: string | null | undefined): string => (m ?? "").replace(/[^0-9a-f]/gi, "").toLowerCase();
 const giorno = (a: Account): number => (a.ultimo ? Date.parse(a.ultimo) || 0 : 0) / 86_400_000;
-
-/** Una fonte che su questa installazione non c'è (tabella assente) non conferma niente. Ogni altro errore si vede. */
-function seCe<T>(db: Database.Database, sql: string): T[] {
-  try {
-    return db.prepare(sql).all() as T[];
-  } catch (e) {
-    if (e instanceof Error && /no such table/i.test(e.message)) return [];
-    throw e;
-  }
-}
 
 /** I nomi che altre fonti danno alla riga: servono solo a confermare un nome scritto da AD. */
 function nomiDiAltreFonti(db: Database.Database, righe: Riga[]): Map<number, Set<string>> {
@@ -62,9 +47,7 @@ function nomiDiAltreFonti(db: Database.Database, righe: Riga[]): Map<number, Set
     if (n) (out.get(id) ?? out.set(id, new Set()).get(id)!).add(n);
   };
   for (const sql of [
-    "SELECT host_id AS id, name AS nome FROM wazuh_agent WHERE host_id IS NOT NULL",
-    "SELECT a.host_id AS id, COALESCE(m.hostname, m.nome) AS nome FROM eset_abbinamento a JOIN eset_macchina m ON m.uuid = a.macchina_uuid WHERE a.host_id IS NOT NULL",
-    "SELECT host_id AS id, name AS nome FROM mc_node WHERE host_id IS NOT NULL",
+    // Gli agenti (Wazuh, ESET, MeshCentral) no: si agganciano per nome anche loro, e la conferma girerebbe in tondo.
     "SELECT host_id AS id, sysname AS nome FROM network_devices WHERE host_id IS NOT NULL",
   ]) for (const r of seCe<{ id: number; nome: string | null }>(db, sql)) metti(r.id, r.nome);
   // Il nome che la scheda di rete della riga dichiara al DHCP: lo dice la macchina, il MAC serve solo a leggerlo.

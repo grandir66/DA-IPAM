@@ -26,7 +26,8 @@ const FONTI: Record<IdAgente, { tabella: string; leggi: (db: Database.Database) 
     tabella: "wazuh_agent",
     leggi: (db) => (db.prepare(
       // L'agente 000 è il server Wazuh stesso: il suo contatto è una data fissa nel 9999.
-      `SELECT host_id, COALESCE(NULLIF(hostname, ''), name) AS nome, mac, COALESCE(os_name, os_platform) AS sistema,
+      // Il nome è `name`: in `hostname` Wazuh scrive la riga di sistema («Linux |pbs |7.0…»), visto sull'hub il 16/12.
+      `SELECT host_id, name AS nome, mac, COALESCE(os_name, os_platform) AS sistema,
               CASE WHEN last_keep_alive LIKE '9999%' THEN synced_at ELSE last_keep_alive END AS visto FROM wazuh_agent`,
     ).all() as Riga[]).map(aSegnale("wazuh")),
   },

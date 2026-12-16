@@ -281,12 +281,20 @@ if ($existing -and $existing.Status -eq 'Running') {
   if ($dir) {
     $m = Select-String -Path "$dir\\ossec.conf" -Pattern '<address>(.*?)</address>' | Select-Object -First 1
     # Apici rimasti nell'indirizzo (comando lanciato dal Prompt): l'agente non lo risolve mai. Si toglie solo quello.
-    if ($m -and $m.Matches[0].Groups[1].Value -match "^'.*'$") {
-      $c = [IO.File]::ReadAllText("$dir\\ossec.conf")
+    $c = [IO.File]::ReadAllText("$dir\\ossec.conf")
+    $n = $c -replace "<address>'[^<]*'</address>", '<address>${managerHost}</address>'
+    if ($n -cne $c) { 'INDIRIZZO_CORRETTO' | Tee-Object -FilePath $logPath -Append }
+    # Gruppo vuoto: il server rifiuta la registrazione («Empty Group»). Senza la riga vale il gruppo di serie. Solo se punta al nostro server.
+    $g = [regex]::Match($n, '<groups>([^<]*)</groups>')
+    if ($g.Success) { "GRUPPO_TROVATO=[$($g.Groups[1].Value)]" | Tee-Object -FilePath $logPath -Append }
+    if ($g.Success -and $g.Groups[1].Value -match '^[\\s''"]*$' -and $n.Contains('<address>${managerHost}</address>')) {
+      $n = $n.Remove($g.Index, $g.Length)
+      'GRUPPO_CORRETTO' | Tee-Object -FilePath $logPath -Append
+    }
+    if ($n -cne $c) {
       Copy-Item "$dir\\ossec.conf" "$dir\\ossec.conf.bak-ipam" -Force
-      [IO.File]::WriteAllText("$dir\\ossec.conf", ($c -replace "<address>'[^<]*'</address>", '<address>${managerHost}</address>'))
+      [IO.File]::WriteAllText("$dir\\ossec.conf", $n)
       Restart-Service WazuhSvc
-      'INDIRIZZO_CORRETTO' | Tee-Object -FilePath $logPath -Append
       Start-Sleep -Seconds 15
       $m = Select-String -Path "$dir\\ossec.conf" -Pattern '<address>(.*?)</address>' | Select-Object -First 1
     }

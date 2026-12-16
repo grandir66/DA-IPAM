@@ -81,6 +81,7 @@ export function motivoSilenzio(risposta: string, server: Server | null): string 
   const gia = risposta.includes("WAZUH_ALREADY_INSTALLED_AND_RUNNING") ? "Wazuh c'era già ed è acceso, ma " : "installato, ma ";
   if (punta && /^'.*'$/.test(punta)) return `${gia}l'indirizzo del server è scritto con gli apici: premi Riprova e IPAM lo corregge`;
   if (punta && server && ![server.nome.toLowerCase(), server.ip].includes(punta.toLowerCase())) return `${gia}punta a un altro server: ${punta}`;
+  if (/Invalid group name/.test(risposta) && !risposta.includes("GRUPPO_CORRETTO")) return `${gia}il server rifiuta il gruppo scritto nella sua configurazione: premi Riprova, e se resta così guarda il registro`;
   if (/Duplicate agent name/.test(risposta)) return `${gia}sul server c'è già una macchina con lo stesso nome`;
   if (/Unable to connect|Connection refused|timed out/i.test(risposta)) return `${gia}non raggiunge il server sulle porte 1514 e 1515`;
   return gia.startsWith("Wazuh") ? `${gia}non si presenta: guarda il registro` : null;

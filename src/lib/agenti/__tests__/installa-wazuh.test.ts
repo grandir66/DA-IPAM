@@ -135,5 +135,6 @@ test("perché un agente installato tace", () => {
   assert.equal(motivoSilenzio("MANAGER_ATTUALE=10.0.0.9", s), null, "per indirizzo è lo stesso server");
   assert.match(motivoSilenzio("WAZUH_ALREADY_INSTALLED_AND_RUNNING\nMANAGER_ATTUALE=altro.lan", s)!, /c'era già.*altro server: altro\.lan/);
   assert.match(motivoSilenzio("MANAGER_ATTUALE=wz.esempio.lan\nERROR: Duplicate agent name: pbs", s)!, /stesso nome/);
+  assert.match(motivoSilenzio("MANAGER_ATTUALE=wz.esempio.lan\nERROR: Invalid group name: Empty Group.", s)!, /rifiuta il gruppo/);
   assert.equal(motivoSilenzio("MANAGER_ATTUALE=wz.esempio.lan", s), null);
 });

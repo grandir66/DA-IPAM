@@ -5,7 +5,7 @@
 
 - [x] `plugin_buffer_size` da 262144 a 1024 nei tre demoni (collector 0.8.3). Misura prima e dopo in `collector-traffico/README.md`, «Buffer di pmacct».
 - [x] `installa.sh` rilanciato sul banco: copia i file nuovi e riavvia il conteggio.
-- [ ] Rilanciare `installa.sh` sul collector del DA-PX-04 (riceve NetFlow), con gli argomenti che ha già e snapshot prima. Non urgente: ha tanti flussi e il buffer si riempie in pochi secondi. Gli altri collector dell'ufficio contano con Zeek.
+- [x] 16/12 (Riccardo: «Sì, aggiornalo»): collector del DA-PX-04 alla 0.8.3 con `installa.sh`, snapshot `pre-pmacct-buffer-20261216` della VM 113 (da togliere dopo qualche giorno). Gli altri collector del cluster contano con Zeek.
 - [ ] `sfacctd` mai misurato: stesso valore per analogia.
 
 ## 2026-12-16 — Idee da Scanopy e NetMap (da decidere, niente avviato)

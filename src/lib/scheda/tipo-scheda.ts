@@ -93,6 +93,8 @@ export interface OpzioniTab {
   ruoli: string[];
   haAd: boolean;
   haDipendenze: boolean;
+  /** Un server Windows con Hyper-V di cui si sono lette le macchine (16/12/2026). */
+  haMacchine?: boolean;
   /** Router o firewall MikroTik letto via SSH; null per ogni altro apparato. `haBridge` = almeno un bridge nell'ultima lettura. */
   mikrotik: { haBridge: boolean } | null;
   /** LibreNMS ha almeno un sensore dell'oggetto e la sua lettura è accesa (piano 2026-10-22 LibreNMS, task 7). */
@@ -150,7 +152,7 @@ function tabBaseDelTipo(t: TipoScheda, o: OpzioniTab): TabId[] {
   if (t === "hypervisor") return ["panoramica", "vm", "nodi", "storage_px", "rete_px", "porte", ...TAB_COMUNI];
   if (t === "server_windows") {
     return [
-      "panoramica", "sistema", "servizi", "aggiornamenti", "software", "utenti",
+      "panoramica", ...(o.haMacchine ? (["vm"] as TabId[]) : []), "sistema", "servizi", "aggiornamenti", "software", "utenti",
       ...(o.ruoli.includes("dc") && o.haAd ? (["ad"] as TabId[]) : []),
       ...(o.haDipendenze ? (["dipendenze"] as TabId[]) : []),
       ...TAB_COMUNI,

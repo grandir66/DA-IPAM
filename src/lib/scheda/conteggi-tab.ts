@@ -63,6 +63,8 @@ export function conteggioTab(tipo: TipoScheda, tab: TabId, { device, dipendenze,
       if (tab === "storage_px") return num(poolStorage(px).length);
       return null;
     }
+    case "server_windows":
+      return tab === "vm" ? num(numeroVm(device.proxmox_data)) : null;
     case "storage": {
       const nas = device.device_info?.nas_inventory ?? null;
       if (!nas) return null;

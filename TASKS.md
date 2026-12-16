@@ -26,13 +26,15 @@ Riccardo: «valuta questi due prodotti per le idee, rappresentazione e aggiunte 
 - [ ] 5. Fotografie datate della mappa e confronto fra due date. «Cambiamenti» dà l'elenco degli eventi, non com'era la rete quel giorno.
 - [ ] 6. Subnet: «Prossimo libero» e prenotazione di un indirizzo con scadenza (da NetMap). Oggi si cerca a occhio la casella vuota.
 - Secondo giro, 16/12 (Riccardo: «mi piaceva analizzare i motori di determinazione dei device e la rappresentazione hypervisor, vm»). Letto il codice di Scanopy e il nostro su `origin/dev`; niente provato su una rete.
-- [ ] 7. **VM di VMware e Hyper-V in scheda e in mappa**: i moduli `vmware-esxi` e `windows` le leggono già, ma schede VM/Nodi/Storage (`proxmox_data`) e Topologia (`parseProxmoxScan`) prendono le VM solo da `last_proxmox_scan_result`. Serve una forma comune della VM, non un altro lettore.
-- [ ] 8. **Vista «Macchine»**: un riquadro per hypervisor (raggruppati per cluster), dentro le VM e i container LXC, sulla VM le sue funzioni (`classification/funzioni.ts`); blocchi richiudibili, spente e servizi di sistema raccolti in un conteggio.
-  - 16/12, Riccardo: «Sì, la tavola». Disegnata (nomi di esempio): `docs/superpowers/plans/2026-12-16-macchine-tavola.html` (+ `.png`), comprende i punti 7, 8, 9 e 12. **In attesa del suo sì**; proposta: container in una seconda tappa. Da accertare prima di scrivere: dove restano salvate le VM lette da VMware e Hyper-V.
+- [x] 7. (16/12: schede e pagina «Macchine»; in Topologia le VM restano solo quelle di Proxmox) **VM di VMware e Hyper-V in scheda e in mappa**: i moduli `vmware-esxi` e `windows` le leggono già, ma schede VM/Nodi/Storage (`proxmox_data`) e Topologia (`parseProxmoxScan`) prendono le VM solo da `last_proxmox_scan_result`. Serve una forma comune della VM, non un altro lettore.
+- [x] 8. **Vista «Macchine»**: un riquadro per hypervisor (raggruppati per cluster), dentro le VM e i container LXC, sulla VM le sue funzioni (`classification/funzioni.ts`); blocchi richiudibili, spente e servizi di sistema raccolti in un conteggio.
+  - 16/12, Riccardo: «Sì, la tavola». Disegnata (nomi di esempio): `docs/superpowers/plans/2026-12-16-macchine-tavola.html` (+ `.png`), comprende i punti 7, 8, 9 e 12. Riccardo, 16/12: «Sì, scrivila». Scritta (`lib/macchine/`, guida `macchine.md`); prove mirate e percorso nel browser su un'istanza locale con dati finti.
+  - [ ] Seconda tappa: i container Docker/Podman (punto 9).
+  - [ ] Guardarla su dati veri: Proxmox, un ESXi, un Windows con Hyper-V (mai provato su una macchina vera).
 - [ ] 9. Container Docker/Podman dentro la VM che li ospita, riconosciuti da immagine e progetto compose. Oggi non li legge nessun modulo di `acquisition/`. Solo dove c'è già una credenziale convalidata.
 - [ ] 10. **Firme Recog nell'attribuzione** (BSD-2, dati incorporabili; favicon escluse: in parte CC BY di OWASP), come evidenze pesate accanto alle nostre. Già proposto nel `TASKS.md` di `~/Progetti` il 09/11. Prima la misura a vuoto: quanti «sconosciuto» e quante classi sbagliate cambiano sui dati già raccolti.
 - [ ] 11. Forza dell'indizio dichiarata per prodotto: «è» (DSM = NAS), «suggerisce», «software generico → server», «non dice niente» (SSH, SNMP). Da noi è implicita nei pesi per fonte.
-- [ ] 12. VM che la scansione non raggiunge (bridge senza uscita, rete non scansionata): segnalarle col motivo.
+- [x] 12. (16/12, «Da guardare» in Macchine) VM che la scansione non raggiunge (bridge senza uscita, rete non scansionata): segnalarle col motivo.
 - Già fatto da noi, niente da prendere: cavi da LLDP/CDP/MAC con la prova, tavola delle porte, griglia degli indirizzi, export draw.io e stampa, VM sotto l'hypervisor, matrice fra reti. Monitoraggio con avvisi: lo fa Zabbix.
 
 ## 2026-12-16 — Pagina «Agenti»

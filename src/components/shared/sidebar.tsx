@@ -66,6 +66,7 @@ import {
   ArrowLeftRight,
   Radio,
   PlusCircle, UserX, Settings as IconaImpostazioni, Footprints, ShieldPlus, PackageCheck, Laptop, FileText, Play, CalendarClock, SlidersHorizontal,
+  Boxes,
 } from "lucide-react";
 import { nomeSezione, voceAccesaDallaSezione } from "@/lib/menu/sezioni";
 import { Suspense, useState, useEffect, useMemo, useRef } from "react";
@@ -160,6 +161,8 @@ const assegnazioneSubItems: readonly SubItem[] = [
 // Collegamenti: com'è collegata la rete.
 const collegamentiSubItems: readonly SubItem[] = [
   { href: "/topology", label: "Topologia", icon: Workflow },
+  // Macchine virtuali e hypervisor (Riccardo, 16/12/2026, tavola approvata): ha un dato suo, quindi è una voce e non una scheda.
+  { href: "/macchine", label: "Macchine", icon: Boxes },
   // «Porte degli switch» e non «Porte»: sotto Traffico c'è «Porte e servizi», che sono le porte TCP.
   { href: "/port-map", label: "Porte degli switch", icon: EthernetPort },
 ];

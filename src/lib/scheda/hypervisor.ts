@@ -18,7 +18,7 @@ export function numeroVm(px: Pick<ProxmoxScanViewModel, "vms" | "_total_vm_rows"
 
 const accesa = (v: VmProxmox): boolean => v.status === "running";
 /** `agent` arriva come stringa «1»/«0» dall'API di Proxmox anche se il tipo dice number. Container (lxc) non ne hanno. */
-const senzaAgente = (v: VmProxmox): boolean => v.type === "qemu" && accesa(v) && Number(v.agent) !== 1;
+const senzaAgente = (v: VmProxmox): boolean => (v.type === "qemu" || v.type === "vmware") && accesa(v) && Number(v.agent) !== 1;
 
 export function contaChip(vms: VmProxmox[]): Record<ChipVm, number> {
   return {

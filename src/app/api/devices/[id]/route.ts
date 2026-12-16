@@ -1,3 +1,5 @@
+import type { ProxmoxScanViewModel } from "@/components/scheda/dati";
+import { apparato, vistaSalvata } from "@/lib/macchine/lettura";
 import { NextResponse } from "next/server";
 import { getNetworkDeviceById, updateNetworkDevice, deleteNetworkDevice, getArpEntriesByDevice, getMacPortEntriesByDevice, getSwitchPortsByDevice, getNeighborsByDevice, getRoutesByDevice, getDeviceCredentialBindings, getDhcpLeasesByDevice, getDb } from "@/lib/db";
 import {
@@ -113,7 +115,16 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       } catch { /* invalid JSON */ }
     }
 
-    const proxmox_data = isHypervisor ? parseProxmoxSummary(device.last_proxmox_scan_result) : null;
+    let proxmox_data: ProxmoxSummary | ProxmoxScanViewModel | null = isHypervisor ? parseProxmoxSummary(device.last_proxmox_scan_result) : null;
+    // VMware e Hyper-V (un server Windows) nella stessa forma, dall'ultima lettura dei collector (16/12/2026).
+    if (!proxmox_data && (isHypervisor || tipo === "server_windows")) {
+      try {
+        const a = apparato(getDb(), Number(id));
+        proxmox_data = a ? vistaSalvata(getDb(), a) : null;
+      } catch (e) {
+        console.error(`[macchine] lettura salvata dell'apparato #${id} illeggibile:`, e instanceof Error ? e.message.slice(0, 200) : "errore sconosciuto");
+      }
+    }
     // Scheda MikroTik (Task 9): bridge dell'ultima fotografia (una COUNT) e lettura della topologia accesa, solo per i
     // MikroTik in SSH. Da qui la pagina decide le tab VLAN e Bridge; null = schema della scheda sotto il livello 2.
     const mikrotik = device.vendor === "mikrotik" ? riassuntoMikrotik(Number(id)) : null;

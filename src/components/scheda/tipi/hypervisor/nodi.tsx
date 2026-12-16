@@ -39,7 +39,7 @@ export function RigheNodi({ ctx, nodi, ab }: { ctx: ContestoScheda; nodi: NodoPr
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse">
-        <thead><tr><th className={th}>Nodo</th><th className={th}>Stato</th><th className={th}>RAM</th><th className={th}>VM</th><th className={th}>PVE</th></tr></thead>
+        <thead><tr><th className={th}>Nodo</th><th className={th}>Stato</th><th className={th}>RAM</th><th className={th}>VM</th><th className={th}>Versione</th></tr></thead>
         <tbody>
           {nodi.map((h) => (
             <tr key={h.hostname}>
@@ -66,7 +66,7 @@ function CardNodo({ h, ctx, ab }: { h: NodoProxmox; ctx: ContestoScheda; ab: Abb
         <NomeNodo h={h} ctx={ctx} ab={ab} />
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
           <StatoNodoBadge stato={statoNodo(h.hostname, h.status, ab)} />
-          {h.proxmox_version && <Badge variant="outline" className="text-[13px]">PVE {h.proxmox_version}</Badge>}
+          {h.proxmox_version && <Badge variant="outline" className="text-[13px]">{ctx.device?.proxmox_data?._fonte ? "" : "PVE "}{h.proxmox_version}</Badge>}
           {sub?.productname && (
             <Badge variant="outline" className="text-[13px]"><span aria-hidden>{subAttiva ? "✓ " : "▲ "}</span>{sub.productname}{sub.level && ` (${sub.level})`}</Badge>
           )}

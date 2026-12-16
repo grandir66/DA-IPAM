@@ -9,7 +9,8 @@ import {
 } from "@/lib/db";
 import type { ProxmoxVM } from "@/lib/proxmox/proxmox-client";
 import { requireAdmin, requireAuth, isAuthError } from "@/lib/api-auth";
-import { getHostNotoPerIp, getHostNotoPerNomeNodo } from "@/lib/db";
+import { getDb, getHostNotoPerIp, getHostNotoPerNomeNodo } from "@/lib/db";
+import { abbinateDellApparato, apparato, vistaSalvata } from "@/lib/macchine/lettura";
 import { parseProxmoxScan } from "@/lib/topology/vms";
 import { abbinaNodi, abbinaVm } from "@/lib/scheda/abbinamento-proxmox";
 
@@ -26,9 +27,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       if (isNaN(deviceId)) return NextResponse.json({ error: "ID non valido" }, { status: 400 });
       const device = getNetworkDeviceById(deviceId);
       if (!device) return NextResponse.json({ error: "Dispositivo non trovato" }, { status: 404 });
-      const { vms, hosts } = parseProxmoxScan(deviceId, device.last_proxmox_scan_result ?? null);
+      const a = apparato(getDb(), deviceId);
+      const vista = a ? vistaSalvata(getDb(), a) : null;
+      const { vms, hosts } = parseProxmoxScan(deviceId, vista ? JSON.stringify(vista) : device.last_proxmox_scan_result ?? null);
       const ricerche = { perIp: getHostNotoPerIp, perNome: getHostNotoPerNomeNodo };
-      return NextResponse.json({ vms: abbinaVm(vms, ricerche), nodi: abbinaNodi(hosts, ricerche) });
+      // Le regole di «Macchine» (scheda di rete, nome, abbinamento a mano) dove l'indirizzo da solo non basta.
+      const abbinate = new Map((vista ? [] : abbinaVm(vms, ricerche)).map((v) => [`${v.node}/${v.vmid}`, v]));
+      for (const v of a ? abbinateDellApparato(getDb(), a) : []) abbinate.set(`${v.node}/${v.vmid}`, v);
+      return NextResponse.json({ vms: [...abbinate.values()], nodi: abbinaNodi(hosts, ricerche) });
     } catch (error) {
       console.error("Proxmox match (lettura) error:", error);
       return NextResponse.json({ error: "Errore nell'abbinamento con Proxmox" }, { status: 500 });

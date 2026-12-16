@@ -32,7 +32,7 @@ import {
 import { mappaDrawio } from "@/lib/topology/drawio";
 import { computeMapViewProtetta } from "@/lib/topology/map-compute";
 import { CLASSE_PERICOLO, ELENCO_KEY, elencoAperto, printHref, salvaElenco } from "@/lib/topology/map-screen";
-import type { MapLink, MapOrientation, MapVm } from "@/lib/topology/model-types";
+import type { MapLink, MapOrientation, MapVm, TopologyModel } from "@/lib/topology/model-types";
 import { isRunning, vmSummary } from "@/lib/topology/vm-nodes";
 import { missingNeighbors } from "@/lib/topology/tree";
 import { dragTweaks, type SavedTweak } from "@/lib/topology/tree-layout";
@@ -190,6 +190,23 @@ function TopologyMap({ isAdmin, altezza }: { isAdmin: boolean; altezza?: string 
     setSelected(data.model.canonical[selezionaDopo] ?? selezionaDopo);
     setSelezionaDopo(null);
   }, [selezionaDopo, data]);
+
+  // «Trova nella Mappa» dalla pagina Macchine: `/topology?host=<id>` seleziona quell'apparato e ci si centra sopra.
+  const [cercato, setCercato] = useState<string | null>(null);
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("host");
+    if (id === null || !/^\d+$/.test(id)) return;
+    setCercato(`host:${id}`);
+    setSelezionaDopo(`host:${id}`);
+  }, []);
+
+  /** Il nodo cercato, se è disegnato. Una macchina virtuale sta dentro il suo hypervisor: ci si centra su quello. */
+  const daCentrare = (d: { model: TopologyModel; layout: { nodes: ReadonlyMap<string, unknown> } }): string | null => {
+    if (cercato === null) return null;
+    const id = d.model.canonical[cercato] ?? cercato;
+    const suo = d.model.vms.find((v) => v.nodeId === id || v.id === id)?.hypervisorNodeId ?? null;
+    return [id, suo].find((x): x is string => x !== null && d.layout.nodes.has(x)) ?? null;
+  };
 
   useEffect(() => {
     setDetailsOpen(readDetailsOpen());
@@ -540,7 +557,7 @@ function TopologyMap({ isAdmin, altezza }: { isAdmin: boolean; altezza?: string 
         plus={d.plus}
         starts={d.starts}
         promoteIds={d.promoteIds}
-        centerOn={mode === "auto" ? d.head : (d.tree.roots[0] ?? null)}
+        centerOn={daCentrare(d) ?? (mode === "auto" ? d.head : (d.tree.roots[0] ?? null))}
         centerKey={centerKey}
         onSelect={setSelected}
         onMove={(id, x, y, ramo) => void move(id, x, y, ramo)}

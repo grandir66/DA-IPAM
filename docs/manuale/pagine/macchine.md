@@ -1,0 +1,49 @@
+---
+percorso: /macchine
+titolo: Macchine — quali macchine virtuali ci sono e su quale hypervisor
+versione: 0.9.1598
+aggiornata: 2026-12-16
+---
+
+## A cosa serve
+
+Dove: menu **Rete › Collegamenti › Macchine**.
+
+Un riquadro per ogni hypervisor (Proxmox, VMware ESXi, Windows con Hyper-V) e dentro le sue macchine virtuali e i
+container LXC, con l'indirizzo e cosa fanno. I nodi dello stesso cluster Proxmox stanno in una cornice sola.
+
+- **Riquadri in alto**: macchine accese sul totale, hypervisor letti sul totale, macchine da guardare.
+- **Accese / Tutte / Da guardare** e la ricerca per nome, indirizzo o VLAN filtrano i riquadri.
+- **Raggruppa**: per hypervisor, per VLAN o per funzione.
+- **▶** accesa, **■** spenta. Le spente stanno raccolte in fondo al nodo: «apri» le mostra.
+- **Esporta**: l'elenco in CSV.
+
+## Da guardare
+
+Bordo tratteggiato e **▲**, col motivo:
+
+- **senza agente**: l'hypervisor non sa che indirizzo ha la macchina;
+- **rete isolata**: il suo indirizzo non sta in nessuna subnet di IPAM, quindi nessuna scansione ci arriva;
+- **da abbinare**: IPAM non sa quale apparato è.
+
+Le macchine spente non finiscono mai qui. Un hypervisor riconosciuto ma non letto ha un riquadro suo, col motivo.
+
+## Una macchina
+
+Un clic apre a destra dove sta, indirizzo, VLAN, CPU, RAM, dischi, cosa fa e **Se si ferma**: quante altre macchine
+accese stanno sullo stesso nodo e quali servizi del catalogo NIS2 toccano.
+
+- **Apri la scheda** e **Trova nella Mappa** portano all'apparato abbinato.
+- **Abbina** (solo amministratori): si cerca l'apparato giusto e lo si sceglie. La scelta a mano vince su quella automatica
+  e si può togliere.
+
+IPAM abbina da solo per indirizzo, poi per scheda di rete, poi per nome, e solo se il risultato è uno. **≈** vuol dire
+che l'indirizzo viene dall'abbinamento: l'hypervisor non l'ha dato.
+
+## Cosa non si legge
+
+- **Hyper-V** dà solo nome e stato: CPU, RAM, dischi e indirizzo risultano «non letto».
+- **Proxmox**: CPU in uso e «accesa da» compaiono solo se il nodo è letto anche dalla raccolta dettagliata.
+- I container Docker e Podman non si leggono ancora.
+
+La pagina mostra ciò che IPAM ha già letto: non si collega agli hypervisor. La data della lettura è nel pannello a destra.

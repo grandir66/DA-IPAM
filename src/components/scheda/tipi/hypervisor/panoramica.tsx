@@ -12,7 +12,7 @@ import { RigaFontiScheda, type Fonte } from "../../riga-fonti";
 import { StrisciaNumeri } from "../../striscia-numeri";
 import { PanoramicaGenerica } from "../../panoramica-generica";
 import type { ContestoScheda } from "../../contesto";
-import { lnk, pxDi, useAbbinamenti } from "./dati-hypervisor";
+import { lnk, nomeFonte, pxDi, useAbbinamenti } from "./dati-hypervisor";
 import { RigheNodi } from "./nodi";
 import { ElencoPool } from "./storage";
 import { TabellaVm } from "./vm";
@@ -35,7 +35,7 @@ export function PanoramicaHypervisor({ ctx }: { ctx: ContestoScheda }) {
   const accese = filtraVm(vms, "accese", "");
   const quando = px.scanned_at ? breve(px.scanned_at) : undefined;
   const fonti: Fonte[] = [
-    { nome: "Scansione Proxmox", esito: "ok", ...(quando ? { quando } : {}) },
+    { nome: nomeFonte(px), esito: "ok", ...(quando ? { quando } : {}) },
     ab.stato === "ok" ? { nome: "IPAM", esito: "ok" } : { nome: "IPAM", esito: "assente", nota: ab.stato === "caricamento" ? "abbinamento in lettura" : "abbinamento non letto" },
   ];
 
@@ -54,7 +54,7 @@ export function PanoramicaHypervisor({ ctx }: { ctx: ContestoScheda }) {
         </div>
         <div className="min-w-0">
           <Riquadro titolo={`VM e container accesi (${accese.length} di ${numeroVm(px)})`} vuoto={vms.length === 0} azione={<button type="button" onClick={() => apriTab("vm")} className={lnk}>tutte ({numeroVm(px)}) ›</button>}>
-            <TabellaVm vms={accese.slice(0, VM_IN_PANORAMICA)} ab={ab} compatta />
+            <TabellaVm vms={accese.slice(0, VM_IN_PANORAMICA)} ab={ab} compatta senzaNumero={!!px._fonte} />
             {accese.length > VM_IN_PANORAMICA && (
               <p className="mt-2 text-[13px] text-muted-foreground">… altre {accese.length - VM_IN_PANORAMICA} · cerca per nome, IP o VLAN nella tab «VM e container»</p>
             )}

@@ -127,6 +127,7 @@ export const TAB_DEL_TIPO: Partial<Record<TipoScheda, Partial<Record<TabId, Voce
   server_windows: {
     ...TAB_SERVER,
     panoramica: { render: (c) => <PanoramicaWindows ctx={c} /> },
+    vm: { etichetta: "Macchine virtuali", render: (c) => <VmHypervisor ctx={c} /> },
     software: { render: (c) => <SoftwareServer ctx={c} /> },
     ad: { render: (c) => <ActiveDirectoryServer ctx={c} /> },
   },

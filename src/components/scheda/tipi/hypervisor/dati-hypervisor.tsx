@@ -16,6 +16,9 @@ export const pxDi = (ctx: ContestoScheda): ProxmoxScanViewModel | null => {
   return px && ((px.hosts?.length ?? 0) > 0 || (px.vms?.length ?? 0) > 0) ? px : null;
 };
 
+/** Come si chiama la lettura di questo hypervisor. */
+export const nomeFonte = (px: ProxmoxScanViewModel): string => (px._fonte === "vmware" ? "Lettura VMware" : px._fonte === "hyperv" ? "Lettura Hyper-V" : "Scansione Proxmox");
+
 export interface Abbinamenti {
   /** «caricamento»: ancora in corso; «errore»: la rotta non ha risposto (la tabella dice «non verificato», non «non trovata»). */
   stato: "caricamento" | "ok" | "errore";
@@ -40,7 +43,7 @@ export function useAbbinamenti(deviceId: number | undefined): Abbinamenti {
 }
 
 export function SenzaScansione() {
-  return <p className="text-sm text-muted-foreground">Nessuna scansione Proxmox salvata per questo apparato: usa «Aggiorna» per leggerla.</p>;
+  return <p className="text-sm text-muted-foreground">Nessuna lettura delle macchine salvata per questo apparato: usa «Aggiorna» per leggerla.</p>;
 }
 
 /** Stato del nodo: quello di IPAM (la scansione scrive «unknown»); null = nessuno lo sa. */

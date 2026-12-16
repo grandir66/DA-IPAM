@@ -28,7 +28,7 @@ In cima al menu a sinistra c'è la [Dashboard](pagine/dashboard.md), poi i grupp
 | Rete › **Indirizzi** | Quali subnet e indirizzi ci sono? DNS e DHCP funzionano? | [Subnet](pagine/networks.md) |
 | Rete › **Apparati** | Cosa c'è nella rete, di che asset si tratta e cosa è cambiato? | [Apparati](pagine/discovery.md) |
 | Rete › **Assegnazione** | Chi usa un apparato e dove sta? | [Abbinamenti](pagine/inventory-abbinamenti.md) |
-| Rete › **Collegamenti** | Com'è collegata, e su quale porta sta ciascun apparato? | [Topologia](pagine/topology.md) |
+| Rete › **Collegamenti** | Com'è collegata, su quale porta sta ciascun apparato e quali macchine virtuali ci sono? | [Topologia](pagine/topology.md) |
 | Rete › **Traffico** | Cosa passa in rete? | [Traffico](pagine/traffico.md) |
 | Rete › **Dominio** | Com'è fatto Active Directory e quanto è sicuro? | [Active Directory](pagine/active-directory.md) |
 | Sicurezza › **Sicurezza** | Cosa c'è da sistemare e quanto è esposta la rete? | [Findings](pagine/vulnerabilities.md) |
@@ -79,7 +79,7 @@ Senza il modulo la voce del menu resta grigia.
 - **Assegnazione**: [Abbinamenti](pagine/inventory-abbinamenti.md) e [Assegnatari](pagine/inventory-assignees.md),
   chi usa quale apparato con le persone lette da Active Directory, e [Ubicazioni](pagine/inventory-locations.md).
 - **Collegamenti**: [Topologia](pagine/topology.md), con la [Tavola di cablaggio](pagine/topology-tavola.md) e i
-  [Dati della mappa](pagine/topology-dati.md); [Porte degli switch](pagine/port-map.md).
+  [Dati della mappa](pagine/topology-dati.md); [Macchine](pagine/macchine.md), le virtuali per hypervisor; [Porte degli switch](pagine/port-map.md).
 - **Traffico**: [Traffico](pagine/traffico.md); [Porte e servizi](pagine/servizi-rete.md), con
   [Chi raggiunge cosa](pagine/segmentazione.md); [Rete rilevata](pagine/arp-table-trunk.md), quello che sente la sonda
   sul trunk.

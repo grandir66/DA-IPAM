@@ -6,6 +6,16 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-16 — Macchine: le virtuali per hypervisor
+
+### Aggiunto
+- Pagina «Macchine» (menu Rete › Collegamenti), tavola approvata da Riccardo il 16/12 («Sì, scrivila»). Un riquadro per hypervisor Proxmox, VMware e Hyper-V, dentro le macchine con indirizzo e funzioni; motivo per quelle da guardare (senza agente, rete isolata, da abbinare); cosa si ferma col nodo. Nessun lettore nuovo: usa la scansione Proxmox e gli snapshot di `vmware-esxi` e `windows`, che prima nessuno mostrava. L'unica tabella nuova è `macchina_host`, gli abbinamenti scelti a mano.
+- Scheda di un ESXi e di un Windows con Hyper-V: le stesse macchine virtuali, come già per Proxmox. Ciò che Hyper-V non dà (CPU, RAM, indirizzo) resta «non letto», non zero.
+- Topologia: `/topology?host=<id>` apre la mappa su quell'apparato.
+
+### Corretto
+- Scheda di un hypervisor: errore 500 nell'abbinamento quando il nodo andava cercato per nome (`getHostNotoPerNomeNodo` ripeteva `?1` e better-sqlite3 la rifiutava).
+
 ## 2026-12-16 — Collector di traffico: conteggi persi con poco traffico
 
 ### Corretto

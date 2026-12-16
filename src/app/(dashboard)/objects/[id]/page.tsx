@@ -502,7 +502,7 @@ export default function ObjectDetailPage() {
   const mikrotik = mikrotikPerTab(device);
   const haSensori = (datiAttivi(librenmsDati)?.sensori.length ?? 0) > 0;
   const haRilievi = (rilieviProfilo?.totale ?? 0) > 0 || rilieviGiri > 0;
-  const tabs = tabDelTipo(tipo, { ruoli, haAd, haDipendenze, mikrotik, haSensori, haRilievi });
+  const tabs = tabDelTipo(tipo, { ruoli, haAd, haDipendenze, haMacchine: (device?.proxmox_data?.vms?.length ?? 0) > 0, mikrotik, haSensori, haRilievi });
   const dalUrl = tabDaQuery(tabDaUrl, tabs);
   const attiva: TabId = tabScelta && tabs.includes(tabScelta) ? tabScelta : dalUrl.tab;
 

@@ -6211,9 +6211,9 @@ export function getHostNotoPerNomeNodo(nome: string): { id: number; ip: string; 
   if (n === "") return undefined;
   return db().prepare(
     `SELECT id, ip, COALESCE(hostname, custom_name) AS hostname, status FROM hosts
-      WHERE lower(hostname) = ?1 OR substr(lower(hostname), 1, length(?1) + 1) = ?1 || '.' OR lower(custom_name) = ?1
+      WHERE lower(hostname) = @n OR substr(lower(hostname), 1, length(@n) + 1) = @n || '.' OR lower(custom_name) = @n
       ORDER BY id LIMIT 1`,
-  ).get(n) as { id: number; ip: string; hostname: string | null; status: string | null } | undefined;
+  ).get({ n }) as { id: number; ip: string; hostname: string | null; status: string | null } | undefined;
 }
 
 /** Le scansioni Proxmox salvate sugli apparati (JSON grezzo): da lì si risale alla VM di un host. */

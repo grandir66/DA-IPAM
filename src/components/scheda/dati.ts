@@ -190,6 +190,8 @@ export interface StpInfo {
 
 /** Payload da `network_devices.last_proxmox_scan_result`. */
 export interface ProxmoxScanViewModel {
+  /** Da dove viene: assente = scansione Proxmox; VMware e Hyper-V arrivano dai collector (`lib/macchine/scheda.ts`). */
+  _fonte?: "proxmox" | "vmware" | "hyperv";
   hosts?: Array<{
     hostname: string;
     status: string;

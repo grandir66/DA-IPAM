@@ -378,6 +378,19 @@ sono raccolti. Sensori numerici non implementati; FRU mantengono stato, part num
 firmware e installazione, senza trasformarli in temperature/RPM inventati.
 Altre release e privilegi diversi restano da collaudare.
 
+### Collector vmware-vcenter (17/12/2026, non collaudato)
+
+Profilo separato (piano `docs/superpowers/plans/2026-12-17-lettore-vcenter.md`): accetta solo un endpoint `VirtualCenter`,
+il collector ESXi resta solo `HostAgent`. Trasporto comune `withVsphereSession` in `vsphere-transport.ts`: ogni profilo
+dichiara i suoi metodi (vCenter: più `CreateContainerView`, `DestroyView`). ContainerView ricorsiva sulla radice per
+Folder, Datacenter, Cluster, HostSystem, VirtualMachine, Datastore, DVS, DV port group; proprietà a blocchi (VM 25, host
+2, gli altri 100) per stare sotto 1 MB a risposta; `DestroyView` e `Logout` anche su errore; chiamate in fila (limite di
+connessioni del vCenter, lezione di `DA-Proxmox/strumenti/strumenti/raccogli-vcenter.py`). Un tipo che fallisce diventa
+`SECTION_FAILED:<tipo>:<codice>` e la sezione `vcenter` resta `partial`; gli altri tipi si leggono. Ogni host passa da
+`parseVmwareInventory`: sezione `vcenter.hosts[].data` con la stessa forma di `virtualization`. Datacenter risalendo i
+`parent` (cartelle comprese); DRS e HA da `configurationEx` intero (i sotto-percorsi sono InvalidProperty); VLAN del DV
+port group dal `xsi:type` di `defaultPortConfig.vlan`. Limiti 15 s per chiamata, 240 s in tutto.
+
 ### Analisi vCenter e consegna allo sviluppo
 
 Il vCenter è stato acquisito con **prova locale separata**, non con un nuovo profilo

@@ -53,7 +53,8 @@ describe("riconoscimento del collector dal prodotto", () => {
     ["Linux hypervisor senza indizi di Proxmox: acquisizione di sempre", { vendor: "linux", device_type: "hypervisor" }, []],
     ["Windows", { vendor: "windows", device_type: "server" }, ["windows"]],
     ["ESXi", { vendor: "vmware", device_type: "hypervisor" }, ["vmware-esxi"]],
-    ["vCenter: nessun collector", { vendor: "vmware", sysdescr: "VMware vCenter Server 8.0" }, []],
+    // 17/12/2026: il vCenter ha il suo collector (prima nessuno, per non agganciargli quello dell'host diretto).
+    ["vCenter: collector vCenter, mai quello ESXi", { vendor: "vmware", sysdescr: "VMware vCenter Server 8.0" }, ["vmware-vcenter"]],
     ["NetApp dal sysDescr", { vendor: "other", sysdescr: "NetApp Release 9.16.1P11" }, ["netapp-ontap"]],
   ];
   for (const [nome, a, atteso] of casi) it(nome, () => assert.deepEqual(collectorPossibili(a), atteso));

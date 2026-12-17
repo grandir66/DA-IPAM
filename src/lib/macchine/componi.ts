@@ -84,6 +84,19 @@ export function unisciLetture(letture: readonly LetturaHypervisor[]): LetturaHyp
     const nodi = ultima.nodi.map((n) => ({ ...n, ips: [...new Set([...n.ips, ...g.flatMap((l) => l.nodi.filter((x) => x.nome === n.nome).flatMap((x) => x.ips))])] }));
     return { ...ultima, deviceId: capo, nodi, macchine: ultima.macchine.map((m) => ({ ...m, chiave: `px|${capo}|${m.numero}` })) };
   });
+  // Lo stesso host letto due volte (dall'host diretto e dal vCenter): vale la lettura più recente, l'altra perde quel
+  // nodo e le sue macchine. Stesso host = stesso nome, o un indirizzo in comune; solo se una delle due letture è del vCenter
+  // (due ESXi letti diretti restano due anche con un indirizzo di storage uguale).
+  const visti: Array<{ n: NodoLetto; gestore: boolean }> = [];
+  const pulite: LetturaHypervisor[] = [];
+  for (const l of [...altre].sort((a, b) => recente(a.lettoIl, b.lettoIl))) {
+    const doppio = (n: NodoLetto) => visti.some((v) => (v.gestore || !!l.gestore) && (corto(v.n.nome) === corto(n.nome) || v.n.ips.some((ip) => n.ips.includes(ip))));
+    const via = new Set(l.nodi.filter(doppio).map((n) => n.nome));
+    const nodi = l.nodi.filter((n) => !via.has(n.nome));
+    visti.push(...nodi.map((n) => ({ n, gestore: !!l.gestore })));
+    if (nodi.length > 0) pulite.push(via.size ? { ...l, nodi, macchine: l.macchine.filter((m) => !via.has(m.nodo)) } : l);
+  }
+  altre.splice(0, altre.length, ...pulite);
   // VMware e Hyper-V: una macchina spostata si legge su due host finché il vecchio non si rilegge. Vale dov'è accesa, poi la più recente.
   const vista = new Map<string, { l: LetturaHypervisor; m: MacchinaLetta }>();
   for (const l of altre) for (const m of l.macchine) {
@@ -144,14 +157,14 @@ export function componi(i: Ingresso): Pagina {
   for (const l of letture) {
     const nodi = l.nodi.map((n): Nodo => {
       // Un nodo solo è l'apparato che l'ha letto; in un cluster prima l'indirizzo, poi il nome.
-      const suo = (l.nodi.length === 1 ? i.hypervisor.find((h) => h.deviceId === l.deviceId) : undefined)
+      const suo = (l.nodi.length === 1 && !l.gestore ? i.hypervisor.find((h) => h.deviceId === l.deviceId) : undefined)
         ?? i.hypervisor.find((h) => h.ip !== null && n.ips.includes(h.ip)) ?? i.hypervisor.find((h) => corto(h.nome) !== "" && corto(h.nome) === corto(n.nome));
       const hostId = suo?.hostId ?? n.ips.map((ip) => perIp.get(ip)?.id).find((x) => x !== undefined) ?? perNome.get(corto(n.nome))?.id ?? null;
       if (hostId !== null) coperti.add(`h${hostId}`);
       if (suo?.deviceId != null) coperti.add(`d${suo.deviceId}`);
       return { ...n, id: `${l.piattaforma}|${l.deviceId}|${n.nome}`, piattaforma: l.piattaforma, lettoIl: l.lettoIl, hostId, servizi: hostId === null ? [] : i.servizi.get(hostId) ?? [] };
     });
-    gruppi.push({ id: `${l.piattaforma}|${l.deviceId}`, piattaforma: l.piattaforma, nodi });
+    gruppi.push({ id: l.gruppo ?? `${l.piattaforma}|${l.deviceId}`, piattaforma: l.piattaforma, nodi });
   }
   // Le letture assorbite da un cluster coprono anche il loro apparato.
   for (const l of i.letture) coperti.add(`d${l.deviceId}`);

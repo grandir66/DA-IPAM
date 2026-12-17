@@ -54,11 +54,28 @@ export interface VsphereInventory {
 export const HOST_PROPERTIES = ['name', 'summary', 'hardware', 'runtime', 'config.network', 'config.storageDevice.scsiLun', 'config.storageDevice.multipathInfo', 'vm', 'datastore'] as const;
 export const VM_PROPERTIES = ['name', 'summary', 'config.uuid', 'config.instanceUuid', 'config.hardware.numCPU', 'config.hardware.memoryMB', 'config.hardware.device', 'config.template', 'guest.net', 'guest.hostName', 'guest.toolsStatus', 'guest.toolsRunningStatus', 'runtime', 'datastore', 'network', 'snapshot.rootSnapshotList'] as const;
 export const DATASTORE_PROPERTIES = ['name', 'summary', 'info'] as const;
-const methods = new Set(['RetrieveServiceContent', 'Login', 'Logout', 'FindByIp', 'RetrievePropertiesEx', 'ContinueRetrievePropertiesEx', 'CancelRetrievePropertiesEx']);
+const BASE_METHODS = ['RetrieveServiceContent', 'Login', 'Logout', 'RetrievePropertiesEx', 'ContinueRetrievePropertiesEx', 'CancelRetrievePropertiesEx'] as const;
+/** Metodi in più per profilo: l'host diretto cerca sé stesso per IP; il vCenter apre e chiude una ContainerView. Nient'altro. */
+export const ESXI_METHODS = ['FindByIp'] as const;
+export const VCENTER_METHODS = ['CreateContainerView', 'DestroyView'] as const;
+export interface VsphereSession {
+    service: XmlObject;
+    about: XmlObject;
+    warnings: string[];
+    call(method: string, content: string, cleanup?: boolean): Promise<XmlObject>;
+    ref(type: string, id: string): string;
+    retrieve(type: string, ids: string[], paths: readonly string[], batch?: number): Promise<PropertyObject[]>;
+}
 export function parsePropertyObjects(result: XmlObject): PropertyObject[] { return array(result.objects).map(o => { const r = object(o), ref = object(r.obj); return { ref: text(r.obj) ?? '', type: text(ref['@_type']) ?? '', props: Object.fromEntries(array(r.propSet).map(p => { const v = object(p); return [text(v.name) ?? '', v.val]; })), missing: array(r.missingSet).map(m => text(object(m).path) ?? 'UNKNOWN_PROPERTY') }; }); }
-export async function acquireVsphere(input: AcquisitionInput, request: typeof https.request = https.request): Promise<VsphereInventory> {
+/**
+ * Una sessione vSphere: controlla il tipo di endpoint PRIMA del login (HostAgent per l'host diretto, VirtualCenter per il
+ * vCenter), fa login, esegue `work` e chiude sempre (token di paginazione, Logout). Comune ai due lettori dal 17/12/2026:
+ * il controllo del tipo resta per profilo, mai allentato (ADR 0025).
+ */
+export async function withVsphereSession<T>(input: AcquisitionInput, opts: { apiType: 'HostAgent' | 'VirtualCenter'; methods: readonly string[] }, work: (s: VsphereSession) => Promise<T>, request: typeof https.request = https.request): Promise<T> {
     if (!input.api)
         throw Error('API_CREDENTIAL_REQUIRED');
+    const methods = new Set<string>([...BASE_METHODS, ...opts.methods]);
     const api = input.api, deadline = Date.now() + input.limits.total_timeout_ms;
     let cookie = '', manager = '', collector = '', token: string | null = null, logged = false;
     async function call(method: string, content: string, cleanup = false): Promise<XmlObject> {
@@ -128,7 +145,7 @@ export async function acquireVsphere(input: AcquisitionInput, request: typeof ht
     }
     const ref = (type: string, id: string) => `<_this type="${type}">${escapeXml(id)}</_this>`;
     const warnings: string[] = [];
-    async function retrieve(type: string, ids: string[], paths: readonly string[]): Promise<PropertyObject[]> {
+    async function retrieve(type: string, ids: string[], paths: readonly string[], batch = 100): Promise<PropertyObject[]> {
         if (!ids.length)
             return [];
         if (ids.length > input.limits.max_rows) {
@@ -137,8 +154,8 @@ export async function acquireVsphere(input: AcquisitionInput, request: typeof ht
         }
         const result: PropertyObject[] = [];
         // Batches bound request size as well as response pages. Never traverse another host.
-        for (let i = 0; i < ids.length; i += 100) {
-            const spec = `<specSet><propSet><type>${type}</type><all>false</all>${paths.map(p => `<pathSet>${escapeXml(p)}</pathSet>`).join('')}</propSet>${ids.slice(i, i + 100).map(id => `<objectSet><obj type="${type}">${escapeXml(id)}</obj><skip>false</skip></objectSet>`).join('')}</specSet><options><maxObjects>100</maxObjects></options>`;
+        for (let i = 0; i < ids.length; i += batch) {
+            const spec = `<specSet><propSet><type>${type}</type><all>false</all>${paths.map(p => `<pathSet>${escapeXml(p)}</pathSet>`).join('')}</propSet>${ids.slice(i, i + batch).map(id => `<objectSet><obj type="${type}">${escapeXml(id)}</obj><skip>false</skip></objectSet>`).join('')}</specSet><options><maxObjects>${batch}</maxObjects></options>`;
             let page = object((await call('RetrievePropertiesEx', ref('PropertyCollector', collector) + spec)).returnval);
             let pages = 0;
             while (true) {
@@ -182,8 +199,8 @@ export async function acquireVsphere(input: AcquisitionInput, request: typeof ht
     try {
         const service = object((await call('RetrieveServiceContent', ref('ServiceInstance', 'ServiceInstance'))).returnval);
         const about = object(service.about);
-        if (text(about.apiType) !== 'HostAgent')
-            throw Error('API_TARGET_NOT_ESXI');
+        if (text(about.apiType) !== opts.apiType)
+            throw Error(opts.apiType === 'HostAgent' ? 'API_TARGET_NOT_ESXI' : 'API_TARGET_NOT_VCENTER');
         manager = text(service.sessionManager) ?? '';
         collector = text(service.propertyCollector) ?? '';
         if (!manager || !collector)
@@ -192,16 +209,7 @@ export async function acquireVsphere(input: AcquisitionInput, request: typeof ht
         logged = true;
         if (!cookie)
             throw Error('API_SESSION_COOKIE_MISSING');
-        const hostRef = text((await call('FindByIp', ref('SearchIndex', text(service.searchIndex) ?? '') + `<ip>${escapeXml(input.host)}</ip><vmSearch>false</vmSearch>`)).returnval);
-        if (!hostRef)
-            throw Error('API_HOST_NOT_FOUND');
-        const hosts = await retrieve('HostSystem', [hostRef], HOST_PROPERTIES);
-        if (hosts.length !== 1 || hosts[0].ref !== hostRef || hosts[0].type !== 'HostSystem')
-            throw Error('API_HOST_RESPONSE_MISMATCH');
-        const host = hosts[0];
-        const refs = (key: string, type: string) => array(object(host.props[key]).ManagedObjectReference).filter(v => text(object(v)['@_type']) === type).map(v => text(v)!).filter(Boolean);
-        const vms = await retrieve('VirtualMachine', refs('vm', 'VirtualMachine'), VM_PROPERTIES), datastores = await retrieve('Datastore', refs('datastore', 'Datastore'), DATASTORE_PROPERTIES);
-        return { about, host, vms, datastores, warnings };
+        return await work({ service, about, warnings, call, ref, retrieve });
     }
     finally {
         if (token && collector)
@@ -220,4 +228,21 @@ export async function acquireVsphere(input: AcquisitionInput, request: typeof ht
             }
         cookie = '';
     }
+}
+
+/** Riferimenti di un tipo dentro una proprietà ArrayOfManagedObjectReference. */
+export const refsOf = (value: unknown, type: string): string[] => array(object(value).ManagedObjectReference).filter(v => text(object(v)['@_type']) === type).map(v => text(v)!).filter(Boolean);
+/** L'host ESXi diretto (ADR 0025): solo l'HostSystem del suo IP, le sue VM e i suoi datastore. */
+export async function acquireVsphere(input: AcquisitionInput, request: typeof https.request = https.request): Promise<VsphereInventory> {
+    return withVsphereSession(input, { apiType: 'HostAgent', methods: ESXI_METHODS }, async ({ service, about, warnings, call, ref, retrieve }) => {
+        const hostRef = text((await call('FindByIp', ref('SearchIndex', text(service.searchIndex) ?? '') + `<ip>${escapeXml(input.host)}</ip><vmSearch>false</vmSearch>`)).returnval);
+        if (!hostRef)
+            throw Error('API_HOST_NOT_FOUND');
+        const hosts = await retrieve('HostSystem', [hostRef], HOST_PROPERTIES);
+        if (hosts.length !== 1 || hosts[0].ref !== hostRef || hosts[0].type !== 'HostSystem')
+            throw Error('API_HOST_RESPONSE_MISMATCH');
+        const host = hosts[0];
+        const vms = await retrieve('VirtualMachine', refsOf(host.props.vm, 'VirtualMachine'), VM_PROPERTIES), datastores = await retrieve('Datastore', refsOf(host.props.datastore, 'Datastore'), DATASTORE_PROPERTIES);
+        return { about, host, vms, datastores, warnings };
+    }, request);
 }

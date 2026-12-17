@@ -1,7 +1,7 @@
 import { infobloxDdiSchema } from "./infoblox-schema";
 import { z } from "zod";
 import {ontapStorageSchema} from "./ontap-schema";
-import { virtualizationSchema } from "./vmware-schema";
+import { virtualizationSchema, vcenterSchema } from "./vmware-schema";
 import { COLLECTOR_IDS, descrittore } from "./catalogo";
 import { SNMP_V3_AUTH_PROTOCOLS, SNMP_V3_PRIV_PROTOCOLS, SNMP_V3_SECURITY_LEVELS } from "../protocols/snmp-sessione";
 import { systemSchema, hostStorageSchema, softwareSchema, servicesSchema, securitySchema, sharesSchema, guestsSchema, storagePoolsSchema, clusterNodesSchema } from "./sistema-schema";
@@ -58,6 +58,7 @@ export const snapshotSchema = z.object({
     ddi: section(infobloxDdiSchema).optional(),
     storage: section(ontapStorageSchema).optional(),
     virtualization: section(virtualizationSchema).optional(),
+    vcenter: section(vcenterSchema).optional(),
     system: section(systemSchema).optional(),
     host_storage: section(hostStorageSchema).optional(),
     software: section(softwareSchema).optional(),

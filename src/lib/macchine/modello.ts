@@ -4,7 +4,7 @@
  * collector VMware e Windows (Hyper-V). Quello che una fonte non dà resta `null`: la pagina lo dice, non lo inventa.
  */
 import type { z } from "zod";
-import type { VirtualizationData } from "@/lib/acquisition/vmware-schema";
+import type { VirtualizationData, VcenterData } from "@/lib/acquisition/vmware-schema";
 import type { clusterNodesSchema, guestsSchema } from "@/lib/acquisition/sistema-schema";
 import { macOf, parseProxmoxScan } from "@/lib/topology/vms";
 
@@ -53,6 +53,10 @@ export interface LetturaHypervisor {
   lettoIl: string | null;
   nodi: NodoLetto[];
   macchine: MacchinaLetta[];
+  /** Più riquadri dallo stesso apparato (un vCenter: uno per cluster). Assente = `piattaforma|deviceId`. */
+  gruppo?: string;
+  /** L'apparato che l'ha letto gestisce i nodi ma non è uno di loro (vCenter): un nodo solo non è l'apparato. */
+  gestore?: boolean;
 }
 
 type Guest = z.infer<typeof guestsSchema>[number];
@@ -152,6 +156,23 @@ export function daVmware(deviceId: number, nome: string, d: VirtualizationData, 
       };
     }),
   };
+}
+
+/**
+ * Un vCenter (17/12/2026): un riquadro per cluster, un riquadro per ogni host fuori cluster. Ogni host passa da `daVmware`,
+ * quindi le macchine hanno le stesse chiavi (`vm|instance_uuid`) che hanno lette dall'host diretto: niente doppioni.
+ */
+export function daVcenter(deviceId: number, d: VcenterData, lettoIl: string, versione: string | null = null): LetturaHypervisor[] {
+  const perGruppo = new Map<string, LetturaHypervisor>();
+  for (const h of d.hosts) {
+    const nome = h.name ?? h.ref ?? "host";
+    const una = daVmware(deviceId, nome, h.data, lettoIl, h.data.api_version ?? versione);
+    const chiave = h.cluster_ref ?? `host:${h.ref ?? nome}`;
+    const g = perGruppo.get(chiave);
+    if (g) { g.nodi.push(...una.nodi); g.macchine.push(...una.macchine); }
+    else perGruppo.set(chiave, { ...una, gruppo: `vmware|${deviceId}|${chiave}`, gestore: true });
+  }
+  return [...perGruppo.values()];
 }
 
 /** Hyper-V dà solo nome e stato. Nessuna macchina = il ruolo non c'è o è vuoto: non è un hypervisor da mostrare. */

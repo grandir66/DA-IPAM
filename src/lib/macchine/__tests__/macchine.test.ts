@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { componi, seSiFerma, type HostNoto, type Ingresso } from "../componi";
-import { daHyperv, daProxmox, daVmware } from "../modello";
+import { daHyperv, daProxmox, daVcenter, daVmware } from "../modello";
 import { vistaPerScheda } from "../scheda";
 import { contaChip, poolStorage, vlanVm } from "@/lib/scheda/hypervisor";
 import type { VirtualizationData } from "@/lib/acquisition/vmware-schema";
@@ -126,4 +126,36 @@ test("stesso cluster letto alla stessa ora: vale la lettura che sa la CPU", () =
   const nodi = [nodo("n1", "10.0.10.1")];
   const ricca = px(1, nodi, []); ricca.nodi[0].cpuPct = 34;
   assert.equal(componi(ingresso({ letture: [ricca, px(2, nodi, [])] })).gruppi[0].nodi[0].cpuPct, 34);
+});
+
+// vCenter (17/12/2026): un riquadro per cluster, l'host letto due volte una volta sola, il vCenter non è un suo host.
+const vcenter = (hosts: Array<{ ref: string; name: string; cluster_ref: string | null; vms: object[]; ip: string }>) => ({
+  scope: "vcenter", api_version: "8.0.3.0", full_name: null, instance_uuid: "vc", datacenters: [], clusters: [], distributed_switches: [], distributed_portgroups: [],
+  hosts: hosts.map((h) => ({ ref: h.ref, name: h.name, cluster_ref: h.cluster_ref, datacenter: "DC", data: { ...esxi(h.vms), vmkernel: [{ ipv4_address: h.ip }] } })),
+}) as unknown as Parameters<typeof daVcenter>[1];
+
+test("vCenter: un riquadro per cluster e uno per l'host fuori cluster, macchine sul loro host", () => {
+  const l = daVcenter(9, vcenter([
+    { ref: "host-1", name: "esx1", cluster_ref: "c1", vms: [vmx("u1", "posta")], ip: "10.0.10.1" },
+    { ref: "host-2", name: "esx2", cluster_ref: "c1", vms: [vmx("u2", "web")], ip: "10.0.10.2" },
+    { ref: "host-3", name: "esx3", cluster_ref: null, vms: [vmx("u3", "lab")], ip: "10.0.10.3" },
+  ]), "2026-12-17T10:00:00Z");
+  const p = componi(ingresso({ letture: l, hypervisor: [{ deviceId: 9, hostId: 90, nome: "vcenter", ip: "10.0.10.9", senzaCredenziale: false }] }));
+  assert.deepEqual(p.gruppi.map((g) => g.nodi.map((n) => n.nome)), [["esx1", "esx2"], ["esx3"]]);
+  assert.equal(new Set(p.gruppi.map((g) => g.id)).size, 2);
+  assert.deepEqual(p.macchine.map((m) => [m.nome, m.nodo]).sort(), [["lab", "esx3"], ["posta", "esx1"], ["web", "esx2"]]);
+  // L'host da solo nel suo riquadro non diventa il vCenter.
+  assert.notEqual(p.gruppi[1].nodi[0].hostId, 90);
+  assert.deepEqual(p.nonLetti, []);
+});
+
+test("vCenter: l'host letto anche diretto si mostra una volta, con la lettura più recente", () => {
+  const diretto = daVmware(4, "esx1", { ...esxi([vmx("u1", "posta")]), vmkernel: [{ ipv4_address: "10.0.10.1" }] } as VirtualizationData, "2026-12-17T08:00:00Z");
+  const vc = daVcenter(9, vcenter([{ ref: "host-1", name: "esx1.dominio.lan", cluster_ref: "c1", vms: [vmx("u1", "posta")], ip: "10.0.10.1" }]), "2026-12-17T10:00:00Z");
+  const p = componi(ingresso({ letture: [diretto, ...vc], hypervisor: [{ deviceId: 4, hostId: 40, nome: "esx1", ip: "10.0.10.1", senzaCredenziale: false }] }));
+  assert.equal(p.gruppi.length, 1);
+  assert.equal(p.gruppi[0].id, "vmware|9|c1");
+  assert.equal(p.gruppi[0].nodi[0].hostId, 40);
+  assert.equal(p.macchine.length, 1);
+  assert.deepEqual(p.nonLetti, []);
 });

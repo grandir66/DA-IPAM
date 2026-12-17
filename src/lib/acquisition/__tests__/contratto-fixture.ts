@@ -8,6 +8,8 @@ import type { CollectorId } from "../catalogo";
 import type { AcquisitionRequest, AcquisitionSnapshot, AcquisitionTransports, ReadResult, SnmpRow } from "../schema";
 import { collectDevice } from "../index";
 import { collectVmwareEsxi } from "../vmware-esxi";
+import { collectVmwareVcenter } from "../vmware-vcenter";
+import type { VcenterInventory } from "../vmware-vcenter";
 import { collectNetappOntap } from "../netapp-ontap";
 import { collectUnifiController } from "../unifi-controller";
 import type { createUnifiClient } from "../../integrations/unifi-api";
@@ -79,6 +81,8 @@ function conGarbage(base: FixtureCollector, ident: Record<string, string>, snmp:
 const prop = (ref: string, type: string, props: Record<string, unknown>): PropertyObject => ({ ref, type, props, missing: [] });
 const esxiRaw = (): VsphereInventory => ({ about: { apiType: "HostAgent", apiVersion: "8.0.3.0", fullName: "VMware ESXi 8.0.3", build: "LAB" }, host: prop("ha-host", "HostSystem", { name: `host-${SEGRETO}`, summary: { hardware: { cpuMhz: "2000" }, quickStats: { overallCpuUsage: "0", overallMemoryUsage: "0", uptime: "0" } }, hardware: { systemInfo: { vendor: "Lab", model: "LabServer", uuid: "LABUUID" }, memorySize: "9007199254740993", cpuInfo: { numCpuPackages: "1", numCpuCores: "8", numCpuThreads: "16" } }, runtime: { inMaintenanceMode: "false" } }), vms: [], datastores: [], warnings: [] }) as unknown as VsphereInventory;
 const esxiReq: AcquisitionRequest = { collector: "vmware-esxi", host: "192.0.2.4", api: { username: "lab", password: SEGRETO, tls_sha256: PIN } };
+const vcenterReq: AcquisitionRequest = { collector: "vmware-vcenter", host: "192.0.2.6", api: { username: "lab", password: SEGRETO, tls_sha256: PIN } };
+const vcenterRaw = (): VcenterInventory => { const e = esxiRaw(); return { about: { apiType: "VirtualCenter", apiVersion: "8.0.3.0", fullName: "VMware vCenter Server 8.0.3", build: "LAB", instanceUuid: "vc-lab" }, folders: [], datacenters: [prop("datacenter-1", "Datacenter", { name: `dc-${SEGRETO}` })], clusters: [], hosts: [{ ...e.host, ref: "host-1" }], vms: e.vms, datastores: e.datastores, switches: [], portgroups: [], warnings: [] }; };
 const ontapRaw = (): OntapInventory => { const raw = Object.fromEntries(Object.keys(ONTAP_ENDPOINTS).map(k => [k, { status: "ok", data: [], warnings: [] }])) as unknown as OntapInventory; raw.cluster.data = [{ uuid: "cluster-1", name: `cl-${SEGRETO}`, version: { full: "NetApp Release 9.16.1" } }]; return raw; };
 const ontapReq: AcquisitionRequest = { collector: "netapp-ontap", host: "192.0.2.5", api: { username: "lab", password: SEGRETO, tls_sha256: PIN } };
 
@@ -319,6 +323,11 @@ export const FIXTURE: Record<CollectorId, FixtureCollector> = {
         richiesta: esxiReq,
         normale: async () => ({ snapshot: await collectVmwareEsxi(esxiReq, async () => esxiRaw()), chiamateShell: 0 }),
         trasportoGuasto: async () => ({ snapshot: await collectVmwareEsxi(esxiReq, async () => { throw Error(SEGRETO); }), chiamateShell: 0 }),
+    },
+    "vmware-vcenter": {
+        richiesta: vcenterReq,
+        normale: async () => ({ snapshot: await collectVmwareVcenter(vcenterReq, async () => vcenterRaw()), chiamateShell: 0 }),
+        trasportoGuasto: async () => ({ snapshot: await collectVmwareVcenter(vcenterReq, async () => { throw Error(SEGRETO); }), chiamateShell: 0 }),
     },
     "qnap-nas": perExec(qnapNasReq, c => qnapNasUscite[c] ?? "", ["hostname", "getsysinfo model", "getsysinfo firmver", "cat /etc/version", "cat /etc/default_config/WEBAPP.build"]),
     "mikrotik-routeros": perExec(mikrotikReq, c => mikrotikUscite[c] ?? "", ["/system resource print", "/system routerboard print"]),

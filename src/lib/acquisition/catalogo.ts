@@ -89,6 +89,13 @@ export const CATALOGO = [
         sezioni: ["identity", "interfaces", "vlans", "network", "virtualization", "sensors"], comandi: null, collaudo: "collaudato", collaudati: [{ modello: "HPE ProLiant DL380 Gen11", firmware: "ESXi 8.0.3 build 24677879" }],
     },
     {
+        // 17/12/2026 (Riccardo): un vCenter con una credenziale sola legge cluster, host e VM. Limiti più larghi: centinaia
+        // di VM in blocchi da 25, sotto i 5 minuti del lucchetto per apparato.
+        id: "vmware-vcenter", versione: "1.0.0", famiglia: "hypervisor", prodotti: ["VMware vCenter Server (inventario completo)"],
+        credenziali: { ammesse: ["api"], una_di: ["api"] },
+        sezioni: ["identity", "vcenter"], comandi: null, limiti: { timeout_ms: 15000, total_timeout_ms: 240000 }, collaudo: "non_collaudato", collaudati: [],
+    },
+    {
         id: "netapp-ontap", versione: "1.0.0", famiglia: "storage", prodotti: ["NetApp ONTAP (REST, anche MetroCluster)"],
         credenziali: { ammesse: ["api"], una_di: ["api"] },
         sezioni: ["identity", "interfaces", "vlans", "network", "storage"], comandi: null, collaudo: "collaudato", collaudati: [{ modello: "NetApp AFF A70", firmware: "ONTAP 9.16.1P11", nota: "MetroCluster IP" }],

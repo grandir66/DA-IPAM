@@ -12,6 +12,20 @@ Dove: menu **Rete › Apparati › Hypervisor**.
 Un riquadro per ogni hypervisor (Proxmox, VMware ESXi, Windows con Hyper-V) e dentro le sue macchine virtuali e i
 container LXC, con l'indirizzo e cosa fanno. I nodi dello stesso cluster Proxmox stanno in una cornice sola.
 
+## Un vCenter
+
+Un vCenter si legge come un apparato: nella sua scheda gli si assegna **una** credenziale di tipo API (un utente del
+vCenter di sola lettura; con il certificato autofirmato serve la sua impronta SHA256) e lo si legge con **Aggiorna**. IPAM
+legge tutti gli host ESXi, le loro macchine virtuali, i datastore, i cluster e gli switch distribuiti, senza cambiare
+niente.
+
+- Ogni **cluster** del vCenter è una cornice, ogni host fuori cluster ha il suo riquadro.
+- Un host già in IPAM si riconosce dall'indirizzo, poi dal nome. Un host che IPAM non conosce resta nel riquadro col suo
+  nome, ma **non** si crea un apparato da solo.
+- Un host letto **sia** diretto **sia** dal vCenter compare una volta, con la lettura più recente; le macchine non si
+  contano due volte.
+- La scheda del vCenter mostra tutti gli host e tutte le macchine in un elenco.
+
 - **Riquadri in alto**: macchine accese sul totale, hypervisor letti sul totale, macchine da guardare.
 - **Accese / Tutte / Da guardare** e la ricerca per nome, indirizzo o VLAN filtrano i riquadri.
 - **Raggruppa**: per hypervisor, per VLAN o per funzione.
@@ -44,6 +58,8 @@ che l'indirizzo viene dall'abbinamento: l'hypervisor non l'ha dato.
 
 - **Hyper-V** dà solo nome e stato: CPU, RAM, dischi e indirizzo risultano «non letto».
 - **Proxmox**: CPU in uso e «accesa da» compaiono solo se il nodo è letto anche dalla raccolta dettagliata.
+- **vCenter**: il nome del cluster non compare ancora sulla cornice; prestazioni storiche, allarmi e spostamenti delle
+  macchine nel tempo non si leggono.
 - I container Docker e Podman non si leggono ancora.
 
 La pagina mostra ciò che IPAM ha già letto: non si collega agli hypervisor. La data della lettura è nel pannello a destra.

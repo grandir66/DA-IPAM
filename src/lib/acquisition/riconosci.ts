@@ -3,7 +3,7 @@
  * ricava da sola). Puro: nessun DB, nessuna rete. Restituisce i collector possibili: zero = nessun collector (si usa
  * l'acquisizione di sempre), uno = fonte certa, due o più = caso dubbio (lo sceglie una persona).
  * Regole nell'ordine: profilo prodotto e sottotipo scelti a mano, poi il testo letto (sysDescr, modello). Un prodotto
- * che il catalogo non legge (vCenter, iLO, EdgeRouter, console UniFi) non riceve mai un collector «vicino».
+ * che il catalogo non legge (iLO, EdgeRouter, console UniFi) non riceve mai un collector «vicino».
  */
 import type { CollectorId } from "./catalogo";
 import { isProxmoxVeDevice } from "@/lib/devices/device-acquisition-resolve";
@@ -54,7 +54,7 @@ export function collectorPossibili(a: ApparatoDaRiconoscere): CollectorId[] {
     return profilo === "qnap_switch" || a.device_type === "switch" || /^QSW/i.test(a.model ?? "") || /\bQSS\b/.test(testo) ? ["qnap-switch"] : [];
   }
   if (vendor === "vmware" || a.scan_target === "vmware" || profilo === "vmware_vsphere") {
-    return /vcenter/i.test(testo) ? [] : ["vmware-esxi"];
+    return /vcenter/i.test(testo) ? ["vmware-vcenter"] : ["vmware-esxi"];
   }
   // Famiglie collaudate in locale. `unifi-controller` (console, non un apparato: si legge dalla CLI, nessuna regola chiara per
   // agganciarlo al pulsante di un apparato) non entra qui: arricchisce la sincronizzazione UniFi (giro 7).

@@ -42,6 +42,15 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 - «Riprova» di Wazuh su Windows toglie anche un gruppo vuoto dalla configurazione: il server rifiutava la registrazione («Empty Group»). Non tocca un agente che punta a un altro server, e scrive nel registro il gruppo che trova.
 - Script Linux di Wazuh: installa `curl` e `gnupg` se mancano, prima di usarli.
 
+## 2026-12-17 — Lettore vCenter
+
+### Aggiunto
+- Collector `vmware-vcenter` (Riccardo, 17/12: «partire dall'oggetto che definisco come vCenter e immettere le credenziali»). Una credenziale API sul vCenter legge cluster, host, macchine, datastore e switch distribuiti, in sola lettura. Prima un vCenter non aveva lettore e gli host andavano inseriti uno a uno. Non ancora provato su un vCenter vero.
+- Pagina Hypervisor: un riquadro per cluster del vCenter; l'host letto sia diretto sia dal vCenter compare una volta, con la lettura più recente.
+
+### Modificato
+- Il trasporto SOAP di VMware è comune all'host diretto e al vCenter; il controllo del tipo di endpoint resta per profilo (ADR 0025).
+
 ## 2026-12-16 — La pagina «Macchine» si chiama «Hypervisor» e sta sotto Apparati
 
 ### Modificato

@@ -5,7 +5,7 @@
 import { gunzipSync } from "node:zlib";
 import type Database from "better-sqlite3";
 import { z } from "zod";
-import { virtualizationSchema } from "@/lib/acquisition/vmware-schema";
+import { vcenterSchema, virtualizationSchema } from "@/lib/acquisition/vmware-schema";
 import { clusterNodesSchema, guestsSchema } from "@/lib/acquisition/sistema-schema";
 import { etichettaFunzione } from "@/lib/classification/funzioni";
 import { funzioniPerHost } from "@/lib/classification/funzioni-db";
@@ -14,7 +14,7 @@ import { tipoScheda } from "@/lib/scheda/tipo-scheda";
 import type { VmAbbinata } from "@/lib/scheda/abbinamento-proxmox";
 import { vistaPerScheda } from "./scheda";
 import { componi, type HypervisorNoto, type Pagina, type ServizioMacchina } from "./componi";
-import { daHyperv, daProxmox, daVmware, type ExtraProxmox, type LetturaHypervisor } from "./modello";
+import { daHyperv, daProxmox, daVcenter, daVmware, type ExtraProxmox, type LetturaHypervisor } from "./modello";
 
 /** Gli abbinamenti a mano macchina → host. Nasce al primo uso, come `host_funzioni`. */
 export function assicuraTabellaAbbinamenti(db: Database.Database): void {
@@ -54,6 +54,14 @@ function ultimoSnapshot(db: Database.Database, deviceId: number, collector: stri
 }
 
 const versione = (json: Record<string, unknown>): string | null => identita.safeParse(json.identity).data?.data?.firmware ?? null;
+
+/** Le letture di un apparato: più d'una solo per un vCenter (una per cluster). Lancia se il dato salvato è illeggibile. */
+export function lettureApparato(db: Database.Database, a: Apparato): LetturaHypervisor[] {
+  const vc = ultimoSnapshot(db, a.id, "vmware-vcenter", "vcenter");
+  if (vc) return daVcenter(a.id, sezione(vcenterSchema).parse(vc.json.vcenter).data, vc.lettoIl, versione(vc.json));
+  const l = letturaApparato(db, a);
+  return l ? [l] : [];
+}
 
 /** La lettura di un apparato, o null se nessuna fonte ne ha una. Lancia se il dato salvato è illeggibile. */
 export function letturaApparato(db: Database.Database, a: Apparato): LetturaHypervisor | null {
@@ -105,7 +113,9 @@ export function leggiMacchine(db: Database.Database): Pagina {
     let l: LetturaHypervisor | null = null;
     let guasto: string | undefined;
     try {
-      l = letturaApparato(db, a);
+      const tutte = lettureApparato(db, a);
+      letture.push(...tutte.slice(1));
+      l = tutte[0] ?? null;
     } catch (e) {
       console.error(`[macchine] lettura salvata dell'apparato #${a.id} illeggibile:`, e instanceof Error ? e.message.slice(0, 200) : "errore sconosciuto");
       guasto = "l'ultima lettura salvata non si apre: rifalla con «Aggiorna» dalla scheda";
@@ -144,6 +154,9 @@ export function cercaHost(db: Database.Database, q: string): Array<{ id: number;
 /** VMware o Hyper-V nella forma della scheda; null per Proxmox (che ha la sua scansione) e per chi non ha letture. */
 export function vistaSalvata(db: Database.Database, a: Apparato) {
   if (a.last_proxmox_scan_result) return null;
+  // Un vCenter nella sua scheda: tutti gli host come nodi e tutte le macchine, in un elenco solo.
+  const vc = lettureApparato(db, a);
+  if (vc.length > 0 && vc[0].gestore) return vistaPerScheda({ ...vc[0], nodi: vc.flatMap((x) => x.nodi), macchine: vc.flatMap((x) => x.macchine) }, null);
   const l = letturaApparato(db, a);
   return l ? vistaPerScheda(l, l.piattaforma === "vmware" ? virtualizzazione(db, a.id)?.dati ?? null : null) : null;
 }

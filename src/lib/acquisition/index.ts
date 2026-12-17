@@ -2,6 +2,7 @@ import { collectInfoblox } from "./infoblox";
 import { collectArubaCx } from "./aruba-cx";
 import { collectNetappOntap } from "./netapp-ontap";
 import { collectVmwareEsxi } from "./vmware-esxi";
+import { collectVmwareVcenter } from "./vmware-vcenter";
 import { collectInventoryDevice } from "./inventory-collector";
 import { collectUnifiController } from "./unifi-controller";
 import { acquisitionInputSchema } from "./schema";
@@ -19,6 +20,7 @@ const IMPLEMENTAZIONI: Record<CollectorId, Collect> = {
     "infoblox-nios": (request: AcquisitionRequest) => collectInfoblox(request),
     "netapp-ontap": (request: AcquisitionRequest) => collectNetappOntap(request),
     "vmware-esxi": (request: AcquisitionRequest) => collectVmwareEsxi(request),
+    "vmware-vcenter": (request: AcquisitionRequest) => collectVmwareVcenter(request),
     "hp-comware": collectHpComware,
     "hp-procurve": collectHpProcurve,
     "aruba-cx": collectArubaCx,

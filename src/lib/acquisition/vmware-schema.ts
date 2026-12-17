@@ -21,3 +21,17 @@ export const virtualizationSchema = z.object({
     health_sensors: z.array(z.object({ name: s, type: s, current_reading: s, unit: s, unit_modifier: n, health_state: s }))
 });
 export type VirtualizationData = z.infer<typeof virtualizationSchema>;
+/**
+ * Un vCenter intero (collector `vmware-vcenter`, 17/12/2026). Ogni host porta la stessa forma del collector diretto
+ * (`virtualizationSchema`), così chi la legge già (pagina Hypervisor) non cambia. I riferimenti (MoRef) valgono solo in
+ * questo vCenter: `instance_uuid` li qualifica.
+ */
+export const vcenterSchema = z.object({
+    scope: z.literal('vcenter'), api_version: s, full_name: s, instance_uuid: s,
+    datacenters: z.array(z.object({ ref: s, name: s })),
+    clusters: z.array(z.object({ ref: s, name: s, datacenter: s, host_refs: z.array(z.string()), drs_enabled: b, ha_enabled: b })),
+    hosts: z.array(z.object({ ref: s, name: s, cluster_ref: s, datacenter: s, data: virtualizationSchema })),
+    distributed_switches: z.array(z.object({ ref: s, name: s, uuid: s, version: s })),
+    distributed_portgroups: z.array(z.object({ ref: s, key: s, name: s, dvs_ref: s, vlan_id: n, vlan_mode: z.enum(['untagged', 'access', 'trunk', 'unknown']), type: s, ports: n })),
+});
+export type VcenterData = z.infer<typeof vcenterSchema>;

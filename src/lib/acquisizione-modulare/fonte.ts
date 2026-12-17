@@ -49,9 +49,15 @@ export function usaPercorsoDiSempre(v: ValutazioneFonte): boolean {
 /** Collector che, senza la credenziale che chiedono, lasciano il pulsante all'acquisizione di sempre invece di chiedere una scelta. */
 const SENZA_CREDENZIALI_SI_CLASSICA: readonly CollectorId[] = ["proxmox-ve"];
 
+/**
+ * Collector senza una lettura classica accanto (17/12/2026): per questi apparati l'interruttore dell'acquisizione modulare
+ * non vale, perché spento non lascia nessuna strada (il vCenter di un cliente restava «non implementato»).
+ */
+const SOLO_COLLECTOR: readonly CollectorId[] = ["vmware-esxi", "vmware-vcenter"];
+
 export function valutaFonte(device: ApparatoDaRiconoscere & { id: number }, deps: DipendenzeFonte): ValutazioneFonte {
-  if (!deps.accesa()) return { esito: "spenta" };
   const possibili = collectorPossibili(device);
+  if (!deps.accesa() && !(possibili.length > 0 && possibili.every((c) => SOLO_COLLECTOR.includes(c)))) return { esito: "spenta" };
   const scelta = deps.scelta(device.id);
   if (scelta?.scelta === SCELTA_CLASSICA) return { esito: "classica_scelta", scelta };
   const sceltaValida = scelta && (possibili as string[]).includes(scelta.scelta) ? (scelta.scelta as CollectorId) : null;

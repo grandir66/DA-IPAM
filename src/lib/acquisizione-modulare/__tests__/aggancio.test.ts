@@ -184,3 +184,14 @@ describe("rotta POST /api/devices/[id]/query: l'aggancio è solo un'aggiunta", (
     }
   });
 });
+
+describe("VMware: il collector anche con l'interruttore spento (17/12/2026)", () => {
+  const deps = { accesa: () => false, scelta: () => null, candidati: (_id: number, p: string) => (p === "api" ? [{ protocollo: "api", credential_id: 7, nome: "VC", port: 443 }] : []) } as never;
+  it("un vCenter con la credenziale API è pronto anche spento", () => {
+    const v = valutaFonte({ id: 1, vendor: "vmware", product_profile: "vmware_vcenter" }, deps);
+    assert.equal(v.esito, "pronta");
+  });
+  it("un apparato con lettura classica resta spento", () => {
+    assert.equal(valutaFonte({ id: 2, vendor: "mikrotik", sysdescr: "RouterOS" }, deps).esito, "spenta");
+  });
+});

@@ -457,12 +457,6 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
 
       const acquisition = resolveDeviceAcquisition(device, haSnmpApparato(device));
 
-      if (!acquisition.implemented) {
-        return NextResponse.json(
-          { error: acquisition.notImplementedHint ?? `${acquisition.label} non ancora disponibile` },
-          { status: 501 }
-        );
-      }
 
       // Un apparato in lettura (giro ARP, job `apparati_scelti`, un altro «Interroga») non si legge due volte: 409 prima di
       // creare il progresso. La lettura in sottofondo tiene il lucchetto fino alla fine (decisione 10b del piano 2026-10-22).
@@ -516,6 +510,15 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
         });
 
         return NextResponse.json({ id: progress.id, progress });
+      }
+
+      // 17/12/2026: il «non implementato» sta dopo la scelta del collector, non prima: fermava anche il vCenter, che il
+      // collector legge (`valutaFonte`). Qui arriva solo chi non ha né collector né lettura classica.
+      if (!acquisition.implemented) {
+        return NextResponse.json(
+          { error: acquisition.notImplementedHint ?? `${acquisition.label} non ancora disponibile` },
+          { status: 501 }
+        );
       }
 
       // Crea progress e lancia task in background

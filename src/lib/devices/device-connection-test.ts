@@ -87,6 +87,8 @@ export interface ProvisionalDevice {
   /** Profilo prodotto (marca + tipologia); per test coerente con device_type e vendor_subtype */
   product_profile?: string | null;
   device_type?: string;
+  /** Impronta del certificato già confermata sull'apparato con lo stesso indirizzo (17/12/2026). */
+  tls_sha256?: string | null;
 }
 
 function buildDeviceFromProvisional(p: ProvisionalDevice): NetworkDevice {
@@ -116,6 +118,7 @@ function buildDeviceFromProvisional(p: ProvisionalDevice): NetworkDevice {
     // Le voci scelte nella finestra: il motore le prova come binding non ancora provati.
     voci_provvisorie: { principale: p.credential_id ?? null, snmp: p.snmp_credential_id ?? null },
     api_url: p.api_url ?? null,
+    tls_sha256: p.tls_sha256 ?? null,
     port: p.port ?? (p.protocol === "ssh" ? 22 : p.protocol === "winrm" ? 5985 : p.protocol === "api" ? 443 : 161),
     enabled: 1,
     sysname: null,

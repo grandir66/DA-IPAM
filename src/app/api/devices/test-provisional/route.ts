@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin, isAuthError } from "@/lib/api-auth";
 import { withTenantFromSession } from "@/lib/api-tenant";
+import { getDb } from "@/lib/db";
 import {
   runProvisionalDeviceTest,
   isWindowsDevice,
@@ -58,6 +59,9 @@ export async function POST(request: Request) {
       scan_target: parsed.data.scan_target ?? null,
       product_profile: parsed.data.product_profile ?? null,
       api_url: parsed.data.api_url ?? null,
+      // 17/12/2026: la prova del modulo costruisce un apparato provvisorio, che non aveva l'impronta confermata sulla
+      // scheda: un vCenter autofirmato falliva anche dopo «Conferma questa impronta». Si prende quella dello stesso indirizzo.
+      tls_sha256: (getDb().prepare("SELECT tls_sha256 FROM network_devices WHERE host = ? AND tls_sha256 IS NOT NULL LIMIT 1").get(parsed.data.host) as { tls_sha256: string } | undefined)?.tls_sha256 ?? null,
     };
 
     const result = await runProvisionalDeviceTest(provisional);

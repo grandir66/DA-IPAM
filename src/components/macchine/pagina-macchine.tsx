@@ -146,16 +146,36 @@ function RiquadroNodo({ n, tutte, children, chiuso, onChiudi }: { n: Nodo; tutte
   );
 }
 
-function NonLetto({ h }: { h: HypervisorNoto }) {
+function NonLetto({ h, admin, onLetta }: { h: HypervisorNoto; admin: boolean; onLetta: () => void }) {
+  // «Leggi adesso» qui (17/12/2026, Riccardo: «non c'è nella pagina hypervisor la possibilità di fare la lettura»):
+  // lo stesso «Aggiorna» della scheda, senza aprirla. L'esito arriva nella pagina quando la lettura finisce.
+  const [stato, setStato] = useState<"fermo" | "in-corso" | "avviata">("fermo");
+  const [errore, setErrore] = useState<string | null>(null);
+  const leggi = async () => {
+    setStato("in-corso"); setErrore(null);
+    const r = await fetch(`/api/devices/${h.deviceId}/query`, { method: "POST" }).catch(() => null);
+    const d = r ? await r.json().catch(() => ({})) : {};
+    if (!r || !r.ok) { setStato("fermo"); setErrore(d.error ?? "La lettura non è partita"); return; }
+    setStato("avviata");
+    for (const s of [15, 45, 90]) setTimeout(onLetta, s * 1000);
+  };
   const href = h.hostId !== null ? schedaDi(h.hostId, h.deviceId !== null ? "gestione" : undefined) : `/devices/${h.deviceId}`;
   const [perche, azione] = h.guasto ? [h.guasto, "Apri la scheda ▸"]
     : h.deviceId === null ? ["non è ancora un apparato gestito", "Apri la scheda ▸"]
     : h.senzaCredenziale ? ["manca una credenziale", "Aggiungi credenziale ▸"]
-    : ["la credenziale c'è, ma nessuna lettura ha portato le macchine. Lancia «Aggiorna» dalla scheda", "Apri la scheda ▸"];
+    : ["la credenziale c'è, ma nessuna lettura ha portato le macchine", "Apri la scheda ▸"];
+  const puoLeggere = admin && h.deviceId !== null && !h.senzaCredenziale;
   return (
     <section className="min-w-0 self-start rounded-lg border border-t-[5px] border-dashed border-foreground/60 bg-card px-2.5 py-2">
       <p className="truncate text-base font-bold"><span aria-hidden>▲ </span>{h.nome}</p>
       <p className="text-[13px]">Riconosciuto come hypervisor, ma <b>le macchine non sono lette</b>: {perche}. <Link href={href} className={COLLEGAMENTO_TESTATA}>{azione}</Link></p>
+      {puoLeggere && (
+        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          <button type="button" disabled={stato !== "fermo"} onClick={() => void leggi()} className={scelta(true)}>{stato === "in-corso" ? "Avvio…" : stato === "avviata" ? "Lettura in corso…" : "Leggi adesso"}</button>
+          {stato === "avviata" && <span className="text-[13px]">Le macchine compaiono qui quando la lettura finisce (di solito meno di un minuto).</span>}
+          {errore && <span className="text-[13px] font-semibold"><span aria-hidden>✕ </span>{errore}</span>}
+        </div>
+      )}
     </section>
   );
 }
@@ -291,7 +311,7 @@ export function PaginaMacchine() {
             {per === "hypervisor" && (
               <div className={griglia}>
                 {singoli.flatMap((g) => g.nodi.map(riquadro))}
-                {!ristretto && nonLetti.length > 0 && <div id="non-letti" className="min-w-0 scroll-mt-20 space-y-2.5 self-start">{nonLetti.map((h) => <NonLetto key={`${h.deviceId}|${h.hostId}`} h={h} />)}</div>}
+                {!ristretto && nonLetti.length > 0 && <div id="non-letti" className="min-w-0 scroll-mt-20 space-y-2.5 self-start">{nonLetti.map((h) => <NonLetto key={`${h.deviceId}|${h.hostId}`} h={h} admin={admin} onLetta={() => void carica()} />)}</div>}
               </div>
             )}
           </div>

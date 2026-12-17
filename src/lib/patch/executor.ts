@@ -439,7 +439,7 @@ export async function executeBootstrap(
     logFilePath: logPath,
   });
 
-  const creds = loadWinrmCredentialsForHost(db, opts.hostId);
+  const creds = loadWinrmCredentialsForHost(db, opts.hostId, { soloVerificate: true });
   if (!creds) {
     updateOperation(db, operationId, {
       status: "failed",
@@ -525,7 +525,7 @@ export async function executeWazuhInstall(
     logFilePath: logPath,
   });
 
-  const creds = loadWinrmCredentialsForHost(db, opts.hostId, { soloVerificate: opts.soloVerificate });
+  const creds = loadWinrmCredentialsForHost(db, opts.hostId, { soloVerificate: true });
   if (!creds) {
     updateOperation(db, operationId, {
       status: "failed",
@@ -675,7 +675,7 @@ export async function executeMeshAgentInstall(
     return { operationId, status: "failed" };
   }
 
-  const winrm = loadWinrmCredentialsForHost(db, opts.hostId);
+  const winrm = loadWinrmCredentialsForHost(db, opts.hostId, { soloVerificate: true });
   if (!winrm) {
     updateOperation(db, operationId, {
       status: "failed",
@@ -755,7 +755,7 @@ async function runChocoPush(
   script: string,
   failMsg: string,
 ): Promise<{ operationId: number; status: string }> {
-  const winrm = loadWinrmCredentialsForHost(db, hostId);
+  const winrm = loadWinrmCredentialsForHost(db, hostId, { soloVerificate: true });
   if (!winrm) {
     updateOperation(db, operationId, {
       status: "failed",
@@ -914,7 +914,7 @@ export async function executeSshInstall(
   });
   updateOperation(db, operationId, { status: "running", startedAt: nowIso() });
 
-  const esitoSsh = caricaSshPerHost(db, opts.hostId, { soloVerificate: opts.soloVerificate });
+  const esitoSsh = caricaSshPerHost(db, opts.hostId, { soloVerificate: true });
   if (!esitoSsh.ok) {
     updateOperation(db, operationId, {
       status: "failed",

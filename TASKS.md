@@ -4721,3 +4721,6 @@ Riccardo, 08/12: «1 ok» alla proposta 1 (riscaldare prima di servire). La 2 (r
 - [x] 15/12 Riccardo: «procedere con giudizio… deve aiutare e non generare ulteriori domande». Scritto in v0.9.1578: pagina /rapporto, levetta in Opzioni (spenta), lunedì 7:00, niente IA. Provato sul DB vero dell'hub (copia, poi cancellata).
 - [x] 15/12 terza versione (Riccardo: «Yes, build it»): numeri di Wazuh per data, cause e azioni, PDF a una pagina per il cliente. Provata su una copia del database vero dell'hub e sull'indice vero di Wazuh, tutte le pagine viste; prove 50/0. La settimana prima era simulata.
 - [ ] Da fare con Riccardo: aggiornare l'hub (circa 5 minuti fermo, avvisarlo prima), destinatari, «Invia adesso», levetta in Opzioni. Mai vista resa la pagina /rapporto, mai spedita una posta. DTS quando torna raggiungibile.
+
+## 2026-12-17 — ESET dal menu di Agenti
+- [ ] Riccardo: «poter installare anche ESET, ma prenderlo dalla console». ESET Connect crea installatori solo per Windows e macOS (`POST /v1/installers`, link valido sei mesi); per Linux l'API non lo prevede. Passa da DA-Link (che ha le credenziali ESET Connect): serve la scrittura sull'utente API e una rotta che dia a IPAM il link. Rimando in DA-Link/TASKS.md.

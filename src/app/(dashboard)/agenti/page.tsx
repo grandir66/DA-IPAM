@@ -15,6 +15,8 @@ import { leggiGruppiSysmon } from "@/lib/agenti/installa-sysmon-coda";
 import { leggiGruppi, serverWazuh } from "@/lib/agenti/installa-wazuh-coda";
 import type { Gruppi } from "@/lib/agenti/installa-wazuh";
 import { InstallaSysmon } from "./installa-sysmon";
+import { MenuCella } from "./menu-cella";
+import { leggiAccessi, ultimeOperazioni, vocePer, type UltimaOperazione } from "@/lib/agenti/menu-installa";
 import { InstallaWazuh } from "./installa-wazuh";
 import { Testata } from "./testata";
 
@@ -63,13 +65,15 @@ export default async function AgentiPage({ searchParams }: { searchParams: Promi
   let utenti = new Map<number, Utente>();
   let g: Gruppi | null = null;
   let sysmonPronti = new Set<number>();
+  let accessi = { winrm: new Set<number>(), ssh: new Set<number>() };
+  let ultime = new Map<string, UltimaOperazione>();
   try {
     const codice = await getServerTenantCode();
     const server = await serverWazuh();
-    [c, utenti, g, sysmonPronti] = withTenant(codice, () => {
+    [c, utenti, g, sysmonPronti, accessi, ultime] = withTenant(codice, () => {
       const db = getTenantDb(codice);
       const letta = leggiCopertura(db, adesso);
-      return [letta, leggiUtenti(db), server ? leggiGruppi(db, letta, server, adesso) : null, new Set(leggiGruppiSysmon(db, letta, adesso).pronti.map((p) => p.hostId))] as const;
+      return [letta, leggiUtenti(db), server ? leggiGruppi(db, letta, server, adesso) : null, new Set(leggiGruppiSysmon(db, letta, adesso).pronti.map((p) => p.hostId)), leggiAccessi(db), ultimeOperazioni(db)] as const;
     });
   } catch (e) {
     console.error("[agenti] non letti:", e);
@@ -146,7 +150,7 @@ export default async function AgentiPage({ searchParams }: { searchParams: Promi
                     <TableCell className="max-w-[240px] truncate text-[13px]" title={x.sistemaFonte ? `${x.sistema}, ${x.sistemaFonte}` : undefined}>{x.sistema ? <>{x.sistemaDedotto && "≈ "}{x.sistema}{x.sistemaDedotto && <span className="block text-muted-foreground">{x.sistemaFonte}</span>}</> : <span className="text-muted-foreground">? non letto</span>}</TableCell>
                     <TableCell className="text-[13px]">{TIPI[x.tipo]}</TableCell>
                     <TableCell className="text-[13px]">{u ? <>{u.nome}<span className="block text-muted-foreground">{u.come}</span></> : "—"}</TableCell>
-                    {colonne.map((a) => <TableCell key={a.id}><Stato s={x.agenti[a.id]} id={a.id} />{a.id === "wazuh" && g && x.famiglia && x.agenti.wazuh?.stato === "manca" && <span className="mt-0.5 block text-[13px] whitespace-nowrap text-muted-foreground">{comeSiFa(x.hostId)}</span>}{a.id === "sysmon" && x.agenti.sysmon?.stato === "attivo" && <span className="block text-[13px] whitespace-nowrap text-muted-foreground">ultimo evento {quando(x.agenti.sysmon.visto, adesso)}</span>}{a.id === "sysmon" && x.agenti.sysmon?.stato === "manca" && sysmonPronti.has(x.hostId) && <span className="mt-0.5 block text-[13px] whitespace-nowrap text-muted-foreground">► può farlo IPAM</span>}</TableCell>)}
+                    {colonne.map((a) => <TableCell key={a.id}>{x.agenti[a.id] && x.agenti[a.id]?.stato !== "non_atteso" ? <MenuCella hostId={x.hostId} hostLabel={x.nome} agente={a.nome} voce={vocePer(a.id, x.famiglia, x.hostId, { winrm: x.hostIds.some((h) => accessi.winrm.has(h)), ssh: x.hostIds.some((h) => accessi.ssh.has(h)) })} ultima={x.hostIds.map((h) => ultime.get(`${h}:${a.id}`)).filter((u): u is UltimaOperazione => !!u).sort((p, q) => q.id - p.id)[0] ?? null}><Stato s={x.agenti[a.id]} id={a.id} /></MenuCella> : <Stato s={x.agenti[a.id]} id={a.id} />}{a.id === "wazuh" && g && x.famiglia && x.agenti.wazuh?.stato === "manca" && <span className="mt-0.5 block text-[13px] whitespace-nowrap text-muted-foreground">{comeSiFa(x.hostId)}</span>}{a.id === "sysmon" && x.agenti.sysmon?.stato === "attivo" && <span className="block text-[13px] whitespace-nowrap text-muted-foreground">ultimo evento {quando(x.agenti.sysmon.visto, adesso)}</span>}{a.id === "sysmon" && x.agenti.sysmon?.stato === "manca" && sysmonPronti.has(x.hostId) && <span className="mt-0.5 block text-[13px] whitespace-nowrap text-muted-foreground">► può farlo IPAM</span>}</TableCell>)}
                     <TableCell className="text-[13px] whitespace-nowrap">{quando(x.visto, adesso)}<span className="block text-muted-foreground">{x.vistoDa}</span></TableCell>
                   </TableRow>
                 );

@@ -5,7 +5,7 @@ import Link from "@/components/link";
 import { Pannello, Vuoto } from "@/components/shared/console";
 import { RiquadroTestata } from "@/components/shared/riquadro-testata";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Segno, SoloAdmin } from "@/components/protezione/pezzi";
+import { SoloAdmin } from "@/components/protezione/pezzi";
 import { eAdmin } from "@/lib/permessi/ruolo";
 import { AGENTI, GIORNI_FERMO, GIORNI_VISTI, conti, filtra, ms, nelPeriodo, ordina, type Computer, type Copertura, type StatoAgente } from "@/lib/agenti/copertura";
 import { indirizzo, leggiFiltri, prossimoOrdine } from "@/lib/agenti/filtri";
@@ -38,13 +38,20 @@ function quando(v: string | null, adesso: number): string {
   return `${giorno(t)} · ${Math.floor((adesso - t) / 86_400_000)} giorni fa`;
 }
 
+// Tutti gli stati sono badge della stessa forma (Riccardo, 17/12): verde pieno = c'è,
+// bordo rosso su bianco = manca (più leggero del nero), giallo = fermo, grigio chiaro =
+// non pertinente; «?» tratteggiato = non letto. Si distinguono anche per segno e bordo.
+function Badge({ classe, segno, children, title }: { classe: string; segno: string; children: import("react").ReactNode; title?: string }) {
+  return <span title={title} className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[13px] font-medium whitespace-nowrap ${classe}`}><span aria-hidden>{segno}</span>{children}</span>;
+}
+
 function Stato({ s, id }: { s: StatoAgente | undefined; id: string }) {
   if (!s) return null;
-  if (s.stato === "attivo") return <span className="text-[13px] whitespace-nowrap">✓ {id === "choco" ? "installato" : id === "ad" ? "nel dominio" : "attivo"}</span>;
-  if (s.stato === "manca" && id === "ad") return <Segno tono="vuoto" segno="✕">no</Segno>;
-  if (s.stato === "manca") return <Segno tono="pieno" segno="✕">manca</Segno>;
-  if (s.stato === "fermo") return <Segno tono="avviso" segno="◐">{s.disattivato ? "disattivato" : s.giorni === null ? "mai sentito" : `fermo da ${s.giorni} g`}</Segno>;
-  return <span className="text-[13px] text-muted-foreground">{s.stato === "ignoto" ? "?" : "–"} {s.motivo}</span>;
+  if (s.stato === "attivo") return <Badge classe="bg-green-100 text-green-900 border border-green-300 dark:bg-green-900/40 dark:text-green-100" segno="✓">{id === "choco" ? "installato" : id === "ad" ? "nel dominio" : "attivo"}</Badge>;
+  if (s.stato === "manca") return <Badge classe="bg-card text-red-800 border-2 border-red-500 dark:text-red-300" segno="✕">{id === "ad" ? "no" : "manca"}</Badge>;
+  if (s.stato === "fermo") return <Badge classe="bg-yellow-200 text-yellow-950 border border-yellow-500" segno="◐">{s.disattivato ? "disattivato" : s.giorni === null ? "mai sentito" : `fermo da ${s.giorni} g`}</Badge>;
+  if (s.stato === "ignoto") return <Badge classe="bg-muted/40 text-muted-foreground border border-dashed border-muted-foreground/50" segno="?">{s.motivo}</Badge>;
+  return <Badge classe="bg-muted/60 text-muted-foreground/80 border border-transparent" segno="–">{s.motivo}</Badge>;
 }
 
 export default async function AgentiPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

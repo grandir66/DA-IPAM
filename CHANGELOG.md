@@ -22,6 +22,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 - Agenti: un'installazione di Wazuh, MeshCentral o GLPI via SSH non fa più risultare Chocolatey presente. Stanno nello stesso registro.
 - Wazuh installato da IPAM si registra col nome che il computer ha in IPAM: due macchine con lo stesso hostname sul server sono un doppione e la seconda viene rifiutata. Se l'agente non si presenta, la finestra dice perché: nome doppio, server diverso, server non raggiunto.
 - Comando Windows di Wazuh nella scheda del computer: gli apici attorno all'indirizzo, lanciati dal Prompt, finivano nella configurazione e l'agente non trovava il server. Ora usa le virgolette; «Riprova» in «Agenti» corregge chi li ha già, e non tocca un Wazuh che punta a un altro server.
+- Wazuh su Linux: dopo aver scritto il nome, l'agente si riavvia con `systemctl`. `wazuh-control restart` sotto systemd lo lasciava spento.
 - WinRM e SSH: un bridge morto mentre gli si scrive poteva abbattere il processo (EPIPE senza ascoltatore).
 - «Riprova» di Wazuh su Windows toglie anche un gruppo vuoto dalla configurazione: il server rifiutava la registrazione («Empty Group»). Non tocca un agente che punta a un altro server, e scrive nel registro il gruppo che trova.
 - Script Linux di Wazuh: installa `curl` e `gnupg` se mancano, prima di usarli.

@@ -157,7 +157,8 @@ export function registraColNome(platform: "linux" | "macos", nome: string | null
   else awk '/<\\/client>/ && !f {print "    <enrollment>"; print "      <enabled>yes</enabled>"; print "      <agent_name>${buono}</agent_name>"; print "    </enrollment>"; f=1} {print}' "$C" > "$T"; fi
   if [ -s "$T" ]; then cat "$T" > "$C"; fi
   rm -f "$T"
-  "$B/bin/wazuh-control" restart >/dev/null 2>&1 || true
+  # Con systemd si passa da lui: wazuh-control da solo ferma il servizio e non lo fa ripartire.
+  if command -v systemctl >/dev/null 2>&1; then systemctl restart wazuh-agent; else "$B/bin/wazuh-control" restart; fi >/dev/null 2>&1 || true
   echo ">>> Registrazione col nome ${buono}"
 fi
 `;

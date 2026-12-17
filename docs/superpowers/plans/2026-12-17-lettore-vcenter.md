@@ -29,6 +29,17 @@ Fuori da questo piano: prestazioni storiche, allarmi del vCenter, vMotion nel te
 - `riconosci.ts` riga 57: un vCenter non riceve nessun lettore; `aggancio.test.ts` lo prova.
 - `docs/handoff/2026-10-21-acquisizione-infrastruttura-da-ipam.md`, «Portare il prototipo vCenter a collector di
   prodotto»: proprietà da leggere, trappole già incontrate su un vCenter vero (13 host, 431 VM).
+- **`DA-Proxmox/strumenti/strumenti/raccogli-vcenter.py`** (segnalato da Riccardo il 17/12; è lo strumento del portale
+  `survey.domarc.it/proxmox`): raccolta da vCenter per le migrazioni, API REST `/api/`, solo GET, collaudata su 427
+  macchine. Se ne riprende:
+  - **il limite di connessioni del vCenter**: superarlo blocca per circa 30 secondi tutti i client, anche quelli già
+    collegati. Quindi chiamate in fila, mai in parallelo, e una sola lettura per vCenter alla volta;
+  - **gli snapshot aperti** si riconoscono dal disco su `NOME-000001.vmdk` (il REST di vSphere 8 risponde 404);
+  - cosa serve davvero per macchina: firmware, dischi e backing, schede di rete, Tools, host su cui gira.
+  Non se ne riprende il trasporto: il REST vuole **una chiamata per macchina** (431 chiamate in fila) e non dà switch
+  distribuiti né configurazione dei cluster, e lo script non verifica il certificato (`verify=False`), mentre IPAM
+  vuole CA o impronta. Il SOAP di IPAM legge le stesse cose a blocchi di 100 e ha già letto quel vCenter a ottobre.
+  Lo script resta di DA-Proxmox: nessun codice in comune fra i due repo.
 - `src/lib/macchine/lettura.ts`: la pagina Hypervisor legge l'ultimo snapshot `vmware-esxi` dell'apparato.
 
 ## Passi
@@ -40,7 +51,8 @@ Stati: `[ ]` da fare · `[~]` in corso · `[x]` fatto · `[!]` bloccato · `[-]`
    Il controllo HostAgent resta nel lettore ESXi. *Fatto quando*: le prove ESXi esistenti sono verdi senza modifiche.
 2. `[ ]` **Lettore `vmware-vcenter`.** Accetta solo `VirtualCenter`, ContainerView ricorsiva per Datacenter, Cluster,
    HostSystem, VirtualMachine, Datastore, DVS, DV port group; proprietà a blocchi di 100 (elenco nella consegna);
-   `DestroyView` e `Logout` anche su errore. Le trappole note: `drsConfig` e `defaultPortConfig.vlan` si leggono
+   `DestroyView` e `Logout` anche su errore; chiamate in fila, una lettura per vCenter alla volta (limite di
+   connessioni, vedi lo script di DA-Proxmox). Snapshot aperti dal nome del disco, come lo script. Le trappole note: `drsConfig` e `defaultPortConfig.vlan` si leggono
    dall'oggetto padre; `type` del MoRef ≠ `xsi:type`. Una parte che fallisce diventa «non letta, motivo», le altre
    restano. *Fatto quando*: prove su risposte SOAP finte con la forma vera (anonimizzate dal prototipo): parziale,
    403, timeout, paginazione, view chiusa su errore.
@@ -68,3 +80,4 @@ Stima: 1-3 circa mezza giornata, 4-5 circa mezza giornata, 6 un'ora con l'access
 
 1. Collaudo sul vCenter letto a ottobre: va bene? Esiste un utente di sola lettura, o lo si crea?
 2. Un host ESXi letto dal vCenter che IPAM non conosce: resta «da abbinare» (proposta) o si crea l'apparato?
+3. Trasporto: SOAP di IPAM (proposta, per i motivi sopra) o REST come lo script di DA-Proxmox?

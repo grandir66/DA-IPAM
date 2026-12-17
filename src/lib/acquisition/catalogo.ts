@@ -93,7 +93,8 @@ export const CATALOGO = [
         // di VM in blocchi da 25, sotto i 5 minuti del lucchetto per apparato.
         id: "vmware-vcenter", versione: "1.0.0", famiglia: "hypervisor", prodotti: ["VMware vCenter Server (inventario completo)"],
         credenziali: { ammesse: ["api"], una_di: ["api"] },
-        sezioni: ["identity", "vcenter"], comandi: null, limiti: { timeout_ms: 15000, total_timeout_ms: 240000 }, collaudo: "non_collaudato", collaudati: [],
+        sezioni: ["identity", "vcenter"], comandi: null, limiti: { timeout_ms: 15000, total_timeout_ms: 240000 }, collaudo: "collaudato",
+        collaudati: [{ modello: "VMware vCenter Server", firmware: "API 8.0.3.0", nota: "1 datacenter, 5 cluster, 13 host, 438 VM in circa 2 s" }],
     },
     {
         id: "netapp-ontap", versione: "1.0.0", famiglia: "storage", prodotti: ["NetApp ONTAP (REST, anche MetroCluster)"],

@@ -61,7 +61,6 @@ test("le famiglie collaudate in locale dicono il vero: collaudato con modelli; l
         else assert.equal(d.collaudati.length, 0, d.id);
     }
     // Dopo i collaudi del 22/10 ogni famiglia ha un apparato provato; `stormshield-sns` (08/11) aspetta il primo giro sull'hub:
-    // la lettura di prova fuori dal servizio non parte (credenziale nel vault di DA-Link). `vmware-vcenter` (17/12) aspetta
-    // il collaudo sul vCenter vero (passo 6 del piano 2026-12-17-lettore-vcenter).
-    assert.deepEqual(CATALOGO.filter(d => (d.collaudo as string) === "non_collaudato").map(d => d.id), ["vmware-vcenter", "stormshield-sns"]);
+    // la lettura di prova fuori dal servizio non parte (credenziale nel vault di DA-Link). `vmware-vcenter` collaudato il 17/12.
+    assert.deepEqual(CATALOGO.filter(d => (d.collaudo as string) === "non_collaudato").map(d => d.id), ["stormshield-sns"]);
 });

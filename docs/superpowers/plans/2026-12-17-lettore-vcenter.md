@@ -7,7 +7,7 @@
 > **Livello proposto: leggero.** Si legge e basta (nessuna scrittura sul vCenter, nessuna operazione sulle VM), quindi
 > non è zona rossa. Il passo 4 scrive nel database di IPAM: lo si fa senza cancellare nulla di quanto già letto.
 >
-> **Stato: passi 1-5 fatti il 17/12** (Riccardo: «Sì, parti», con le tre proposte). Il 6 aspetta l'accesso al vCenter.
+> **Stato: chiuso il 17/12.** Passi 1-5 (Riccardo: «Sì, parti») e collaudo 6 sul vCenter di ottobre (Riccardo: «Quello di ottobre»).
 
 ## Cosa si vuole
 
@@ -68,7 +68,7 @@ Stati: `[ ]` da fare · `[~]` in corso · `[x]` fatto · `[!]` bloccato · `[-]`
    dei nodi sciolti; se un host ha sia la lettura diretta sia quella del vCenter vale la più recente. Scheda del
    vCenter con cosa gestisce. Guida `macchine.md` e `credentials.md` aggiornate. *Fatto quando*: prove su
    `componi`/`lettura` e una schermata a 1920 con dati finti.
-6. `[ ]` **Collaudo sul vCenter vero** (lo stesso del prototipo, se Riccardo è d'accordo): utente di sola lettura,
+6. `[x]` **Collaudo sul vCenter vero** (lo stesso del prototipo, se Riccardo è d'accordo): utente di sola lettura,
    impronta del certificato, una lettura dall'hub di sviluppo; conteggi confrontati con quelli del vCenter.
    Le credenziali le dà Riccardo; si usano solo via `vault-a-stdin`. *Fatto quando*: conteggi uguali o differenze
    spiegate, scritte qui.
@@ -89,6 +89,23 @@ Stima: 1-3 circa mezza giornata, 4-5 circa mezza giornata, 6 un'ora con l'access
 - 5: `daVcenter` (un riquadro per cluster), doppioni host diretto/vCenter in `unisciLetture` (solo se c'è di mezzo un
   vCenter), scheda del vCenter con tutti gli host. Il nome del cluster non compare ancora sulla cornice. Nessuna
   schermata: il layout non cambia.
+
+## Collaudo (17/12, passo 6)
+
+Dal Mac, `scripts/acquire-device.ts` col collector `vmware-vcenter`, impronta del certificato letta prima del login, la
+credenziale già usata a ottobre dal lettore REST del cliente (file locale, mai a schermo; file temporaneo cancellato).
+Esito: sezione `vcenter` **ok, nessun avviso**, circa 2 s. 1 datacenter, 5 cluster, 13 host, 38 datastore, 2 DVS, 21 DV
+port group: **uguali a ottobre**. VM 438 contro 431: due mesi dopo, differenza attesa, non confrontata una per una. 4 modelli,
+317 accese, 301 con indirizzo dai Tools; 438 instance UUID distinti; 13 host con UUID hardware. Nessuna password nello
+snapshot. Composte con la pagina: 5 riquadri (6, 2, 2, 2, 1 host), 434 macchine, nessun hypervisor «non letto».
+**Non fatto**: lettura dall'hub (lì il vCenter non è un apparato) e confronto VM per VM. I dati restano fuori dal repo.
+
+## Consuntivo
+
+- Fatto: lettore, catalogo, riconoscimento, pagina e scheda, guida, collaudo.
+- Mancante: nome del cluster sulla cornice; abbinamento per UUID hardware (manca la colonna); correlazione datastore→NetApp.
+- Scostamenti: abbinamento per indirizzo e nome invece che per UUID; nessun subagent.
+- Consigli: aggiungere il vCenter come apparato sull'hub e leggerlo da lì; poi il nome del cluster sulla cornice.
 
 ## Domande per Riccardo, prima di partire
 

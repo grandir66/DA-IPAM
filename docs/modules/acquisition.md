@@ -378,7 +378,7 @@ sono raccolti. Sensori numerici non implementati; FRU mantengono stato, part num
 firmware e installazione, senza trasformarli in temperature/RPM inventati.
 Altre release e privilegi diversi restano da collaudare.
 
-### Collector vmware-vcenter (17/12/2026, non collaudato)
+### Collector vmware-vcenter (17/12/2026, collaudato: API 8.0.3.0, 5 cluster, 13 host, 438 VM, ~2 s)
 
 Profilo separato (piano `docs/superpowers/plans/2026-12-17-lettore-vcenter.md`): accetta solo un endpoint `VirtualCenter`,
 il collector ESXi resta solo `HostAgent`. Trasporto comune `withVsphereSession` in `vsphere-transport.ts`: ogni profilo

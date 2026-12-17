@@ -45,7 +45,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 ## 2026-12-17 — Lettore vCenter
 
 ### Aggiunto
-- Collector `vmware-vcenter` (Riccardo, 17/12: «partire dall'oggetto che definisco come vCenter e immettere le credenziali»). Una credenziale API sul vCenter legge cluster, host, macchine, datastore e switch distribuiti, in sola lettura. Prima un vCenter non aveva lettore e gli host andavano inseriti uno a uno. Non ancora provato su un vCenter vero.
+- Collector `vmware-vcenter` (Riccardo, 17/12: «partire dall'oggetto che definisco come vCenter e immettere le credenziali»). Una credenziale API sul vCenter legge cluster, host, macchine, datastore e switch distribuiti, in sola lettura. Prima un vCenter non aveva lettore e gli host andavano inseriti uno a uno. Collaudato il 17/12 su un vCenter 8.0.3 vero: 5 cluster, 13 host, 438 VM in circa 2 secondi.
 - Pagina Hypervisor: un riquadro per cluster del vCenter; l'host letto sia diretto sia dal vCenter compare una volta, con la lettura più recente.
 
 ### Modificato

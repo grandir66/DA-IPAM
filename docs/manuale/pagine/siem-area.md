@@ -1,8 +1,8 @@
 ---
 percorso: /siem/[area]
 titolo: SIEM, un'area — gli eventi di un tipo, con filtri ed elenco
-versione: 0.9.1532
-aggiornata: 2026-12-08
+versione: 0.9.1612
+aggiornata: 2026-12-17
 ---
 
 ## A cosa serve
@@ -12,7 +12,7 @@ dalla tessera dell'area nella Panoramica (**Apri l'area →**) o dal menu SIEM. 
 
 ## Le aree di eventi
 
-Valgono per tutte le aree tranne Agenti e Vulnerabilità.
+Valgono per tutte le aree tranne Agenti, Vulnerabilità e Attività dei computer.
 
 - In alto si sceglie il periodo: **24 ore**, **7 giorni** (di serie) o **30 giorni**.
 - **Tutta l'area** o una delle **voci** (per esempio in Accessi: Riusciti, Falliti, Fuori orario, Fine settimana, Amministratori)
@@ -45,6 +45,17 @@ o non è collegato. «Eventi non aggiornati» vuol dire che l'indexer di Wazuh n
 In alto i filtri **Tutti**, **Scollegati**, **Senza host**, **Versione vecchia**, **Mai collegati**, ognuno col suo
 numero, e la ricerca per nome, IP, host o sistema. Gli agenti Wazuh del cliente, uno per riga: stato, nome dell'agente, host di IPAM a cui è legato, sistema, versione,
 ultimo contatto, allarmi aperti e CVE critiche e alte.
+
+## Attività dei computer
+
+Cosa hanno fatto i Windows su cui c'è Sysmon (si installa da [Agenti](pagine/agenti.md)). Gli eventi restano 30 giorni.
+
+- **Programmi avviati**, **Connessioni**, **Nomi cercati**, **Avvio automatico**: un tipo alla volta, col numero di eventi.
+- Si sceglie il computer e il periodo (di serie 24 ore). La ricerca guarda programma, comando, utente, nome e indirizzo.
+- **▲ da guardare** segna i comandi che un utente di solito non dà: PowerShell con un comando in codice, un documento di Office che apre un interprete di comandi, la cancellazione delle copie di Windows. È un segnale da leggere, non un verdetto.
+- Un clic su una riga mostra il comando intero, cosa ha fatto quel programma dopo l'avvio e il collegamento alla scheda del computer.
+
+I siti aperti dal browser non sono fra le connessioni, perché sarebbero la gran parte: si trovano in **Nomi cercati**.
 
 ## Vulnerabilità
 

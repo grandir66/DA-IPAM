@@ -246,7 +246,7 @@ const esetSubItems: readonly SubItem[] = [
 // SIEM (Riccardo, 05/12/2026: «le sottovoci sono top insieme agli allarmi… creiamo un frontend utile senza passare da
 // wazuh»): Panoramica, Allarmi (la pagina di prima) e una voce per area (`lib/siem/aree.ts`). Tavola del 05/12.
 const ICONE_AREE_SIEM: Record<string, LucideIcon> = {
-  agenti: Laptop, vulnerabilita: Bug, sicurezza: ShieldCheck, ndr: Radar, accessi: KeyRound, vpn: Lock, "file-server": FolderTree,
+  agenti: Laptop, vulnerabilita: Bug, attivita: Activity, sicurezza: ShieldCheck, ndr: Radar, accessi: KeyRound, vpn: Lock, "file-server": FolderTree,
   microsoft365: Building2, posta: MailCheck, backup: History, applicativi: LayoutGrid, firewall: ShieldHalf, rete: Network,
 };
 // Le aree senza eventi negli ultimi 30 giorni sono grigie (09/12/2026, Riccardo: «Grigie col dato in memoria»): il

@@ -8,7 +8,8 @@
  * I gruppi sono quelli misurati il 05/12 sugli indexer di Domarc (70791) e DTS (71734), più i nomi comuni dei decoder
  * di serie per i sistemi che oggi non mandano niente (meglio un'area vuota che una che non esiste).
  *
- * Due aree non vengono dall'indexer: «Agenti» (tabella `wazuh_agent`) e «Vulnerabilità» (tabella `wazuh_vuln`).
+ * Due aree non vengono dall'indexer: «Agenti» (tabella `wazuh_agent`) e «Vulnerabilità» (tabella `wazuh_vuln`). «Attività dei
+ * computer» viene dall'indexer ma da un altro indice, quello di Sysmon (`sysmon.ts`).
  */
 
 import { FAMIGLIE_STORMSHIELD, filtroFamiglia, filtroNotevoliStormshield, type TonoFamiglia } from "./stormshield";
@@ -20,7 +21,7 @@ import { FAMIGLIE_PALOALTO, GRUPPI_PALOALTO, filtroFamigliaPaloAlto, filtroNotev
  */
 export const GRUPPI_STORMSHIELD: readonly string[] = ["stormshield", "firewallstormshield"];
 
-export type FonteArea = "eventi" | "agenti" | "cve";
+export type FonteArea = "eventi" | "agenti" | "cve" | "sysmon";
 
 export interface VoceArea {
   id: string;
@@ -62,6 +63,7 @@ function area(id: string, nome: string, descrizione: string, voci: VoceArea[], o
 export const AREE_SIEM: readonly AreaSiem[] = [
   { id: "agenti", nome: "Agenti", descrizione: "Gli agenti Wazuh, il loro stato e l'host di IPAM a cui sono legati.", fonte: "agenti", gruppi: [], voci: [] },
   { id: "vulnerabilita", nome: "Vulnerabilità", descrizione: "Le CVE viste dagli agenti, per programma o per CVE.", fonte: "cve", gruppi: [], voci: [] },
+  { id: "attivita", nome: "Attività dei computer", descrizione: "Programmi avviati, connessioni, nomi cercati e avvio automatico dei Windows con Sysmon.", fonte: "sysmon", gruppi: [], voci: [] },
   area("sicurezza", "Sicurezza", "Integrità dei file, controllo della configurazione, ransomware, attacchi.", [
     { id: "integrita", nome: "Integrità dei file", gruppi: ["syscheck"] },
     { id: "configurazione", nome: "Configurazione CIS", gruppi: ["sca"] },

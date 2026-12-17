@@ -47,6 +47,13 @@ const FONTI: Record<IdAgente, { tabella: string; leggi: (db: Database.Database) 
               CASE WHEN last_keep_alive LIKE '9999%' THEN synced_at ELSE last_keep_alive END AS visto FROM wazuh_agent`,
     ).all() as Riga[]).map(aSegnale("wazuh")),
   },
+  sysmon: {
+    // Gli eventi arrivano con l'agente Wazuh di quel computer: l'aggancio è il suo.
+    tabella: "sysmon_visto",
+    leggi: (db) => (db.prepare(
+      `SELECT w.host_id, w.name AS nome, w.mac, NULL AS sistema, v.ultimo AS visto FROM sysmon_visto v JOIN wazuh_agent w ON w.agent_id = v.agent_id`,
+    ).all() as Riga[]).map(aSegnale("sysmon")),
+  },
   eset: {
     tabella: "eset_macchina",
     leggi: (db) => (db.prepare(
@@ -82,11 +89,11 @@ const FONTI: Record<IdAgente, { tabella: string; leggi: (db: Database.Database) 
   choco: {
     tabella: "patch_operations",
     leggi: (db) => {
-      // Wazuh, MeshCentral e GLPI via SSH stanno nello stesso registro ma non passano da Chocolatey: non dicono se c'è.
+      // Wazuh, Sysmon, MeshCentral e GLPI via SSH stanno nello stesso registro ma non passano da Chocolatey: non dicono se c'è.
       // Un codice d'uscita vuol dire che il computer ha risposto; senza codice non ci si è arrivati, e non si sa.
       const righe = db.prepare(
         `SELECT host_id, action, status, exit_code, error_message, started_at FROM patch_operations
-         WHERE package_manager = 'choco' AND COALESCE(package_id, '') NOT IN ('wazuh-agent', 'meshagent', 'glpi-agent') AND status NOT IN ('queued', 'running', 'cancelled') ORDER BY started_at DESC`,
+         WHERE package_manager = 'choco' AND COALESCE(package_id, '') NOT IN ('wazuh-agent', 'meshagent', 'glpi-agent', 'sysmon') AND status NOT IN ('queued', 'running', 'cancelled') ORDER BY started_at DESC`,
       ).all() as Array<{ host_id: number; action: string; status: string; exit_code: number | null; error_message: string | null; started_at: string | null }>;
       const per = new Map<number, Segnale>();
       for (const r of righe) {
@@ -116,7 +123,8 @@ function leggiHost(db: Database.Database): HostComputer[] {
 
 export function leggiCopertura(db: Database.Database, adesso: number): Copertura {
   const segnali = (Object.keys(FONTI) as IdAgente[]).flatMap((id) => (haTabella(db, FONTI[id].tabella) ? FONTI[id].leggi(db) : []));
-  return componi(leggiHost(db), segnali, adesso);
+  // Sysmon ha la colonna appena c'è Wazuh, anche se non lo manda ancora nessuno: è da lì che si installa.
+  return componi(leggiHost(db), segnali, adesso, segnali.some((s) => s.agente === "wazuh") ? ["sysmon"] : []);
 }
 
 export interface Utente { nome: string; come: string }

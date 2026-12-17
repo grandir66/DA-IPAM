@@ -23,6 +23,7 @@ import { runWinrmCommand } from "@/lib/devices/winrm-run";
 import { getTenantDb, getCurrentTenantCode, withTenant } from "@/lib/db-tenant";
 import { loadWinrmCredentialsForHost, caricaSshPerHost } from "./credentials";
 import { runSshCommand } from "@/lib/devices/ssh-run";
+import { scriptSysmon } from "@/lib/agenti/sysmon-script";
 import { getMeshCreds } from "@/lib/integrations/meshcentral/config";
 import { buildMeshAgentChocoScript, buildGlpiAgentChocoScript } from "./choco-packages";
 import { getWindowsPushScriptBody } from "@/lib/inventory-agent/install-scripts";
@@ -591,6 +592,32 @@ export async function executeWazuhInstall(
   });
 
   return { operationId, success: installedOk, alreadyInstalled };
+}
+
+/**
+ * Sysmon via WinRM (Riccardo, 17/12/2026), solo dalla coda di «Agenti». Lo script è in `agenti/sysmon-script.ts`: l'errore da
+ * mostrare è la sua riga «ERROR: …».
+ */
+export async function executeSysmonInstall(opts: ExecutorOptions & OpzioniCoda & { operationId: number }): Promise<void> {
+  const db = resolveTenantDb(opts.tenantCode);
+  const id = opts.operationId;
+  const logPath = logFilePathForOperation(id);
+  const fallita = (errorMessage: string, exitCode: number | null = null) => updateOperation(db, id, { status: "failed", exitCode, finishedAt: nowIso(), errorMessage: errorMessage.slice(0, 2000) });
+  updateOperation(db, id, { status: "running", startedAt: nowIso(), logFilePath: logPath });
+  const creds = loadWinrmCredentialsForHost(db, opts.hostId, { soloVerificate: opts.soloVerificate });
+  if (!creds) return fallita("Nessuna credenziale WinRM verificata per questo computer");
+  let stdout = "";
+  try {
+    stdout = await runWinrmCommand(creds.host, creds.port, creds.username, creds.password, scriptSysmon(logPath), true, creds.realm ?? "", opts.limiteMs);
+  } catch (err) {
+    return fallita((err as Error)?.message ?? String(err));
+  }
+  const righe = stdout.split(/\r?\n/).filter((x) => x.trim());
+  const riga = db.prepare("INSERT INTO patch_operation_logs (operation_id, ts, stream, line) VALUES (?, ?, 'stdout', ?)");
+  for (const l of righe.slice(-300)) riga.run(id, nowIso(), l.slice(0, 4000));
+  const uscita = parseExitCodeFromOutput(stdout) ?? null;
+  if (uscita === 0 && stdout.includes("SYSMON_INSTALLATO_E_ATTIVO")) updateOperation(db, id, { status: "success", exitCode: 0, finishedAt: nowIso(), errorMessage: null });
+  else fallita(righe.filter((l) => l.startsWith("ERROR:")).pop() ?? (tailForError(stdout) || "Sysmon non installato"), uscita);
 }
 
 /**

@@ -10,7 +10,7 @@ import { nomeGenerico } from "@/lib/hosts/nomi-generici";
 import { sistemaDi, type Famiglia } from "./sistema";
 
 export type { Famiglia };
-export type IdAgente = "wazuh" | "eset" | "glpi" | "choco" | "ad" | "mesh";
+export type IdAgente = "wazuh" | "eset" | "glpi" | "choco" | "ad" | "mesh" | "sysmon";
 
 export interface Agente {
   id: IdAgente;
@@ -26,11 +26,14 @@ export interface Agente {
    * mancanti, non dice quando il computer è stato visto e non va negli agenti senza computer.
    */
   soloPresenza?: boolean;
+  /** Arricchisce ma non è una parte di base (Sysmon): chi non ce l'ha si vede e si filtra, ma non conta fra le mancanze. */
+  facoltativo?: boolean;
 }
 
 const TUTTE: readonly Famiglia[] = ["windows", "linux", "macos"];
 export const AGENTI: readonly Agente[] = [
   { id: "wazuh", nome: "Wazuh", atteso: TUTTE, possibile: TUTTE },
+  { id: "sysmon", nome: "Sysmon", atteso: ["windows"], possibile: ["windows"], facoltativo: true },
   { id: "eset", nome: "ESET", atteso: ["windows"], possibile: TUTTE },
   { id: "glpi", nome: "GLPI", atteso: TUTTE, possibile: TUTTE },
   { id: "choco", nome: "Chocolatey", atteso: ["windows"], possibile: ["windows"] },
@@ -169,7 +172,7 @@ const nomeVero = (nomi: ReadonlyArray<string | null>): string | null => nomi.map
 
 interface Gruppo { host: HostComputer[]; segnali: Segnale[] }
 
-export function componi(host: readonly HostComputer[], segnali: readonly Segnale[], adesso: number): Copertura {
+export function componi(host: readonly HostComputer[], segnali: readonly Segnale[], adesso: number, sempre: readonly IdAgente[] = []): Copertura {
   // 1. Un computer per apparato: stessa riga principale, oppure stesso nome (un portatile fra cavo e wifi).
   const perCapo = new Map<number, Gruppo>();
   const perNome = new Map<string, Gruppo>();
@@ -194,9 +197,9 @@ export function componi(host: readonly HostComputer[], segnali: readonly Segnale
       ?? s.mac.map(macNorm).map((m) => (m ? perMac.get(m) : undefined)).find((x) => x)
       ?? perNome.get(nomeUtile(s.nome) ?? "");
     if (g) g.segnali.push(s);
-    else if ((s.esito ?? "presente") === "presente" && !SOLO_PRESENZA.has(s.agente)) orfani.push(s);
+    else if ((s.esito ?? "presente") === "presente" && !SOLO_PRESENZA.has(s.agente) && s.agente !== "sysmon") orfani.push(s);
   }
-  const letti = AGENTI.filter((a) => segnali.some((s) => s.agente === a.id)).map((a) => a.id);
+  const letti = AGENTI.filter((a) => sempre.includes(a.id) || segnali.some((s) => s.agente === a.id)).map((a) => a.id);
 
   // 3. Le righe.
   const computer: Computer[] = [];
@@ -218,7 +221,7 @@ export function componi(host: readonly HostComputer[], segnali: readonly Segnale
       const scelto = recenti.find((s) => s.agente === a.id) ?? suoi.find((s) => s.esito === "assente") ?? suoi[0];
       const st = statoDi(a, famiglia, scelto, adesso);
       agenti[a.id] = st;
-      if (!a.soloPresenza && (st.stato === "manca" || (st.stato === "fermo" && a.atteso.length > 0))) mancanti++;
+      if (!a.soloPresenza && !a.facoltativo && (st.stato === "manca" || (st.stato === "fermo" && a.atteso.length > 0))) mancanti++;
     }
     const primo = g.host[0];
     const date: Array<[string | null, string]> = [[primo.visto, "rete"], ...recenti.filter((s) => s.agente !== "choco" && !SOLO_PRESENZA.has(s.agente)).map((s): [string | null, string] => [s.visto, AGENTI.find((a) => a.id === s.agente)!.nome])];

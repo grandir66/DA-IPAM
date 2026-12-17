@@ -421,6 +421,10 @@ export async function runJob(jobId: number, opzioni?: OpzioniRunJob): Promise<Es
             `${result.ignored} fuori selezione, ` +
             `notifiche ${result.notifiedImmediate} immediate / ${result.notifiedDigest} in digest`
       );
+      // Chi manda eventi di Sysmon, per la colonna di «Agenti»: un guasto qui non fa fallire la lettura degli allarmi.
+      const { aggiornaSysmon } = await import("@/lib/siem/sysmon-visto");
+      const { tenantDb } = await import("@/lib/integrations/wazuh-alerts-db");
+      await aggiornaSysmon(tenantDb()).catch((e) => console.warn("[Scheduler] Sysmon non letto:", e instanceof Error ? e.message : e));
       break;
     }
     case "mdm_sync": {

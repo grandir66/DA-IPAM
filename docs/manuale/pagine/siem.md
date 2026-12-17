@@ -52,5 +52,5 @@ Una tessera per area, con le sue voci e i conti del periodo. **Apri l'area →**
 [SIEM, un'area](pagine/siem-area.md)). Un'area senza eventi mostra **Cosa serve per collegarla →**: o il sistema non
 manda log a Wazuh, o non è collegato.
 
-Le aree: Agenti, Vulnerabilità, Sicurezza, NDR ed EDR, Accessi, VPN, File server, Microsoft 365, Posta, Backup, Applicativi,
+Le aree: Agenti, Vulnerabilità, Attività dei computer, Sicurezza, NDR ed EDR, Accessi, VPN, File server, Microsoft 365, Posta, Backup, Applicativi,
 Firewall, Rete.

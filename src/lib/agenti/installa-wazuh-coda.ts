@@ -20,7 +20,7 @@ import { MINUTI_ATTESA } from "./installa-wazuh-soglie";
 import { dividi, esitoDi, motivoSilenzio, viaDi, type Esito, type Gruppi, type Operazione, type Server, type Via } from "./installa-wazuh";
 
 export const PACCHETTO = "wazuh-agent";
-const LIMITE_MS = 10 * 60_000;
+export const LIMITE_MS = 10 * 60_000;
 
 /** Il server a cui punteranno gli agenti, o null se Wazuh non è configurato. */
 export async function serverWazuh(): Promise<Server | null> {
@@ -78,11 +78,11 @@ export function leggiEsiti(db: Database.Database, c: Copertura, adesso: number, 
 }
 
 /** Mette in coda solo chi è fra i pronti adesso, e non c'è già. Restituisce quanti. */
-export function accoda(db: Database.Database, gruppi: Gruppi, hostIds: readonly number[], userId: number): number {
+export function accoda(db: Database.Database, gruppi: { pronti: ReadonlyArray<{ hostId: number }> }, hostIds: readonly number[], userId: number, pacchetto = PACCHETTO): number {
   const ammessi = new Set(gruppi.pronti.map((p) => p.hostId));
   const gia = db.prepare("SELECT 1 FROM patch_operations WHERE host_id = ? AND package_id = ? AND (status = 'queued' OR (status = 'running' AND julianday(started_at) > julianday('now') - 15.0 / 1440))");
   const metti = db.prepare("INSERT INTO patch_operations (host_id, user_id, package_manager, package_id, action, status) VALUES (?, ?, 'choco', ?, 'install', 'queued')");
-  return db.transaction(() => [...new Set(hostIds)].filter((id) => ammessi.has(id) && !gia.get(id, PACCHETTO)).map((id) => metti.run(id, userId, PACCHETTO)).length)();
+  return db.transaction(() => [...new Set(hostIds)].filter((id) => ammessi.has(id) && !gia.get(id, pacchetto)).map((id) => metti.run(id, userId, pacchetto)).length)();
 }
 
 export interface Lavoro { operationId: number; hostId: number; userId: number; via: Via; mac: boolean; nome: string }
@@ -100,15 +100,17 @@ const memoria = globalThis as typeof globalThis & { __wazuhCoda?: Set<string>; _
 const inCorso = (memoria.__wazuhCoda ??= new Set());
 const inAttesa = (memoria.__wazuhAttesa ??= new Set());
 
-/** Svuota la coda di un cliente, una alla volta. Se gira già non fa niente: chi gira prende anche le righe nuove. */
-export async function lavora(codice: string, deps: { installa?: Installa; senti?: (codice: string) => void } = {}): Promise<void> {
-  if (inCorso.has(codice)) return;
-  inCorso.add(codice);
+/** Svuota la coda di un cliente per un pacchetto (Wazuh, o Sysmon), una alla volta. Se gira già non fa niente: chi gira prende anche le righe nuove. */
+export async function lavora(codice: string, deps: { installa?: Installa; senti?: (codice: string) => void; pacchetto?: string } = {}): Promise<void> {
+  const pacchetto = deps.pacchetto ?? PACCHETTO;
+  const chiave = `${pacchetto}:${codice}`;
+  if (inCorso.has(chiave)) return;
+  inCorso.add(chiave);
   try {
     await withTenant(codice, async () => {
       const db = getTenantDb(codice);
       const prossima = db.prepare("SELECT id, host_id, user_id FROM patch_operations WHERE package_id = ? AND action = 'install' AND status = 'queued' ORDER BY id LIMIT 1");
-      for (let o = prossima.get(PACCHETTO) as { id: number; host_id: number; user_id: number } | undefined; o; o = prossima.get(PACCHETTO) as typeof o) {
+      for (let o = prossima.get(pacchetto) as { id: number; host_id: number; user_id: number } | undefined; o; o = prossima.get(pacchetto) as typeof o) {
         try {
           const x = leggiCopertura(db, Date.now()).computer.find((y) => y.hostId === o!.host_id);
           if (!x?.famiglia) throw new Error("il computer ha cambiato indirizzo: riapri la finestra");
@@ -123,7 +125,7 @@ export async function lavora(codice: string, deps: { installa?: Installa; senti?
       }
     });
   } finally {
-    inCorso.delete(codice);
+    inCorso.delete(chiave);
   }
 }
 

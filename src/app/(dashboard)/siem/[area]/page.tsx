@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { AgentiSiem } from "@/components/siem/agenti";
+import { AttivitaComputer } from "@/components/siem/attivita";
 import { AreaEventiSiem } from "@/components/siem/area-eventi";
 import { VulnerabilitaSiem } from "@/components/siem/vulnerabilita";
 import { areaPerId } from "@/lib/siem/aree";
@@ -19,5 +20,6 @@ export default async function Pagina({ params }: { params: Promise<{ area: strin
   if (!a) notFound();
   if (a.fonte === "agenti") return <AgentiSiem />;
   if (a.fonte === "cve") return <Suspense><VulnerabilitaSiem /></Suspense>;
+  if (a.fonte === "sysmon") return <Suspense><AttivitaComputer /></Suspense>;
   return <AreaEventiSiem key={a.id} id={a.id} />;
 }

@@ -14,7 +14,7 @@ import { comandoDaIncollare } from "@/lib/integrations/wazuh-agent-script";
 
 type Quadro = Gruppi & { server: string | null; esiti: Esito[] };
 const NOMI = { linux: "Linux", windows: "Windows", macos: "macOS" } as const;
-const APERTI = new Set<Esito["stato"]>(["attesa", "in_corso", "da_sentire"]);
+export const APERTI = new Set<Esito["stato"]>(["attesa", "in_corso", "da_sentire"]);
 
 const ms = (v: string | null): number | null => { const t = v ? parseDbDate(v).getTime() : NaN; return Number.isNaN(t) ? null : t; };
 const ora = (v: string | null) => { const t = ms(v); return t === null ? "" : new Date(t).toLocaleTimeString("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit" }); };
@@ -22,22 +22,26 @@ const giorno = (t: number) => new Date(t).toLocaleDateString("it-IT", { timeZone
 const quando = (v: string | null) => { const t = ms(v); return t === null ? "mai" : `${giorno(t) === giorno(Date.now()) ? "oggi" : giorno(t)} ${ora(v)}`; };
 const giorni = (v: string | null) => { const t = ms(v); return t === null ? "mai" : `${Math.floor((Date.now() - t) / 86_400_000)} giorni fa`; };
 
-async function chiama<T>(url: string, corpo?: unknown): Promise<T> {
+export async function chiama<T>(url: string, corpo?: unknown): Promise<T> {
   const r = await fetch(url, corpo === undefined ? { cache: "no-store" } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
   const j = (await r.json().catch(() => null)) as (T & { error?: string }) | null;
   if (!r.ok || !j) throw new Error(j?.error ?? `Errore ${r.status}`);
   return j;
 }
-const avvisa = (e: unknown) => toast.error(e instanceof Error ? e.message : "Non riuscito");
+export const avvisa = (e: unknown) => toast.error(e instanceof Error ? e.message : "Non riuscito");
 
-function Stato({ e }: { e: Esito }) {
+/** `di`: per Sysmon «attivo» vuol dire che arrivano i suoi eventi. */
+export function Stato({ e, di = "wazuh" }: { e: Esito; di?: "wazuh" | "sysmon" }) {
+  const t = di === "sysmon"
+    ? { si: "attivo, gli eventi arrivano", ultimo: "ultimo evento", muto: "installato, aspetto il primo evento", no: "non arrivano eventi" }
+    : { si: "attivo in Wazuh", ultimo: "contatto", muto: "installato, non si è ancora sentito", no: "non arriva a Wazuh" };
   const [segno, sotto] =
-    e.stato === "attivo" ? [<Segno key="s" tono="ok" segno="✓">attivo in Wazuh</Segno>, `installato ${ora(e.fine)}, contatto ${ora(e.contatto)}`]
-    : e.stato === "da_sentire" ? [<Segno key="s" tono="avviso" segno="◐">installato, non si è ancora sentito</Segno>, `installato alle ${ora(e.fine)}; dopo ${MINUTI_ATTESA} minuti diventa «non arriva a Wazuh»`]
+    e.stato === "attivo" ? [<Segno key="s" tono="ok" segno="✓">{t.si}</Segno>, `installato ${ora(e.fine)}, ${t.ultimo} ${ora(e.contatto)}`]
+    : e.stato === "da_sentire" ? [<Segno key="s" tono="avviso" segno="◐">{t.muto}</Segno>, `installato alle ${ora(e.fine)}; dopo ${MINUTI_ATTESA} minuti diventa «${t.no}»`]
     : e.stato === "in_corso" ? [<Segno key="s" tono="avviso" segno="◔">in corso</Segno>, `da ${ora(e.inizio)}`]
     : e.stato === "attesa" ? [<Segno key="s" tono="vuoto" segno="○">in attesa</Segno>, ""]
     : e.stato === "tolto" ? [<Segno key="s" tono="vuoto" segno="–">tolto dalla coda</Segno>, ""]
-    : [<Segno key="s" tono="pieno" segno="✕">{e.stato === "non_arriva" ? "non arriva a Wazuh" : "non riuscito"}</Segno>, e.motivo ?? ""];
+    : [<Segno key="s" tono="pieno" segno="✕">{e.stato === "non_arriva" ? t.no : "non riuscito"}</Segno>, e.motivo ?? ""];
   return <>{segno}{sotto && <span className="mt-0.5 block text-[13px] whitespace-normal text-muted-foreground">{sotto}</span>}</>;
 }
 

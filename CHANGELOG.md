@@ -6,6 +6,13 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-17 — Sysmon sui Windows
+
+### Aggiunto
+- «Installa Sysmon…» in Agenti: mette Sysmon sui Windows che hanno Wazuh acceso, per sapere quali programmi partono, dove si collegano, che nomi cercano e cosa si mette in avvio automatico (Riccardo, 17/12: «per arricchire i dati di sistema di windows da mandare a wazuh e da interrogare»). Stesse regole di Wazuh: solo credenziali già verificate, un computer alla volta, verde solo quando arriva un evento. Su Windows 11 e Server 2025 è una funzione del sistema, altrove si scarica da Microsoft e si controlla la firma.
+- Colonna «Sysmon» con l'ora dell'ultimo evento. Chi non ce l'ha non conta fra le mancanze: arricchisce, non è una parte di base.
+- SIEM › «Attività dei computer»: ricerca negli eventi di Sysmon, con i comandi da guardare segnati e, per ogni programma, cosa ha fatto dopo. Serve un indice suo sul server di Wazuh, perché di serie lì si cercano solo gli allarmi.
+
 ## 2026-12-17 — SSH con chiave dappertutto
 
 ### Corretto

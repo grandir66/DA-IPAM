@@ -16,7 +16,7 @@ import { AnomalieSiem } from "./anomalie";
 import { cn } from "@/lib/utils";
 import { Andamento, PERIODI, Scelte, Stato, StatoLettura, num, useDatiSiem } from "./pezzi";
 
-interface AreaDescritta { id: string; nome: string; descrizione: string; fonte: "eventi" | "agenti" | "cve"; voci: Array<{ id: string; nome: string }> }
+interface AreaDescritta { id: string; nome: string; descrizione: string; fonte: "eventi" | "agenti" | "cve" | "sysmon"; voci: Array<{ id: string; nome: string }> }
 interface Dati {
   periodo: string;
   aree: AreaDescritta[];

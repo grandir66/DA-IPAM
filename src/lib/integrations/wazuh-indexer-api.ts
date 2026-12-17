@@ -304,6 +304,11 @@ export class WazuhIndexerClient {
     return this.json<Record<string, unknown>>("POST", "/wazuh-alerts-*/_search", body);
   }
 
+  /** Come `aggregaAlert`, su un altro indice; se l'indice non c'è ancora la risposta è vuota, non un errore. */
+  async cercaIndice(indice: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return this.json<Record<string, unknown>>("POST", `/${indice}/_search?ignore_unavailable=true&allow_no_indices=true`, body);
+  }
+
   /**
    * Distribuzione temporale e composizione degli alert selezionati.
    * Aggregazione pura (size 0): non scarica documenti.

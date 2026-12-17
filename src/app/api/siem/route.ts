@@ -22,6 +22,8 @@ import { tenantDb } from "@/lib/integrations/wazuh-alerts-db";
 import { AREE_SIEM, LIVELLO_NOTEVOLE, areaPerId, esclusiDi, filtroDi, gruppiDi, periodoPerId } from "@/lib/siem/aree";
 import { SIGNIFICATO_TIPI } from "@/lib/siem/stormshield";
 import { clausolaNascosti, corpoEventiArea, dettaglioEvento, corpoPanoramica, leggiEventi, leggiPanoramica, type EventoSiem } from "@/lib/siem/indexer";
+import { corpoAttivita, corpoProcesso, INDICE_SYSMON, leggiProcesso, leggiRisposta, TIPI, type Attivita } from "@/lib/siem/sysmon";
+import { aggiornaSysmon, computerSysmon } from "@/lib/siem/sysmon-visto";
 import { corpoAnomalie, leggiAnomalie } from "@/lib/siem/anomalie";
 import { agentiSiem, allarmiAperti, cveFiltrate, GRAVITA_CVE, hostPerAgente, hostPerIp, riepilogoCve, type GravitaCve } from "@/lib/siem/dati";
 
@@ -94,6 +96,29 @@ export async function GET(request: Request) {
       const erroreAnomalie = ano.status === "rejected" ? motivo(ano) : undefined;
       if (pan.status === "rejected") return NextResponse.json({ ...base, eventi: null, erroreEventi: motivo(pan), anomalie, erroreAnomalie });
       return NextResponse.json({ ...base, eventi: leggiPanoramica(pan.value), anomalie, erroreAnomalie });
+    }
+
+    // «Attività dei computer» (17/12/2026): gli eventi di Sysmon, dal loro indice. `host` è il computer di IPAM.
+    if (vista === "attivita" || vista === "processo") {
+      if (!indexer) return NextResponse.json({ error: "Indexer di Wazuh non configurato: gli eventi non si possono leggere." }, { status: 404 });
+      const perAgente = hostPerAgente(db);
+      const conHost = (a: Attivita) => ({ ...a, host: perAgente.get(a.agenteId) ?? null });
+      try {
+        if (vista === "processo") {
+          const agente = q.get("agente") ?? "", processo = q.get("processo") ?? "";
+          if (!/^\d{1,6}$/.test(agente) || !/^\{[\w-]{1,60}\}$/.test(processo)) return NextResponse.json({ error: "programma non indicato" }, { status: 400 });
+          return NextResponse.json({ righe: leggiProcesso(await indexer.cercaIndice(INDICE_SYSMON, corpoProcesso(agente, processo, sinceOre(30 * 24)))).map(conHost) });
+        }
+        await aggiornaSysmon(db);
+        const computer = computerSysmon(db);
+        const scelto = computer.find((c) => String(c.hostId ?? c.agenti[0]) === q.get("computer"));
+        const tipo = TIPI.find((t) => t.id === q.get("tipo"))?.id ?? "programmi";
+        const pagina = Number(q.get("pagina") ?? "0") || 0;
+        const r = leggiRisposta(await indexer.cercaIndice(INDICE_SYSMON, corpoAttivita({ dalle, tipo, agenti: scelto?.agenti ?? null, cerca: (q.get("cerca") ?? "").slice(0, 100), pagina })));
+        return NextResponse.json({ periodo: periodo.id, tipo, computer: computer.map(({ hostId, nome, agenti, in24h }) => ({ id: String(hostId ?? agenti[0]), nome, in24h })), conti: r.conti, righe: r.righe.map(conHost) });
+      } catch (e) {
+        return NextResponse.json({ error: `Indexer di Wazuh non letto: ${e instanceof Error ? e.message : "errore"}` }, { status: 502 });
+      }
     }
 
     if (vista === "area") {

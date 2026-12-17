@@ -11,8 +11,10 @@ import { AGENTI, GIORNI_FERMO, GIORNI_VISTI, conti, filtra, ms, nelPeriodo, ordi
 import { indirizzo, leggiFiltri, prossimoOrdine } from "@/lib/agenti/filtri";
 import { leggiCopertura, leggiUtenti, type Utente } from "@/lib/agenti/lettura";
 import { nomeSistema } from "@/lib/agenti/sistema";
+import { leggiGruppiSysmon } from "@/lib/agenti/installa-sysmon-coda";
 import { leggiGruppi, serverWazuh } from "@/lib/agenti/installa-wazuh-coda";
 import type { Gruppi } from "@/lib/agenti/installa-wazuh";
+import { InstallaSysmon } from "./installa-sysmon";
 import { InstallaWazuh } from "./installa-wazuh";
 import { Testata } from "./testata";
 
@@ -21,7 +23,7 @@ export const metadata = { title: "Agenti — DA-IPAM" };
 
 /**
  * «Agenti» (Riccardo, 16/12/2026, tavola approvata, oggetti 1-8): client e server di ogni sistema, con utente, agenti di
- * base e ultima volta visti, per trovare chi non ha le parti basilari. Dal 17/12 «Installa Wazuh» (`installa-wazuh.tsx`).
+ * base e ultima volta visti, per trovare chi non ha le parti basilari. Dal 17/12 «Installa Wazuh» (`installa-wazuh.tsx`) e «Installa Sysmon» (`installa-sysmon.tsx`).
  */
 
 const TIPI = { client: "Client", server: "Server", vm: "VM" } as const;
@@ -53,13 +55,14 @@ export default async function AgentiPage({ searchParams }: { searchParams: Promi
   let c: Copertura | null = null;
   let utenti = new Map<number, Utente>();
   let g: Gruppi | null = null;
+  let sysmonPronti = new Set<number>();
   try {
     const codice = await getServerTenantCode();
     const server = await serverWazuh();
-    [c, utenti, g] = withTenant(codice, () => {
+    [c, utenti, g, sysmonPronti] = withTenant(codice, () => {
       const db = getTenantDb(codice);
       const letta = leggiCopertura(db, adesso);
-      return [letta, leggiUtenti(db), server ? leggiGruppi(db, letta, server, adesso) : null] as const;
+      return [letta, leggiUtenti(db), server ? leggiGruppi(db, letta, server, adesso) : null, new Set(leggiGruppiSysmon(db, letta, adesso).pronti.map((p) => p.hostId))] as const;
     });
   } catch (e) {
     console.error("[agenti] non letti:", e);
@@ -82,7 +85,7 @@ export default async function AgentiPage({ searchParams }: { searchParams: Promi
   return (
     <div className="space-y-3">
       <h1 className="sr-only">Agenti</h1>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
         {colonne.filter((a) => a.atteso.length > 0).map((a) => {
           const n = conti(base, a.id);
           const scelto = f.manca === a.id;
@@ -121,7 +124,7 @@ export default async function AgentiPage({ searchParams }: { searchParams: Promi
 
       <Pannello titolo="Client e server" conteggio={righe.length}
         sottotitolo={`${f.ord ? "" : "Chi ha più mancanze in cima. "}Clic su un'intestazione per ordinare. ≈ sistema dedotto, non letto. ◐ fermo = installato, ma non si sente da più di ${GIORNI_FERMO} giorni (in Active Directory 45).`}
-        azioni={<>{letti.includes("wazuh") && conti(base, "wazuh").manca > 0 && <InstallaWazuh />}<a href={indirizzo("/api/agenti", f)} className="rounded-md border px-3 py-1.5 text-[13px] hover:bg-muted">Esporta CSV</a></>}>
+        azioni={<>{letti.includes("wazuh") && conti(base, "wazuh").manca > 0 && <InstallaWazuh />}{letti.includes("sysmon") && <InstallaSysmon />}<a href={indirizzo("/api/agenti", f)} className="rounded-md border px-3 py-1.5 text-[13px] hover:bg-muted">Esporta CSV</a></>}>
         {righe.length === 0 ? <Vuoto titolo="Nessun computer con questi filtri" testo="Togli un filtro per vederne altri." /> : (
           <Table fissa>
             <TableHeader>
@@ -136,7 +139,7 @@ export default async function AgentiPage({ searchParams }: { searchParams: Promi
                     <TableCell className="max-w-[240px] truncate text-[13px]" title={x.sistemaFonte ? `${x.sistema}, ${x.sistemaFonte}` : undefined}>{x.sistema ? <>{x.sistemaDedotto && "≈ "}{x.sistema}{x.sistemaDedotto && <span className="block text-muted-foreground">{x.sistemaFonte}</span>}</> : <span className="text-muted-foreground">? non letto</span>}</TableCell>
                     <TableCell className="text-[13px]">{TIPI[x.tipo]}</TableCell>
                     <TableCell className="text-[13px]">{u ? <>{u.nome}<span className="block text-muted-foreground">{u.come}</span></> : "—"}</TableCell>
-                    {colonne.map((a) => <TableCell key={a.id}><Stato s={x.agenti[a.id]} id={a.id} />{a.id === "wazuh" && g && x.famiglia && x.agenti.wazuh?.stato === "manca" && <span className="mt-0.5 block text-[13px] whitespace-nowrap text-muted-foreground">{comeSiFa(x.hostId)}</span>}</TableCell>)}
+                    {colonne.map((a) => <TableCell key={a.id}><Stato s={x.agenti[a.id]} id={a.id} />{a.id === "wazuh" && g && x.famiglia && x.agenti.wazuh?.stato === "manca" && <span className="mt-0.5 block text-[13px] whitespace-nowrap text-muted-foreground">{comeSiFa(x.hostId)}</span>}{a.id === "sysmon" && x.agenti.sysmon?.stato === "attivo" && <span className="block text-[13px] whitespace-nowrap text-muted-foreground">ultimo evento {quando(x.agenti.sysmon.visto, adesso)}</span>}{a.id === "sysmon" && x.agenti.sysmon?.stato === "manca" && sysmonPronti.has(x.hostId) && <span className="mt-0.5 block text-[13px] whitespace-nowrap text-muted-foreground">► può farlo IPAM</span>}</TableCell>)}
                     <TableCell className="text-[13px] whitespace-nowrap">{quando(x.visto, adesso)}<span className="block text-muted-foreground">{x.vistoDa}</span></TableCell>
                   </TableRow>
                 );

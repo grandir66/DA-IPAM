@@ -67,6 +67,7 @@ test("gruppi, coda, esiti e colonna su un database vero", async () => {
     assert.deepEqual(esiti()["srv-due"], ["non_riuscito", "Sysmon non scaricato"]);
 
     const prima = leggiCopertura(db, ora).computer.find((x) => x.nome === "pc-uno")!;
+    scriviUltimi(db, [{ agente: "999", ultimo: new Date().toISOString(), in24h: 1 }]); // poi sparisce: non è un agente
     scriviUltimi(db, [{ agente: "001", ultimo: new Date(Date.now() + 5000).toISOString(), in24h: 12 }]);
     assert.equal(esiti()["pc-uno"][0], "attivo", "verde quando arriva un evento");
     const dopo = leggiCopertura(db, Date.now()).computer.find((x) => x.nome === "pc-uno")!;

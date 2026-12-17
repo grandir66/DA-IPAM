@@ -19,6 +19,9 @@ export function scriviUltimi(db: Database.Database, ultimi: readonly Ultimo[]): 
   db.transaction(() => {
     db.prepare("UPDATE sysmon_visto SET in_24h = 0").run();
     for (const u of ultimi) metti.run(u.agente, u.ultimo, u.in24h);
+    // Chi non manda più niente e non è più un agente di Wazuh non resta nell'elenco.
+    if (db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'wazuh_agent'").get())
+      db.prepare("DELETE FROM sysmon_visto WHERE in_24h = 0 AND agent_id NOT IN (SELECT agent_id FROM wazuh_agent)").run();
   })();
 }
 

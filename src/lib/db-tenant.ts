@@ -2273,6 +2273,11 @@ export function getTenantDb(tenantCode: string): Database.Database {
     // fragile e ambiguo se più reti hanno lo stesso IP. Ora abbiamo una vera
     // relazione, con ON DELETE SET NULL (il device sopravvive se l'host viene
     // rimosso dal discovery, ma perde l'ancora).
+    // Impronta SHA256 del certificato confermata a mano (17/12/2026): ESXi e vCenter autofirmati si leggono solo con
+    // l'impronta (ADR 0025, niente «ignora TLS»). NULL = si verifica la catena CA.
+    if (!ndCols.some((c) => c.name === "tls_sha256")) {
+      newDb.exec("ALTER TABLE network_devices ADD COLUMN tls_sha256 TEXT");
+    }
     if (!ndCols.some((c) => c.name === "host_id")) {
       newDb.exec("ALTER TABLE network_devices ADD COLUMN host_id INTEGER REFERENCES hosts(id) ON DELETE SET NULL");
       newDb.exec("CREATE INDEX IF NOT EXISTS idx_network_devices_host_id ON network_devices(host_id)");
@@ -5221,7 +5226,7 @@ export function updateNetworkDevice(id: number, input: Partial<Omit<NetworkDevic
   const fields: string[] = [];
   const values: unknown[] = [];
 
-  const keys = ["name", "host", "device_type", "vendor", "vendor_subtype", "protocol", "api_url", "port", "enabled", "classification", "sysname", "sysdescr", "model", "firmware", "serial_number", "part_number", "last_info_update", "last_device_info_json", "stp_info", "last_proxmox_scan_at", "last_proxmox_scan_result", "scan_target", "product_profile", "use_for_arp_poll", "host_id", "snmp_version", "snmp_version_fissata"] as const;
+  const keys = ["name", "host", "device_type", "vendor", "vendor_subtype", "protocol", "api_url", "tls_sha256", "port", "enabled", "classification", "sysname", "sysdescr", "model", "firmware", "serial_number", "part_number", "last_info_update", "last_device_info_json", "stp_info", "last_proxmox_scan_at", "last_proxmox_scan_result", "scan_target", "product_profile", "use_for_arp_poll", "host_id", "snmp_version", "snmp_version_fissata"] as const;
   let canonAgg: Canonica | null = null;
   for (const key of keys) {
     if (input[key] !== undefined) {

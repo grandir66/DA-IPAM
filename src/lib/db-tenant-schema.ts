@@ -104,6 +104,7 @@ export function ddlNetworkDevices(nome: string, seNonEsiste = false): string {
   community_string TEXT,
   api_token TEXT,
   api_url TEXT,
+  tls_sha256 TEXT,
   port INTEGER DEFAULT 22,
   enabled INTEGER DEFAULT 1,
   classification TEXT,

@@ -61,6 +61,8 @@ function parseProxmoxSummary(raw: string | null): ProxmoxSummary | null {
   }
 }
 
+const IMPRONTA = /^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){31}$/;
+
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   return withTenantFromSession(async () => {
     try {
@@ -200,6 +202,12 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     // dell'apparato. Lo fa `applicaCorpoApparatoDb`, sotto, dopo il
     // protocollo nuovo.
     if (body.api_url !== undefined) updates.api_url = body.api_url;
+    if (body.tls_sha256 !== undefined) {
+      // 32 coppie esadecimali separate da «:», oppure null per tornare alla catena CA. Altro è un errore, non un vuoto.
+      if (body.tls_sha256 !== null && (typeof body.tls_sha256 !== "string" || !IMPRONTA.test(body.tls_sha256.trim())))
+        return NextResponse.json({ error: "Impronta non valida: servono 32 coppie esadecimali separate da «:»" }, { status: 400 });
+      updates.tls_sha256 = body.tls_sha256 === null ? null : body.tls_sha256.trim().toUpperCase();
+    }
     if (body.port !== undefined) updates.port = body.port;
     if (body.enabled !== undefined) updates.enabled = body.enabled;
     if (body.scan_target !== undefined) updates.scan_target = body.scan_target;

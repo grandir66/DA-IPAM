@@ -18,6 +18,8 @@ export interface ApparatoPerRichiesta {
   host: string;
   protocol: string;
   snmp_version?: string | null;
+  /** Impronta del certificato confermata a mano: va solo all'API (ESXi, vCenter, ONTAP, Infoblox). */
+  tls_sha256?: string | null;
 }
 
 /** Legge un segreto per id, già noto: nessuna scelta, nessun ripiego. */
@@ -71,7 +73,7 @@ export function costruisciRichiesta(collector: CollectorId, device: ApparatoPerR
       } else return sbagliata();
     } else if (p === "api" || p === "winrm") {
       if (s.forma !== "utente") return sbagliata();
-      richiesta[p] = { username: s.username, password: s.password, port: c.port };
+      richiesta[p] = { username: s.username, password: s.password, port: c.port, ...(p === "api" && device.tls_sha256 ? { tls_sha256: device.tls_sha256 } : {}) };
     }
   }
   return { ok: true, richiesta: richiesta as AcquisitionRequest, segreti };

@@ -275,6 +275,8 @@ export interface NetworkDevice {
   /** JSON array dei ruoli del server (`["dns","backup"]`). */
   server_roles?: string | null;
   api_url: string | null;
+  /** Impronta SHA256 del certificato, confermata a mano; null = catena CA. */
+  tls_sha256?: string | null;
   port: number;
   enabled: number;
   sysname: string | null;

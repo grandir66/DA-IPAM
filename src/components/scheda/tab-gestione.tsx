@@ -35,6 +35,7 @@ import { SezioneSnmp } from "./dettagli/sistema";
 import { Riquadro } from "./riquadro";
 import { RiquadroAcquisizioneModulare } from "./acquisizione-modulare";
 import { RiquadroAsset } from "./riquadro-asset";
+import { ImprontaTls } from "./impronta-tls";
 import type { ContestoScheda } from "./contesto";
 
 /** Aggiunge l'host a LibreNMS (POST /api/integrations/librenms/host). Stessa chiamata del pulsante di «Dettagli» > Generale. */
@@ -359,6 +360,9 @@ function GestioneApparato({ ctx }: { ctx: ContestoScheda }) {
               <div ref={tabellaRef}>
                 <DeviceCredentialsTable deviceId={device.id} onBindingsChange={alCambioBinding} />
               </div>
+              {device.vendor === "vmware" && (
+                <ImprontaTls deviceId={device.id} salvata={device.tls_sha256 ?? null} isAdmin={ctx.isAdmin} onCambia={() => void ricarica()} />
+              )}
             </div>
           </Riquadro>
           <div className="mt-4">

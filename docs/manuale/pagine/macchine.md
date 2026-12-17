@@ -14,10 +14,14 @@ container LXC, con l'indirizzo e cosa fanno. I nodi dello stesso cluster Proxmox
 
 ## Un vCenter
 
-Un vCenter si legge come un apparato: nella sua scheda gli si assegna **una** credenziale di tipo API (un utente del
-vCenter di sola lettura; con il certificato autofirmato serve la sua impronta SHA256) e lo si legge con **Aggiorna**. IPAM
-legge tutti gli host ESXi, le loro macchine virtuali, i datastore, i cluster e gli switch distribuiti, senza cambiare
-niente.
+Un vCenter si legge come un apparato: marca **VMware**, tipologia prodotto **vCenter Server**. Nella sua scheda, tab
+**Gestione › Credenziali**, gli si assegna **una** credenziale di tipo API (un utente del vCenter di sola lettura). Se il
+certificato è autofirmato, nello stesso riquadro **Impronta del certificato**: **Leggi l'impronta** (solo la stretta di
+mano TLS, nessun login), si confronta col certificato del vCenter, poi **Conferma questa impronta**. Senza impronta IPAM
+verifica la catena del certificato e un autofirmato non si legge. Se il certificato cambia, la lettura si ferma finché non
+si conferma l'impronta nuova. Poi lo si legge con **Aggiorna**. IPAM legge tutti gli host ESXi, le loro macchine
+virtuali, i datastore, i cluster e gli switch distribuiti, senza cambiare niente. Lo stesso riquadro vale per un host ESXi
+letto direttamente.
 
 - Ogni **cluster** del vCenter è una cornice, ogni host fuori cluster ha il suo riquadro.
 - Un host già in IPAM si riconosce dall'indirizzo, poi dal nome. Un host che IPAM non conosce resta nel riquadro col suo

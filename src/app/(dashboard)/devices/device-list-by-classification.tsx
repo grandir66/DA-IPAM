@@ -150,6 +150,10 @@ export function DeviceListByClassification({ classification }: DeviceListByClass
   const [credentials, setCredentials] = useState<Credential[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
+  // «+ Aggiungi hypervisor» della pagina Hypervisor arriva con ?nuovo=1 e apre il modulo (17/12/2026).
+  useEffect(() => {
+    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("nuovo") === "1") setDialogOpen(true);
+  }, []);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editingDevice, setEditingDevice] = useState<DeviceOrHost | null>(null);
   // Valori di partenza del «Nuovo …» senza host: dipendono solo dalla classificazione della pagina.
@@ -819,10 +823,10 @@ export function DeviceListByClassification({ classification }: DeviceListByClass
         </div>
         {showAddButton && admin && (
           <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) azzeraNuovo(); }}>
-            <DialogTrigger render={<Button><Plus className="h-4 w-4 mr-2" />Aggiungi {isHypervisor ? "Proxmox" : meta.title}</Button>} />
+            <DialogTrigger render={<Button><Plus className="h-4 w-4 mr-2" />Aggiungi {isHypervisor ? "hypervisor" : meta.title}</Button>} />
             <DialogContent className={DIALOG_PANEL_WIDE_CLASS}>
               <DialogHeader className="shrink-0 border-b border-border/50 px-4 pt-4 pb-3">
-                <DialogTitle>Nuovo {isHypervisor ? "Hypervisor Proxmox" : meta.title}</DialogTitle>
+                <DialogTitle>Nuovo {isHypervisor ? "hypervisor (Proxmox, ESXi, vCenter)" : meta.title}</DialogTitle>
                 {isHypervisor && (
                   <CardDescription>SSH (porta 22) è consigliato per evitare problemi SSL; puoi usare anche API (porta 8006). Credenziale tipo &quot;SSH&quot; o &quot;API&quot; con username root e password.</CardDescription>
                 )}
@@ -873,7 +877,7 @@ export function DeviceListByClassification({ classification }: DeviceListByClass
                   onUseForArpPollChange={setCreateUseForArpPoll}
                   defaultUseForArpPoll={effectiveClassification === "router" || effectiveClassification === "firewall"}
                 />
-                <Button type="submit" className="w-full">Aggiungi {isHypervisor ? "Proxmox" : meta.title}</Button>
+                <Button type="submit" className="w-full">Aggiungi {isHypervisor ? "hypervisor" : meta.title}</Button>
               </form>
               </DialogScrollableArea>
             </DialogContent>

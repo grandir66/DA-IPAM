@@ -259,6 +259,8 @@ export function PaginaMacchine() {
               <option value="hypervisor">hypervisor</option><option value="vlan">VLAN</option><option value="funzione">funzione</option>
             </select>
           </label>
+          {/* 17/12/2026 (Riccardo: «l'aggiunta dovrebbe essere nella pagina hypervisor»): apre il modulo della lista degli hypervisor. */}
+          {admin && <Link href="/devices/hypervisor?nuovo=1" className={scelta(false)}>+ Aggiungi hypervisor</Link>}
           <button type="button" onClick={() => setChiusi(tuttoChiuso ? new Set() : new Set(tuttiId))} className={scelta(false)}>{tuttoChiuso ? "Apri tutto" : "Chiudi tutto"}</button>
           <EsportaElenco titolo="Macchine virtuali" nomeFile="macchine" colonne={COLONNE} colonneCsv={COLONNE_CSV} righe={filtro === "accese" && q === "" ? visibili.filter((m) => m.accesa) : visibili}
             filtri={[filtro === "accese" && q === "" ? "Accese" : filtro === "guardare" ? "Da guardare" : null, q !== "" && `Ricerca: ${cerca.trim()}`]} />

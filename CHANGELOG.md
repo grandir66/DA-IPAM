@@ -45,6 +45,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 ## 2026-12-17 — Lettore vCenter
 
 ### Aggiunto
+- Pulsante «+ Aggiungi hypervisor» nella pagina Hypervisor (solo amministratori): apre il modulo di creazione. Prima si arrivava solo scrivendo `/devices/hypervisor`, e il pulsante si chiamava «Aggiungi Proxmox» anche per ESXi e vCenter.
 - Impronta del certificato sull'apparato VMware (scheda, Gestione › Credenziali): si legge senza login, si conferma a mano e la lettura dall'interfaccia la usa. Prima la richiesta portava solo utente e password, e un ESXi o vCenter autofirmato si leggeva solo da riga di comando. Niente «ignora TLS» (ADR 0025).
 - Tipologia prodotto «vCenter Server» (marca VMware): un vCenter inserito a mano prende il lettore vCenter. Prima riceveva «vSphere / ESXi» e il lettore dell'host diretto, che lo rifiuta.
 - Collector `vmware-vcenter` (Riccardo, 17/12: «partire dall'oggetto che definisco come vCenter e immettere le credenziali»). Una credenziale API sul vCenter legge cluster, host, macchine, datastore e switch distribuiti, in sola lettura. Prima un vCenter non aveva lettore e gli host andavano inseriti uno a uno. Collaudato il 17/12 su un vCenter 8.0.3 vero: 5 cluster, 13 host, 438 VM in circa 2 secondi.

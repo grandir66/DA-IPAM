@@ -53,6 +53,8 @@ export function collectorPossibili(a: ApparatoDaRiconoscere): CollectorId[] {
     if (profilo === "qnap_router") return [];
     return profilo === "qnap_switch" || a.device_type === "switch" || /^QSW/i.test(a.model ?? "") || /\bQSS\b/.test(testo) ? ["qnap-switch"] : [];
   }
+  // Scelto a mano (17/12/2026): un vCenter inserito a mano non dice «vCenter» in nessun testo letto.
+  if (profilo === "vmware_vcenter") return ["vmware-vcenter"];
   if (vendor === "vmware" || a.scan_target === "vmware" || profilo === "vmware_vsphere") {
     return /vcenter/i.test(testo) ? ["vmware-vcenter"] : ["vmware-esxi"];
   }

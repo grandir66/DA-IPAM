@@ -43,6 +43,7 @@ export const PRODUCT_PROFILE_IDS = [
   "cisco_router",
   "cisco_telefono",
   "vmware_vsphere",
+  "vmware_vcenter",
   "macos_notebook",
   "macos_desktop",
   "macos_server",
@@ -93,6 +94,8 @@ export const PRODUCT_PROFILE_LABELS: Record<ProductProfileId, string> = {
   cisco_router: "Router",
   cisco_telefono: "Telefono",
   vmware_vsphere: "vSphere / ESXi",
+  // 17/12/2026: il vCenter si legge col suo collector (`vmware-vcenter`), non con quello dell'host diretto.
+  vmware_vcenter: "vCenter Server",
   macos_notebook: "Notebook Mac",
   macos_desktop: "Desktop Mac",
   macos_server: "Server Mac",
@@ -122,7 +125,7 @@ export const PRODUCT_PROFILES_BY_VENDOR: Record<NetworkDevice["vendor"], readonl
   watchguard: ["watchguard_firewall"],
   sonicwall: ["sonicwall_firewall"],
   cisco: ["cisco_switch", "cisco_router", "cisco_telefono"],
-  vmware: ["vmware_vsphere"],
+  vmware: ["vmware_vsphere", "vmware_vcenter"],
   apple: ["macos_notebook", "macos_desktop", "macos_server"],
   other: ["generic_ups", "generic_voip", "generic_cam", "generic_stampante", "generic_iot", "generic_switch"],
 };
@@ -270,7 +273,8 @@ export function suggestDeviceTypeFromProductProfile(profile: ProductProfileId): 
   if (
     profile === "proxmox_ve" ||
     profile === "proxmox_pbs" ||
-    profile === "vmware_vsphere"
+    profile === "vmware_vsphere" ||
+    profile === "vmware_vcenter"
   ) {
     return "hypervisor";
   }
@@ -395,7 +399,7 @@ export function scanTargetHintFromProductProfile(profile: ProductProfileId): Net
   if (profile === "proxmox_ve") return "proxmox";
   if (profile === "proxmox_pbs") return "linux";
   if (profile === "macos_notebook" || profile === "macos_desktop" || profile === "macos_server") return "macos";
-  if (profile === "vmware_vsphere") return "vmware";
+  if (profile === "vmware_vsphere" || profile === "vmware_vcenter") return "vmware";
   if (profile === "windows_server" || profile === "windows_client") return "windows";
   if (profile === "linux_server" || profile === "linux_client") return "linux";
   return null;
@@ -682,6 +686,12 @@ export const PRODUCT_PROFILE_KNOWLEDGE: Record<ProductProfileId, ProductProfileM
     credentialHint: "Account ESXi locale o AD; API vSphere per inventario completo; SNMP limitato su host.",
     notes: "vCenter centralizza: inventario ‘vero’ spesso da API vCenter, non solo host singolo.",
   },
+  vmware_vcenter: {
+    intent: "VMware vCenter Server: cluster, host ESXi, VM, datastore e switch distribuiti con una credenziale.",
+    acquisitionPriority: ["https"],
+    credentialHint: "API REST/vSphere: utente del vCenter di sola lettura; impronta SHA256 se il certificato è autofirmato.",
+    notes: "Il lettore apre una sessione sola e legge in fila: il vCenter ha un limite basso di connessioni.",
+  },
   macos_notebook: {
     intent: "Notebook Apple (MacBook): hardware, macOS, software via GLPI Agent push.",
     acquisitionPriority: ["ssh"],
@@ -830,6 +840,10 @@ export const PRODUCT_PROFILE_INVENTORY_HINTS: Record<
     summary: "Host, VM, datastore, vSwitch/portgroup, risorse",
     specificFields: ["hosts", "vms", "datastores", "networking", "resources"],
   },
+  vmware_vcenter: {
+    summary: "Cluster, host ESXi, VM, datastore, switch distribuiti",
+    specificFields: ["hosts", "vms", "datastores", "networking", "resources"],
+  },
   macos_notebook: {
     summary: "Hardware Apple, macOS, software e licenze (GLPI Agent)",
     specificFields: ["hardware", "os", "software", "licenses", "runtime"],
@@ -927,6 +941,7 @@ const CLASSIFICAZIONI_DEL_PROFILO: Partial<Record<ProductProfileId, readonly str
   cisco_router: ["router"],
   cisco_telefono: ["voip"],
   vmware_vsphere: ["hypervisor", "server"],
+  vmware_vcenter: ["hypervisor", "server"],
   macos_notebook: ["notebook"],
   macos_desktop: ["workstation"],
   macos_server: ["server"],

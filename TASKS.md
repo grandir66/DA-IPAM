@@ -40,6 +40,8 @@ Riccardo: «valuta questi due prodotti per le idee, rappresentazione e aggiunte 
   - [x] 16/12, Riccardo: la voce si chiama «Hypervisor» e sta in Rete › Apparati (era «Macchine» in Collegamenti).
   - [ ] Seconda tappa: i container Docker/Podman (punto 9).
   - [ ] 17/12, Riccardo: lettore vCenter, si parte dall'apparato vCenter con una credenziale. Piano: `docs/superpowers/plans/2026-12-17-lettore-vcenter.md`, Riccardo, 17/12: «Sì, parti». Fatto e collaudato sul vCenter di ottobre (5 cluster, 13 host, 438 VM, conteggi uguali a ottobre). Da fare: il vCenter come apparato sull'hub; nome del cluster sulla cornice.
+  - [x] 17/12: tipologia «vCenter Server» per il vCenter inserito a mano.
+  - [ ] 17/12: **la lettura dall'interfaccia non passa l'impronta TLS** (`acquisizione-modulare/richiesta.ts` manda solo utente, password e porta): ESXi e vCenter con certificato autofirmato non si leggono dall'hub. Proposta a Riccardo: impronta per apparato, letta e confermata a mano. Aspetta la sua scelta.
   - [ ] Guardarla su dati veri: Proxmox, un ESXi, un Windows con Hyper-V (mai provato su una macchina vera).
 - [ ] 9. Container Docker/Podman dentro la VM che li ospita, riconosciuti da immagine e progetto compose. Oggi non li legge nessun modulo di `acquisition/`. Solo dove c'è già una credenziale convalidata.
 - [ ] 10. **Firme Recog nell'attribuzione** (BSD-2, dati incorporabili; favicon escluse: in parte CC BY di OWASP), come evidenze pesate accanto alle nostre. Già proposto nel `TASKS.md` di `~/Progetti` il 09/11. Prima la misura a vuoto: quanti «sconosciuto» e quante classi sbagliate cambiano sui dati già raccolti.

@@ -16,6 +16,8 @@ import {
 
 const T = "INVITI1012";
 const ADESSO = new Date("2026-12-10T10:00:00Z");
+// Ogni chiamata prende ADESSO: `elencoInviti()` con l'ora vera cancella gli inviti scaduti da 7 giorni, e dal 17/12/2026
+// quello creato qui spariva (prova rossa in CI senza cambi al codice).
 const dopo = (minuti: number) => new Date(ADESSO.getTime() + minuti * 60_000);
 let n = 10;
 /** Dati buoni, ogni volta con un indirizzo diverso (un indirizzo ha un solo invito aperto). */
@@ -46,8 +48,8 @@ test("il codice ha la forma XXXX-XXXX-XXXX, si ritrova, e nel database c'è solo
     assert.equal(invitoDaCodice(codice.toLowerCase().replaceAll("-", ""), ADESSO)?.id, invito.id);
     const riga = JSON.stringify(dbTraffico().prepare("SELECT * FROM traffico_inviti WHERE id = ?").get(invito.id));
     assert.ok(!riga.includes(codice) && !riga.includes(codice.replaceAll("-", "")));
-    assert.ok(!JSON.stringify(elencoInviti()).includes(codice));
-    assert.ok(!("codice_hash" in elencoInviti()[0]));
+    assert.ok(!JSON.stringify(elencoInviti(ADESSO)).includes(codice));
+    assert.ok(!("codice_hash" in elencoInviti(ADESSO)[0]));
   });
 });
 

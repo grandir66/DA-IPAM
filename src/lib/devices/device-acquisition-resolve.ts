@@ -124,7 +124,8 @@ export function resolveDeviceAcquisition(device: DeviceAcquisitionInput, haSnmp?
       scanEndpoint: "query",
       implemented: false,
       notImplementedHint:
-        "Scansione VMware vCenter/ESXi API non ancora implementata. Per ESXi singolo imposta tipo scansione Linux e credenziali SSH root.",
+        // 17/12/2026: la frase diceva «non ancora implementata»; ESXi e vCenter si leggono col collector (Aggiorna dalla scheda).
+        "Lettura via API vSphere sulla porta 443 (ESXi o vCenter, secondo la tipologia): credenziale API, impronta del certificato se autofirmato, poi «Aggiorna» dalla scheda.",
     };
   }
 

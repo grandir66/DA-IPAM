@@ -862,7 +862,7 @@ export function DeviceListByClassification({ classification }: DeviceListByClass
                   credentialId={createCredentialId}
                   snmpCredentialId={createSnmpCredentialId}
                   vendorSubtype={createVendorSubtype}
-                  port={createPort ?? (createProtocol === "winrm" ? 5985 : createProtocol?.startsWith("snmp") ? 161 : 22)}
+                  port={createPort ?? (createProtocol === "winrm" ? 5985 : createProtocol?.startsWith("snmp") ? 161 : createProtocol === "api" ? 443 : 22)}
                   onVendorChange={(v) => { setCreateVendor(v); if (v !== "hp") setCreateVendorSubtype(null); }}
                   onProtocolChange={setCreateProtocol}
                   onCredentialIdChange={setCreateCredentialId}

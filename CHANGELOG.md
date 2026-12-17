@@ -44,6 +44,9 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 ## 2026-12-17 — Lettore vCenter
 
+### Corretto
+- Nuovo apparato con protocollo API REST: porta di serie 443, non 22. Il vCenter di un cliente è nato con la credenziale API sulla 22 e non si leggeva.
+
 ### Aggiunto
 - Pulsante «+ Aggiungi hypervisor» nella pagina Hypervisor (solo amministratori): apre il modulo di creazione. Prima si arrivava solo scrivendo `/devices/hypervisor`, e il pulsante si chiamava «Aggiungi Proxmox» anche per ESXi e vCenter.
 - Impronta del certificato sull'apparato VMware (scheda, Gestione › Credenziali): si legge senza login, si conferma a mano e la lettura dall'interfaccia la usa. Prima la richiesta portava solo utente e password, e un ESXi o vCenter autofirmato si leggeva solo da riga di comando. Niente «ignora TLS» (ADR 0025).

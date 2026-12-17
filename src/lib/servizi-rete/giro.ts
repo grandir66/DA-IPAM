@@ -112,7 +112,7 @@ export interface Strumenti {
   /** Le domande UDP di protocollo a un host. Assente nelle prove iniettate: non partono. */
   udp?: (ip: string) => Promise<EsitoUdp[]>;
   /** Esegue `COMANDO_SSH` e torna lo stdout. Sostituibile nelle prove. */
-  ssh?: (o: { host: string; port: number; username: string; password: string }) => Promise<string>;
+  ssh?: (o: { host: string; port: number; username: string; password: string; privateKey?: string; passphrase?: string }) => Promise<string>;
   /** Assente nelle prove iniettate: i controlli veri non partono. */
   controllo?: (ip: string, porta: number, opz: { proveFabbrica: boolean; consumaTentativo: () => boolean; tls?: boolean }) => Promise<EsitoSondaControllo>;
 }
@@ -395,9 +395,8 @@ export function avviaGiro(
         await inParallelo(ssh, 4, async (v) => {
           try {
             const a = accessoSshCredenziale(v.credential_id);
-            // Il ponte SSH prende utente e password: le voci a chiave qui non si usano.
-            if (a.ok && a.accesso.password) {
-              const info = leggiUscitaSsh(await esegui({ host: v.ip, port: v.port, username: a.accesso.username, password: a.accesso.password }));
+            if (a.ok && (a.accesso.password || a.accesso.privateKey)) {
+              const info = leggiUscitaSsh(await esegui({ host: v.ip, port: v.port, username: a.accesso.username, password: a.accesso.password ?? "", ...(a.accesso.privateKey ? { privateKey: a.accesso.privateKey, passphrase: a.accesso.passphrase } : {}) }));
               if (info) {
                 salvaControlloServizioRete(v.host_id, v.port, "tcp", { auth_ssh: info });
                 riepilogo.conCredenziali += 1;

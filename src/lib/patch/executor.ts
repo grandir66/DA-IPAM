@@ -319,10 +319,11 @@ export interface OpzioniCoda {
 /**
  * Lo script come amministratore: da root così com'è, altrimenti con sudo e la password della stessa credenziale, che passa
  * dallo stdin e non dalla riga di comando (la leggerebbe chiunque con `ps`). Lo script non vede quello stdin.
+ * Con una chiave la password non c'è: sudo deve essere senza password, altrimenti si ferma subito e lo dice.
  */
-export function comeAmministratore(script: string): string {
+export function comeAmministratore(script: string, conPassword = true): string {
   const b64 = Buffer.from(`exec </dev/null\nexport DEBIAN_FRONTEND=noninteractive\n${script}`, "utf8").toString("base64");
-  return `S=$(echo ${b64} | base64 -d); if [ "$(id -u)" -eq 0 ]; then sh -c "$S"; else sudo -S -p '' sh -c "$S"; fi`;
+  return `S=$(echo ${b64} | base64 -d); if [ "$(id -u)" -eq 0 ]; then sh -c "$S"; else sudo ${conPassword ? "-S -p ''" : "-n"} sh -c "$S"; fi`;
 }
 
 /**
@@ -886,8 +887,7 @@ export async function executeSshInstall(
   });
   updateOperation(db, operationId, { status: "running", startedAt: nowIso() });
 
-  // Il perché, se non c'è una credenziale con password (anche una voce a chiave: il ponte paramiko non la usa, D6).
-  const esitoSsh = caricaSshPerHost(db, opts.hostId, "dall'installazione via SSH (ponte paramiko)", { soloVerificate: opts.soloVerificate });
+  const esitoSsh = caricaSshPerHost(db, opts.hostId, { soloVerificate: opts.soloVerificate });
   if (!esitoSsh.ok) {
     updateOperation(db, operationId, {
       status: "failed",
@@ -914,8 +914,10 @@ export async function executeSshInstall(
       port: ssh.port,
       username: ssh.username,
       password: ssh.password,
-      command: opts.operationId !== undefined ? comeAmministratore(opts.script) : opts.script,
-      ...(opts.operationId !== undefined ? { stdin: `${ssh.password}\n` } : {}),
+      privateKey: ssh.privateKey,
+      passphrase: ssh.passphrase,
+      command: opts.operationId !== undefined ? comeAmministratore(opts.script, !ssh.privateKey) : opts.script,
+      ...(opts.operationId !== undefined && !ssh.privateKey ? { stdin: `${ssh.password}\n` } : {}),
       timeoutSec: 600,
       ...(opts.limiteMs ? { limiteMs: opts.limiteMs } : {}),
     });

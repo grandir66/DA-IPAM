@@ -40,7 +40,7 @@ export function verificataDb(db: Database.Database): (hostId: number, via: Via) 
   const c = db.prepare("SELECT 1 FROM host_credentials WHERE host_id = ? AND protocol_type = ? AND validated = 1 LIMIT 1");
   return (hostId, via) => {
     if (!c.get(hostId, via.toLowerCase())) return false;
-    return via === "SSH" ? caricaSshPerHost(db, hostId, "dall'installazione", { soloVerificate: true }).ok : sceltaWinrmPatchDb(db, hostId, { registra: false, soloVerificate: true }).ok;
+    return via === "SSH" ? caricaSshPerHost(db, hostId, { soloVerificate: true }).ok : sceltaWinrmPatchDb(db, hostId, { registra: false, soloVerificate: true }).ok;
   };
 }
 

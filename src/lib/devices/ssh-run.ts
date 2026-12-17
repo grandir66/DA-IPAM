@@ -2,13 +2,10 @@
  * Esecuzione comandi SSH tramite paramiko (Python subprocess).
  *
  * Sidecar `ssh-bridge.py`: input JSON da stdin, output JSON da stdout.
- * Auth: **solo password** (riusa `credentials.encrypted_password`), e
- * `SshRunOptions.password` resta obbligatoria: con D6 = (a) (tappa 2
- * credenziali, T14) la chiave SSH vale nel trasporto ssh2, non qui. Chi sceglie
- * la voce per questo ponte (inventario software Linux, installazione via SSH
- * delle patch) rifiuta una voce a chiave PRIMA di arrivare qui, col messaggio
- * unico `chiaveNonSupportata` di `credentials/segreti.ts`, senza ripiegare su
- * un'altra voce.
+ * Auth: password col ponte paramiko; con una chiave privata si passa dal trasporto
+ * ssh2 (`ssh-transport.ts`), che legge tutti i formati (Riccardo, 17/12/2026: «ci
+ * sono vm linux che accettano l'accesso solo con chiave ssh»; prima la chiave era
+ * rifiutata, D6 della tappa 2).
  * Niente known_hosts strict (AutoAddPolicy).
  * Mai loggare la password.
  */
@@ -16,6 +13,7 @@
 import { execFile } from "child_process";
 import { findBridgePython } from "./find-bridge-python";
 import { risolvi } from "../percorsi";
+import { connectSsh, execConTempo } from "./ssh-transport";
 
 const HARD_TIMEOUT_MS = 120_000;
 const BRIDGE_SCRIPT = risolvi(
@@ -34,6 +32,9 @@ export interface SshRunOptions {
   port: number;
   username: string;
   password: string;
+  /** Chiave privata e la sua passphrase: se c'è, si entra con quella. */
+  privateKey?: string;
+  passphrase?: string;
   command: string;
   timeoutSec?: number;
   /** Tetto del ponte, se i 2 minuti di serie non bastano (un'installazione). */
@@ -50,6 +51,7 @@ export interface SshRunOptions {
  * `software_scans.status='error'`/`timeout`.
  */
 export function runSshCommand(opts: SshRunOptions): Promise<SshRunResult> {
+  if (opts.privateKey) return conChiave(opts);
   return new Promise((resolve, reject) => {
     const pythonBin = findBridgePython();
     const timeoutSec =
@@ -135,4 +137,17 @@ export function runSshCommand(opts: SshRunOptions): Promise<SshRunResult> {
       reject(e instanceof Error ? e : new Error(String(e)));
     }
   });
+}
+
+async function conChiave(o: SshRunOptions): Promise<SshRunResult> {
+  const secondi = o.timeoutSec && o.timeoutSec > 0 ? Math.trunc(o.timeoutSec) : 60;
+  const tempo = Math.min(o.limiteMs ?? HARD_TIMEOUT_MS, (secondi + 10) * 1000);
+  const conn = await connectSsh({ host: o.host, port: o.port, username: o.username, privateKey: o.privateKey, ...(o.passphrase ? { passphrase: o.passphrase } : {}), timeout: Math.min(20_000, tempo) });
+  try {
+    const r = await execConTempo(conn, o.command, tempo, o.stdin ?? "");
+    if (r.code === undefined) throw new Error("La connessione SSH si è chiusa prima della fine del comando");
+    return { stdout: r.stdout, stderr: r.stderr, exitCode: r.code };
+  } finally {
+    try { conn.end(); } catch { /* già chiusa */ }
+  }
 }

@@ -63,7 +63,8 @@ eliminare spettano a un **amministratore**.
 Si apre con **Nuova credenziale** o con **Modifica**. I campi cambiano col tipo:
 
 - **Nome** (per esempio «Admin MikroTik») e **Tipo**;
-- per SSH, **Metodo**: utente e password, oppure chiave privata con la sua **passphrase**;
+- per SSH, **Metodo**: utente e password, oppure chiave privata con la sua **passphrase**. La chiave vale per tutto ciò che
+  passa da SSH: scansioni, inventario software, installazioni e terminale. Per installare serve l'utente root, o `sudo` senza password;
 - **Username**: per gli account Windows si scrive `DOMINIO\nomeutente` o `utente@dominio`;
 - **Password** (per SNMP v1/v2c è la community, per esempio «public»);
 - per SNMP v3: **Username SNMPv3**, **Livello di sicurezza** (noAuthNoPriv senza autenticazione, authNoPriv con

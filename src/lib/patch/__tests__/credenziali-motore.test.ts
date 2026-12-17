@@ -153,7 +153,7 @@ describe("terminale: SSH col motore", () => {
     const h = host("10.9.0.20");
     riga(h, voce("Linux in fermo", "linux", "root-fermo", "pw-fermo"), "ssh", 22, 1, 0, futuro());
     riga(h, voce("SSH buona", "ssh", "root-buono", "pw-buona"), "ssh", 2222, 0, 1);
-    const e = caricaSshPerHost(db, h, "dal terminale SSH");
+    const e = caricaSshPerHost(db, h);
     const c = e.ok ? e.creds : null;
     assert.equal(c?.username, "root-buono");
     assert.equal(c?.port, 2222);

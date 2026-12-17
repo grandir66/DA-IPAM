@@ -30,8 +30,8 @@ export async function POST(request: Request) {
     }
 
     const tenantCode = getCurrentTenantCode() ?? "DEFAULT";
-    // Il perché, se il terminale non può partire (anche una voce a chiave: il terminale non la usa, D6).
-    const esito = caricaSshPerHost(getTenantDb(tenantCode), hostId, "dal terminale SSH");
+    // Il perché, se il terminale non può partire.
+    const esito = caricaSshPerHost(getTenantDb(tenantCode), hostId);
     if (!esito.ok) {
       return NextResponse.json({ error: esito.motivo }, { status: 400 });
     }

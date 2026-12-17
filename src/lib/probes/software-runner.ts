@@ -38,7 +38,7 @@ import {
   scegliSegretoHostDb,
   type ResolvedCredentialSource,
 } from "@/lib/credentials/resolve";
-import { chiaveNonSupportata, leggiSegretoDb, nomeVoceDb, type Segreto } from "@/lib/credentials/segreti";
+import { leggiSegretoDb, type Segreto } from "@/lib/credentials/segreti";
 import { etichettaTipo, tipiPerProtocollo } from "@/lib/credentials/tipi";
 import { runWindowsSoftwareProbe } from "@/lib/probes/software-windows";
 import { runLinuxSoftwareScan } from "@/lib/probes/software-linux";
@@ -129,6 +129,8 @@ interface ResolvedTarget {
   fonte: ResolvedCredentialSource | "scelta";
   username: string;
   password: string;
+  privateKey?: string;
+  passphrase?: string;
   defaultPort: number;
   identification: Record<string, unknown>;
 }
@@ -143,13 +145,12 @@ function dbTenant(): Database.Database {
 const PROTOCOLLO: Record<SoftwareOsFamily, "winrm" | "ssh"> = { windows: "winrm", linux: "ssh" };
 const PROBE_INIZIALE: Record<SoftwareOsFamily, SoftwareProbe> = { windows: "winrm", linux: "ssh-mixed" };
 
-/**
- * Utente e password dal segreto. L'inventario Linux passa dal ponte paramiko, che con D6 = (a) non usa la chiave:
- * una voce SSH a chiave dà il rifiuto che lo dice (T14), senza ripiegare su un'altra voce. Altre forme (token…) no.
- */
-function utenteEPassword(s: Segreto, chi: string, nomeVoce: string | null): { username: string; password: string } {
-  if (s.forma === "chiave_ssh") throw new Error(chiaveNonSupportata("dall'inventario software (ponte paramiko)", nomeVoce));
-  if (s.forma !== "utente") throw new Error(`${chi}: l'inventario software per ora accede solo con utente e password`);
+interface Accesso { username: string; password: string; privateKey?: string; passphrase?: string }
+
+/** Utente con password, oppure (solo SSH) con la chiave: allora `password` è vuota. Altre forme (token…) no. */
+function accessoDa(s: Segreto, chi: string): Accesso {
+  if (s.forma === "chiave_ssh") return { username: s.username.trim(), password: "", privateKey: s.privateKey, ...(s.passphrase ? { passphrase: s.passphrase } : {}) };
+  if (s.forma !== "utente") throw new Error(`${chi}: l'inventario software per ora accede solo con utente e password, o con una chiave SSH`);
   return { username: s.username, password: s.password };
 }
 
@@ -162,7 +163,7 @@ function voceScelta(
   dbh: Database.Database,
   credentialId: number,
   famiglia: SoftwareOsFamily | null
-): { osFamily: SoftwareOsFamily; credentialType: string; username: string; password: string } {
+): { osFamily: SoftwareOsFamily; credentialType: string } & Accesso {
   const riga = dbh.prepare("SELECT name, credential_type FROM credentials WHERE id = ?").get(credentialId) as
     | { name: string; credential_type: string }
     | undefined;
@@ -177,7 +178,7 @@ function voceScelta(
   }
   const e = leggiSegretoDb(dbh, credentialId, PROTOCOLLO[osFamily]);
   if (!e.ok) throw new Error(e.motivo);
-  return { osFamily, credentialType: riga.credential_type, ...utenteEPassword(e.segreto, `La credenziale «${riga.name}»`, riga.name) };
+  return { osFamily, credentialType: riga.credential_type, ...accessoDa(e.segreto, `La credenziale «${riga.name}»`) };
 }
 
 /**
@@ -216,6 +217,8 @@ function resolveTarget(opts: SoftwareScanOptions): ResolvedTarget {
         fonte: "scelta",
         username: v.username,
         password: v.password,
+        privateKey: v.privateKey,
+        passphrase: v.passphrase,
         defaultPort: v.osFamily === "windows" ? WINRM_DEFAULT_PORT : SSH_DEFAULT_PORT,
         identification,
       };
@@ -236,7 +239,7 @@ function resolveTarget(opts: SoftwareScanOptions): ResolvedTarget {
         credentialId: s.candidato.credential_id,
         credentialType: s.candidato.tipo,
         fonte: s.candidato.source,
-        ...utenteEPassword(s.segreto, `L'host ${host.ip}`, nomeVoceDb(dbh, s.candidato.credential_id)),
+        ...accessoDa(s.segreto, `L'host ${host.ip}`),
         defaultPort: s.candidato.port,
         identification,
       };
@@ -261,10 +264,10 @@ function resolveTarget(opts: SoftwareScanOptions): ResolvedTarget {
     );
   }
 
-  let scelta: { credentialId: number | null; credentialType: string | null; fonte: ResolvedTarget["fonte"]; username: string; password: string; port: number | null };
+  let scelta: { credentialId: number | null; credentialType: string | null; fonte: ResolvedTarget["fonte"]; port: number | null } & Accesso;
   if (opts.credentialId != null) {
     const v = voceScelta(dbh, opts.credentialId, osFamily);
-    scelta = { credentialId: opts.credentialId, credentialType: v.credentialType, fonte: "scelta", username: v.username, password: v.password, port: null };
+    scelta = { credentialId: opts.credentialId, credentialType: v.credentialType, fonte: "scelta", username: v.username, password: v.password, privateKey: v.privateKey, passphrase: v.passphrase, port: null };
   } else {
     const s = scegliSegretoApparatoDb(dbh, device.id, PROTOCOLLO[osFamily], { fonti: FONTI_APPARATO });
     if (!s.ok) {
@@ -276,7 +279,7 @@ function resolveTarget(opts: SoftwareScanOptions): ResolvedTarget {
       credentialId: s.candidato.credential_id,
       credentialType: s.candidato.tipo,
       fonte: s.candidato.source,
-      ...utenteEPassword(s.segreto, `Device '${device.name}'`, nomeVoceDb(dbh, s.candidato.credential_id)),
+      ...accessoDa(s.segreto, `Device '${device.name}'`),
       port: s.candidato.port,
     };
   }
@@ -310,6 +313,8 @@ function resolveTarget(opts: SoftwareScanOptions): ResolvedTarget {
     fonte: scelta.fonte,
     username: scelta.username,
     password: scelta.password,
+    privateKey: scelta.privateKey,
+    passphrase: scelta.passphrase,
     defaultPort,
     identification: {
       target_kind: "device",
@@ -410,6 +415,8 @@ export async function runSoftwareScan(
           port,
           username,
           password,
+          privateKey: resolved.privateKey,
+          passphrase: resolved.passphrase,
           timeoutSec,
         }),
         timeoutMs,

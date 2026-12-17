@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-17 — SSH con chiave dappertutto
+
+### Aggiunto
+- Una credenziale SSH a chiave vale anche per le installazioni («Installa Wazuh», Gestione patch, agente Zabbix), l'inventario software, i controlli con credenziali e il terminale. Prima la si poteva salvare, ma questi la rifiutavano: le macchine Linux che non accettano la password restavano fuori (Riccardo, 17/12). Con la chiave non c'è una password per `sudo`: l'utente dev'essere root o avere `sudo` senza password, altrimenti il motivo lo dice.
+
 ## 2026-12-17 — Gestione patch: la colonna «Accesso»
 
 ### Corretto

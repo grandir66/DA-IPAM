@@ -13,6 +13,7 @@ import type { Server as HttpServer } from "http";
 import { WebSocketServer, type WebSocket } from "ws";
 import { Client as SshClient, type ClientChannel } from "ssh2";
 import { consumaSshToken, terminaleAncoraAmmesso, type SshTokenPayload } from "./token";
+import { leggiChiavePrivata } from "@/lib/devices/chiave-ssh";
 import { statoSessione } from "@/lib/accesso/sessione";
 import { getTenantDb } from "@/lib/db-tenant";
 import { caricaSshPerHost, type EsitoSshHost } from "@/lib/patch/credentials";
@@ -49,10 +50,9 @@ export function attachSshTerminalWs(server: HttpServer): void {
 }
 
 function handleSession(ws: WebSocket, payload: SshTokenPayload): void {
-  // Il terminale non usa la chiave (D6 = (a)): una voce a chiave dà il messaggio che lo dice (T14).
   const esito = ((): EsitoSshHost => {
     try {
-      return caricaSshPerHost(getTenantDb(payload.tenantCode), payload.hostId, "dal terminale SSH");
+      return caricaSshPerHost(getTenantDb(payload.tenantCode), payload.hostId);
     } catch {
       return { ok: false, motivo: "credenziali SSH non disponibili per questo host" };
     }
@@ -147,13 +147,20 @@ function handleSession(ws: WebSocket, payload: SshTokenPayload): void {
   ws.on("close", closeAll);
   ws.on("error", closeAll);
 
+  // ssh2 salta in silenzio una chiave che non legge: la si apre prima, e si dice perché non va. La accetta già aperta.
+  const chiave = creds.privateKey ? leggiChiavePrivata(creds.privateKey, creds.passphrase) : null;
+  if (chiave && !chiave.ok) {
+    ws.send(`\r\n[Chiave SSH della credenziale non leggibile: ${chiave.motivo}]\r\n`);
+    closeAll();
+    return;
+  }
+
   ws.send("\r\nConnessione SSH in corso...\r\n");
   conn.connect({
     host: creds.host,
     port: creds.port,
     username: creds.username,
-    password: creds.password,
-    tryKeyboard: true,
+    ...(chiave ? { privateKey: chiave.chiave as unknown as Buffer } : { password: creds.password, tryKeyboard: true }),
     readyTimeout: 15000,
     keepaliveInterval: 15000,
   });

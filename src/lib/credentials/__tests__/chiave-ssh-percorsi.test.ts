@@ -39,6 +39,7 @@ import { collectEdgeCredentialsForNetwork } from "@/lib/vuln/edge-credentials-br
 import { runSoftwareScan } from "@/lib/probes/software-runner";
 import * as patch from "@/lib/patch/credentials";
 import type { NetworkDevice } from "@/types";
+import { runSshCommand } from "@/lib/devices/ssh-run";
 import { ed25519Prova, serverSshProva, type ServerSshProva } from "@/lib/devices/__tests__/support/server-ssh-chiave";
 
 const T = "TESTCHIAVESSH";
@@ -56,8 +57,8 @@ const GEMELLE: Array<[string, Lettori]> = [
   ["facciata db.ts", facciata as unknown as Lettori],
 ];
 type EsitoSshHost = { ok: true; creds: { host: string; port: number; username: string; password: string } } | { ok: false; motivo: string };
-const caricaSshPerHost = (dbh: Database.Database, hostId: number, percorso: string): EsitoSshHost =>
-  (patch as unknown as { caricaSshPerHost: (d: Database.Database, h: number, p: string) => EsitoSshHost }).caricaSshPerHost(dbh, hostId, percorso);
+const caricaSshPerHost = (dbh: Database.Database, hostId: number): EsitoSshHost =>
+  (patch as unknown as { caricaSshPerHost: (d: Database.Database, h: number) => EsitoSshHost }).caricaSshPerHost(dbh, hostId);
 
 const chiave = ed25519Prova();
 const chiaveCifrata = ed25519Prova({ passphrase: "frase", cipher: "aes256-cbc", rounds: 16 });
@@ -219,26 +220,29 @@ describe("voce SSH a chiave nei percorsi SSH", () => {
     });
   });
 
-  it("ponte paramiko (inventario software): la voce a chiave scelta dal motore dà il messaggio, senza ripiegare sulla riga a password", async () => {
+  // Cambiate il 17/12/2026 (Riccardo: «vm linux che accettano l'accesso solo con chiave ssh»): prima la chiave era rifiutata.
+  it("inventario software: con la voce a chiave si entra, senza rifiuto", async () => {
     await withTenant(T, async () => {
-      const prima = (getTenantDb(T).prepare("SELECT COUNT(*) AS n FROM software_scans").get() as { n: number }).n;
-      await assert.rejects(
-        runSoftwareScan({ target: { kind: "host", hostId: id.hostChiave }, timeoutMs: 5000 }),
-        /Credenziale a chiave non supportata dall'inventario software \(ponte paramiko\): usa una credenziale con password/,
-      );
-      const dopo = (getTenantDb(T).prepare("SELECT COUNT(*) AS n FROM software_scans").get() as { n: number }).n;
-      assert.equal(dopo, prima, "nessuno scan registrato");
+      const r = await runSoftwareScan({ target: { kind: "host", hostId: id.hostChiave }, timeoutMs: 5000 }).catch((e: Error) => e);
+      assert.doesNotMatch(r instanceof Error ? r.message : JSON.stringify(r), /non supportata|rifiutat|auth_failed/i);
     });
   });
 
-  it("terminale e installazione via SSH: la voce a chiave dà il messaggio col percorso, senza ripiego; con la password la credenziale", () => {
+  it("runSshCommand entra con la chiave, anche cifrata, e dice perché una chiave rovinata non va", async () => {
+    const base = { host: "127.0.0.1", port: srv.porta, username: "root", password: "", command: "uname", timeoutSec: 5 };
+    assert.equal(typeof (await runSshCommand({ ...base, privateKey: chiave.private })).exitCode, "number");
+    assert.equal(typeof (await runSshCommand({ ...base, privateKey: chiaveCifrata.private, passphrase: "frase" })).exitCode, "number");
+    await assert.rejects(runSshCommand({ ...base, privateKey: chiaveCifrata.private, passphrase: "altra" }), /passphrase/i);
+  });
+
+  it("terminale e installazione via SSH: la voce a chiave dà la chiave, con la password vuota; con la password la credenziale", () => {
     withTenant(T, () => {
       const db = getTenantDb(T);
-      const r = caricaSshPerHost(db, id.hostChiave, "dal terminale SSH");
-      assert.equal(r.ok, false);
-      assert.match(r.ok ? "" : r.motivo, /^Credenziale a chiave non supportata dal terminale SSH: usa una credenziale con password/);
-      assert.match(r.ok ? "" : r.motivo, /Chiave root/);
-      assert.deepEqual(caricaSshPerHost(db, id.hostPassword, "dal terminale SSH"), {
+      assert.deepEqual(caricaSshPerHost(db, id.hostChiave), {
+        ok: true,
+        creds: { host: "127.0.0.1", port: srv.porta, username: "root", password: "", privateKey: chiave.private },
+      });
+      assert.deepEqual(caricaSshPerHost(db, id.hostPassword), {
         ok: true,
         creds: { host: "127.0.0.1", port: srv.porta, username: "root", password: "pw-password" },
       });

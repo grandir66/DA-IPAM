@@ -23,7 +23,10 @@ export interface CredenzialeSsh {
   host: string;
   port: number;
   username: string;
+  /** Vuota se si entra con la chiave: allora serve root o sudo senza password. */
   password: string;
+  privateKey?: string;
+  passphrase?: string;
 }
 
 export type UscitaSsh = { stdout: string; stderr: string; code: number | undefined };

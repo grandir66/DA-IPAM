@@ -39,7 +39,7 @@ Pulsante **Installa Wazuh…**, in alto a destra nella tabella. Le macchine senz
 - **Serve un comando**: uno per sistema, uguale per tutte le macchine. **Copia comando** e incollalo nel terminale (su Windows, PowerShell aperto come amministratore); **Scarica** dà lo stesso script in un file.
 - **Esclusi**: il server di Wazuh.
 
-Le macchine si fanno una alla volta e la finestra si può chiudere. L'esito è **✓ attivo in Wazuh** solo quando l'agente si è presentato al server. **◐ installato, non si è ancora sentito** diventa **✕ non arriva a Wazuh** dopo 10 minuti: di solito il computer non raggiunge il server sulle porte 1514 e 1515. Se non è riuscito c'è il motivo, con **Riprova** e **Registro**. Un utente SSH che non è root passa da `sudo`.
+Le macchine si fanno una alla volta e la finestra si può chiudere. L'esito è **✓ attivo in Wazuh** solo quando l'agente si è presentato al server. **◐ installato, non si è ancora sentito** diventa **✕ non arriva a Wazuh** dopo 10 minuti: di solito il computer non raggiunge il server sulle porte 1514 e 1515. Se non è riuscito c'è il motivo, con **Riprova** e **Registro**. Un utente SSH che non è root passa da `sudo`. Una macchina che accetta solo la chiave SSH si fa con una [credenziale a chiave](pagine/credentials.md#finestra): l'utente dev'essere root, o avere `sudo` senza password.
 
 Niente parte da solo. Se DA-IPAM si riavvia durante un'installazione, le macchine in coda risultano non riuscite: premi **Riprova**.
 Un Wazuh **fermo** non è fra questi: è già installato, va riavviato sul computer.

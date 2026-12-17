@@ -65,7 +65,8 @@ export function esitoDi(o: Operazione, contatto: string | null, adesso: number):
 
 const MOTIVI: ReadonlyArray<[RegExp, string]> = [
   [/\[auth_failed\]|AUTH_REJECTED|credenziali rifiutate/i, "credenziali rifiutate"],
-  [/\[auth_method_unsupported\]/, "SSH non accetta la password"],
+  [/\[auth_method_unsupported\]/, "SSH non accetta la password: assegna al computer una credenziale SSH a chiave"],
+  [/sudo: .*password is required|sudo: .*richiesta una password|sudo: è richiesta/i, "con la chiave serve l'utente root, o sudo senza password"],
   [/Service restart|non ripreso al riavvio/, "interrotta dal riavvio di DA-IPAM"],
   [/not in the sudoers|non è nel file sudoers|incorrect password|password is required|sudo: not found|root\/sudo|Esegui come root/i, "l'utente della credenziale non è amministratore"],
   [/Download MSI failed|MSI non scaricato|Could not resolve|Failed to fetch|Unable to connect to the remote/i, "non scarica il pacchetto da packages.wazuh.com"],

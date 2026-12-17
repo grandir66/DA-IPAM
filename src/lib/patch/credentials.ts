@@ -16,10 +16,9 @@
  * `hostConCredenzialeWinrmDb` dà la stessa regola in una query sola, per le
  * pagine patch che mostrano «WinRM disponibile» su un elenco di host.
  *
- * SSH a chiave (T14, D6 = (a)): l'installazione via SSH passa dal ponte
- * paramiko e il terminale web non usa la chiave. Se il motore sceglie una voce
- * a chiave, `caricaSshPerHost` lo dice col percorso («Credenziale a chiave non
- * supportata dal terminale SSH…»), senza ripiegare su un'altra voce.
+ * SSH a chiave: dal 17/12/2026 vale anche per installazioni, terminale e agente
+ * Zabbix (prima era rifiutata, D6). `caricaSshPerHost` la dà in `privateKey`,
+ * con `password` vuota: chi fa sudo deve sapere che lì non c'è una password.
  *
  * Anti-pattern evitati:
  *  - NIENTE `decrypt()` raw: i segreti li legge `segreti.ts` con `safeDecrypt`.
@@ -37,7 +36,6 @@ import {
 import { DEFAULT_PORTS } from "@/lib/credentials/porte";
 import { tipiPerProtocollo } from "@/lib/credentials/tipi";
 import { vaultRemotoAcceso } from "@/lib/vault/stato";
-import { chiaveNonSupportata, nomeVoceDb } from "@/lib/credentials/segreti";
 import type { WinrmCredentialsResolved } from "./types";
 
 /** Le fonti delle patch e del terminale: righe host, poi l'account WinRM dell'AD. */
@@ -69,7 +67,6 @@ function sceltaPatch(
     conAdFallback: protocol === "winrm" && !opts.soloVerificate,
     registra: opts.registra,
   });
-  // Per l'SSH passa anche la chiave: chi la riceve (caricaSshPerHost) dice se il suo percorso la usa.
   if (s.ok && s.segreto.forma !== "utente" && !(protocol === "ssh" && s.segreto.forma === "chiave_ssh")) {
     return { ok: false, motivo: `La credenziale scelta per l'host ${h.ip ?? `#${hostId}`} non ha utente e password` };
   }
@@ -138,7 +135,10 @@ export interface SshCredentialsResolved {
   host: string;
   port: number;
   username: string;
+  /** Vuota se si entra con la chiave. */
   password: string;
+  privateKey?: string;
+  passphrase?: string;
 }
 
 export type EsitoSshHost = { ok: true; creds: SshCredentialsResolved } | { ok: false; motivo: string };
@@ -148,16 +148,18 @@ export type EsitoSshHost = { ok: true; creds: SshCredentialsResolved } | { ok: f
  * Linux/macOS, terminale SSH): righe host `ssh` (voci `ssh` o `linux`), senza
  * ripiego AD. Al posto di `loadSshCredentialsForHost`, che dava `null` senza
  * dire perché: il rifiuto dice se l'host non ha IP, se nessuna riga dà una
- * credenziale, o se la voce scelta è a chiave e `percorso` non la usa (D6;
- * `percorso` comincia con la preposizione: «dal terminale SSH»).
+ * credenziale.
  */
-export function caricaSshPerHost(db: Database, hostId: number, percorso: string, opts: OpzioniPatch = {}): EsitoSshHost {
+export function caricaSshPerHost(db: Database, hostId: number, opts: OpzioniPatch = {}): EsitoSshHost {
   const h = leggiHost(db, hostId);
   if (!h) return { ok: false, motivo: `L'host #${hostId} non esiste` };
   if (!h.ip) return { ok: false, motivo: `L'host #${hostId} non ha un indirizzo IP` };
   const s = sceltaSshPatchDb(db, hostId, opts);
   if (!s.ok) return s;
-  if (s.segreto.forma === "chiave_ssh") return { ok: false, motivo: chiaveNonSupportata(percorso, nomeVoceDb(db, s.candidato.credential_id)) };
+  if (s.segreto.forma === "chiave_ssh") {
+    const { username, privateKey, passphrase } = s.segreto;
+    return { ok: true, creds: { host: h.ip, port: s.candidato.port || DEFAULT_PORTS.ssh, username: username.trim(), password: "", privateKey, ...(passphrase ? { passphrase } : {}) } };
+  }
   const c = utenteDi(s);
   if (!c) return { ok: false, motivo: `La credenziale scelta per l'host ${h.ip} non ha utente e password` };
   return { ok: true, creds: { host: h.ip, port: c.port || DEFAULT_PORTS.ssh, username: c.username, password: c.password } };

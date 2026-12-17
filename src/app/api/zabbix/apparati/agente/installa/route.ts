@@ -9,7 +9,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin, isAuthError } from "@/lib/api-auth";
 import { withTenantFromSession } from "@/lib/api-tenant";
-import { connectSsh, execConTempo } from "@/lib/devices/ssh-transport";
+import { connectSsh, execConTempo, segretoSsh } from "@/lib/devices/ssh-transport";
 import { runWinrmCommand } from "@/lib/devices/winrm-run";
 import { opzioneAcquistata } from "@/lib/modules/offerta";
 import { caricaSshPerHost, loadWinrmCredentialsForHost } from "@/lib/patch/credentials";
@@ -61,9 +61,9 @@ export async function POST(req: Request) {
       sistema === "linux"
         ? await installaViaSsh(
             {
-              credenziali: (id) => caricaSshPerHost(d.db, id, "dall'aggiornamento dell'agente Zabbix"),
+              credenziali: (id) => caricaSshPerHost(d.db, id),
               esegui: async (c, comando, stdin) => {
-                const conn = await connectSsh({ host: c.host, port: c.port, username: c.username, password: c.password, timeout: 20_000 });
+                const conn = await connectSsh({ host: c.host, port: c.port, username: c.username, ...segretoSsh(c), timeout: 20_000 });
                 try {
                   return await execConTempo(conn, comando, TETTO_SSH_MS, stdin);
                 } finally {

@@ -361,6 +361,8 @@ export interface LinuxSoftwareProbeInput {
   port: number;
   username: string;
   password: string;
+  privateKey?: string;
+  passphrase?: string;
   timeoutSec: number;
 }
 
@@ -389,6 +391,8 @@ export async function runLinuxSoftwareScan(
     port: input.port,
     username: input.username,
     password: input.password,
+    privateKey: input.privateKey,
+    passphrase: input.passphrase,
     command: DISTRO_DETECT_CMD,
     timeoutSec: Math.min(20, input.timeoutSec),
   });
@@ -401,6 +405,8 @@ export async function runLinuxSoftwareScan(
     port: input.port,
     username: input.username,
     password: input.password,
+    privateKey: input.privateKey,
+    passphrase: input.passphrase,
     command: COMBO_CMD,
     timeoutSec: input.timeoutSec,
   });

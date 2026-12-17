@@ -439,23 +439,6 @@ export function opzioniSsh(s: Segreto): AccessoSsh | null {
   return null;
 }
 
-/**
- * Il rifiuto dei percorsi SSH che non usano la chiave (D6 = (a): il ponte
- * paramiko delle patch e dell'inventario Linux, il terminale web). `percorso`
- * comincia con la preposizione: «dal terminale SSH». Niente ripiego su
- * un'altra voce: la voce scelta è quella, e si dice perché non va.
- */
-export function chiaveNonSupportata(percorso: string, nomeVoce?: string | null): string {
-  return `Credenziale a chiave non supportata ${percorso}: usa una credenziale con password${nomeVoce ? ` (la voce «${nomeVoce}» è a chiave)` : ""}`;
-}
-
-/** Il nome di una voce, per i messaggi; null senza voce o se non c'è. */
-export function nomeVoceDb(dbh: Database.Database, credentialId: number | null): string | null {
-  if (credentialId == null) return null;
-  const r = dbh.prepare("SELECT name FROM credentials WHERE id = ?").get(credentialId) as { name: string | null } | undefined;
-  return r?.name ?? null;
-}
-
 export type EsitoAccessoSsh = { ok: true; accesso: AccessoSsh; port: number | null } | { ok: false; motivo: string };
 
 /**

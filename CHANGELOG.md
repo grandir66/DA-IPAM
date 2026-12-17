@@ -8,6 +8,9 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 ## 2026-12-17 — SSH con chiave dappertutto
 
+### Corretto
+- «Riprova» di Wazuh su Windows toglie anche gli apici rimasti attorno al nome del gruppo (`'default'`), non solo un gruppo vuoto: il server li rifiutava allo stesso modo.
+
 ### Aggiunto
 - Una credenziale SSH a chiave vale anche per le installazioni («Installa Wazuh», Gestione patch, agente Zabbix), l'inventario software, i controlli con credenziali e il terminale. Prima la si poteva salvare, ma questi la rifiutavano: le macchine Linux che non accettano la password restavano fuori (Riccardo, 17/12). Con la chiave non c'è una password per `sudo`: l'utente dev'essere root o avere `sudo` senza password, altrimenti il motivo lo dice.
 

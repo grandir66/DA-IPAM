@@ -287,8 +287,11 @@ if ($existing -and $existing.Status -eq 'Running') {
     # Gruppo vuoto: il server rifiuta la registrazione («Empty Group»). Senza la riga vale il gruppo di serie. Solo se punta al nostro server.
     $g = [regex]::Match($n, '<groups>([^<]*)</groups>')
     if ($g.Success) { "GRUPPO_TROVATO=[$($g.Groups[1].Value)]" | Tee-Object -FilePath $logPath -Append }
-    if ($g.Success -and $g.Groups[1].Value -match '^[\\s''"]*$' -and $n.Contains('<address>${managerHost}</address>')) {
+    # Anche il gruppo può avere gli apici rimasti ('default'): per il server è un nome non valido (17/12/2026).
+    $pulito = $g.Groups[1].Value -replace '[\\s''"]', ''
+    if ($g.Success -and ($pulito -eq '' -or $pulito -cne $g.Groups[1].Value) -and $n.Contains('<address>${managerHost}</address>')) {
       $n = $n.Remove($g.Index, $g.Length)
+      if ($pulito) { $n = $n.Insert($g.Index, "<groups>$pulito</groups>") }
       'GRUPPO_CORRETTO' | Tee-Object -FilePath $logPath -Append
     }
     if ($n -cne $c) {

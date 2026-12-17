@@ -256,6 +256,20 @@ export async function runDeviceConnectionTest(device: NetworkDevice, timeoutMs?:
       };
     }
 
+    // VMware (17/12/2026): login vSphere vero sulla 443 (o la porta dell'apparato, se non è quella SSH).
+    if (device.vendor === "vmware" && device.scan_target !== "linux") {
+      const c = getDeviceCredentials(device);
+      if (!c?.username || !c.password) throw new Error("Assegna una credenziale di tipo API (utente e password del vCenter o dell'ESXi).");
+      const { provaVsphere } = await import("@/lib/acquisition/vsphere-prova");
+      const r = await provaVsphere({
+        host: device.host.replace(/^https?:\/\//i, "").split(/[:/]/)[0],
+        porta: device.port && device.port !== 22 ? device.port : 443,
+        username: c.username, password: c.password, tls_sha256: device.tls_sha256 ?? null,
+        vcenter: device.product_profile === "vmware_vcenter",
+      });
+      return { success: r.ok, device_type: "hypervisor", ...(r.ok ? { message: r.messaggio } : { error: r.messaggio }) };
+    }
+
     if (networkDeviceUsesArpPoll(device)) {
       const client = await createRouterClient(device);
       const ok = await client.testConnection();

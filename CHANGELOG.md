@@ -44,6 +44,9 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 ## 2026-12-17 — Lettore vCenter
 
+### Aggiunto
+- Pagina «Aggiungi hypervisor» (`/macchine/aggiungi`, dal pulsante della pagina Hypervisor): tipo (vCenter, ESXi, Proxmox), indirizzo, utente e password, «Collegati» prova rete, certificato (con «È lui, fidati» per l'autofirmato) e login riga per riga, poi «Crea e leggi». Prima servivano lista, modulo, scheda, credenziali e impronta in cinque posti diversi.
+
 ### Corretto
 - «Prova» di un apparato VMware: login vSphere vero (sulla 443 se la porta è quella SSH), con il motivo in parole. Prima finiva nel ramo degli switch via SSH e scadeva dopo 15 s con «non ha risposto entro…».
 - Nuovo apparato con protocollo API REST: porta di serie 443, non 22. Il vCenter di un cliente è nato con la credenziale API sulla 22 e non si leggeva.

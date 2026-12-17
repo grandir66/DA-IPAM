@@ -14,6 +14,8 @@ container LXC, con l'indirizzo e cosa fanno. I nodi dello stesso cluster Proxmox
 
 ## Un vCenter
 
+La strada corta: **+ Aggiungi hypervisor** in questa pagina. Una pagina sola: si sceglie vCenter, ESXi o Proxmox, si scrivono indirizzo, utente e password, **Collegati** prova rete, certificato e login (per un certificato autofirmato si conferma l'impronta con **È lui, fidati**), poi **Crea e leggi**. Quello che segue è la strada lunga, dalla scheda.
+
 Un vCenter si legge come un apparato: marca **VMware**, tipologia prodotto **vCenter Server**. Nella sua scheda, tab
 **Gestione › Credenziali**, gli si assegna **una** credenziale di tipo API (un utente del vCenter di sola lettura). Se il
 certificato è autofirmato, nello stesso riquadro **Impronta del certificato**: **Leggi l'impronta** (solo la stretta di

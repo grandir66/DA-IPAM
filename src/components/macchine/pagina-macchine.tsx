@@ -149,7 +149,8 @@ function RiquadroNodo({ n, tutte, children, chiuso, onChiudi }: { n: Nodo; tutte
 function NonLetto({ h, admin, onLetta }: { h: HypervisorNoto; admin: boolean; onLetta: () => void }) {
   // «Leggi adesso» qui (17/12/2026, Riccardo: «non c'è nella pagina hypervisor la possibilità di fare la lettura»):
   // lo stesso «Aggiorna» della scheda, senza aprirla. L'esito arriva nella pagina quando la lettura finisce.
-  const [stato, setStato] = useState<"fermo" | "in-corso" | "avviata">("fermo");
+  const [stato, setStato] = useState<"fermo" | "in-corso" | "avviata" | "fatta">("fermo");
+  const [fase, setFase] = useState<string | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
   const leggi = async () => {
     setStato("in-corso"); setErrore(null);
@@ -157,7 +158,20 @@ function NonLetto({ h, admin, onLetta }: { h: HypervisorNoto; admin: boolean; on
     const d = r ? await r.json().catch(() => ({})) : {};
     if (!r || !r.ok) { setStato("fermo"); setErrore(d.error ?? "La lettura non è partita"); return; }
     setStato("avviata");
-    for (const s of [15, 45, 90]) setTimeout(onLetta, s * 1000);
+    // Si segue la lettura fino alla fine (17/12/2026: il pulsante diceva «in corso» per sempre, anche a lettura fallita
+    // o interrotta da un riavvio di IPAM). Un avanzamento sparito = IPAM riavviato: si dice, non si aspetta.
+    const id = (d as { id?: string }).id;
+    for (let i = 0; i < 120 && id; i++) {
+      await new Promise((ok) => setTimeout(ok, 3000));
+      const pr = await fetch(`/api/scans/progress/${id}`, { cache: "no-store" }).catch(() => null);
+      if (pr && pr.status === 404) { setStato("fermo"); setErrore("Lettura interrotta: IPAM si è riavviato. Rilanciala."); return; }
+      if (!pr || !pr.ok) continue;
+      const p = (await pr.json().catch(() => ({}))) as { status?: string; phase?: string };
+      if (p.phase) setFase(p.phase);
+      if (p.status === "completed") { setStato("fatta"); onLetta(); return; }
+      if (p.status === "failed") { setStato("fermo"); setErrore(p.phase || "Lettura non riuscita"); return; }
+    }
+    setStato("fermo"); setErrore("Nessun esito dopo 6 minuti: guarda lo storico della scheda.");
   };
   const href = h.hostId !== null ? schedaDi(h.hostId, h.deviceId !== null ? "gestione" : undefined) : `/devices/${h.deviceId}`;
   const [perche, azione] = h.guasto ? [h.guasto, "Apri la scheda ▸"]
@@ -171,8 +185,9 @@ function NonLetto({ h, admin, onLetta }: { h: HypervisorNoto; admin: boolean; on
       <p className="text-[13px]">Riconosciuto come hypervisor, ma <b>le macchine non sono lette</b>: {perche}. <Link href={href} className={COLLEGAMENTO_TESTATA}>{azione}</Link></p>
       {puoLeggere && (
         <div className="mt-1.5 flex flex-wrap items-center gap-2">
-          <button type="button" disabled={stato !== "fermo"} onClick={() => void leggi()} className={scelta(true)}>{stato === "in-corso" ? "Avvio…" : stato === "avviata" ? "Lettura in corso…" : "Leggi adesso"}</button>
-          {stato === "avviata" && <span className="text-[13px]">Le macchine compaiono qui quando la lettura finisce (di solito meno di un minuto).</span>}
+          <button type="button" disabled={stato !== "fermo"} onClick={() => void leggi()} className={scelta(true)}>{stato === "in-corso" ? "Avvio…" : stato === "avviata" ? "Lettura in corso…" : stato === "fatta" ? "Letta" : "Leggi adesso"}</button>
+          {stato === "avviata" && <span className="text-[13px]">{fase ?? "In lettura"}… (di solito meno di un minuto)</span>}
+          {stato === "fatta" && <span className="text-[13px]"><span aria-hidden>✓ </span>Letta{fase ? `: ${fase}` : ""}. Le macchine sono nella pagina.</span>}
           {errore && <span className="text-[13px] font-semibold"><span aria-hidden>✕ </span>{errore}</span>}
         </div>
       )}

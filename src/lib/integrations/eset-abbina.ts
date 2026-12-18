@@ -24,9 +24,9 @@ export function riabbinaEset(db: Database.Database, ora: Date = new Date()): Con
   // Le macchine ferme (dalla versione 2 del contratto, 02/12/2026) non si agganciano da nuove. Un aggancio di quando erano vive
   // però si ricontrolla: se no resta per sempre sul PC che ne ha preso il dock (16/12/2026).
   const macchine = db.prepare(
-    `SELECT uuid, nome, hostname, mac, seriale, COALESCE(ferma, 0) AS ferma FROM eset_macchina WHERE COALESCE(ferma, 0) = 0
+    `SELECT uuid, nome, hostname, mac, seriale, ip_locale AS ip, ultimo_contatto AS sentito, COALESCE(ferma, 0) AS ferma FROM eset_macchina WHERE COALESCE(ferma, 0) = 0
        OR uuid IN (SELECT macchina_uuid FROM eset_abbinamento WHERE a_mano = 0 AND host_id IS NOT NULL)`,
-  ).all() as Array<{ uuid: string; nome: string; hostname: string | null; mac: string; seriale: string | null; ferma: number }>;
+  ).all() as Array<{ uuid: string; nome: string; hostname: string | null; mac: string; seriale: string | null; ip: string | null; sentito: string | null; ferma: number }>;
   const sgancia = db.prepare("DELETE FROM eset_abbinamento WHERE macchina_uuid = ? AND a_mano = 0");
   const conti: ContiAbbinamento = { agganciate: 0, da_abbinare: 0, a_mano: 0, per: {} };
   const quando = ora.toISOString();
@@ -55,7 +55,7 @@ export function riabbinaEset(db: Database.Database, ora: Date = new Date()): Con
       } catch {
         mac = [];
       }
-      const a = aggancia({ nomi: [m.nome, m.hostname], mac, seriale: m.seriale }, indice);
+      const a = aggancia({ nomi: [m.nome, m.hostname], mac, seriale: m.seriale, ip: m.ip, sentito: m.sentito }, indice);
       if (m.ferma && a.host_id === null) sgancia.run(m.uuid);
       else scrivi.run(m.uuid, a.host_id, a.per, quando);
       if (m.ferma) continue;

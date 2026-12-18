@@ -7,7 +7,7 @@ import { assicuraRigheAd } from "@/lib/ad/collegamenti";
 import { recomputeAttributionForDb } from "@/lib/attribution/recompute";
 import { aggancia, indiceComputer, leggiRigheComputer, serialeUtile, stessoComputer, utili, type Aggancio, type RigaComputer } from "@/lib/agenti/aggancio";
 
-interface Riga { agent_id: string; host_id: number | null; name: string | null; uname: string | null; mac: string | null; seriale: string | null; modello: string | null; marca: string | null; sistema: string | null; status: string | null; sentito: string | null }
+interface Riga { agent_id: string; host_id: number | null; name: string | null; uname: string | null; mac: string | null; seriale: string | null; modello: string | null; marca: string | null; sistema: string | null; status: string | null; sentito: string | null; ip: string | null }
 
 /** «Linux |nome |versione…»: il nome che il sistema dà di sé. Le macchine Windows qui hanno solo il nome del sistema. */
 export function nomeDaUname(u: string | null | undefined): string | null {
@@ -18,11 +18,11 @@ export function nomeDaUname(u: string | null | undefined): string | null {
 /** Sola lettura: dove va ogni agente. */
 export function abbinaAgentiWazuh(db: Database.Database, righe: RigaComputer[] = leggiRigheComputer(db)): Array<Riga & { nuovo: Aggancio }> {
   const agenti = db.prepare(
-    `SELECT a.agent_id, a.host_id, a.name, a.hostname AS uname, a.mac, w.board_serial AS seriale, w.board_product AS modello, w.board_vendor AS marca, a.os_name AS sistema, a.status, a.last_keep_alive AS sentito
+    `SELECT a.agent_id, a.host_id, a.name, a.hostname AS uname, a.mac, w.board_serial AS seriale, w.board_product AS modello, w.board_vendor AS marca, a.os_name AS sistema, a.status, a.last_keep_alive AS sentito, a.ip
      FROM wazuh_agent a LEFT JOIN wazuh_hw w ON w.agent_id = a.agent_id`,
   ).all() as Riga[];
   const i = indiceComputer(righe);
-  const out = agenti.map((a) => ({ ...a, nuovo: aggancia({ nomi: [a.name, nomeDaUname(a.uname)], seriale: a.seriale, mac: [a.mac] }, i) }));
+  const out = agenti.map((a) => ({ ...a, nuovo: aggancia({ nomi: [a.name, nomeDaUname(a.uname)], seriale: a.seriale, mac: [a.mac], ip: a.ip, sentito: a.sentito }, i) }));
   // Un computer, un agente: le registrazioni di prima (macchina rinominata o reinstallata) non stanno accanto a quella viva.
   const tiene = new Map<number, string>();
   for (const a of [...out].sort((x, y) => Number(y.status === "active") - Number(x.status === "active") || (y.sentito ?? "").localeCompare(x.sentito ?? ""))) {

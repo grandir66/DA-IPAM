@@ -82,13 +82,14 @@ export const leggiGruppi = (db: Database.Database, c: Copertura, server: Server 
  * Dal server di Wazuh: i gruppi che ha (null = non letti, per esempio senza la policy `group:read`) e la sua versione, per
  * scaricare l'MSI uguale (null = non letta: vale quella fissa nel codice). Un errore qui non ferma niente, ma si scrive.
  */
-export async function infoServer(): Promise<{ esistenti: Set<string> | null; versione: string | null }> {
+export async function infoServer(): Promise<{ esistenti: Set<string> | null; versione: string | null; perche: string | null }> {
   const client = createWazuhClient(getWazuhConfig());
-  if (!client) return { esistenti: null, versione: null };
+  if (!client) return { esistenti: null, versione: null, perche: "Wazuh senza utente API configurato" };
   const [g, v] = await Promise.allSettled([client.listGroups(), client.ping()]);
   if (g.status === "rejected") console.warn("[agenti] gruppi di Wazuh non letti:", g.reason instanceof Error ? g.reason.message : g.reason);
   const api = v.status === "fulfilled" ? (v.value.apiVersion ?? "").replace(/^v/, "") : "";
-  return { esistenti: g.status === "fulfilled" ? new Set(g.value) : null, versione: /^\d+\.\d+\.\d+$/.test(api) ? `${api}-1` : null };
+  const perche = g.status === "rejected" ? (g.reason instanceof Error ? g.reason.message : String(g.reason)).slice(0, 200) : null;
+  return { perche, esistenti: g.status === "fulfilled" ? new Set(g.value) : null, versione: /^\d+\.\d+\.\d+$/.test(api) ? `${api}-1` : null };
 }
 
 /** Gli esiti delle ultime 24 ore, uno per computer: l'ultimo tentativo. */
@@ -147,7 +148,7 @@ const installa: Installa = async (codice, l) => {
   const { gruppi, mancanti } = soloPresenti(l.profilo, info.esistenti);
   // I gruppi che il server non ha si tolgono (con loro l'agente non si registrerebbe) e si scrivono nel registro.
   const nota = dbDi(codice).prepare("INSERT INTO patch_operation_logs (operation_id, ts, stream, line) VALUES (?, ?, 'system', ?)");
-  nota.run(l.operationId, new Date().toISOString(), `GRUPPI_WAZUH=${gruppi}${mancanti.length > 0 ? ` (sul server mancano: ${mancanti.join(", ")})` : ""}`);
+  nota.run(l.operationId, new Date().toISOString(), `GRUPPI_WAZUH=${gruppi}${mancanti.length > 0 ? ` (sul server mancano: ${mancanti.join(", ")})` : ""}${info.esistenti ? "" : ` (gruppi non verificati: ${info.perche ?? "elenco non letto"})`}`);
   const opz = { tenantCode: codice, hostId: l.hostId, userId: l.userId, operationId: l.operationId, soloVerificate: true, limiteMs: LIMITE_MS };
   if (l.via === "WinRM") await executeWazuhInstall({ ...opz, managerHost: server.nome, gruppi, ...(info.versione ? { msiUrl: `https://packages.wazuh.com/4.x/windows/wazuh-agent-${info.versione}.msi` } : {}) });
   else await executeSshInstall({ ...opz, packageId: PACCHETTO, script: buildWazuhAgentScript(l.mac ? "macos" : "linux", server.nome, server.ip ?? undefined, { gruppi }) + registraColNome(l.mac ? "macos" : "linux", l.nome) });
@@ -169,15 +170,18 @@ export async function lavora(codice: string, deps: { installa?: Installa; senti?
     await withTenant(codice, async () => {
       const db = getTenantDb(codice);
       const prossima = db.prepare("SELECT id, host_id, user_id FROM patch_operations WHERE package_id = ? AND action = 'install' AND status = 'queued' ORDER BY id LIMIT 1");
+      // Una volta per giro, e solo per Wazuh: Sysmon non ha gruppi.
+      const profiloDi = pacchetto === PACCHETTO ? profiloDb(db) : null;
       for (let o = prossima.get(pacchetto) as { id: number; host_id: number; user_id: number } | undefined; o; o = prossima.get(pacchetto) as typeof o) {
         try {
           const x = leggiCopertura(db, Date.now()).computer.find((y) => y.hostId === o!.host_id);
           if (!x?.famiglia) throw new Error("il computer ha cambiato indirizzo: riapri la finestra");
-          const profilo = scelte.get(o.id) ?? profiloDb(db)(x);
-          scelte.delete(o.id);
+          const profilo = scelte.get(o.id) ?? profiloDi?.(x) ?? null;
           await (deps.installa ?? installa)(codice, { operationId: o.id, hostId: o.host_id, userId: o.user_id, via: viaDi(x.famiglia), mac: x.famiglia === "macos", nome: x.nome, profilo });
         } catch (e) {
           db.prepare("UPDATE patch_operations SET error_message = ? WHERE id = ?").run((e instanceof Error ? e.message : String(e)).slice(0, 2000), o.id);
+        } finally {
+          scelte.delete(o.id);
         }
         // Qualunque cosa sia successa la riga non può restare in coda: girerebbe per sempre.
         const r = db.prepare("UPDATE patch_operations SET status = 'failed', started_at = COALESCE(started_at, ?), finished_at = ? WHERE id = ? AND status IN ('queued', 'running')");

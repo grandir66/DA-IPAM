@@ -84,3 +84,13 @@ export function soloPresenti(p: Profilo, esistenti: ReadonlySet<string> | null):
   const ci = tutti.filter((g) => esistenti.has(g));
   return { gruppi: ci.length > 0 ? ci.join(",") : "default", mancanti: tutti.filter((g) => !esistenti.has(g)) };
 }
+
+/**
+ * Il profilo con cui parte una macchina: quello scelto nella finestra, altrimenti il proposto. Una scelta di un altro
+ * sistema (un `server-linux` su un Windows) si rifiuta: l'MSI finirebbe nel gruppo sbagliato (revisione del 18/12/2026).
+ */
+export function profiloPerMacchina(chiesto: unknown, famiglia: Famiglia, proposto: Profilo | null): Profilo | null | "altro_sistema" {
+  const scelto = chiesto === undefined || chiesto === null ? null : profiloDa(chiesto);
+  if (scelto && famigliaDi(scelto.base) !== famiglia) return "altro_sistema";
+  return scelto ?? proposto;
+}

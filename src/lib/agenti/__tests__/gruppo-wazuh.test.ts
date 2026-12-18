@@ -4,7 +4,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { gruppiDi, gruppoWazuhPer, profiloDa, soloPresenti, type Profilo, type Segnali } from "../gruppo-wazuh";
+import { gruppiDi, gruppoWazuhPer, profiloDa, profiloPerMacchina, soloPresenti, type Profilo, type Segnali } from "../gruppo-wazuh";
 import { buildWazuhAgentScript, buildWazuhGpoScript, righeIntune } from "@/lib/integrations/wazuh-agent-script";
 import { buildWazuhInstallScript } from "@/lib/patch/ps-scripts";
 
@@ -64,4 +64,12 @@ test("gli script portano i gruppi; niente segreti; gruppi strani rifiutati", () 
   assert.match(i.disinstalla, /msiexec \/x "wazuh-agent-4\.14\.2-1\.msi" \/qn/);
   assert.match(i.rilevamento, /WazuhSvc/);
   for (const t of [gpo, i.installa]) assert.doesNotMatch(t, /PASSWORD|authd\.pass/);
+});
+
+test("revisione: profilo di un altro sistema rifiutato; Intune col file di rilevamento", () => {
+  assert.equal(profiloPerMacchina({ base: "server-linux" }, "windows", { base: "pc-windows", ruoli: [] }), "altro_sistema");
+  assert.deepEqual(profiloPerMacchina({ base: "notebook-windows" }, "windows", null), { base: "notebook-windows", ruoli: [] });
+  assert.deepEqual(profiloPerMacchina(undefined, "linux", { base: "server-linux", ruoli: [] }), { base: "server-linux", ruoli: [] });
+  assert.equal(profiloPerMacchina(undefined, "windows", null), null);
+  assert.equal(righeIntune("srv-wazuh.esempio.lan", "pc-windows").fileRilevamento, "C:\\Program Files (x86)\\ossec-agent\\wazuh-agent.exe");
 });

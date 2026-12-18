@@ -5,7 +5,7 @@ import { NO_STORE } from "@/lib/controllers/route-helpers";
 import { getTenantDb } from "@/lib/db-tenant";
 import { patchModuleGuard, userIdFromSession } from "@/lib/patch/route-guard";
 import { accoda, infoServer, lavora, leggiEsiti, leggiGruppi, serverWazuh } from "@/lib/agenti/installa-wazuh-coda";
-import { profiloDa, type Profilo } from "@/lib/agenti/gruppo-wazuh";
+import { profiloPerMacchina, type Profilo } from "@/lib/agenti/gruppo-wazuh";
 import { leggiCopertura } from "@/lib/agenti/lettura";
 
 export const dynamic = "force-dynamic";
@@ -56,11 +56,14 @@ export async function POST(req: Request) {
       const chiesti = corpo?.profili && typeof corpo.profili === "object" ? (corpo.profili as Record<string, unknown>) : {};
       const profili = new Map<number, Profilo>();
       const senza: string[] = [];
+      const sbagliati: string[] = [];
       for (const p of q.gruppi.pronti.filter((x) => hostIds.includes(x.hostId))) {
-        const scelto = profiloDa(chiesti[String(p.hostId)]) ?? p.profilo;
-        if (scelto) profili.set(p.hostId, scelto);
+        const scelto = profiloPerMacchina(chiesti[String(p.hostId)], p.famiglia, p.profilo);
+        if (scelto === "altro_sistema") sbagliati.push(p.nome);
+        else if (scelto) profili.set(p.hostId, scelto);
         else senza.push(p.nome);
       }
+      if (sbagliati.length > 0) return NextResponse.json({ error: `Gruppo di un altro sistema per: ${sbagliati.join(", ")}` }, { status: 400 });
       if (senza.length > 0) return NextResponse.json({ error: `Scegli il gruppo di Wazuh per: ${senza.join(", ")}` }, { status: 400 });
       const n = accoda(q.db, q.gruppi, hostIds, userId, undefined, profili);
       if (n === 0) return NextResponse.json({ error: "Nessuno dei computer scelti si può fare adesso: riapri la finestra" }, { status: 409 });

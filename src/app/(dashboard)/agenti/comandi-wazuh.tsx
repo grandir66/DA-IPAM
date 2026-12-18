@@ -16,7 +16,7 @@ import { comandoDaIncollare } from "@/lib/integrations/wazuh-agent-script";
 
 const CASELLA = "size-[18px] accent-[#0D2537] dark:accent-sky-300";
 type Forma = "script" | "gpo";
-interface Intune { msi: string; installa: string; disinstalla: string; rilevamento: string; cartella: string; gruppi: string; versioneDelServer: boolean }
+interface Intune { msi: string; installa: string; disinstalla: string; rilevamento: string; fileRilevamento: string; gruppi: string; versioneDelServer: boolean }
 
 async function chiedi(profilo: Profilo, forma: Forma | "intune"): Promise<Response> {
   const r = await fetch("/api/integrations/wazuh/agent-script", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ platform: famigliaDi(profilo.base), profilo, forma }) });
@@ -106,7 +106,7 @@ export function ComandiWazuh() {
                   {!intune.versioneDelServer && " La versione del server non è stata letta: è quella fissa di IPAM, deve essere uguale o più vecchia del server."}</p>
                 <Riga titolo="Installa" testo={intune.installa} />
                 <Riga titolo="Disinstalla" testo={intune.disinstalla} />
-                <Riga titolo="Rilevamento: file" testo={intune.cartella} />
+                <Riga titolo="Rilevamento: file esiste" testo={intune.fileRilevamento} />
                 <Riga titolo="Rilevamento: script" testo={intune.rilevamento} />
                 <p className="mt-2 text-[13px] text-muted-foreground">Regola di rilevamento: «Il file o la cartella esiste» sul file qui sopra, oppure lo script PowerShell, che controlla il servizio WazuhSvc. Installazione nel contesto «Sistema».</p>
               </div>

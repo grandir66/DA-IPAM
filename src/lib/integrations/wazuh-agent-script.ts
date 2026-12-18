@@ -218,7 +218,7 @@ ${corpo}`;
  * Le righe per un'app Win32 di Intune, col file `wazuh-agent-<versione>.msi` dentro il pacchetto `.intunewin` (18/12/2026).
  * Niente password di registrazione: il server non la usa.
  */
-export function righeIntune(managerHost: string, gruppi: string, versione?: string | null): { msi: string; installa: string; disinstalla: string; rilevamento: string; cartella: string } {
+export function righeIntune(managerHost: string, gruppi: string, versione?: string | null): { msi: string; installa: string; disinstalla: string; rilevamento: string; fileRilevamento: string } {
   const o = controllaOpzioni({ gruppi, versione });
   const mgr = managerHost.trim();
   if (!SAFE_MANAGER_RE.test(mgr)) throw new Error(`Manager Wazuh non valido: ${managerHost}`);
@@ -228,6 +228,6 @@ export function righeIntune(managerHost: string, gruppi: string, versione?: stri
     installa: `msiexec /i "${msi}" /qn WAZUH_MANAGER="${mgr}" WAZUH_AGENT_GROUP="${o.gruppi}"`,
     disinstalla: `msiexec /x "${msi}" /qn`,
     rilevamento: `if (Get-Service WazuhSvc -ErrorAction SilentlyContinue) { Write-Output "Wazuh installato"; exit 0 } else { exit 1 }`,
-    cartella: "C:\\Program Files (x86)\\ossec-agent\\wazuh-agent.exe",
+    fileRilevamento: "C:\\Program Files (x86)\\ossec-agent\\wazuh-agent.exe",
   };
 }

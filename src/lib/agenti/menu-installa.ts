@@ -11,7 +11,7 @@ type Famiglia = "windows" | "linux" | "macos";
 
 /** Come si installa: la rotta e il corpo, oppure perché non si può da qui. */
 export type Voce =
-  | { si: true; via: "winrm" | "ssh"; url: string; corpo: Record<string, unknown>; coda?: boolean }
+  | { si: true; via: "winrm" | "ssh"; url: string; corpo: Record<string, unknown>; coda?: boolean; serveAccesso?: "windows" | "ssh" }
   | { si: false; motivo: string };
 
 const WINDOWS: Partial<Record<IdAgente, { url: string; coda?: boolean }>> = {
@@ -30,13 +30,14 @@ export function vocePer(agente: IdAgente, famiglia: Famiglia | null, hostId: num
   if (famiglia === "windows") {
     const w = WINDOWS[agente];
     if (!w) return { si: false, motivo: "IPAM non sa installarlo su Windows" };
-    if (!accesso.winrm) return { si: false, motivo: "manca un accesso Windows verificato su questo computer" };
-    return { si: true, via: "winrm", url: w.url, corpo: w.coda ? { hostIds: [hostId] } : { hostId }, coda: w.coda };
+    // Senza accesso verificato il menu chiede la credenziale, la prova e poi installa (Riccardo, 18/12/2026).
+    // Sysmon passa dalla sua coda, che sceglie da sé chi è pronto: lì la credenziale va prima verificata a parte.
+    if (!accesso.winrm && w.coda) return { si: false, motivo: "manca un accesso Windows verificato su questo computer" };
+    return { si: true, via: "winrm", url: w.url, corpo: w.coda ? { hostIds: [hostId] } : { hostId }, coda: w.coda, ...(accesso.winrm ? {} : { serveAccesso: "windows" as const }) };
   }
   const s = SSH[agente];
   if (!s) return { si: false, motivo: `IPAM non sa installarlo su ${famiglia === "macos" ? "macOS" : "Linux"}` };
-  if (!accesso.ssh) return { si: false, motivo: "manca un accesso SSH verificato su questo computer" };
-  return { si: true, via: "ssh", url: "/api/patch/install-linux-ssh", corpo: { hostId, agent: s, platform: famiglia } };
+  return { si: true, via: "ssh", url: "/api/patch/install-linux-ssh", corpo: { hostId, agent: s, platform: famiglia }, ...(accesso.ssh ? {} : { serveAccesso: "ssh" as const }) };
 }
 
 /** Computer con una credenziale verificata: WinRM (stessa regola della colonna «Accesso») e SSH. */

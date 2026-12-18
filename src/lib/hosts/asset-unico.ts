@@ -22,6 +22,9 @@ import { macPrivato } from "./cambio-inquilino";
 import { dbCorrente } from "./db-corrente";
 import { macOggetto, nomiPropri } from "./identita-computer";
 import { archiviaHost } from "./pulizia-archivio";
+import { creaHostDaAgenti, type Esito as EsitoAgenti } from "./da-agenti";
+import { ricollegaAgentiWazuh } from "@/lib/integrations/wazuh-aggancio";
+import { riabbinaEset } from "@/lib/integrations/eset-abbina";
 
 /** Di quanto la riga di adesso dev'essere stata vista dopo: un portatile passa dal cavo al Wi-Fi nello stesso giorno. */
 export const ORE_DI_STACCO = 24;
@@ -170,16 +173,19 @@ export function passaAllaRigaNuova(db: Database.Database, p: Pick<Passaggio, "da
   db.prepare(`UPDATE hosts SET classification = ${dai("classification")}, classification_manual = 1 WHERE id = @a AND COALESCE(classification_manual, 0) = 0 AND ${dai("classification_manual")} = 1`).run({ da: p.da, a: p.a });
 }
 
-export interface EsitoAsset { passati: Passaggio[]; fermi: PianoAsset["fermi"]; rinviati: number; copie: number }
+export interface EsitoAsset { passati: Passaggio[]; fermi: PianoAsset["fermi"]; rinviati: number; copie: number; daAgenti: EsitoAgenti[] }
 
 /** Il giro sul cliente del contesto. `null` = la pulizia è spenta: non si tocca niente. */
 export function giroAsset(da = "job"): EsitoAsset | null {
   const db = dbCorrente();
   if (!db.prepare("SELECT 1 FROM scheduled_jobs WHERE job_type = 'pulizia_host' AND enabled = 1").get()) return null;
+  // Prima gli agenti senza host (18/12): nascono qui, si agganciano, e il giro sotto li fonde con la scansione.
+  const daAgenti = creaHostDaAgenti(db);
+  if (daAgenti.some((x) => x.crea)) { ricollegaAgentiWazuh(db); riabbinaEset(db); }
   recomputeMultihomedLinks();
   const tenant = getCurrentTenantCode();
   const { passaggi, fermi } = pianoAsset(db);
-  const esito: EsitoAsset = { passati: [], fermi, rinviati: 0, copie: 0 };
+  const esito: EsitoAsset = { passati: [], fermi, rinviati: 0, copie: 0, daAgenti };
   // L'archivio vuole una riga spenta: «unknown» qui è un indirizzo mai provato, di una macchina vista altrove dopo.
   const spegni = db.prepare("UPDATE hosts SET status = 'offline' WHERE id = ? AND status = 'unknown'");
   const rete = db.prepare("SELECT network_id FROM hosts WHERE id = ?").pluck();
@@ -218,7 +224,8 @@ export async function giroAssetTutti(): Promise<void> {
         }
         return esito;
       });
-      if (g && g.passati.length + g.copie + g.rinviati > 0) console.info(`[asset] cliente ${code}: ${g.passati.length} macchine su un nuovo indirizzo, ${g.copie} copie di indirizzi già archiviati, ${g.rinviati} rinviate`);
+      const nati = g?.daAgenti.filter((x) => x.crea).length ?? 0;
+      if (g && g.passati.length + g.copie + g.rinviati + nati > 0) console.info(`[asset] cliente ${code}: ${g.passati.length} macchine su un nuovo indirizzo, ${g.copie} copie di indirizzi già archiviati, ${g.rinviati} rinviate, ${nati} nate dagli agenti`);
     } catch (e) {
       console.error(`[asset] cliente ${code}:`, e instanceof Error ? e.message : "errore");
     }

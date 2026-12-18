@@ -4726,3 +4726,7 @@ Riccardo, 08/12: «1 ok» alla proposta 1 (riscaldare prima di servire). La 2 (r
 
 ## 2026-12-17 — ESET dal menu di Agenti
 - [ ] Riccardo: «poter installare anche ESET, ma prenderlo dalla console». ESET Connect crea installatori solo per Windows e macOS (`POST /v1/installers`, link valido sei mesi); per Linux l'API non lo prevede. Passa da DA-Link (che ha le credenziali ESET Connect): serve la scrittura sull'utente API e una rotta che dia a IPAM il link. Rimando in DA-Link/TASKS.md.
+
+## 2026-12-18 — Agenti senza apparato
+- [x] Host che nascono dagli agenti Wazuh/ESET (30 giorni, solo reti note), nel giro di `asset-unico.ts`. Prova sulla copia del DB dell'hub: 1 nasce, 6 fuori dalle reti, 10 fermi.
+- [ ] Riccardo, 18/12: gli agenti fuori dalle reti note (es. .99, .230, .6) non hanno un posto in IPAM: mostrarli in «Agenti» come elenco, IPAM non crea reti da solo.

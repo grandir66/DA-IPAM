@@ -16,6 +16,7 @@ import { leggiGruppi, serverWazuh } from "@/lib/agenti/installa-wazuh-coda";
 import type { Gruppi } from "@/lib/agenti/installa-wazuh";
 import { InstallaSysmon } from "./installa-sysmon";
 import { MenuCella } from "./menu-cella";
+import { leggiCandidati, pianoDaAgenti, type Esito as EsitoAgente, type Rete } from "@/lib/hosts/da-agenti";
 import { leggiAccessi, ultimeOperazioni, vocePer, type UltimaOperazione } from "@/lib/agenti/menu-installa";
 import { InstallaWazuh } from "./installa-wazuh";
 import { Testata } from "./testata";
@@ -67,13 +68,17 @@ export default async function AgentiPage({ searchParams }: { searchParams: Promi
   let sysmonPronti = new Set<number>();
   let accessi = { winrm: new Set<number>(), ssh: new Set<number>() };
   let ultime = new Map<string, UltimaOperazione>();
+  let perche = new Map<string, EsitoAgente>();
   try {
     const codice = await getServerTenantCode();
     const server = await serverWazuh();
-    [c, utenti, g, sysmonPronti, accessi, ultime] = withTenant(codice, () => {
+    [c, utenti, g, sysmonPronti, accessi, ultime, perche] = withTenant(codice, () => {
       const db = getTenantDb(codice);
+      // Perché un agente non ha un computer (18/12): stessa regola del giro che li fa nascere.
+      const reti = db.prepare("SELECT id, cidr FROM networks").all() as Rete[];
+      const esiti = new Map(pianoDaAgenti(leggiCandidati(db), reti, new Set(), new Set(), adesso).map((x) => [`${x.candidato.fonte}:${(x.candidato.nome ?? "").toLowerCase()}`, x]));
       const letta = leggiCopertura(db, adesso);
-      return [letta, leggiUtenti(db), server ? leggiGruppi(db, letta, server, adesso) : null, new Set(leggiGruppiSysmon(db, letta, adesso).pronti.map((p) => p.hostId)), leggiAccessi(db), ultimeOperazioni(db)] as const;
+      return [letta, leggiUtenti(db), server ? leggiGruppi(db, letta, server, adesso) : null, new Set(leggiGruppiSysmon(db, letta, adesso).pronti.map((p) => p.hostId)), leggiAccessi(db), ultimeOperazioni(db), esiti] as const;
     });
   } catch (e) {
     console.error("[agenti] non letti:", e);
@@ -162,14 +167,16 @@ export default async function AgentiPage({ searchParams }: { searchParams: Promi
 
       {c.orfani.length > 0 && (
         <Pannello titolo="Agenti senza un computer in IPAM" conteggio={c.orfani.length}
-          sottotitolo="L'agente c'è, ma nessun computer di IPAM ha quel nome o quel MAC: macchine spente da tempo, fuori dalle reti scansionate, o con un altro nome.">
+          sottotitolo="L'agente c'è, ma IPAM non ha il computer. Prima quelli su reti che IPAM non conosce: per vederli in IPAM va aggiunta la rete in Subnet. Chi è sentito da 30 giorni in una rete nota nasce da solo ogni mezz'ora.">
           <Table fissa>
-            <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>Agente</TableHead><TableHead>Sistema</TableHead><TableHead>Ultimo contatto</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Nome</TableHead><TableHead>Agente</TableHead><TableHead>Indirizzo</TableHead><TableHead>Perché manca</TableHead><TableHead>Sistema</TableHead><TableHead>Ultimo contatto</TableHead></TableRow></TableHeader>
             <TableBody>
-              {c.orfani.map((o, i) => (
+              {[...c.orfani].map((o) => ({ o, e: perche.get(`${o.agente}:${(o.nome ?? "").toLowerCase()}`) })).sort((x, y) => Number(y.e?.crea === false && y.e.perche === "fuori dalle reti") - Number(x.e?.crea === false && x.e.perche === "fuori dalle reti") || (y.o.visto ?? "").localeCompare(x.o.visto ?? "")).map(({ o, e }, i) => (
                 <TableRow key={`${o.agente}:${o.nome}:${i}`}>
                   <TableCell className="font-semibold">{o.nome ?? "—"}</TableCell>
                   <TableCell className="text-[13px]">{AGENTI.find((a) => a.id === o.agente)?.nome}</TableCell>
+                  <TableCell className="font-mono text-[13px]">{e?.candidato.ip ?? "—"}</TableCell>
+                  <TableCell className="text-[13px]">{!e ? "—" : e.crea ? "nasce al prossimo giro" : e.perche === "fuori dalle reti" ? "rete non presente in IPAM" : e.perche === "fermo" ? "fermo da più di 30 giorni" : e.perche}</TableCell>
                   <TableCell className="text-[13px]">{nomeSistema(o.sistema) ?? "—"}</TableCell>
                   <TableCell className="text-[13px]">{quando(o.visto, adesso)}</TableCell>
                 </TableRow>

@@ -1,6 +1,12 @@
 # TASKS — DA-IPAM
 
 
+
+## 2026-12-18 — Agenti Wazuh: gruppo per tipologia e installazione facile (proposta, da approvare)
+
+Riccardo (18/12): gruppo scelto da solo dal tipo di dispositivo, comando unico per gruppo, pacchetto per GPO/Intune, spostamento in blocco degli agenti già installati (oggi tutti in `default`, `wazuh-agent-script.ts`). I profili dei gruppi li fa DA-Wazuh: vedi `DA-Wazuh/TASKS.md`, stessa data.
+- [ ] Piano approvato da Riccardo
+
 ## 2026-12-16 — Un asset, una riga; agente Wazuh da IPAM
 
 Riccardo: «un asset deve rimanere tale»; «dovremmo valutare come installare l'agent di Wazuh dalla config del sistema, nelle macchine che non lo hanno».

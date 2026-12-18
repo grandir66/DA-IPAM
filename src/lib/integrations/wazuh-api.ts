@@ -361,6 +361,12 @@ export class WazuhClient {
     return all.filter((a) => a.id !== "000");
   }
 
+  /** I nomi dei gruppi del server (GET /groups): serve la policy `group:read`. */
+  async listGroups(): Promise<string[]> {
+    const all = await this.getPaged<{ name?: string }>("/groups");
+    return all.map((g) => g.name ?? "").filter((n) => n.length > 0);
+  }
+
   async getHardware(agentId: string): Promise<WazuhSyscollectorHw | null> {
     try {
       const res = await this.getJson<WazuhPagedResponse<WazuhSyscollectorHw>>(`/syscollector/${agentId}/hardware`);

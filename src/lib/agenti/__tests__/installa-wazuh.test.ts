@@ -53,7 +53,9 @@ test("i gruppi, la coda e gli esiti su un database vero", async () => {
     const ora = Date.now();
     const g = leggiGruppi(db, leggiCopertura(db, ora), SERVER, ora);
     assert.deepEqual(g.pronti.map((p) => [p.nome, p.via, p.lontano]), [["pc-uno", "WinRM", false], ["srv-due", "SSH", true]]);
-    assert.deepEqual(g.comandi, [{ famiglia: "linux", nomi: ["srv-quattro"] }, { famiglia: "windows", nomi: ["pc-tre"] }]);
+    assert.deepEqual(g.comandi, [{ famiglia: "linux", profilo: { base: "server-linux", ruoli: [] }, nomi: ["srv-quattro"] }, { famiglia: "windows", profilo: { base: "pc-windows", ruoli: [] }, nomi: ["pc-tre"] }]);
+    // Gruppo proposto per tipologia (18/12/2026).
+    assert.deepEqual(g.pronti.map((p) => p.profilo?.base), ["pc-windows", "server-linux"]);
     assert.deepEqual(g.esclusi.map((e) => e.hostId), [9]);
 
     assert.equal(accoda(db, g, [1, 2, 2, 3, 9, 999], 1), 2, "solo i pronti, una volta");

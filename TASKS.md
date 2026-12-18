@@ -2,10 +2,17 @@
 
 
 
-## 2026-12-18 — Agenti Wazuh: gruppo per tipologia e installazione facile (proposta, da approvare)
+## 2026-12-18 — Agenti Wazuh: gruppo per tipologia e installazione facile
 
-Riccardo (18/12): gruppo scelto da solo dal tipo di dispositivo, comando unico per gruppo, pacchetto per GPO/Intune, spostamento in blocco degli agenti già installati (oggi tutti in `default`, `wazuh-agent-script.ts`). I profili dei gruppi li fa DA-Wazuh: vedi `DA-Wazuh/TASKS.md`, stessa data.
-- [ ] Piano approvato da Riccardo
+Riccardo (18/12): gruppo scelto da solo dal tipo di dispositivo, comando unico per gruppo, pacchetto per GPO/Intune, spostamento in blocco degli agenti già installati (oggi tutti in `default`, `wazuh-agent-script.ts`). I profili dei gruppi li fa DA-Wazuh: vedi `DA-Wazuh/TASKS.md`, stessa data. Ramo `gruppi-agenti`.
+- [x] Piano approvato da Riccardo (18/12)
+- [x] `gruppoWazuhPer` in `agenti/gruppo-wazuh.ts`, letto dal DB in `profiloDb` (classe, `host_funzioni`, OU «Domain Controllers»). Prove in `agenti/__tests__/gruppo-wazuh.test.ts`, viste fallire prima.
+- [x] Installazione da remoto (WinRM e SSH) e comandi da incollare col gruppo; scelta del gruppo nella finestra «Installa Wazuh».
+- [x] «Comandi per gruppo…»: comando per profilo, script di avvio GPO, righe Intune.
+- [x] Gruppi che il server non ha: tolti all'installazione e detti nella finestra (`listGroups`, serve la policy `group:read` all'utente API di IPAM).
+- [ ] Mai provato su una macchina vera né col server vero: lettura di `GET /groups` con l'utente di IPAM, MSI della versione del server, registrazione con più gruppi.
+- [ ] Scheda agente: gruppo attuale e proposto in sola lettura (punto 5) non fatto: `wazuh_agent` non salva il gruppo, va aggiunto alla sincronizzazione.
+- [ ] Linux: per ora tutti in `server-linux` (non c'è un gruppo per i desktop Linux), nessun ruolo; macOS: pkg ancora alla versione fissa 4.14.5-1.
 
 ## 2026-12-16 — Un asset, una riga; agente Wazuh da IPAM
 

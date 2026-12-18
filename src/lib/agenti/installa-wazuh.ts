@@ -7,12 +7,15 @@
 import { ms, nelPeriodo, type Computer, type Famiglia } from "./copertura";
 import { GIORNI_LONTANO, MINUTI_ATTESA } from "./installa-wazuh-soglie";
 import { nomeCorto } from "@/lib/integrations/eset-abbina";
+import { gruppiDi, type Profilo } from "./gruppo-wazuh";
 
 export type Via = "WinRM" | "SSH";
-export interface Pronto { hostId: number; nome: string; ip: string; sistema: string | null; via: Via; visto: string | null; lontano: boolean }
+/** `profilo`: il gruppo di Wazuh proposto (18/12/2026); null = non si capisce, lo sceglie chi installa. */
+export interface Pronto { hostId: number; nome: string; ip: string; sistema: string | null; famiglia: Famiglia; via: Via; visto: string | null; lontano: boolean; profilo: Profilo | null }
 export interface Gruppi {
   pronti: Pronto[];
-  comandi: Array<{ famiglia: Famiglia; nomi: string[] }>;
+  /** Un comando per sistema e gruppo: macchine dello stesso profilo, stessa riga. */
+  comandi: Array<{ famiglia: Famiglia; profilo: Profilo | null; nomi: string[] }>;
   esclusi: Array<{ hostId: number; nome: string; motivo: string }>;
 }
 export interface Server { nome: string; ip: string | null }
@@ -21,22 +24,31 @@ const GIORNO = 86_400_000;
 export const viaDi = (f: Famiglia): Via => (f === "windows" ? "WinRM" : "SSH");
 
 /** Gli stessi computer del riquadro «Senza Wazuh», divisi in tre. La somma torna sempre. */
-export function dividi(computer: readonly Computer[], server: Server | null, verificata: (hostId: number, via: Via) => boolean, adesso: number): Gruppi {
+export function dividi(computer: readonly Computer[], server: Server | null, verificata: (hostId: number, via: Via) => boolean, adesso: number, profiloDi: (x: Computer) => Profilo | null = () => null): Gruppi {
   const out: Gruppi = { pronti: [], comandi: [], esclusi: [] };
-  const per = new Map<Famiglia, string[]>();
+  const per = new Map<string, { famiglia: Famiglia; profilo: Profilo | null; nomi: string[] }>();
   for (const x of nelPeriodo(computer, false, adesso)) {
     if (x.agenti.wazuh?.stato !== "manca" || !x.famiglia) continue;
     const eIlServer = server !== null && ([x.ip, ...x.altriIp].includes(server.ip ?? server.nome) || nomeCorto(x.nome) === nomeCorto(server.nome));
     if (eIlServer) { out.esclusi.push({ hostId: x.hostId, nome: x.nome, motivo: "è il server di Wazuh" }); continue; }
     const via = viaDi(x.famiglia);
+    const profilo = profiloDi(x);
     // Solo l'indirizzo di adesso: su uno vecchio potrebbe rispondere un'altra macchina.
     if (verificata(x.hostId, via)) {
       const t = ms(x.visto);
-      out.pronti.push({ hostId: x.hostId, nome: x.nome, ip: x.ip, sistema: x.sistema, via, visto: x.visto, lontano: t === null || adesso - t > GIORNI_LONTANO * GIORNO });
-    } else per.set(x.famiglia, [...(per.get(x.famiglia) ?? []), x.nome]);
+      out.pronti.push({ hostId: x.hostId, nome: x.nome, ip: x.ip, sistema: x.sistema, famiglia: x.famiglia, via, visto: x.visto, lontano: t === null || adesso - t > GIORNI_LONTANO * GIORNO, profilo });
+    } else {
+      const chiave = `${x.famiglia}:${profilo ? gruppiDi(profilo) : ""}`;
+      const c = per.get(chiave) ?? { famiglia: x.famiglia, profilo, nomi: [] };
+      c.nomi.push(x.nome);
+      per.set(chiave, c);
+    }
   }
   out.pronti.sort((a, b) => Number(a.lontano) - Number(b.lontano) || a.nome.localeCompare(b.nome, "it"));
-  out.comandi = (["linux", "windows", "macos"] as const).filter((f) => per.has(f)).map((f) => ({ famiglia: f, nomi: per.get(f)!.sort((a, b) => a.localeCompare(b, "it")) }));
+  const ordine = ["linux", "windows", "macos"];
+  out.comandi = [...per.values()]
+    .map((c) => ({ ...c, nomi: c.nomi.sort((a, b) => a.localeCompare(b, "it")) }))
+    .sort((a, b) => ordine.indexOf(a.famiglia) - ordine.indexOf(b.famiglia) || (a.profilo ? gruppiDi(a.profilo) : "~").localeCompare(b.profilo ? gruppiDi(b.profilo) : "~"));
   return out;
 }
 

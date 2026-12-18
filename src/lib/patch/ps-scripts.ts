@@ -262,8 +262,13 @@ export function buildWazuhInstallScript(
   opId: number,
   managerHost: string,
   msiUrl: string = DEFAULT_WAZUH_AGENT_MSI,
+  gruppi = "default",
 ): string {
   assertSafeManagerHost(managerHost);
+  // Gruppi per tipologia (18/12/2026): solo nomi separati da virgola, finiscono fra apici nello script.
+  if (!/^[A-Za-z0-9._-]{1,64}(,[A-Za-z0-9._-]{1,64}){0,15}$/.test(gruppi)) {
+    throw new Error(`[patch/ps-scripts] gruppi Wazuh non validi: ${gruppi}`);
+  }
   if (!/^https:\/\/packages\.wazuh\.com\/[\w./-]+\.msi$/.test(msiUrl)) {
     throw new Error(`[patch/ps-scripts] URL MSI Wazuh non valido: ${msiUrl}`);
   }
@@ -325,7 +330,8 @@ if (-not (Test-Path $msi)) {
 }
 # Install con WAZUH_MANAGER hardcoded (validato lato server)
 'INSTALLING_MSI' | Tee-Object -FilePath $logPath -Append
-$proc = Start-Process msiexec.exe -Wait -PassThru -ArgumentList ('/i', $msi, '/qn', 'WAZUH_MANAGER=${managerHost}', 'WAZUH_AGENT_GROUP=default')
+$proc = Start-Process msiexec.exe -Wait -PassThru -ArgumentList ('/i', $msi, '/qn', 'WAZUH_MANAGER=${managerHost}', 'WAZUH_AGENT_GROUP=${gruppi}')
+"WAZUH_AGENT_GROUP=${gruppi}" | Tee-Object -FilePath $logPath -Append
 $installExit = $proc.ExitCode
 "MSI_EXIT=$installExit" | Tee-Object -FilePath $logPath -Append
 if ($installExit -ne 0) {

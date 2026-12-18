@@ -10,9 +10,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { Esito, Gruppi } from "@/lib/agenti/installa-wazuh";
 import { MINUTI_ATTESA } from "@/lib/agenti/installa-wazuh-soglie";
 import { parseDbDate } from "@/lib/db-date";
-import { comandoDaIncollare } from "@/lib/integrations/wazuh-agent-script";
+import { gruppiDi, nomeBase, type Profilo } from "@/lib/agenti/gruppo-wazuh";
+import { SceltaGruppo, comandoPer } from "./comandi-wazuh";
 
-type Quadro = Gruppi & { server: string | null; esiti: Esito[] };
+type Quadro = Gruppi & { server: string | null; esiti: Esito[]; gruppiServer: string[] | null; versione: string | null };
 const NOMI = { linux: "Linux", windows: "Windows", macos: "macOS" } as const;
 export const APERTI = new Set<Esito["stato"]>(["attesa", "in_corso", "da_sentire"]);
 
@@ -56,6 +57,8 @@ export function InstallaWazuh() {
   const [avvio, setAvvio] = useState(false);
   const [tutti, setTutti] = useState<string | null>(null);
   const [registro, setRegistro] = useState<{ nome: string; righe: string[] } | null>(null);
+  // Il gruppo di Wazuh di ogni macchina (18/12/2026): proposto da IPAM, si cambia qui prima di installare.
+  const [profili, setProfili] = useState<Record<string, Profilo | null>>({});
   const cambiato = useRef(false);
 
   const leggi = useCallback(async (prima: boolean) => {
@@ -65,6 +68,7 @@ export function InstallaWazuh() {
       setErrore(null);
       if (prima) {
         setScelti(new Set(n.pronti.filter((p) => !p.lontano).map((p) => p.hostId)));
+        setProfili(Object.fromEntries([...n.pronti.map((p) => [String(p.hostId), p.profilo]), ...n.comandi.map((c, i) => [`c${i}`, c.profilo])]));
         setVista(n.esiti.some((e) => APERTI.has(e.stato)) ? "esiti" : "scelta");
       }
     } catch (e) {
@@ -85,7 +89,7 @@ export function InstallaWazuh() {
   async function installa(hostIds: number[]) {
     setAvvio(true);
     try {
-      const r = await chiama<{ esiti: Esito[] }>("/api/agenti/wazuh", { hostIds });
+      const r = await chiama<{ esiti: Esito[] }>("/api/agenti/wazuh", { hostIds, profili: Object.fromEntries(hostIds.map((id) => [String(id), profili[String(id)] ?? undefined])) });
       cambiato.current = true;
       setQ((v) => (v ? { ...v, esiti: r.esiti } : v));
       setVista("esiti");
@@ -104,24 +108,11 @@ export function InstallaWazuh() {
     } catch (x) { avvisa(x); }
   }
 
-  async function comando(famiglia: keyof typeof NOMI, scarica: boolean) {
-    try {
-      const r = await fetch("/api/integrations/wazuh/agent-script", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ platform: famiglia }) });
-      const testo = await r.text();
-      if (!r.ok) throw new Error((JSON.parse(testo) as { error?: string }).error ?? `Errore ${r.status}`);
-      if (!scarica) {
-        await navigator.clipboard.writeText(comandoDaIncollare(famiglia, testo));
-        toast.success(famiglia === "windows" ? "Copiato: incollalo in PowerShell aperto come amministratore" : "Copiato: incollalo nel terminale della macchina");
-        return;
-      }
-      const url = URL.createObjectURL(new Blob([testo], { type: "text/plain" }));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `installa-wazuh-${famiglia}.${famiglia === "windows" ? "ps1" : "sh"}`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (e) { avvisa(e); }
-  }
+  const profiloDi = (chiave: string) => profili[chiave] ?? null;
+  const cambia = (chiave: string) => (p: Profilo | null) => setProfili((v) => ({ ...v, [chiave]: p }));
+  const senzaGruppo = [...scelti].filter((id) => !profiloDi(String(id))).length;
+  // Gruppi scelti che il server non ha: IPAM li toglie all'installazione (con loro l'agente non si registra).
+  const mancanti = q?.gruppiServer ? [...new Set(Object.values(profili).flatMap((p) => (p ? gruppiDi(p).split(",") : [])))].filter((g) => !q.gruppiServer!.includes(g)) : [];
 
   const quanti = q ? q.pronti.length + q.comandi.reduce((n, c) => n + c.nomi.length, 0) + q.esclusi.length : 0;
   const conta = (s: Esito["stato"][]) => q?.esiti.filter((e) => s.includes(e.stato)).length ?? 0;
@@ -175,13 +166,14 @@ export function InstallaWazuh() {
                 </div>
                 {q.pronti.length > 0 && (
                   <Table>
-                    <TableHeader><TableRow><TableHead className="w-10" /><TableHead>Computer</TableHead><TableHead>Come entra</TableHead><TableHead>Visto</TableHead></TableRow></TableHeader>
+                    <TableHeader><TableRow><TableHead className="w-10" /><TableHead>Computer</TableHead><TableHead>Gruppo di Wazuh</TableHead><TableHead>Come entra</TableHead><TableHead>Visto</TableHead></TableRow></TableHeader>
                     <TableBody>
                       {q.pronti.map((p) => (
                         <TableRow key={p.hostId}>
                           <TableCell><input type="checkbox" className="size-[18px] accent-[#0D2537] dark:accent-sky-300" aria-label={`Scegli ${p.nome}`} checked={scelti.has(p.hostId)}
                             onChange={(ev) => setScelti((v) => { const n = new Set(v); if (ev.target.checked) n.add(p.hostId); else n.delete(p.hostId); return n; })} /></TableCell>
                           <TableCell><span className="font-semibold">{p.nome}</span><span className="block text-[13px] text-muted-foreground">{p.sistema} · <span className="font-mono">{p.ip}</span></span></TableCell>
+                          <TableCell className="min-w-[220px]"><SceltaGruppo famiglia={p.famiglia} profilo={profiloDi(String(p.hostId))} cambia={cambia(String(p.hostId))} etichetta={p.nome} />{!p.profilo && <span className="mt-0.5 block text-[13px] text-muted-foreground">IPAM non sa che macchina è</span>}</TableCell>
                           <TableCell className="text-[14px]">{p.via}</TableCell>
                           <TableCell className="text-[14px]">{p.lontano ? <><Segno tono="avviso" segno="▲">{giorni(p.visto)}</Segno><span className="block text-[13px] text-muted-foreground">forse è spento</span></> : quando(p.visto)}</TableCell>
                         </TableRow>
@@ -192,19 +184,22 @@ export function InstallaWazuh() {
                 {q.comandi.length > 0 && (
                   <div className="border-t px-4 py-3">
                     <h3 className="text-[16px] font-bold">Serve un comando sulla macchina · {q.comandi.reduce((n, c) => n + c.nomi.length, 0)}</h3>
-                    <p className="mb-1 text-[14px] text-muted-foreground">Lo stesso comando vale per tutte le macchine di quel sistema. Va lanciato da amministratore.</p>
-                    {q.comandi.map((c) => (
-                      <div key={c.famiglia} className="grid grid-cols-[80px_36px_1fr_auto] items-center gap-3 border-t py-2 text-[14px]">
-                        <b>{NOMI[c.famiglia]}</b><b>{c.nomi.length}</b>
+                    <p className="mb-1 text-[14px] text-muted-foreground">Lo stesso comando vale per tutte le macchine di quel sistema e di quel gruppo. Va lanciato da amministratore.</p>
+                    {q.comandi.map((c, i) => (
+                      <div key={`${c.famiglia}:${c.profilo ? gruppiDi(c.profilo) : ""}`} className="grid grid-cols-[80px_200px_36px_1fr_auto] items-center gap-3 border-t py-2 text-[14px]">
+                        <b>{NOMI[c.famiglia]}</b>
+                        <SceltaGruppo famiglia={c.famiglia} profilo={profiloDi(`c${i}`)} cambia={cambia(`c${i}`)} etichetta={`${NOMI[c.famiglia]} ${c.profilo ? nomeBase(c.profilo.base) : ""}`} />
+                        <b>{c.nomi.length}</b>
                         <span className="text-muted-foreground">
                           {tutti === c.famiglia ? c.nomi.join(", ") : c.nomi.slice(0, 5).join(", ")}
                           {c.nomi.length > 5 && <button type="button" className="ml-1.5 font-semibold text-[#006C96] underline underline-offset-2 dark:text-sky-300" onClick={() => setTutti(tutti === c.famiglia ? null : c.famiglia)}>{tutti === c.famiglia ? "meno" : "tutti"}</button>}
                         </span>
-                        <span className="flex gap-2"><Button variant="outline" onClick={() => void comando(c.famiglia, false)}>Copia comando</Button><Button variant="outline" onClick={() => void comando(c.famiglia, true)}>Scarica</Button></span>
+                        <span className="flex gap-2"><Button variant="outline" disabled={!profiloDi(`c${i}`)} onClick={() => { const p = profiloDi(`c${i}`); if (p) void comandoPer(p, false); }}>Copia comando</Button><Button variant="outline" disabled={!profiloDi(`c${i}`)} onClick={() => { const p = profiloDi(`c${i}`); if (p) void comandoPer(p, true); }}>Scarica</Button></span>
                       </div>
                     ))}
                   </div>
                 )}
+                {mancanti.length > 0 && <p className="border-t px-4 py-3 text-[14px]"><Segno tono="avviso" segno="▲">Sul server di Wazuh mancano i gruppi {mancanti.join(", ")}</Segno> <span className="text-muted-foreground">IPAM li toglie all&apos;installazione, e senza nessun gruppo usa default. Si creano da DA-Wazuh, pagina «Gruppi».</span></p>}
                 {q.esclusi.length > 0 && <p className="border-t px-4 py-3 text-[14px]"><b>Esclusi · {q.esclusi.length}</b> <span className="text-muted-foreground">{q.esclusi.map((e) => `${e.nome}: ${e.motivo}`).join("; ")}.</span></p>}
               </>
             )}
@@ -218,10 +213,10 @@ export function InstallaWazuh() {
                 <Button variant="outline" className="ml-auto" onClick={() => setVista("scelta")}>Scegli altri</Button>
                 <Button variant="outline" onClick={chiudi}>Chiudi</Button>
               </> : <>
-                <span className="text-[14px] text-muted-foreground">{scelti.size === 1 ? "Scelto 1 computer" : `Scelti ${scelti.size} computer`}</span>
+                <span className="text-[14px] text-muted-foreground">{scelti.size === 1 ? "Scelto 1 computer" : `Scelti ${scelti.size} computer`}{senzaGruppo > 0 && ` · ${senzaGruppo} senza gruppo: sceglilo`}</span>
                 {q.esiti.length > 0 && <Button variant="outline" onClick={() => setVista("esiti")}>Esiti di oggi ({q.esiti.length})</Button>}
                 <Button variant="outline" className="ml-auto" onClick={chiudi}>Annulla</Button>
-                <Button className="font-semibold" disabled={scelti.size === 0 || avvio || !q.server} onClick={() => void installa([...scelti])}>{avvio ? "Avvio…" : `Installa su ${scelti.size} computer`}</Button>
+                <Button className="font-semibold" disabled={scelti.size === 0 || senzaGruppo > 0 || avvio || !q.server} onClick={() => void installa([...scelti])}>{avvio ? "Avvio…" : `Installa su ${scelti.size} computer`}</Button>
               </>}
             </div>
           )}

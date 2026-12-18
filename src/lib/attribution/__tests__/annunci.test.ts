@@ -61,7 +61,7 @@ test("vicino SNMP: spento non pesa, acceso sì, e la fonte di oggi resta com'era
 
 test("-O: il testo di nmap dice il mestiere, a confidenza bassa", () => {
   const base = { id: 1, ip: "10.0.0.1", mac: null, vendor: null, hostname: null, open_ports: null, snmp_data: null, detection_json: null };
-  const segnali = (os_info: string) => ({ host: { ...base, os_info }, adComputer: null, wazuh: null, neighborSightings: [] });
+  const segnali = (os_info: string) => ({ host: { ...base, os_info, os_info_fonte: "scansione" }, adComputer: null, wazuh: null, neighborSightings: [] });
   const cat = (os: string) => emitEvidenceFromSignals(segnali(os)).find((e) => e.source === "nmap_os" && e.dimension === "category");
   assert.equal(cat("Cisco SG200 or SG300 switch")?.claim, "network.switch");
   assert.equal(cat("HP 2530 switch")?.confidence, 0.7);

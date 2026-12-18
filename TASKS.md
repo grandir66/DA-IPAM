@@ -4746,4 +4746,4 @@ Riccardo, 08/12: «1 ok» alla proposta 1 (riscaldare prima di servire). La 2 (r
 
 ## 2026-12-18 — Dati vecchi sugli host
 - [x] Pulizia dei dati di un altro PC (`hosts/dati-orfani.ts`) nel giro della mezz'ora.
-- [ ] Da fare: `attribution/emitters.ts` riemette `os_info` come prova «nmap_os» a ogni giro anche quando `os_info` l'ha scritto un agente, non nmap: il dato vecchio non scade. Serve sapere chi ha scritto `os_info` (colonna della fonte) prima di cambiare la regola.
+- [x] La scansione riemetteva `os_info` come «nmap_os» anche se scritto da un agente: ora c'è `hosts.os_info_fonte` e l'eco vale solo per «scansione» (18/12).

@@ -2980,7 +2980,7 @@ function mergeOpenPortsByProtocol(existing: string | null, incoming: string, rep
   return JSON.stringify(unique.sort((a, b) => a.port - b.port || String(a.protocol).localeCompare(b.protocol)));
 }
 
-export function upsertHost(input: HostInput & { mac?: string; vendor?: string; hostname?: string; hostname_source?: string; dns_forward?: string; dns_reverse?: string; status?: "online" | "offline" | "unknown"; open_ports?: string; open_ports_replace?: boolean; open_ports_replace_protocol?: "tcp" | "udp"; os_info?: string; model?: string; serial_number?: string; firmware?: string | null; device_manufacturer?: string | null; detection_json?: string | null; snmp_data?: string | null; preserve_existing?: boolean; bypassExclusion?: boolean }): Host | null {
+export function upsertHost(input: HostInput & { mac?: string; vendor?: string; hostname?: string; hostname_source?: string; dns_forward?: string; dns_reverse?: string; status?: "online" | "offline" | "unknown"; open_ports?: string; open_ports_replace?: boolean; open_ports_replace_protocol?: "tcp" | "udp"; os_info?: string; model?: string; serial_number?: string; firmware?: string | null; device_manufacturer?: string | null; detection_json?: string | null; snmp_data?: string | null; preserve_existing?: boolean; bypassExclusion?: boolean; os_info_fonte?: string }): Host | null {
   const existing = getDb().prepare(
     "SELECT id FROM hosts WHERE network_id = ? AND ip = ?"
   ).get(input.network_id, input.ip) as { id: number } | undefined;
@@ -3065,7 +3065,13 @@ export function upsertHost(input: HostInput & { mac?: string; vendor?: string; h
     }
     // Campi "inventario": se preserve_existing=true, aggiorna solo se il valore corrente è vuoto/null
     if (input.os_info !== undefined) {
-      if (!preserve || !existingRow?.os_info) { fields.push("os_info = ?"); values.push(input.os_info); }
+      if (!preserve || !existingRow?.os_info) {
+        fields.push("os_info = ?"); values.push(input.os_info);
+        fields.push("os_info_fonte = ?"); values.push(input.os_info ? (input.os_info_fonte ?? "scansione") : null);
+      } else if (input.os_info && input.os_info === existingRow.os_info) {
+        // Il testo che la scansione legge di nuovo è suo: si adotta (righe scritte prima della colonna).
+        fields.push("os_info_fonte = ?"); values.push(input.os_info_fonte ?? "scansione");
+      }
     }
     // Un modello che è solo l'etichetta di un'impronta di porte (pilota 16/10: «QNAP QTS» su un
     // UniFi Cloud Gateway) non si preserva: il modello nuovo lo sostituisce, e una scansione con
@@ -3224,6 +3230,7 @@ export function upsertHost(input: HostInput & { mac?: string; vendor?: string; h
     (input as { snmp_data?: string | null }).snmp_data ?? null
   );
   aggiungiRuoloServer(getDb(), "hosts", Number(result.lastInsertRowid), canonicalizza(input.classification));
+  if (input.os_info) getDb().prepare("UPDATE hosts SET os_info_fonte = ? WHERE id = ?").run(input.os_info_fonte ?? "scansione", Number(result.lastInsertRowid));
   const host = getDb().prepare("SELECT * FROM hosts WHERE id = ?").get(result.lastInsertRowid) as Host;
   if (host.mac && input.ip) {
     upsertMacIpMapping({
@@ -6097,10 +6104,10 @@ export function syncDeviceToHost(deviceId: number): void {
   const osName = typeof extInfo.os_name === "string" ? extInfo.os_name : null;
   const osVersion = typeof extInfo.os_version === "string" ? extInfo.os_version : null;
   if (osName) {
-    updates.push("os_info = ?");
+    updates.push("os_info = ?", "os_info_fonte = 'credenziale'");
     values.push(osVersion ? `${osName} ${osVersion}` : osName);
   } else if (device.sysdescr) {
-    updates.push("os_info = ?");
+    updates.push("os_info = ?", "os_info_fonte = 'credenziale'");
     values.push(device.sysdescr);
   }
 

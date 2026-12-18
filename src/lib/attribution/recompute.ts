@@ -80,7 +80,7 @@ function getAttributionSignalsFromHandle(
   hostId: number
 ): AttributionSignals | null {
   const host = dbh.prepare(
-    `SELECT id, ip, mac, vendor, hostname, os_info, open_ports, snmp_data, detection_json
+    `SELECT id, ip, mac, vendor, hostname, os_info, os_info_fonte, open_ports, snmp_data, detection_json
      FROM hosts WHERE id = ?`
   ).get(hostId) as AttributionSignals["host"] | undefined;
   if (!host) return null;

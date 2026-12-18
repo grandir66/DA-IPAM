@@ -170,6 +170,7 @@ export function applyDevice(dv: DeviceView, di: DeviceInfoView | null): ApplyRes
       hostname_source: "mdm",
       classification: "smartphone",
       os_info: `Android ${dv.androidVersion ?? ""}`.trim(),
+      os_info_fonte: "mdm",
       serial_number: dv.serial ?? undefined,
       model: model ?? undefined,
       status: "online",

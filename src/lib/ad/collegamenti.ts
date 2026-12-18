@@ -157,7 +157,7 @@ export function ricollegaAccountAd(db: Database.Database, opts: { tutti?: boolea
     db.prepare("UPDATE ad_computers SET host_id = NULL WHERE host_id IS NOT NULL").run();
     const riga = db.prepare("INSERT INTO ad_computer_host (ad_computer_id, host_id) VALUES (?, ?)");
     const capo = db.prepare("UPDATE ad_computers SET host_id = ? WHERE id = ?");
-    const os = db.prepare("UPDATE hosts SET os_info = ?, updated_at = datetime('now') WHERE id = ? AND (os_info IS NULL OR os_info IN ('', 'unknown'))");
+    const os = db.prepare("UPDATE hosts SET os_info = ?, os_info_fonte = 'ad', updated_at = datetime('now') WHERE id = ? AND (os_info IS NULL OR os_info IN ('', 'unknown'))");
     for (const { account, host } of abbinati) {
       capo.run(host[0], account.id);
       for (const h of host) {

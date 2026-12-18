@@ -2369,6 +2369,8 @@ export function getTenantDb(tenantCode: string): Database.Database {
       { name: "attr_min_phase", sql: "ALTER TABLE hosts ADD COLUMN attr_min_phase TEXT" },
       { name: "attr_at", sql: "ALTER TABLE hosts ADD COLUMN attr_at TEXT" },
       { name: "attr_engine_version", sql: "ALTER TABLE hosts ADD COLUMN attr_engine_version TEXT" },
+      // Chi ha scritto os_info: «scansione» (nmap/SNMP del giro), «credenziale», «ad», «mdm», «prove». 18/12/2026.
+      { name: "os_info_fonte", sql: "ALTER TABLE hosts ADD COLUMN os_info_fonte TEXT" },
     ];
     for (const col of attrCols) {
       if (!hCols.some((c) => c.name === col.name)) {
@@ -4127,7 +4129,7 @@ export function mergeOpenPortsJson(existing: string | null, incoming: string): s
   return JSON.stringify([...merged.values()].sort((a, b) => a.port - b.port || String(a.protocol).localeCompare(b.protocol)));
 }
 
-export function upsertHost(input: HostInput & { mac?: string; vendor?: string; hostname?: string; hostname_source?: string; dns_forward?: string; dns_reverse?: string; status?: "online" | "offline" | "unknown"; open_ports?: string; open_ports_replace?: boolean; open_ports_replace_protocol?: "tcp" | "udp"; os_info?: string; model?: string; serial_number?: string; firmware?: string | null; device_manufacturer?: string | null; detection_json?: string | null; snmp_data?: string | null; preserve_existing?: boolean; bypassExclusion?: boolean }): Host | null {
+export function upsertHost(input: HostInput & { mac?: string; vendor?: string; hostname?: string; hostname_source?: string; dns_forward?: string; dns_reverse?: string; status?: "online" | "offline" | "unknown"; open_ports?: string; open_ports_replace?: boolean; open_ports_replace_protocol?: "tcp" | "udp"; os_info?: string; model?: string; serial_number?: string; firmware?: string | null; device_manufacturer?: string | null; detection_json?: string | null; snmp_data?: string | null; preserve_existing?: boolean; bypassExclusion?: boolean; os_info_fonte?: string }): Host | null {
   const existing = db().prepare(
     "SELECT id FROM hosts WHERE network_id = ? AND ip = ?"
   ).get(input.network_id, input.ip) as { id: number } | undefined;
@@ -4203,7 +4205,13 @@ export function upsertHost(input: HostInput & { mac?: string; vendor?: string; h
       values.push(portsValue);
     }
     if (input.os_info !== undefined) {
-      if (!preserve || !existingRow?.os_info) { fields.push("os_info = ?"); values.push(input.os_info); }
+      if (!preserve || !existingRow?.os_info) {
+        fields.push("os_info = ?"); values.push(input.os_info);
+        fields.push("os_info_fonte = ?"); values.push(input.os_info ? (input.os_info_fonte ?? "scansione") : null);
+      } else if (input.os_info && input.os_info === existingRow.os_info) {
+        // Il testo che la scansione legge di nuovo è suo: si adotta (righe scritte prima della colonna).
+        fields.push("os_info_fonte = ?"); values.push(input.os_info_fonte ?? "scansione");
+      }
     }
     // Un modello che è solo l'etichetta di un'impronta di porte (pilota 16/10: «QNAP QTS» su un
     // UniFi Cloud Gateway) non si preserva: il modello nuovo lo sostituisce, e una scansione con
@@ -4354,6 +4362,7 @@ export function upsertHost(input: HostInput & { mac?: string; vendor?: string; h
     (input as { snmp_data?: string | null }).snmp_data ?? null
   );
   aggiungiRuoloServer(db(), "hosts", Number(result.lastInsertRowid), canonicalizza(input.classification));
+  if (input.os_info) db().prepare("UPDATE hosts SET os_info_fonte = ? WHERE id = ?").run(input.os_info_fonte ?? "scansione", Number(result.lastInsertRowid));
   const host = db().prepare("SELECT * FROM hosts WHERE id = ?").get(result.lastInsertRowid) as Host;
   if (host.mac && input.ip) {
     upsertMacIpMapping({
@@ -5339,10 +5348,10 @@ export function syncDeviceToHost(deviceId: number): void {
   const osName = typeof extInfo.os_name === "string" ? extInfo.os_name : null;
   const osVersion = typeof extInfo.os_version === "string" ? extInfo.os_version : null;
   if (osName) {
-    updates.push("os_info = ?");
+    updates.push("os_info = ?", "os_info_fonte = 'credenziale'");
     values.push(osVersion ? `${osName} ${osVersion}` : osName);
   } else if (device.sysdescr) {
-    updates.push("os_info = ?");
+    updates.push("os_info = ?", "os_info_fonte = 'credenziale'");
     values.push(device.sysdescr);
   }
 

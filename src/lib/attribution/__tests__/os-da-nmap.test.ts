@@ -31,7 +31,7 @@ const ev = (
 const segnali = (osInfo: string | null) => ({
   host: {
     id: 1, ip: "192.168.0.12", mac: null, vendor: null, hostname: null,
-    os_info: osInfo, open_ports: null, snmp_data: null, detection_json: null,
+    os_info: osInfo, os_info_fonte: "scansione", open_ports: null, snmp_data: null, detection_json: null,
   },
   adComputer: null,
   wazuh: null,

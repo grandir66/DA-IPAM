@@ -28,7 +28,7 @@ export const RECOMPUTED_SOURCES = [
 export interface AttributionSignals {
   host: {
     id: number; ip: string; mac: string | null; vendor: string | null;
-    hostname: string | null; os_info: string | null; open_ports: string | null;
+    hostname: string | null; os_info: string | null; os_info_fonte?: string | null; open_ports: string | null;
     snmp_data: string | null; detection_json: string | null;
   };
   adComputer: { operating_system: string | null; operating_system_version: string | null } | null;
@@ -453,8 +453,11 @@ export function emitEvidenceFromSignals(signals: AttributionSignals): EvidenceIn
     if (osFam) out.push({ source: "snmp_sysdescr", phase: "scan_snmp_verify", dimension: "os", claim: osFam, confidence: 0.7, raw_value: d.slice(0, 200) });
   }
 
-  // 3. os_info (nmap/altro)
-  if (host.os_info) {
+  /* 3. os_info, solo se l'ha scritto la scansione. Il testo scritto da un agente, da AD o da
+   * una credenziale ha già la sua prova dalla sua fonte: ripeterlo come «nmap» a ogni giro lo
+   * teneva vivo anche dopo che la fonte era sparita o era di un altro PC (VM Linux rimasta
+   * «Windows 11 Pro», Riccardo 18/12/2026). */
+  if (host.os_info && host.os_info_fonte === "scansione") {
     const fam = osFamilyFromText(host.os_info);
     if (fam) out.push({ source: "nmap_os", phase: "scan_nmap_base", dimension: "os", claim: fam, confidence: 0.7, raw_value: host.os_info.slice(0, 200) });
     const mestiere = categoriaDaTestoNmap(host.os_info);

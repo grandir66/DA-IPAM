@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS hosts (
   status TEXT DEFAULT 'unknown' CHECK(status IN ('online', 'offline', 'unknown')),
   open_ports TEXT,
   os_info TEXT,
+  os_info_fonte TEXT,
   model TEXT,
   serial_number TEXT,
   firmware TEXT,

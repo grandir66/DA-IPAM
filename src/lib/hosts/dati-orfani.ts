@@ -58,7 +58,7 @@ export function pulisciDatiOrfani(db: Database.Database): Orfano[] {
   const pulisci = db.prepare(`UPDATE hosts SET serial_number = NULL,
       model = CASE WHEN model = @modello THEN NULL ELSE model END,
       device_manufacturer = CASE WHEN device_manufacturer = @marca THEN NULL ELSE device_manufacturer END,
-      os_info = CASE WHEN @via = 1 THEN NULL ELSE os_info END,
+      os_info = CASE WHEN @via = 1 THEN NULL ELSE os_info END, os_info_fonte = CASE WHEN @via = 1 THEN NULL ELSE os_info_fonte END,
       attr_os_name = CASE WHEN @via = 1 THEN NULL ELSE attr_os_name END,
       updated_at = datetime('now') WHERE id = @host`);
   const ritira = db.prepare("UPDATE attribution_evidence SET expires_at = ? WHERE host_id = ? AND source IN ('nmap_os', 'wazuh', 'inv_agent') AND dimension = 'os' AND superseded_by IS NULL AND (expires_at IS NULL OR expires_at > ?)");

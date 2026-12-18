@@ -169,6 +169,7 @@ describe("emitEvidenceFromSignals", () => {
   it("os_info nmap → os family", () => {
     const s = base();
     s.host.os_info = "Microsoft Windows Server 2019";
+    s.host.os_info_fonte = "scansione";
     const out = emitEvidenceFromSignals(s);
     const os = out.find((e) => e.source === "nmap_os" && e.dimension === "os");
     assert.equal(os?.claim, "windows");

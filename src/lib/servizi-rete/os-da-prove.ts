@@ -236,7 +236,7 @@ export function riempiOsVuoti(db: Database.Database, soloHostId?: number): numbe
     perHost.set(s.host_id, acc);
   }
 
-  const upd = db.prepare("UPDATE hosts SET os_info = ? WHERE id = ? AND (os_info IS NULL OR TRIM(os_info) = '')");
+  const upd = db.prepare("UPDATE hosts SET os_info = ?, os_info_fonte = 'prove' WHERE id = ? AND (os_info IS NULL OR TRIM(os_info) = '')");
   let n = 0;
   db.transaction(() => {
     for (const h of host) {

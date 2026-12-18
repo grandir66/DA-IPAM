@@ -4736,3 +4736,7 @@ Riccardo, 08/12: «1 ok» alla proposta 1 (riscaldare prima di servire). La 2 (r
 ## 2026-12-18 — Agenti senza apparato
 - [x] Host che nascono dagli agenti Wazuh/ESET (30 giorni, solo reti note), nel giro di `asset-unico.ts`. Prova sulla copia del DB dell'hub: 1 nasce, 6 fuori dalle reti, 10 fermi.
 - [ ] Riccardo, 18/12: gli agenti fuori dalle reti note (es. .99, .230, .6) non hanno un posto in IPAM: mostrarli in «Agenti» come elenco, IPAM non crea reti da solo.
+
+## 2026-12-18 — Dati vecchi sugli host
+- [x] Pulizia dei dati di un altro PC (`hosts/dati-orfani.ts`) nel giro della mezz'ora.
+- [ ] Da fare: `attribution/emitters.ts` riemette `os_info` come prova «nmap_os» a ogni giro anche quando `os_info` l'ha scritto un agente, non nmap: il dato vecchio non scade. Serve sapere chi ha scritto `os_info` (colonna della fonte) prima di cambiare la regola.

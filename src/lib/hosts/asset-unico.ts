@@ -23,6 +23,8 @@ import { dbCorrente } from "./db-corrente";
 import { macOggetto, nomiPropri } from "./identita-computer";
 import { archiviaHost } from "./pulizia-archivio";
 import { creaHostDaAgenti, type Esito as EsitoAgenti } from "./da-agenti";
+import { pulisciDatiOrfani } from "./dati-orfani";
+import { recomputeAttributionForDb } from "@/lib/attribution/recompute";
 import { ricollegaAgentiWazuh } from "@/lib/integrations/wazuh-aggancio";
 import { riabbinaEset } from "@/lib/integrations/eset-abbina";
 
@@ -182,6 +184,8 @@ export function giroAsset(da = "job"): EsitoAsset | null {
   // Prima gli agenti senza host (18/12): nascono qui, si agganciano, e il giro sotto li fonde con la scansione.
   const daAgenti = creaHostDaAgenti(db);
   if (daAgenti.some((x) => x.crea)) { ricollegaAgentiWazuh(db); riabbinaEset(db); }
+  // Seriale e sistema di un altro PC rimasti su questa riga (18/12): via, poi la classificazione si rifà.
+  for (const o of pulisciDatiOrfani(db)) recomputeAttributionForDb(db, o.host, "scan");
   recomputeMultihomedLinks();
   const tenant = getCurrentTenantCode();
   const { passaggi, fermi } = pianoAsset(db);

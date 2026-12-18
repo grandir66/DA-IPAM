@@ -11,7 +11,27 @@
 /** Versione pkg macOS pinnata (≤ manager da-wazuh). */
 const WAZUH_MACOS_PKG_VERSION = "4.14.5-1";
 /** URL MSI Windows VERSIONATO (l'URL generico wazuh-agent.msi → 403). */
-const WAZUH_WIN_MSI_URL = "https://packages.wazuh.com/4.x/windows/wazuh-agent-4.14.5-1.msi";
+export const WAZUH_WIN_MSI_VERSIONE = "4.14.5-1";
+const msiUrl = (v: string) => `https://packages.wazuh.com/4.x/windows/wazuh-agent-${v}.msi`;
+/** Gruppi per `WAZUH_AGENT_GROUP`: nomi separati da virgola, niente che possa uscire dagli apici di uno script. */
+const GRUPPI_RE = /^[A-Za-z0-9._-]{1,64}(,[A-Za-z0-9._-]{1,64}){0,15}$/;
+const VERSIONE_RE = /^\d{1,2}\.\d{1,3}\.\d{1,3}-\d{1,3}$/;
+
+export interface OpzioniAgente {
+  /** Uno o più gruppi separati da virgola (18/12/2026); senza, `default` come prima. */
+  gruppi?: string;
+  /** Versione del pacchetto MSI («4.14.5-1»): quella del server se la si conosce, altrimenti quella fissa. */
+  versione?: string | null;
+}
+
+/** Controlla gruppi e versione prima che finiscano in uno script; lancia se non vanno. */
+export function controllaOpzioni(o: OpzioniAgente = {}): { gruppi: string; versione: string } {
+  const gruppi = o.gruppi ?? "default";
+  if (!GRUPPI_RE.test(gruppi)) throw new Error(`Gruppi Wazuh non validi: ${gruppi}`);
+  const versione = o.versione ?? WAZUH_WIN_MSI_VERSIONE;
+  if (!VERSIONE_RE.test(versione)) throw new Error(`Versione Wazuh non valida: ${versione}`);
+  return { gruppi, versione };
+}
 
 // hostname (con dot) o IPv4 — no injection nello script.
 const SAFE_MANAGER_RE =
@@ -27,7 +47,9 @@ export function buildWazuhAgentScript(
   platform: WazuhAgentPlatform,
   managerHost: string,
   managerIp?: string,
+  opzioni: OpzioniAgente = {},
 ): string {
+  const { gruppi, versione } = controllaOpzioni(opzioni);
   const mgr = managerHost.trim();
   if (!SAFE_MANAGER_RE.test(mgr)) {
     throw new Error(`Manager Wazuh non valido: ${managerHost}`);
@@ -54,9 +76,9 @@ $ErrorActionPreference = 'Stop'
 [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072
 ${hostsFixPs}$msi = "$env:TEMP\\wazuh-agent.msi"
 Write-Host '>>> Download MSI'
-Invoke-WebRequest -Uri '${WAZUH_WIN_MSI_URL}' -OutFile $msi -UseBasicParsing
+Invoke-WebRequest -Uri '${msiUrl(versione)}' -OutFile $msi -UseBasicParsing
 Write-Host '>>> Installazione silenziosa'
-$p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList ('/i', $msi, '/qn', 'WAZUH_MANAGER=${mgr}', 'WAZUH_AGENT_GROUP=default')
+$p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList ('/i', $msi, '/qn', 'WAZUH_MANAGER=${mgr}', 'WAZUH_AGENT_GROUP=${gruppi}')
 if ($p.ExitCode -ne 0) { throw "msiexec exit $($p.ExitCode)" }
 Remove-Item $msi -Force -ErrorAction SilentlyContinue
 Start-Service WazuhSvc -ErrorAction SilentlyContinue
@@ -78,6 +100,7 @@ fi
 echo ">>> Download $PKG"
 curl -so /tmp/wazuh-agent.pkg "https://packages.wazuh.com/4.x/macos/$PKG"
 echo "WAZUH_MANAGER='${mgr}'" > /tmp/wazuh_envs
+echo "WAZUH_AGENT_GROUP='${gruppi}'" >> /tmp/wazuh_envs
 echo ">>> Install"
 installer -pkg /tmp/wazuh-agent.pkg -target /
 rm -f /tmp/wazuh-agent.pkg /tmp/wazuh_envs
@@ -104,7 +127,7 @@ ${hostsFix}if command -v apt-get >/dev/null 2>&1; then
   # distruttivo: completa solo i configure lasciati a metà.
   dpkg --configure -a || true
   apt-get install -f -y || true
-  WAZUH_MANAGER="$MGR" apt-get install -y wazuh-agent
+  WAZUH_MANAGER="$MGR" WAZUH_AGENT_GROUP='${gruppi}' apt-get install -y wazuh-agent
 elif command -v dnf >/dev/null 2>&1 || command -v yum >/dev/null 2>&1; then
   echo ">>> YUM/DNF"
   rpm --import https://packages.wazuh.com/key/GPG-KEY-WAZUH
@@ -118,7 +141,7 @@ baseurl=https://packages.wazuh.com/4.x/yum/
 protect=1
 REPO
   if command -v dnf >/dev/null 2>&1; then PM=dnf; else PM=yum; fi
-  WAZUH_MANAGER="$MGR" $PM install -y wazuh-agent
+  WAZUH_MANAGER="$MGR" WAZUH_AGENT_GROUP='${gruppi}' $PM install -y wazuh-agent
 elif command -v zypper >/dev/null 2>&1; then
   echo ">>> ZYPPER"
   rpm --import https://packages.wazuh.com/key/GPG-KEY-WAZUH
@@ -130,7 +153,7 @@ enabled=1
 name=Wazuh repository
 baseurl=https://packages.wazuh.com/4.x/yum/
 REPO
-  WAZUH_MANAGER="$MGR" zypper --non-interactive install wazuh-agent
+  WAZUH_MANAGER="$MGR" WAZUH_AGENT_GROUP='${gruppi}' zypper --non-interactive install wazuh-agent
 else
   echo "Package manager non supportato (apt/yum/dnf/zypper)"; exit 1
 fi
@@ -177,4 +200,34 @@ tail -40 "$B/logs/ossec.log" 2>/dev/null | grep 'ERROR' | tail -2 || true
 export function comandoDaIncollare(platform: WazuhAgentPlatform, script: string): string {
   if (platform === "windows") return `& {\n${script.trimEnd()}\n}\n`;
   return `F=$(mktemp) && cat > "$F" <<'FINE_WAZUH'\n${script.trimEnd()}\nFINE_WAZUH\nif [ "$(id -u)" -eq 0 ]; then sh "$F"; else sudo sh "$F"; fi; rm -f "$F"\n`;
+}
+
+/**
+ * Script di avvio per una GPO (Configurazione computer › Script › Avvio), 18/12/2026: gira a ogni accensione, quindi esce
+ * subito se il servizio c'è già; altrimenti è lo stesso script di «Copia comando» per Windows, coi gruppi dentro.
+ */
+export function buildWazuhGpoScript(managerHost: string, managerIp: string | undefined, gruppi: string, versione?: string | null): string {
+  const corpo = buildWazuhAgentScript("windows", managerHost, managerIp, { gruppi, versione });
+  return `# Script di avvio GPO — Wazuh Agent, gruppi ${gruppi}
+# Idempotente: se il servizio WazuhSvc esiste già non fa niente.
+if (Get-Service WazuhSvc -ErrorAction SilentlyContinue) { exit 0 }
+${corpo}`;
+}
+
+/**
+ * Le righe per un'app Win32 di Intune, col file `wazuh-agent-<versione>.msi` dentro il pacchetto `.intunewin` (18/12/2026).
+ * Niente password di registrazione: il server non la usa.
+ */
+export function righeIntune(managerHost: string, gruppi: string, versione?: string | null): { msi: string; installa: string; disinstalla: string; rilevamento: string; cartella: string } {
+  const o = controllaOpzioni({ gruppi, versione });
+  const mgr = managerHost.trim();
+  if (!SAFE_MANAGER_RE.test(mgr)) throw new Error(`Manager Wazuh non valido: ${managerHost}`);
+  const msi = `wazuh-agent-${o.versione}.msi`;
+  return {
+    msi,
+    installa: `msiexec /i "${msi}" /qn WAZUH_MANAGER="${mgr}" WAZUH_AGENT_GROUP="${o.gruppi}"`,
+    disinstalla: `msiexec /x "${msi}" /qn`,
+    rilevamento: `if (Get-Service WazuhSvc -ErrorAction SilentlyContinue) { Write-Output "Wazuh installato"; exit 0 } else { exit 1 }`,
+    cartella: "C:\\Program Files (x86)\\ossec-agent\\wazuh-agent.exe",
+  };
 }

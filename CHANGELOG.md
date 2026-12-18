@@ -6,6 +6,14 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-18 — Agenti Wazuh nel gruppo giusto
+
+### Aggiunto
+- Ogni agente Wazuh installato da IPAM nasce nel suo gruppo, non più in `default` (Riccardo, 18/12: «installare gli agenti in modo molto facile, ognuno nel gruppo giusto»). Base per tipologia (`pc-windows`, `notebook-windows`, `server-windows`, `dc-windows`, `server-linux`, `macos`) più i ruoli dei server Windows (`ruolo-sql`, `ruolo-iis`, `ruolo-fileserver`, `ruolo-hyperv`), dedotti da sistema, classe, funzioni trovate e OU «Domain Controllers» (`agenti/gruppo-wazuh.ts`). Se IPAM non capisce che macchina è, la finestra chiede il gruppo e non parte senza.
+- In «Installa Wazuh» il gruppo proposto di ogni macchina, da cambiare prima di installare; i comandi da incollare sono divisi per sistema e gruppo.
+- «Comandi per gruppo…» in Agenti: per ogni profilo il comando da copiare, lo script di avvio idempotente per una GPO e le righe per un'app Win32 di Intune (installa, disinstalla, rilevamento). L'MSI è della versione del server quando IPAM la legge.
+- Un gruppo che il server non ha fa rifiutare la registrazione: IPAM legge i gruppi del server (`GET /groups`), toglie quelli che mancano, lo dice nella finestra e lo scrive nel registro dell'installazione.
+
 ## 2026-12-17 — Sysmon sui Windows
 
 ### Aggiunto

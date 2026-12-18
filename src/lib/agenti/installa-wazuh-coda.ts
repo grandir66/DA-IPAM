@@ -17,6 +17,8 @@ import { nomeCorto } from "@/lib/integrations/eset-abbina";
 import { ms, type Copertura } from "./copertura";
 import { leggiCopertura } from "./lettura";
 import { MINUTI_ATTESA } from "./installa-wazuh-soglie";
+import { gruppoWazuhPer, soloPresenti, type Profilo } from "./gruppo-wazuh";
+import type { Computer } from "./copertura";
 import { dividi, esitoDi, motivoSilenzio, viaDi, type Esito, type Gruppi, type Operazione, type Server, type Via } from "./installa-wazuh";
 
 export const PACCHETTO = "wazuh-agent";
@@ -44,8 +46,50 @@ export function verificataDb(db: Database.Database): (hostId: number, via: Via) 
   };
 }
 
+const esiste = (db: Database.Database, t: string) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(t);
+
+/**
+ * Il gruppo di Wazuh proposto per ogni computer (18/12/2026), da ciò che IPAM sa già: classe dell'host, funzioni trovate o
+ * messe a mano (`host_funzioni`, quelle tolte a mano no), account nell'OU «Domain Controllers» di Active Directory.
+ */
+export function profiloDb(db: Database.Database): (x: Computer) => Profilo | null {
+  const classi = new Map((db.prepare("SELECT id, classification FROM hosts").all() as Array<{ id: number; classification: string | null }>).map((r) => [r.id, r.classification]));
+  const funzioni = new Map<number, string[]>();
+  if (esiste(db, "host_funzioni")) {
+    for (const r of db.prepare("SELECT host_id, funzione FROM host_funzioni WHERE a_mano >= 0").all() as Array<{ host_id: number; funzione: string }>) {
+      funzioni.set(r.host_id, [...(funzioni.get(r.host_id) ?? []), r.funzione]);
+    }
+  }
+  const dc = new Set<number>();
+  if (esiste(db, "ad_computers")) {
+    const legami = esiste(db, "ad_computer_host") ? " UNION SELECT l.host_id FROM ad_computer_host l JOIN ad_computers c ON c.id = l.ad_computer_id WHERE c.distinguished_name LIKE '%OU=Domain Controllers,%'" : "";
+    for (const r of db.prepare(`SELECT host_id FROM ad_computers WHERE host_id IS NOT NULL AND distinguished_name LIKE '%OU=Domain Controllers,%'${legami}`).all() as Array<{ host_id: number }>) dc.add(r.host_id);
+  }
+  return (x) => gruppoWazuhPer({
+    famiglia: x.famiglia,
+    sistema: x.sistema,
+    tipo: x.tipo,
+    classe: x.hostIds.map((id) => classi.get(id)).find((c) => c && c !== "unknown") ?? null,
+    funzioni: x.hostIds.flatMap((id) => funzioni.get(id) ?? []),
+    controllerDominio: x.hostIds.some((id) => dc.has(id)),
+  });
+}
+
 export const leggiGruppi = (db: Database.Database, c: Copertura, server: Server | null, adesso: number): Gruppi =>
-  dividi(c.computer, server, verificataDb(db), adesso);
+  dividi(c.computer, server, verificataDb(db), adesso, profiloDb(db));
+
+/**
+ * Dal server di Wazuh: i gruppi che ha (null = non letti, per esempio senza la policy `group:read`) e la sua versione, per
+ * scaricare l'MSI uguale (null = non letta: vale quella fissa nel codice). Un errore qui non ferma niente, ma si scrive.
+ */
+export async function infoServer(): Promise<{ esistenti: Set<string> | null; versione: string | null }> {
+  const client = createWazuhClient(getWazuhConfig());
+  if (!client) return { esistenti: null, versione: null };
+  const [g, v] = await Promise.allSettled([client.listGroups(), client.ping()]);
+  if (g.status === "rejected") console.warn("[agenti] gruppi di Wazuh non letti:", g.reason instanceof Error ? g.reason.message : g.reason);
+  const api = v.status === "fulfilled" ? (v.value.apiVersion ?? "").replace(/^v/, "") : "";
+  return { esistenti: g.status === "fulfilled" ? new Set(g.value) : null, versione: /^\d+\.\d+\.\d+$/.test(api) ? `${api}-1` : null };
+}
 
 /** Gli esiti delle ultime 24 ore, uno per computer: l'ultimo tentativo. */
 export function leggiEsiti(db: Database.Database, c: Copertura, adesso: number, server: Server | null = null): Esito[] {
@@ -78,26 +122,41 @@ export function leggiEsiti(db: Database.Database, c: Copertura, adesso: number, 
 }
 
 /** Mette in coda solo chi è fra i pronti adesso, e non c'è già. Restituisce quanti. */
-export function accoda(db: Database.Database, gruppi: { pronti: ReadonlyArray<{ hostId: number }> }, hostIds: readonly number[], userId: number, pacchetto = PACCHETTO): number {
+export function accoda(db: Database.Database, gruppi: { pronti: ReadonlyArray<{ hostId: number }> }, hostIds: readonly number[], userId: number, pacchetto = PACCHETTO, profili?: ReadonlyMap<number, Profilo>): number {
   const ammessi = new Set(gruppi.pronti.map((p) => p.hostId));
   const gia = db.prepare("SELECT 1 FROM patch_operations WHERE host_id = ? AND package_id = ? AND (status = 'queued' OR (status = 'running' AND julianday(started_at) > julianday('now') - 15.0 / 1440))");
   const metti = db.prepare("INSERT INTO patch_operations (host_id, user_id, package_manager, package_id, action, status) VALUES (?, ?, 'choco', ?, 'install', 'queued')");
-  return db.transaction(() => [...new Set(hostIds)].filter((id) => ammessi.has(id) && !gia.get(id, pacchetto)).map((id) => metti.run(id, userId, pacchetto)).length)();
+  return db.transaction(() => [...new Set(hostIds)].filter((id) => ammessi.has(id) && !gia.get(id, pacchetto)).map((id) => {
+    const opId = Number(metti.run(id, userId, pacchetto).lastInsertRowid);
+    const p = profili?.get(id);
+    if (p) scelte.set(opId, p);
+    return opId;
+  }).length)();
 }
 
-export interface Lavoro { operationId: number; hostId: number; userId: number; via: Via; mac: boolean; nome: string }
+export interface Lavoro { operationId: number; hostId: number; userId: number; via: Via; mac: boolean; nome: string; profilo?: Profilo | null }
 export type Installa = (codice: string, l: Lavoro) => Promise<void>;
+
+const dbDi = (codice: string) => getTenantDb(codice);
 
 const installa: Installa = async (codice, l) => {
   const server = await serverWazuh();
   if (!server) throw new Error("Wazuh non è configurato in questa installazione");
+  if (!l.profilo) throw new Error("gruppo di Wazuh non scelto: riapri la finestra e sceglilo");
+  const info = await infoServer();
+  const { gruppi, mancanti } = soloPresenti(l.profilo, info.esistenti);
+  // I gruppi che il server non ha si tolgono (con loro l'agente non si registrerebbe) e si scrivono nel registro.
+  const nota = dbDi(codice).prepare("INSERT INTO patch_operation_logs (operation_id, ts, stream, line) VALUES (?, ?, 'system', ?)");
+  nota.run(l.operationId, new Date().toISOString(), `GRUPPI_WAZUH=${gruppi}${mancanti.length > 0 ? ` (sul server mancano: ${mancanti.join(", ")})` : ""}`);
   const opz = { tenantCode: codice, hostId: l.hostId, userId: l.userId, operationId: l.operationId, soloVerificate: true, limiteMs: LIMITE_MS };
-  if (l.via === "WinRM") await executeWazuhInstall({ ...opz, managerHost: server.nome });
-  else await executeSshInstall({ ...opz, packageId: PACCHETTO, script: buildWazuhAgentScript(l.mac ? "macos" : "linux", server.nome, server.ip ?? undefined) + registraColNome(l.mac ? "macos" : "linux", l.nome) });
+  if (l.via === "WinRM") await executeWazuhInstall({ ...opz, managerHost: server.nome, gruppi, ...(info.versione ? { msiUrl: `https://packages.wazuh.com/4.x/windows/wazuh-agent-${info.versione}.msi` } : {}) });
+  else await executeSshInstall({ ...opz, packageId: PACCHETTO, script: buildWazuhAgentScript(l.mac ? "macos" : "linux", server.nome, server.ip ?? undefined, { gruppi }) + registraColNome(l.mac ? "macos" : "linux", l.nome) });
 };
 
-const memoria = globalThis as typeof globalThis & { __wazuhCoda?: Set<string>; __wazuhAttesa?: Set<string> };
+const memoria = globalThis as typeof globalThis & { __wazuhCoda?: Set<string>; __wazuhAttesa?: Set<string>; __wazuhGruppi?: Map<number, Profilo> };
 const inCorso = (memoria.__wazuhCoda ??= new Set());
+/** Il gruppo scelto nella finestra, per riga della coda. Solo in memoria: un riavvio chiude comunque le righe in coda. */
+const scelte = (memoria.__wazuhGruppi ??= new Map());
 const inAttesa = (memoria.__wazuhAttesa ??= new Set());
 
 /** Svuota la coda di un cliente per un pacchetto (Wazuh, o Sysmon), una alla volta. Se gira già non fa niente: chi gira prende anche le righe nuove. */
@@ -114,7 +173,9 @@ export async function lavora(codice: string, deps: { installa?: Installa; senti?
         try {
           const x = leggiCopertura(db, Date.now()).computer.find((y) => y.hostId === o!.host_id);
           if (!x?.famiglia) throw new Error("il computer ha cambiato indirizzo: riapri la finestra");
-          await (deps.installa ?? installa)(codice, { operationId: o.id, hostId: o.host_id, userId: o.user_id, via: viaDi(x.famiglia), mac: x.famiglia === "macos", nome: x.nome });
+          const profilo = scelte.get(o.id) ?? profiloDb(db)(x);
+          scelte.delete(o.id);
+          await (deps.installa ?? installa)(codice, { operationId: o.id, hostId: o.host_id, userId: o.user_id, via: viaDi(x.famiglia), mac: x.famiglia === "macos", nome: x.nome, profilo });
         } catch (e) {
           db.prepare("UPDATE patch_operations SET error_message = ? WHERE id = ?").run((e instanceof Error ? e.message : String(e)).slice(0, 2000), o.id);
         }

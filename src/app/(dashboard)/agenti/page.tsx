@@ -19,6 +19,7 @@ import { MenuCella } from "./menu-cella";
 import { leggiCandidati, pianoDaAgenti, type Esito as EsitoAgente, type Rete } from "@/lib/hosts/da-agenti";
 import { leggiAccessi, ultimeOperazioni, vocePer, type UltimaOperazione } from "@/lib/agenti/menu-installa";
 import { InstallaWazuh } from "./installa-wazuh";
+import { ComandiWazuh } from "./comandi-wazuh";
 import { Testata } from "./testata";
 
 export const dynamic = "force-dynamic";
@@ -140,7 +141,7 @@ export default async function AgentiPage({ searchParams }: { searchParams: Promi
 
       <Pannello titolo="Client e server" conteggio={righe.length}
         sottotitolo={`${f.ord ? "" : "Chi ha più mancanze in cima. "}Clic su un'intestazione per ordinare. ≈ sistema dedotto, non letto. ◐ fermo = installato, ma non si sente da più di ${GIORNI_FERMO} giorni (in Active Directory 45).`}
-        azioni={<>{letti.includes("wazuh") && conti(base, "wazuh").manca > 0 && <InstallaWazuh />}{letti.includes("sysmon") && <InstallaSysmon />}<a href={indirizzo("/api/agenti", f)} className="rounded-md border px-3 py-1.5 text-[13px] hover:bg-muted">Esporta CSV</a></>}>
+        azioni={<>{letti.includes("wazuh") && conti(base, "wazuh").manca > 0 && <InstallaWazuh />}{letti.includes("wazuh") && <ComandiWazuh />}{letti.includes("sysmon") && <InstallaSysmon />}<a href={indirizzo("/api/agenti", f)} className="rounded-md border px-3 py-1.5 text-[13px] hover:bg-muted">Esporta CSV</a></>}>
         {righe.length === 0 ? <Vuoto titolo="Nessun computer con questi filtri" testo="Togli un filtro per vederne altri." /> : (
           <Table fissa>
             <TableHeader>

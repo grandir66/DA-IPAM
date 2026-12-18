@@ -507,7 +507,7 @@ export interface WazuhInstallResult {
 }
 
 export async function executeWazuhInstall(
-  opts: ExecutorOptions & OpzioniCoda & { managerHost: string }
+  opts: ExecutorOptions & OpzioniCoda & { managerHost: string; msiUrl?: string; gruppi?: string }
 ): Promise<WazuhInstallResult> {
   const db = resolveTenantDb(opts.tenantCode);
   const operationId = opts.operationId ?? createOperation(db, {
@@ -538,7 +538,7 @@ export async function executeWazuhInstall(
   // managerHost validato dentro buildWazuhInstallScript (assertSafeManagerHost)
   let script: string;
   try {
-    script = buildWazuhInstallScript(operationId, opts.managerHost);
+    script = buildWazuhInstallScript(operationId, opts.managerHost, opts.msiUrl, opts.gruppi);
   } catch (err) {
     updateOperation(db, operationId, {
       status: "failed",

@@ -4,7 +4,8 @@ import { getServerTenantCode, withTenantFromSession } from "@/lib/api-tenant";
 import { NO_STORE } from "@/lib/controllers/route-helpers";
 import { getTenantDb } from "@/lib/db-tenant";
 import { patchModuleGuard, userIdFromSession } from "@/lib/patch/route-guard";
-import { accoda, lavora, leggiEsiti, leggiGruppi, serverWazuh } from "@/lib/agenti/installa-wazuh-coda";
+import { accoda, infoServer, lavora, leggiEsiti, leggiGruppi, serverWazuh } from "@/lib/agenti/installa-wazuh-coda";
+import { profiloDa, type Profilo } from "@/lib/agenti/gruppo-wazuh";
 import { leggiCopertura } from "@/lib/agenti/lettura";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,8 @@ export async function GET() {
   return withTenantFromSession(async () => {
     try {
       const q = await quadro(await getServerTenantCode());
-      return NextResponse.json({ server: q.server?.nome ?? null, ...q.gruppi, esiti: q.esiti }, { headers: NO_STORE });
+      const info = q.server ? await infoServer() : { esistenti: null, versione: null };
+      return NextResponse.json({ server: q.server?.nome ?? null, ...q.gruppi, esiti: q.esiti, gruppiServer: info.esistenti ? [...info.esistenti].sort() : null, versione: info.versione }, { headers: NO_STORE });
     } catch (e) {
       console.error("[agenti] installa Wazuh, lettura:", e);
       return NextResponse.json({ error: "Elenco non letto: vedi il registro del servizio" }, { status: 500 });
@@ -32,7 +34,11 @@ export async function GET() {
   });
 }
 
-/** POST /api/agenti/wazuh { hostIds } — mette in coda l'installazione. Solo chi è fra i pronti: l'elenco lo rifà il server. */
+/**
+ * POST /api/agenti/wazuh { hostIds, profili? } — mette in coda l'installazione. Solo chi è fra i pronti: l'elenco lo rifà il
+ * server. `profili` { hostId: { base, ruoli } }: il gruppo cambiato nella finestra; senza, quello proposto. Chi non ha né
+ * l'uno né l'altro non parte (18/12/2026: «se non si capisce, l'interfaccia chiede»).
+ */
 export async function POST(req: Request) {
   const s = await requireAdmin();
   if (isAuthError(s)) return s;
@@ -40,14 +46,23 @@ export async function POST(req: Request) {
     const modulo = await patchModuleGuard();
     if (isAuthError(modulo)) return modulo;
     const userId = userIdFromSession(s);
-    const corpo = (await req.json().catch(() => null)) as { hostIds?: unknown } | null;
+    const corpo = (await req.json().catch(() => null)) as { hostIds?: unknown; profili?: unknown } | null;
     const hostIds = Array.isArray(corpo?.hostIds) ? corpo.hostIds.filter((x): x is number => Number.isInteger(x) && (x as number) > 0) : [];
     if (userId === null || hostIds.length === 0 || hostIds.length > 200) return NextResponse.json({ error: "Nessun computer scelto" }, { status: 400 });
     try {
       const codice = await getServerTenantCode();
       const q = await quadro(codice);
       if (!q.server) return NextResponse.json({ error: "Wazuh non è configurato" }, { status: 400 });
-      const n = accoda(q.db, q.gruppi, hostIds, userId);
+      const chiesti = corpo?.profili && typeof corpo.profili === "object" ? (corpo.profili as Record<string, unknown>) : {};
+      const profili = new Map<number, Profilo>();
+      const senza: string[] = [];
+      for (const p of q.gruppi.pronti.filter((x) => hostIds.includes(x.hostId))) {
+        const scelto = profiloDa(chiesti[String(p.hostId)]) ?? p.profilo;
+        if (scelto) profili.set(p.hostId, scelto);
+        else senza.push(p.nome);
+      }
+      if (senza.length > 0) return NextResponse.json({ error: `Scegli il gruppo di Wazuh per: ${senza.join(", ")}` }, { status: 400 });
+      const n = accoda(q.db, q.gruppi, hostIds, userId, undefined, profili);
       if (n === 0) return NextResponse.json({ error: "Nessuno dei computer scelti si può fare adesso: riapri la finestra" }, { status: 409 });
       void lavora(codice).catch((e) => console.error("[agenti] coda di Wazuh:", e));
       const dopo = await quadro(codice);

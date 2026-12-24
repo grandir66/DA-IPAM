@@ -2,6 +2,12 @@
 
 
 
+## 2026-12-25 — Sonda di traffico: il disco che si riempie di notte
+
+- [x] Riccardo, 25/12: «Sì, correggi». Anomalie `stream` di Suricata spente in `collector-traffico/suricata/sonda.yaml`.
+- [ ] Portare la correzione su `main` (rilascio alle appliance: lo decide Riccardo).
+- [ ] Difetto trovato strada facendo: `eve_adattatore.gira` lascia sempre il file `eve` più recente. Se il freno ferma Suricata mentre quel file è enorme, nessuno lo toglie e il freno resta tirato finché l'aggiornamento notturno delle regole non ne crea uno nuovo (fermi fino a quattro ore e mezza). Rimedio da valutare: con Suricata fermo si legge e si toglie anche l'ultimo.
+
 ## 2026-12-18 — Agenti Wazuh: gruppo per tipologia e installazione facile
 
 Riccardo (18/12): gruppo scelto da solo dal tipo di dispositivo, comando unico per gruppo, pacchetto per GPO/Intune, spostamento in blocco degli agenti già installati (oggi tutti in `default`, `wazuh-agent-script.ts`). I profili dei gruppi li fa DA-Wazuh: vedi `DA-Wazuh/TASKS.md`, stessa data. Ramo `gruppi-agenti`.

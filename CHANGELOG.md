@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-25 — Sonda di traffico: Suricata non riempie più il disco
+
+### Corretto
+- `suricata/sonda.yaml`: spente nel registro le anomalie di tipo `stream`. Con una copia che arriva coi pacchetti già fusi Suricata ne scriveva una per pacchetto: un trasferimento SSH notturno faceva 9 GB in quattro minuti e il freno sul disco fermava Zeek e Suricata. Restano `decode` e `applayer`; gli avvisi non cambiano. In `/v1/stato`, `anomalie_flusso` conta ora solo quelle due famiglie.
+
 ## 2026-12-18 — Agenti Wazuh nel gruppo giusto
 
 ### Aggiunto

@@ -6,6 +6,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
 
+## 2026-12-25 — Sonda di traffico: Suricata non riempie più il disco
+
+### Corretto
+- `suricata/sonda.yaml`: spente nel registro le anomalie di tipo `stream`. Con una copia che arriva coi pacchetti già fusi Suricata ne scriveva una per pacchetto: un trasferimento SSH notturno faceva 9 GB in quattro minuti e il freno sul disco fermava Zeek e Suricata. Restano `decode` e `applayer`; gli avvisi non cambiano. In `/v1/stato`, `anomalie_flusso` conta ora solo quelle due famiglie.
+
 ## 2026-12-10 — La scheda di uno switch con molti MAC non ferma più il server
 
 - **Corretto**: aprendo la scheda di uno switch di centro (migliaia di MAC visti sulle porte) la lettura «MAC per porta» cercava l'ultimo giro di ogni fonte da capo per ogni riga e confrontava i MAC senza indici: su un'installazione con 170.000 righe costava 25-30 secondi, durante i quali tutto il programma restava fermo per chiunque. Ora l'ultimo giro si calcola una volta e nome e indirizzo si legano in memoria: 17 millisecondi sullo stesso database. Un MAC presente su due host non raddoppia più la riga.

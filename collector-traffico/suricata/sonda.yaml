@@ -39,7 +39,10 @@ outputs:
             enabled: yes
             types:
               decode: yes
-              stream: yes
+              # Spente il 25/12/2026: una riga per pacchetto quando la copia arriva coi pacchetti gia' fusi (GRO).
+              # Su una sonda un trasferimento SSH notturno scriveva 9 GB in quattro minuti e il freno sul disco
+              # fermava Zeek e Suricata. Non sono avvisi di sicurezza.
+              stream: no
               applayer: yes
         - stats:
             totals: yes

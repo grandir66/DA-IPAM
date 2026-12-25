@@ -5,6 +5,7 @@
 ## 2026-12-25 — Sonda di traffico: il disco che si riempie di notte
 
 - [x] Riccardo, 25/12: «Sì, correggi». Anomalie `stream` di Suricata spente in `collector-traffico/suricata/sonda.yaml`.
+- [x] Portate tutte e due sulle cinque sonde nostre (25/12). PX02, PX03 e OVH hanno ancora il collector del 12/12, senza il modulo delle esche: lì è cambiata la sola riga di `__main__.py` che chiama `gira`, non il file intero.
 - [ ] Prova rossa trovata, non di questo lavoro: `tests/test_riservati.py::test_10_potatura_a_sette_giorni` (0 invece di 7), rossa anche senza la modifica; causa non cercata.
 - [ ] Portare la correzione su `main` (rilascio alle appliance: lo decide Riccardo).
 - [x] (25/12, Riccardo: «Sì, correggi»: col freno tirato si prende anche l'ultimo, se non cambia da un minuto) Difetto trovato strada facendo: `eve_adattatore.gira` lasciava sempre il file `eve` più recente. Se il freno ferma Suricata mentre quel file è enorme, nessuno lo toglie e il freno resta tirato finché l'aggiornamento notturno delle regole non ne crea uno nuovo (fermi fino a quattro ore e mezza).

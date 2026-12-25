@@ -12,6 +12,8 @@
 #   bash scripts/rilascia-main.sh --applica  # come sopra, poi chiede «rilascia», fa compilare e firma la build per le
 #                                            # appliance (firma_build), poi pubblica su origin/main
 #   bash scripts/rilascia-main.sh --applica --senza-build   # senza build pronta (GitHub Actions giù)
+#   … --ramo <nome>-main                     # rilascia quel ramo invece di tutto dev: una correzione sola, su un ramo
+#                                            # nato da origin/main (25/12/2026). Firma, build e controlli sono gli stessi
 #
 # Chiave: ~/.ssh/da-ipam-rilasci (o DA_CHIAVE_RILASCI). La passphrase la chiede ssh-keygen, qui non passa.
 # Non tocca l'albero di lavoro né il ramo su cui sei: lavora in un worktree temporaneo di origin/main.
@@ -19,12 +21,20 @@ set -euo pipefail
 
 APPLICA=false
 SENZA_BUILD=false
-for a in "$@"; do
-  case "$a" in
+RAMO=dev
+while [ $# -gt 0 ]; do
+  case "$1" in
     --applica) APPLICA=true ;;
     --senza-build) SENZA_BUILD=true ;;
-    *) echo "Opzione sconosciuta: $a (--applica, --senza-build)" >&2; exit 2 ;;
+    --ramo)
+      RAMO="${2:-}"
+      case "$RAMO" in
+        ?*-main) shift ;;
+        *) echo "Errore: --ramo vuole un ramo che finisce in -main (es. sonda-disco-main)." >&2; exit 2 ;;
+      esac ;;
+    *) echo "Opzione sconosciuta: $1 (--applica, --senza-build, --ramo <nome>-main)" >&2; exit 2 ;;
   esac
+  shift
 done
 
 # IPAM precompilato (piano del 26/11/2026). Prima di muovere main: la fusione firmata va su rilascio/<versione>, che
@@ -79,10 +89,11 @@ if [ ! -f "$CHIAVE" ] || [ ! -f "$CHIAVE.pub" ]; then
   exit 1
 fi
 
-echo ">>> scarico origin/main e origin/dev..."
+echo ">>> scarico origin/main e origin/$RAMO..."
 git fetch --quiet origin main dev
+[ "$RAMO" = dev ] || git fetch --quiet origin "+refs/heads/$RAMO:refs/remotes/origin/$RAMO"
 MAIN="$(git rev-parse origin/main)"
-DEV="$(git rev-parse origin/dev)"
+DEV="$(git rev-parse "origin/$RAMO")"   # il ramo che si rilascia: dev, o quello di --ramo
 
 # Lo script che gira deve essere quello di origin/dev: il 26/11/2026 la copia sul Mac, 71 commit
 # indietro, ha lanciato la versione vecchia, che ha pubblicato main senza la build firmata.
@@ -92,13 +103,18 @@ if ! git show "origin/dev:scripts/rilascia-main.sh" | cmp -s - "$SCRIPT_DIR/rila
   echo "        git worktree add --detach $PWD/.worktrees/rilascio origin/dev && bash $PWD/.worktrees/rilascio/scripts/rilascia-main.sh --applica" >&2
   exit 1
 fi
-AVANTI="$(git rev-list --count origin/main..origin/dev)"
+# Un ramo singolo nasce da main: se main è andato avanti dopo, la fusione non sarebbe più quella provata.
+if [ "$RAMO" != dev ] && ! git merge-base --is-ancestor "$MAIN" "$DEV"; then
+  echo "Errore: origin/$RAMO non parte dall'ultimo origin/main. Va rifatto da lì. Niente pubblicato." >&2
+  exit 1
+fi
+AVANTI="$(git rev-list --count "$MAIN..$DEV")"
 if [ "$AVANTI" = "0" ]; then
-  echo "Niente da rilasciare: dev coincide con main ($(git rev-parse --short "$MAIN"))."
+  echo "Niente da rilasciare: $RAMO coincide con main ($(git rev-parse --short "$MAIN"))."
   exit 0
 fi
 
-# La chiave deve essere fra i firmatari che le appliance conosceranno DOPO questo rilascio (quelli di dev).
+# La chiave deve essere fra i firmatari che le appliance conosceranno DOPO questo rilascio (quelli del ramo rilasciato).
 FIRMATARI="$(mktemp "${TMPDIR:-/tmp}/firmatari.XXXXXX")"
 LAVORO="$(mktemp -d "${TMPDIR:-/tmp}/rilascio-main.XXXXXX")"
 pulisci() {
@@ -106,26 +122,26 @@ pulisci() {
   rm -rf "$LAVORO" "$FIRMATARI"
 }
 trap pulisci EXIT
-git show "origin/dev:deploy/firmatari-rilasci" > "$FIRMATARI" 2>/dev/null || true
+git show "$DEV:deploy/firmatari-rilasci" > "$FIRMATARI" 2>/dev/null || true
 MIA="$(awk '{print $2}' "$CHIAVE.pub")"
 if ! grep -v '^#' "$FIRMATARI" | grep -q -F "$MIA"; then
-  echo "Errore: la chiave $CHIAVE.pub non è in deploy/firmatari-rilasci di origin/dev." >&2
+  echo "Errore: la chiave $CHIAVE.pub non è in deploy/firmatari-rilasci di origin/$RAMO." >&2
   echo "        Le appliance non riconoscerebbero la firma: aggiungi la riga, pubblica su dev e riprova." >&2
   exit 1
 fi
 
 # Dal file VERSION, senza node: nel Terminale del Mac node può non essere nel percorso (prova a vuoto del 15/11/2026).
-VERSIONE="$(git show "origin/dev:VERSION" 2>/dev/null | tr -d '[:space:]')"
-[ -n "$VERSIONE" ] || { echo "Errore: versione di origin/dev illeggibile (file VERSION)." >&2; exit 1; }
+VERSIONE="$(git show "$DEV:VERSION" 2>/dev/null | tr -d '[:space:]')"
+[ -n "$VERSIONE" ] || { echo "Errore: versione di origin/$RAMO illeggibile (file VERSION)." >&2; exit 1; }
 echo ">>> $AVANTI commit da rilasciare, versione $VERSIONE:"
 # Senza paginatore (in un terminale git apriva «less» e lo script restava fermo su «(END)»). -n e non «| head»: con pipefail la pipe chiusa da head faceva uscire lo script in silenzio (15/11/2026).
-git --no-pager log -n 40 --pretty='    %h %s' "origin/main..origin/dev"
+git --no-pager log -n 40 --pretty='    %h %s' "$MAIN..$DEV"
 [ "$AVANTI" -le 40 ] || echo "    … e altri $((AVANTI - 40))"
 
 git worktree add --quiet --detach "$LAVORO" origin/main
 echo ">>> fusione firmata (ssh-keygen chiede la passphrase della chiave)..."
 git -C "$LAVORO" -c gpg.format=ssh -c "user.signingkey=$CHIAVE.pub" \
-  merge --no-ff --no-stat -S -m "promote: dev → main (v$VERSIONE)" "$DEV"
+  merge --no-ff --no-stat -S -m "promote: $RAMO → main (v$VERSIONE)" "$DEV"
 
 # Controllo com'è fatto sull'appliance: stessa regola, stessi firmatari.
 if ! git -C "$LAVORO" -c gpg.format=ssh -c "gpg.ssh.allowedSignersFile=$FIRMATARI" verify-commit HEAD >/dev/null 2>&1; then
@@ -135,7 +151,7 @@ fi
 NUOVO="$(git -C "$LAVORO" rev-parse HEAD)"
 # L'albero rilasciato dev'essere quello di dev, riga per riga: una fusione che cambia qualcosa non si pubblica.
 if [ -n "$(git diff --stat "$DEV" "$NUOVO")" ]; then
-  echo "Errore: l'albero della fusione non è uguale a quello di dev (main aveva commit che dev non ha). Niente pubblicato." >&2
+  echo "Errore: l'albero della fusione non è uguale a quello di $RAMO (main aveva commit che $RAMO non ha). Niente pubblicato." >&2
   git --no-pager diff --stat "$DEV" "$NUOVO" >&2
   exit 1
 fi

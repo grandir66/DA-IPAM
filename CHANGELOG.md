@@ -12,6 +12,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 - `suricata/sonda.yaml`: spente nel registro le anomalie di tipo `stream`. Con una copia che arriva coi pacchetti già fusi Suricata ne scriveva una per pacchetto: un trasferimento SSH notturno faceva 9 GB in quattro minuti e il freno sul disco fermava Zeek e Suricata. Restano `decode` e `applayer`; gli avvisi non cambiano. In `/v1/stato`, `anomalie_flusso` conta ora solo quelle due famiglie.
 - Quando il freno sul disco ferma Suricata, il collector legge e toglie anche il suo ultimo file. Prima lo lasciava sempre, il disco restava pieno e la sonda ferma fino all'aggiornamento notturno delle regole.
 
+## 2026-12-25 — Rilascio firmato di una correzione sola
+
+### Aggiunto
+- `scripts/rilascia-main.sh --ramo <nome>-main`: rilascia su `main` un ramo nato da `origin/main` invece di tutto `dev`. Prima una correzione urgente costringeva a portare ai clienti anche i lavori in corso. Firma, build e controlli sono gli stessi.
+
 ## 2026-12-18 — Agenti Wazuh nel gruppo giusto
 
 ### Aggiunto

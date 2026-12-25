@@ -92,6 +92,18 @@ class Gira(unittest.TestCase):
         ea.gira(self.db, self.cartella)  # niente di nuovo: non ripete
         self.assertEqual(archivio.leggi_avvisi(self.db, 0, 1000)[1], ultimo)
 
+    def test_col_freno_tirato_prende_anche_l_ultimo_ma_solo_se_fermo(self):
+        ultimo = os.path.join(self.cartella, "eve-20261209-100500.json")
+        os.utime(ultimo)                      # appena scritto: Suricata sta ancora chiudendo
+        ea.gira(self.db, self.cartella, True)
+        self.assertEqual(os.listdir(self.cartella), ["eve-20261209-100500.json"])
+        os.utime(ultimo, (0, 0))
+        ea.gira(self.db, self.cartella)       # senza freno resta, anche se è vecchio
+        self.assertEqual(os.listdir(self.cartella), ["eve-20261209-100500.json"])
+        ea.gira(self.db, self.cartella, True)
+        self.assertEqual(os.listdir(self.cartella), [])
+        self.assertEqual(archivio.leggi_stato(self.db, "eve_ultimo"), "eve-20261209-100500.json")
+
     def test_niente_dati_nel_database_dei_campi_vietati(self):
         ea.gira(self.db, self.cartella)
         riga = json.dumps(archivio.leggi_avvisi(self.db, 0, 1000)[0])

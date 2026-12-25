@@ -10,6 +10,7 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 ### Corretto
 - `suricata/sonda.yaml`: spente nel registro le anomalie di tipo `stream`. Con una copia che arriva coi pacchetti già fusi Suricata ne scriveva una per pacchetto: un trasferimento SSH notturno faceva 9 GB in quattro minuti e il freno sul disco fermava Zeek e Suricata. Restano `decode` e `applayer`; gli avvisi non cambiano. In `/v1/stato`, `anomalie_flusso` conta ora solo quelle due famiglie.
+- Quando il freno sul disco ferma Suricata, il collector legge e toglie anche il suo ultimo file. Prima lo lasciava sempre, il disco restava pieno e la sonda ferma fino all'aggiornamento notturno delle regole.
 
 ## 2026-12-10 — La scheda di uno switch con molti MAC non ferma più il server
 

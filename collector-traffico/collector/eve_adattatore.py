@@ -2,7 +2,8 @@
 
 Suricata ruota da solo (`rotate-interval: 5m`, nome con l'ora: `eve-AAAAMMGG-HHMMSS.json`): il collector, che è un altro
 utente, non può mandargli segnali. A ogni giro si leggono, riga per riga, tutti i file `eve-*.json` TRANNE il più
-recente (quello che Suricata sta scrivendo), si piegano, si scrivono e si cancellano.
+recente (quello che Suricata sta scrivendo), si piegano, si scrivono e si cancellano. Col freno sul disco tirato
+Suricata è ferma e nessuno scrive più: si prende anche l'ultimo, altrimenti resta lì e il disco non si libera.
 
 Elenco chiuso (`CAMPI_AMMESSI`): dell'evento `alert` si copia solo quello che serve a contare. Niente testo della firma
 (lo dà `/v1/firme`), niente categoria, niente payload, niente `http`/`tls`/`dns`/`flow`/`metadata` anche se presenti.
@@ -27,6 +28,7 @@ CAMPI_ALERT = frozenset(("signature_id", "gid", "rev", "severity"))
 CAMPI_AMMESSI = CAMPI_EVENTO | CAMPI_ALERT
 AVVISI_PER_FINESTRA = 5000   # oltre, si tengono i più gravi e poi i più frequenti, e `finestra_tagliata` lo dice
 ANOMALIE_NOMI = 20           # nomi di anomalia tenuti in `stato`
+QUIETE_S = 60                # col freno tirato, l'ultimo file si prende solo se non cambia da tanto
 SCARTATI_BYTE = 2048         # della riga rotta si tiene l'inizio, mai il file intero (09/12: 6 GB in scartati/)
 SCARTATI_FILE = 50
 NOME_EVE = re.compile(r"^eve-(?P<ora>\d{8}-\d{6})\.json$")
@@ -164,12 +166,24 @@ def _tieni_rotta(cartella: str, nome: str, riga: str) -> None:
         pass  # la prova della riga rotta è un di più: il conteggio in stato resta
 
 
-def gira(db, cartella: str) -> None:
+def _da_fare(cartella: str, fermo: bool) -> list[str]:
+    """I file da leggere, dal più vecchio. L'ultimo solo se il freno ha fermato Suricata e il file non cambia più."""
+    nomi = sorted(n for n in os.listdir(cartella) if NOME_EVE.match(n))
+    if fermo and nomi:
+        try:
+            if time.time() - os.path.getmtime(os.path.join(cartella, nomi[-1])) >= QUIETE_S:
+                return nomi
+        except OSError:
+            pass
+    return nomi[:-1]
+
+
+def gira(db, cartella: str, fermo: bool = False) -> None:
     """Un giro: ogni `eve-*.json` tranne il più recente diventa una finestra di avvisi, poi si cancella.
     Righe e conteggi nella stessa transazione; il nome dell'ultimo file fatto è in `stato.eve_ultimo`, così un arresto
-    fra scrittura e cancellazione non ripete il file. Un file illeggibile si conta e si toglie: mai bloccare il giro."""
-    nomi = sorted(n for n in os.listdir(cartella) if NOME_EVE.match(n))
-    for nome in nomi[:-1]:
+    fra scrittura e cancellazione non ripete il file. Un file illeggibile si conta e si toglie: mai bloccare il giro.
+    `fermo`: il freno sul disco ha fermato Suricata (25/12/2026: un ultimo file da 9 GB teneva fermo tutto per ore)."""
+    for nome in _da_fare(cartella, fermo):
         percorso = os.path.join(cartella, nome)
         if nome <= archivio.leggi_stato(db, "eve_ultimo", ""):
             _togli(percorso)

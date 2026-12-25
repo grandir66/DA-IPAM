@@ -252,7 +252,7 @@ def main() -> int:
             # Gli avvisi di Suricata hanno il loro giro: un guasto lì non ferma Zeek e le coppie.
             if profilo == "avanzato" and os.environ.get("SURICATA", "0") == "1" and os.path.isdir(cartella_suricata):
                 try:
-                    eve_adattatore.gira(db, cartella_suricata)
+                    eve_adattatore.gira(db, cartella_suricata, os.path.exists(os.path.join(dati, "zeek-freno")))
                 except Exception as e:
                     print(f"collector: giro degli avvisi fallito ({type(e).__name__})", file=sys.stderr, flush=True)
             # Le firme: si rilegge suricata.rules solo quando cambia la sua data di modifica.

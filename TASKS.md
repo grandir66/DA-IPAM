@@ -5,8 +5,9 @@
 ## 2026-12-25 — Sonda di traffico: il disco che si riempie di notte
 
 - [x] Riccardo, 25/12: «Sì, correggi». Anomalie `stream` di Suricata spente in `collector-traffico/suricata/sonda.yaml`.
+- [ ] Prova rossa trovata, non di questo lavoro: `tests/test_riservati.py::test_10_potatura_a_sette_giorni` (0 invece di 7), rossa anche senza la modifica; causa non cercata.
 - [ ] Portare la correzione su `main` (rilascio alle appliance: lo decide Riccardo).
-- [ ] Difetto trovato strada facendo: `eve_adattatore.gira` lascia sempre il file `eve` più recente. Se il freno ferma Suricata mentre quel file è enorme, nessuno lo toglie e il freno resta tirato finché l'aggiornamento notturno delle regole non ne crea uno nuovo (fermi fino a quattro ore e mezza). Rimedio da valutare: con Suricata fermo si legge e si toglie anche l'ultimo.
+- [x] (25/12, Riccardo: «Sì, correggi»: col freno tirato si prende anche l'ultimo, se non cambia da un minuto) Difetto trovato strada facendo: `eve_adattatore.gira` lasciava sempre il file `eve` più recente. Se il freno ferma Suricata mentre quel file è enorme, nessuno lo toglie e il freno resta tirato finché l'aggiornamento notturno delle regole non ne crea uno nuovo (fermi fino a quattro ore e mezza).
 
 ## 2026-12-18 — Agenti Wazuh: gruppo per tipologia e installazione facile
 

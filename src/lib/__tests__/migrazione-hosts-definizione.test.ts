@@ -73,12 +73,12 @@ test("un database di prima di Android si apre, con host, storia e definizione in
 test("un database già passato dalla ricostruzione di prima si ripara", () => {
   const db = prepara("TESTHOSTSROVINATO", TENANT_SCHEMA_SQL);
   rovina(db, "hosts");
-  db.exec("UPDATE hosts SET created_at = NULL, updated_at = NULL, host_source = NULL, ip_assignment = NULL WHERE id = 9");
+  db.exec("UPDATE hosts SET created_at = NULL, updated_at = NULL, first_seen = '2026-04-27 14:13:05', host_source = NULL, ip_assignment = NULL WHERE id = 9");
   db.exec("INSERT INTO hosts (id, network_id, ip, created_at) VALUES (8, 3, '10.0.2.5', NULL)");
   db.close();
   const d = getTenantDb("TESTHOSTSROVINATO");
-  assert.deepEqual(d.prepare("SELECT host_source, ip_assignment, created_at IS NULL AS senza FROM hosts WHERE id = 9").get(), { host_source: "scan", ip_assignment: "unknown", senza: 0 });
-  assert.equal(d.prepare("SELECT COUNT(*) FROM hosts WHERE id = 8").pluck().get(), 1, "l'host di una rete eliminata resta: non lo toglie una migrazione");
+  assert.deepEqual(d.prepare("SELECT host_source, ip_assignment, created_at FROM hosts WHERE id = 9").get(), { host_source: "scan", ip_assignment: "unknown", created_at: "2026-04-27 14:13:05" });
+  assert.deepEqual(d.prepare("SELECT created_at FROM hosts WHERE id = 8").all(), [{ created_at: null }], "l'host di una rete eliminata resta, e una data che non si sa non diventa oggi");
   d.prepare("DELETE FROM hosts WHERE id = 8").run();
   sana(d);
 });

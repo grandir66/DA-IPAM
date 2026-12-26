@@ -47,7 +47,7 @@
 - **Test credenziali** dalla pagina `/credentials`
 - **Scan periodico Wazuh-correlato** — incrociare i dati DA-IPAM con quelli Wazuh
 
-Il bridge Python `winrm-bridge.py` (lato DA-IPAM appliance) tenta una catena di autenticazione automatica: **Kerberos → NTLM → CredSSP → Basic**.
+Il bridge Python `winrm-bridge.py` (lato DA-IPAM appliance) tenta in automatico **Kerberos → NTLM**. CredSSP e Basic consegnano la password alla macchina: si usano solo se scelti con `WINRM_TRANSPORT`, Basic solo su HTTPS (5986), e tutti e due su HTTPS vogliono un certificato riconosciuto (`REQUESTS_CA_BUNDLE` per una CA interna).
 
 **WMI e WinRM in automatico**: nella scansione DA-IPAM prova da solo sia WinRM sia WMI (RPC, porta 135 e porte dinamiche) e si ferma alla prima strada che riesce: per l'inventario basta che una delle due sia aperta.
 
@@ -69,7 +69,7 @@ Il bridge Python `winrm-bridge.py` (lato DA-IPAM appliance) tenta una catena di 
 **HTTPS (5986) è giustificato quando**:
 - WinRM passa attraverso link untrusted (es. WAN inter-sede)
 - Compliance esplicita richiede TLS end-to-end
-- Usato Basic auth (mai consigliato, ma in casi legacy serve TLS)
+- Usato Basic auth o CredSSP, scelti a mano con `WINRM_TRANSPORT` (mai consigliati)
 
 In questo manuale **tutti gli script usano HTTP 5985** per semplicità. Per HTTPS vedere [§9 Sicurezza](#9-sicurezza-e-hardening).
 
@@ -307,10 +307,8 @@ Nuova regola:
 
 - Startup Mode: **Automatic**
 
-#### (Opzionale) Listener via Allow Basic Authentication
-Se necessario fallback Basic auth (sconsigliato, solo legacy):
-- WinRM Client: **Disable Basic Authentication = Disabled**
-- WinRM Service: **Allow Basic Authentication = Disabled** (default)
+#### Basic Authentication
+- WinRM Service: **Allow Basic Authentication = Disabled** (default). DA-IPAM non la usa.
 
 #### Restricted Groups per service account
 **Computer Configuration → Preferences → Control Panel Settings → Local Users and Groups**

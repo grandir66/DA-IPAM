@@ -182,7 +182,7 @@ export async function provaBinding(
       }
       if (!username) return { success: false, message: "Username mancante" };
       // Solo una voce di dominio può bloccare un account per tutti. Con la password non verificata un trasporto solo: la
-      // catena del bridge farebbe fino a quattro logon errati per clic (stessa regola della scansione).
+      // catena del bridge farebbe fino a tre logon errati per clic (stessa regola della scansione).
       const realm = await realmAd();
       let opzioni: OpzioniWinrm | undefined;
       let esitoPassword: EsitoPassword | null = null;

@@ -2,11 +2,11 @@
 """
 Bridge Python per WinRM: riceve comandi via stdin JSON, esegue via pywinrm, restituisce stdout JSON.
 
-Catena di trasporto automatica: Kerberos → NTLM → CredSSP → Basic
+Catena di trasporto automatica: Kerberos → NTLM. Nessuno dei due consegna la password all'host.
 - Kerberos: richiede krb5.conf + ticket valido (kinit). Auto-kinit se username+password forniti.
 - NTLM: funziona su HTTP con SPNEGO session encryption (pyspnego + requests-ntlm).
-- CredSSP: fallback se NTLM rifiutato e CredSSP abilitato sul target.
-- Basic: ultimo tentativo, richiede AllowUnencrypted=true sul target.
+CredSSP e Basic consegnano la password all'host, quindi si usano solo se scelti con WINRM_TRANSPORT, mai perché l'host
+rifiuta gli altri (26/12/2026). Basic solo su HTTPS; su HTTPS tutti e due con il certificato verificato.
 
 Input JSON (stdin):
   host, port, username, password, command, usePowershell, realm (opzionale),
@@ -17,7 +17,8 @@ Input JSON (stdin):
 Output JSON in errore: error, errorCode, transport, tried, rifiutato (un trasporto ha rifiutato le credenziali,
 anche se l'ultimo errore è un altro, per esempio un timeout).
 
-Variabile env: WINRM_TRANSPORT=kerberos|ntlm|credssp|basic (default: auto; con un_solo_logon non vale)
+Variabili env: WINRM_TRANSPORT=kerberos|ntlm|credssp|basic (default: auto; con un_solo_logon non vale);
+REQUESTS_CA_BUNDLE per la CA interna che ha firmato i certificati WinRM (serve a CredSSP e Basic su HTTPS)
 """
 import json
 import sys
@@ -294,10 +295,6 @@ def _windows_winrm_config_hint() -> str:
         "  Set-Item WSMan:\\localhost\\Service\\Auth\\Negotiate $true\n"
         "  # Se bloccato da GPO: secpol.msc → Criteri locali → Opzioni di sicurezza →\n"
         "  #   'Sicurezza di rete: limita NTLM: traffico NTLM in entrata' → Consenti tutto\n\n"
-        "  # Opzione C — Basic auth (trasmette credenziali in chiaro, NON raccomandato):\n"
-        "  Set-Item WSMan:\\localhost\\Service\\Auth\\Basic $true\n"
-        "  Set-Item WSMan:\\localhost\\Service\\AllowUnencrypted $true\n"
-        "  Restart-Service WinRM\n"
     )
 
 
@@ -370,7 +367,9 @@ def main():
             target_endpoint,
             auth=(auth_user, password),
             transport=transport,
-            server_cert_validation="ignore",
+            # Con Kerberos e NTLM la password non esce, e quasi tutti i listener 5986 hanno un certificato autofirmato.
+            # Con CredSSP e Basic la riceve chi risponde: su HTTPS deve essere chi dice di essere.
+            server_cert_validation="validate" if transport in ("credssp", "basic") else "ignore",
             read_timeout_sec=120,
         )
         # run_ps passa da self.run_cmd: così anche PowerShell chiude sempre la shell.
@@ -382,6 +381,18 @@ def main():
     # Con un_solo_logon il trasporto è fisso: niente kinit (è un logon sul DC) e niente catena, nemmeno con
     # WINRM_TRANSPORT impostato sul server. Vale anche per l'utente nudo col realm configurato.
     winrm_transport_env = "ntlm" if un_solo_logon else os.environ.get("WINRM_TRANSPORT", "").strip().lower()
+    if winrm_transport_env == "basic" and protocol != "https":
+        print(json.dumps({
+            "error": (
+                "WINRM_TRANSPORT=basic vale solo su HTTPS (porta 5986): sulla 5985 la password viaggerebbe in chiaro. "
+                "Togli la variabile, o usa la 5986 con un certificato riconosciuto."
+            ),
+            "errorCode": "BASIC_DISABLED",
+            "transport": None,
+            "tried": [],
+            "rifiutato": False,
+        }))
+        sys.exit(1)
     last_error = ""
     tried = []
     rifiutato = False
@@ -411,9 +422,8 @@ def main():
             tried.append(winrm_transport_env)
             r = run_session(winrm_transport_env)
         else:
-            # ── Catena automatica: Kerberos → NTLM → CredSSP → Basic ──
+            # ── Catena automatica: Kerberos → NTLM, e basta ──
             r = None
-            chain_error = None
 
             # 1. Kerberos (se ticket disponibile)
             if kerberos_ready:
@@ -421,53 +431,18 @@ def main():
                     tried.append("kerberos")
                     r = run_session("kerberos")
                 except Exception as ke:
-                    chain_error = str(ke)
-                    last_error = chain_error
-                    rifiutato = rifiutato or _is_cred_rejection(chain_error)
+                    last_error = str(ke)
+                    rifiutato = rifiutato or _is_cred_rejection(last_error)
                     # Kerberos fallito, continua con NTLM
 
-            # 2. NTLM
+            # 2. NTLM. Il rifiuto dell'host chiude il giro: il trasporto non lo sceglie chi risponde.
             if r is None:
                 try:
                     tried.append("ntlm")
                     r = run_session("ntlm")
-                    chain_error = None
                 except Exception as ne:
-                    chain_error = str(ne)
-                    last_error = chain_error
-                    rifiutato = rifiutato or _is_cred_rejection(chain_error)
-
-                    # 3. CredSSP (se NTLM rifiutato)
-                    if _is_cred_rejection(chain_error):
-                        try:
-                            tried.append("credssp")
-                            r = run_session("credssp")
-                            chain_error = None
-                        except (ImportError, ModuleNotFoundError) as ie:
-                            last_error = f"NTLM rifiutato; CredSSP non disponibile: {ie}"
-                        except Exception as ce:
-                            last_error = str(ce)
-                            rifiutato = rifiutato or _is_cred_rejection(last_error)
-                            if _is_credssp_unavailable(last_error):
-                                # 4. Basic (ultimo tentativo)
-                                try:
-                                    tried.append("basic")
-                                    r = run_session("basic")
-                                    chain_error = None
-                                except Exception as be:
-                                    last_error = str(be)
-                                    rifiutato = rifiutato or _is_cred_rejection(last_error)
-                            else:
-                                chain_error = last_error
-                    elif _is_credssp_unavailable(chain_error):
-                        # Server Kerberos-only e il nostro Kerberos non ha funzionato → Basic
-                        try:
-                            tried.append("basic")
-                            r = run_session("basic")
-                            chain_error = None
-                        except Exception as be:
-                            last_error = str(be)
-                            rifiutato = rifiutato or _is_cred_rejection(last_error)
+                    last_error = str(ne)
+                    rifiutato = rifiutato or _is_cred_rejection(last_error)
 
             if r is None:
                 raise Exception(last_error or "Tutti i metodi di autenticazione falliti")

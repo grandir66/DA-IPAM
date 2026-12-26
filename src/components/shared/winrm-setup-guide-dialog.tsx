@@ -289,8 +289,8 @@ export function WinRMSetupGuideDialog({ open, onOpenChange, initialTab = "workgr
 
               <h4 className="text-sm font-semibold mt-4">Errore KERBEROS_FAILED</h4>
               <p className="text-sm">
-                Kerberos fallisce ma il bridge fa fallback automatico su NTLM/CredSSP/Basic. Se vedi
-                questo errore senza fallback, hai forzato il transport con <code>WINRM_TRANSPORT=kerberos</code>.
+                Kerberos fallisce ma il bridge passa da solo a NTLM. Se vedi
+                questo errore senza il passaggio, hai forzato il transport con <code>WINRM_TRANSPORT=kerberos</code>.
                 Rimuovi la env var.
               </p>
 

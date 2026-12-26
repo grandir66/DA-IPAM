@@ -8,7 +8,6 @@ import { eAccountDiDominio, freniDelLogon, logonRifiutato, type DipendenzeFreno 
 import { sshExec, SshError } from "@/lib/devices/ssh-helper";
 import { haSegretoSsh, segretoSsh } from "@/lib/devices/ssh-transport";
 import { opzioniSsh, type AccessoSsh } from "@/lib/credentials/segreti";
-import { GRUPPI } from "@/lib/credentials/diritti";
 import { ProxmoxClient, resolveProxmoxApiPortOverride } from "@/lib/proxmox/proxmox-client";
 import { testProxmoxSsh } from "@/lib/proxmox/proxmox-ssh";
 import {
@@ -355,14 +354,14 @@ export async function runProvisionalDeviceTest(provisional: ProvisionalDevice, d
 
 export function getWindowsHint(errorMessage: string): string {
   if (errorMessage.includes("pywinrm") || errorMessage.includes("Modulo Python")) {
-    return " Sul server Linux che ospita DA-IPAM installa pywinrm: ~/.da-invent-venv/bin/pip install pywinrm requests-ntlm requests-credssp oppure esegui scripts/install.sh come root (crea il venv). Opzioni: WINRM_PYTHON, WINRM_TRANSPORT (kerberos/ntlm) in .env.local.";
+    return " Sul server Linux che ospita DA-IPAM installa pywinrm: ~/.da-invent-venv/bin/pip install pywinrm requests-ntlm requests-credssp oppure esegui scripts/install.sh come root (crea il venv). Opzioni: WINRM_PYTHON, WINRM_TRANSPORT (ntlm/credssp) in .env.local.";
   }
   if (
     errorMessage.includes("NTLM") ||
     errorMessage.includes("401") ||
     errorMessage.toLowerCase().includes("credentials were rejected")
   ) {
-    return " Per AD usa utente@dominio.fqdn o DOMINIO\\utente, per un account locale .\\utente. L'utente deve stare in «" + GRUPPI.gestioneRemota + "» o in «" + GRUPPI.amministratoriLocali + "» della macchina.";
+    return " Su Windows: winrm set winrm/config/service/Auth '@{Basic=\"true\"}' e verifica che WinRM sia attivo. Per AD usa DOMINIO\\utente o utente@dominio.";
   }
   if (errorMessage.includes("Credenziali mancanti")) {
     return " Assegna una credenziale di tipo Windows al dispositivo.";

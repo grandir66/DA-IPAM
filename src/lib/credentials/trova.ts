@@ -283,7 +283,7 @@ export async function provaCredenzialeSuHost(
     const realm = ad ? ad.domain : null;
     let passwordValida = false;
     // Solo un account di dominio può bloccarsi per tutti: gli stessi freni della prova del legame. Con la password non
-    // verificata un trasporto solo, la catena del bridge farebbe fino a tre logon errati per clic.
+    // verificata un trasporto solo, la catena del bridge farebbe fino a quattro logon errati per clic.
     let opzioniWinrm: OpzioniWinrm | undefined;
     let chiudiLogon: (rifiutato: boolean) => void = () => undefined;
     if (eAccountDiDominio(username, realm)) {

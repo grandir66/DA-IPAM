@@ -36,7 +36,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import type { LetturaVlanSwitch } from "./devices/snmp-vlan";
 import type { MotivoAccesso } from "./scanner/accesso-windows";
 import { MOTIVI, motivoDaPosizione, type StradaAccesso } from "./credentials/motivi-accesso";
-import { ricostruisciHosts, COLONNE_ASSEGNATARI_AD, DDL_ASSEGNATARI_AD, INDICI_ASSEGNATARI_AD, SEGNO_ASSEGNATARI_AD, VERSIONE_ASSEGNATARI_AD, COLONNE_VAULT, DDL_VAULT, INDICI_VAULT, SEGNO_VAULT, VERSIONE_VAULT, DDL_VULCAN, INDICI_VULCAN, SEGNO_VULCAN, VERSIONE_VULCAN, DDL_LIBRENMS_FONTE_V1, INDICI_LIBRENMS_FONTE_V1, SEGNO_LIBRENMS_FONTE, VERSIONE_LIBRENMS_FONTE, DDL_LIBRENMS_ESCLUSIONE, SEGNO_LIBRENMS_ESCLUSIONE, VERSIONE_LIBRENMS_ESCLUSIONE, DDL_JOB_APPARATI_ESITI, INDICI_JOB_APPARATI_ESITI, SEGNO_APPARATI_SCELTI, VERSIONE_APPARATI_SCELTI, DDL_SWITCH_VLAN_NATIVA, SEGNO_SWITCH_VLAN_NATIVA, VERSIONE_SWITCH_VLAN_NATIVA, DDL_MAPPA_PORTE, INDICI_MAPPA_PORTE, SEGNO_MAPPA_PORTE, VERSIONE_MAPPA_PORTE, DDL_SWITCH_VLAN_V1, SEGNO_SWITCH_VLAN, VERSIONE_SWITCH_VLAN, COLONNA_CLUSTER_PRINCIPALE, INDICE_CLUSTER_PRINCIPALE, SEGNO_CLUSTER_PRINCIPALE, VERSIONE_CLUSTER_PRINCIPALE, COLONNE_SCHEDA_MK_V1, DDL_HOSTS_ARCHIVIO, DDL_SCHEDA_MK_V2, DDL_SCHEDA_MK_V3, DDL_TOPOLOGY_CAVI, DDL_TOPOLOGY_UNIONI, INDICI_HOSTS_ARCHIVIO, INDICI_TOPOLOGY_UNIONI, TENANT_SCHEMA_SQL, TENANT_INDEXES_SQL, SEGNO_SCHEDA_MK, VERSIONE_SCHEDA_MK, migraCredenzialiWmi } from "./db-tenant-schema";
+import { COLONNE_ASSEGNATARI_AD, DDL_ASSEGNATARI_AD, INDICI_ASSEGNATARI_AD, SEGNO_ASSEGNATARI_AD, VERSIONE_ASSEGNATARI_AD, COLONNE_VAULT, DDL_VAULT, INDICI_VAULT, SEGNO_VAULT, VERSIONE_VAULT, DDL_VULCAN, INDICI_VULCAN, SEGNO_VULCAN, VERSIONE_VULCAN, DDL_LIBRENMS_FONTE_V1, INDICI_LIBRENMS_FONTE_V1, SEGNO_LIBRENMS_FONTE, VERSIONE_LIBRENMS_FONTE, DDL_LIBRENMS_ESCLUSIONE, SEGNO_LIBRENMS_ESCLUSIONE, VERSIONE_LIBRENMS_ESCLUSIONE, DDL_JOB_APPARATI_ESITI, INDICI_JOB_APPARATI_ESITI, SEGNO_APPARATI_SCELTI, VERSIONE_APPARATI_SCELTI, DDL_SWITCH_VLAN_NATIVA, SEGNO_SWITCH_VLAN_NATIVA, VERSIONE_SWITCH_VLAN_NATIVA, DDL_MAPPA_PORTE, INDICI_MAPPA_PORTE, SEGNO_MAPPA_PORTE, VERSIONE_MAPPA_PORTE, DDL_SWITCH_VLAN_V1, SEGNO_SWITCH_VLAN, VERSIONE_SWITCH_VLAN, COLONNA_CLUSTER_PRINCIPALE, INDICE_CLUSTER_PRINCIPALE, SEGNO_CLUSTER_PRINCIPALE, VERSIONE_CLUSTER_PRINCIPALE, COLONNE_SCHEDA_MK_V1, DDL_HOSTS_ARCHIVIO, DDL_SCHEDA_MK_V2, DDL_SCHEDA_MK_V3, DDL_TOPOLOGY_CAVI, DDL_TOPOLOGY_UNIONI, INDICI_HOSTS_ARCHIVIO, INDICI_TOPOLOGY_UNIONI, TENANT_SCHEMA_SQL, TENANT_INDEXES_SQL, SEGNO_SCHEDA_MK, VERSIONE_SCHEDA_MK, migraCredenzialiWmi } from "./db-tenant-schema";
 import type { TipoRecordDns, VoceDns, ZonaDns } from "./ad/dns/record";
 import { HYPERVISOR_SYNC_MINUTES, PULIZIA_HOST_MINUTES, SCHEDULED_JOB_TYPES_CHECK_SQL } from "./scheduled-job-types";
 import { isProxmoxVeDevice, resolveDeviceAcquisition } from "./devices/device-acquisition-resolve";
@@ -1545,22 +1545,78 @@ export function getTenantDb(tenantCode: string): Database.Database {
     ) VIRTUAL
   `;
 
-  // Prima la ricostruzione (definizione vecchia o rovinata, o righe rimaste in hosts__os_fix), poi la colonna se manca.
-  try {
-    const esito = ricostruisciHosts(newDb);
-    if (esito) {
-      const orfani = esito.senzaRete > 0 ? `, ${esito.senzaRete} di reti eliminate` : "";
-      console.info(`[db-tenant] ${tenantCode}: hosts ${esito.fatto} dalla definizione dello schema (${esito.righe} host${orfani})`);
+  /**
+   * Ricrea hosts per riapplicare la definizione GENERATED di os_family corrente.
+   * Trigger: (a) os_family corrotta double-quote legacy (DROP COLUMN fallisce), oppure
+   * (b) definizione obsoleta priva dei rami Android/iOS (aggiunti per il modulo MDM).
+   */
+  function rebuildHostsOsFamilyLegacy(): boolean {
+    const hostsTableSql =
+      (newDb.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='hosts'").get() as
+        | { sql?: string }
+        | undefined)?.sql ?? "";
+    const isDoubleQuoteLegacy = hostsTableSql.includes('"Unknown"') || hostsTableSql.includes('"Windows"');
+    const missingAndroidBranch = hostsTableSql.includes("os_family") && !hostsTableSql.includes("'Android'");
+    if (!isDoubleQuoteLegacy && !missingAndroidBranch) {
+      return false;
     }
-  } catch (e) {
-    console.error(`[db-tenant] ${tenantCode}: ricostruzione di hosts non riuscita, la tabella resta com'era:`, e);
+    const colRows = newDb.prepare("PRAGMA table_info(hosts)").all() as Array<{
+      name: string;
+      type: string;
+      notnull: number;
+      dflt_value: string | null;
+      pk: number;
+    }>;
+    const dataCols = colRows.filter((c) => c.name !== "os_family");
+    if (dataCols.length === 0) return false;
+
+    const colDefs = dataCols
+      .map((c) => {
+        if (c.name === "id" && c.pk === 1) {
+          return "id INTEGER PRIMARY KEY AUTOINCREMENT";
+        }
+        let sql = `"${c.name}" ${c.type || "TEXT"}`;
+        if (c.notnull && c.pk !== 1) sql += " NOT NULL";
+        return sql;
+      })
+      .join(", ");
+    const selectList = dataCols.map((c) => `"${c.name}"`).join(", ");
+
+    newDb.pragma("foreign_keys = OFF");
+    newDb.exec(`CREATE TABLE hosts__os_fix (${colDefs}, UNIQUE(network_id, ip))`);
+    newDb.exec(`INSERT INTO hosts__os_fix (${selectList}) SELECT ${selectList} FROM hosts`);
+    newDb.exec("DROP TABLE hosts");
+    newDb.exec("ALTER TABLE hosts__os_fix RENAME TO hosts");
+    newDb.exec(`ALTER TABLE hosts ADD COLUMN os_family TEXT ${OS_FAMILY_GENERATED_SQL.trim()}`);
+    newDb.pragma("foreign_keys = ON");
+    return true;
   }
+
   try {
     // table_xinfo include anche le GENERATED VIRTUAL columns (table_info NO).
     const hostCols = newDb.prepare("PRAGMA table_xinfo(hosts)").all() as Array<{ name: string }>;
     if (hostCols.length > 0 && !hostCols.some((c) => c.name === "os_family")) {
       newDb.exec(`ALTER TABLE hosts ADD COLUMN os_family TEXT ${OS_FAMILY_GENERATED_SQL}`);
       console.info(`[db-tenant] ${tenantCode}: aggiunta hosts.os_family GENERATED`);
+    } else if (hostCols.length > 0) {
+      // v0.2.616: fix legacy DB con os_family che ha valori in DOUBLE QUOTES
+      // (es. "Unknown" invece di 'Unknown'). SQLite stricter interpreta i double
+      // quotes come column reference → ogni ALTER/DROP su qualsiasi tabella
+      // triggera integrity check e fallisce con "no such column: \"\"".
+      // Detect + ricreate con single quotes.
+      const hostsTableSql = (newDb.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='hosts'").get() as { sql?: string } | undefined)?.sql ?? "";
+      const isDoubleQuoteLegacy = hostsTableSql.includes('"Unknown"') || hostsTableSql.includes('"Windows"');
+      const missingAndroidBranch = !hostsTableSql.includes("'Android'");
+      if (isDoubleQuoteLegacy || missingAndroidBranch) {
+        try {
+          if (rebuildHostsOsFamilyLegacy()) {
+            const reason = isDoubleQuoteLegacy ? "fix double-quote legacy" : "aggiunti rami Android/iOS";
+            console.info(`[db-tenant] ${tenantCode}: hosts.os_family ricreata (${reason}, table rebuild)`);
+          }
+        } catch (e) {
+          console.warn(`[db-tenant] ${tenantCode}: rebuild os_family fallito:`, e);
+        }
+      }
     }
   } catch (e) {
     console.error(`[db-tenant] ${tenantCode}: migrazione os_family fallita:`, e);

@@ -1,10 +1,11 @@
 /**
  * Esecuzione comandi WinRM tramite pywinrm (Python subprocess).
  *
- * Catena di trasporto: Kerberos → NTLM
+ * Catena di trasporto: Kerberos → NTLM → CredSSP → Basic
  * - Kerberos: auto-kinit con credenziali + auto-setup krb5.conf dal realm AD
  * - NTLM: SPNEGO session encryption via pyspnego + requests-ntlm
- * - CredSSP e Basic: solo se scelti con WINRM_TRANSPORT, mai per ripiego (vedi winrm-bridge.py)
+ * - CredSSP: fallback se NTLM rifiutato
+ * - Basic: ultimo tentativo (richiede AllowUnencrypted=true)
  */
 
 import { execFile } from "child_process";
@@ -71,7 +72,7 @@ export interface OpzioniWinrm {
   /** Limite del bridge; di serie 120 s. */
   timeoutMs?: number;
   /**
-   * Un logon solo, NTLM, niente kinit: per chi prova una password non verificata. Il bridge di serie fa fino a tre
+   * Un logon solo, NTLM, niente kinit: per chi prova una password non verificata. Il bridge di serie fa fino a quattro
    * logon a chiamata, e il limite di 3 della scansione diventerebbe un limite sulle chiamate, non sui logon errati.
    */
   unSoloLogon?: boolean;

@@ -13,7 +13,7 @@ export type WinrmErrorCode =
   | "AUTH_REJECTED"           // 401 / credentials were rejected / logon failure
   | "KERBEROS_FAILED"         // kinit fallito o ticket non accettato
   | "KERBEROS_ONLY"           // server accetta solo Kerberos, gli altri trasporti non vanno
-  | "BASIC_DISABLED"          // Basic scelto a mano ma non utilizzabile (HTTP, o rifiutato dal target)
+  | "BASIC_DISABLED"          // Basic auth rifiutata (AllowUnencrypted=false)
   | "WSMAN_FAULT"             // 500 / WSManFault con payload strutturato
   | "PYWINRM_MISSING"         // venv senza pywinrm
   | "BRIDGE_TIMEOUT"          // bridge Python superato il timeout TS
@@ -67,7 +67,7 @@ export function classifyWinrmError(raw: string): WinrmErrorInfo {
     return {
       code: "KERBEROS_ONLY",
       message: "Il target WinRM accetta solo Kerberos.",
-      hint: "Configura un realm AD valido e credenziali user@DOMAIN.FQDN oppure abilita NTLM sul target.",
+      hint: "Configura un realm AD valido e credenziali user@DOMAIN.FQDN oppure abilita NTLM/Basic sul target.",
       original: msg,
     };
   }
@@ -88,11 +88,11 @@ export function classifyWinrmError(raw: string): WinrmErrorInfo {
     };
   }
 
-  if (lower.includes("basic auth rifiutata") || lower.includes("winrm_transport=basic") || (lower.includes("basic") && lower.includes("allowunencrypted"))) {
+  if (lower.includes("basic auth rifiutata") || (lower.includes("basic") && lower.includes("allowunencrypted"))) {
     return {
       code: "BASIC_DISABLED",
-      message: "Autenticazione Basic non utilizzabile.",
-      hint: "Togli WINRM_TRANSPORT=basic dalla configurazione del server: di serie si usano Kerberos e NTLM. Basic vale solo su HTTPS (5986) con un certificato riconosciuto.",
+      message: "Basic auth non abilitata sul target.",
+      hint: "Sul target: Set-Item WSMan:\\\\localhost\\\\Service\\\\Auth\\\\Basic $true ; Set-Item WSMan:\\\\localhost\\\\Service\\\\AllowUnencrypted $true ; Restart-Service WinRM",
       original: msg,
     };
   }

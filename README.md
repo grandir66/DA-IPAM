@@ -357,7 +357,7 @@ Il login e il setup normalizzano gli **spazi** nello username (trim); la ricerca
 | `AUTH_SECRET` | Secret NextAuth (generato) |
 | `PORT` | Porta HTTP (default 3001) |
 | `WINRM_PYTHON` | Path interprete Python con pywinrm (opzionale) |
-| `WINRM_TRANSPORT` | Vuoto: Kerberos poi NTLM. `kerberos`, `ntlm`, `credssp` o `basic` per usarne uno solo (bridge WinRM; `basic` solo su 5986) |
+| `WINRM_TRANSPORT` | `ntlm`, `credssp` o vuoto: default NTLM poi CredSSP se necessario (bridge WinRM) |
 | `AUTH_TRUST_HOST` | Default: host attendibile (accesso via IP/LAN). Solo se serve: `false` + `AUTH_URL` fisso |
 | `AUTH_URL` | URL pubblico dell’app (es. `https://invent.esempio.it`) se usi `AUTH_TRUST_HOST=false` |
 

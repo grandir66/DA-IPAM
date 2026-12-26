@@ -119,6 +119,8 @@ Installer con pipe (una riga che invoca lo script remoto):
 curl -fsSL https://raw.githubusercontent.com/grandir66/DA-IPAM/main/scripts/bootstrap-linux.sh | sudo bash
 ```
 
+Su una macchina già installata lo script si ferma senza toccare niente: per aggiornare si usa `sudo bash /opt/da-invent/scripts/update.sh`. Per ripartire da zero, `DA_INVENT_REINSTALLA=1` sposta la cartella di prima e installa di nuovo.
+
 Stesso script salvato su disco (**due righe**, continuazione con `\`):
 
 ```bash

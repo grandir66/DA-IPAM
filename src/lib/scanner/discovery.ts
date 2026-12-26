@@ -2032,7 +2032,6 @@ async function runDiscovery(
         return false;
       }
     });
-    onlineIps = windowsHosts.map((h) => h.ip);
     progress.total = windowsHosts.length;
     progress.scanned = 0;
     const defaultChain = getOrderedDetectCredentialIds(networkId, "windows");
@@ -2042,7 +2041,7 @@ async function runDiscovery(
     if (windowsHosts.length === 0) {
       log("Nessun host con porte Windows. Esegui prima Nmap.");
     }
-    progress.phase = `Scansione Windows — 0/${onlineIps.length}`;
+    progress.phase = `Scansione Windows — 0/${windowsHosts.length}`;
     // Anti-lockout (fix Critical post-review, §7.5): questo loop provava OGNI
     // credenziale in catena su OGNI host Windows senza consultare backoff né
     // budget di run — una credenziale di dominio con password sbagliata su 20
@@ -2074,7 +2073,7 @@ async function runDiscovery(
         accessoWindows.nessunaVoce(host.id);
         progress.scanned = i + 1;
         progress.found = nmapResults.size;
-        progress.phase = `Scansione Windows — ${i + 1}/${onlineIps.length}`;
+        progress.phase = `Scansione Windows — ${i + 1}/${windowsHosts.length}`;
         continue;
       }
       const candidati = (strada: StradaWindows): ResolvedCredential[] => (strada === "wmi" ? catenaWmi : catenaWinrm).candidati;
@@ -2122,10 +2121,12 @@ async function runDiscovery(
       else if (!ok) log(`✗ ${ip} — nessuna credenziale valida`);
       progress.scanned = i + 1;
       progress.found = nmapResults.size;
-      progress.phase = `Scansione Windows — ${i + 1}/${onlineIps.length}${fase ? ` (${ip}, ${fase})` : ""}`;
+      progress.phase = `Scansione Windows — ${i + 1}/${windowsHosts.length}${fase ? ` (${ip}, ${fase})` : ""}`;
     }
     runBudget.logSummary();
     accessoWindows.riepilogo();
+    // Online solo chi è entrato davvero (26/12/2026): prima lo diventava ogni host con porte Windows salvate, anche spento.
+    onlineIps = windowsHosts.map((h) => h.ip).filter((ip) => nmapResults.has(ip));
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -2147,7 +2148,6 @@ async function runDiscovery(
         return false;
       }
     });
-    onlineIps = sshHosts.map((h) => h.ip);
     progress.total = sshHosts.length;
     progress.scanned = 0;
     const defaultSshChain = getOrderedSshLinuxCredentialIds(networkId);
@@ -2157,7 +2157,7 @@ async function runDiscovery(
     if (sshHosts.length === 0) {
       log("Nessun host con porta 22 (senza 445). Esegui prima Nmap.");
     }
-    progress.phase = `Scansione SSH — 0/${onlineIps.length}`;
+    progress.phase = `Scansione SSH — 0/${sshHosts.length}`;
 
     const { sshExec: transportSshExec, SshError, segretoSsh } = await import("@/lib/devices/ssh-transport");
 
@@ -2173,7 +2173,7 @@ async function runDiscovery(
         log(`✗ ${ip} — nessuna credenziale SSH (né dell'host né della rete)`);
         progress.scanned = i + 1;
         progress.found = nmapResults.size;
-        progress.phase = `Scansione SSH — ${i + 1}/${onlineIps.length}`;
+        progress.phase = `Scansione SSH — ${i + 1}/${sshHosts.length}`;
         continue;
       }
       const nowIso = new Date().toISOString();
@@ -2198,7 +2198,7 @@ async function runDiscovery(
         log(`SSH ${ip} — prova cred#${credId}`);
         try {
           const res = await transportSshExec(
-            { host: ip, port: sshPort, username: creds.accesso.username, ...segretoSsh(creds.accesso), timeout: 6000 },
+            { host: ip, port: sshPort, username: creds.accesso.username, ...segretoSsh(creds.accesso), timeout: 6000, tempoComando: 30_000 },
             "hostname -f 2>/dev/null || hostname; uname -sr 2>/dev/null; cat /etc/os-release 2>/dev/null | head -5"
           );
           const output = res.stdout + res.stderr;
@@ -2244,9 +2244,11 @@ async function runDiscovery(
       if (!ok) log(`✗ ${ip} — nessuna credenziale valida`);
       progress.scanned = i + 1;
       progress.found = nmapResults.size;
-      progress.phase = `Scansione SSH — ${i + 1}/${onlineIps.length}`;
+      progress.phase = `Scansione SSH — ${i + 1}/${sshHosts.length}`;
     }
     runBudget.logSummary();
+    // Come per Windows: online solo chi è entrato davvero.
+    onlineIps = sshHosts.map((h) => h.ip).filter((ip) => nmapResults.has(ip));
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -2506,7 +2508,7 @@ async function runDiscovery(
           }
           try {
             const res = await transportSshExec(
-              { host: ip, port: sshPort, username: creds.accesso.username, ...segretoSsh(creds.accesso), timeout: 8000 },
+              { host: ip, port: sshPort, username: creds.accesso.username, ...segretoSsh(creds.accesso), timeout: 8000, tempoComando: 30_000 },
               "hostname -f 2>/dev/null || hostname; uname -sr 2>/dev/null; cat /etc/os-release 2>/dev/null | head -5"
             );
             const output = res.stdout + res.stderr;
@@ -3884,13 +3886,9 @@ async function runDiscovery(
     progress.phase = "Annotazione host non rispondenti";
     noteHostsNonResponding(networkId, onlineIps, ipsDecisi, scanType);
     log(`Host non rispondenti (${ips.length - onlineIps.length}): annotati nelle note per revisione`);
-  } else if (
-    scanType !== "snmp" &&
-    scanType !== "scan_nmap_base" &&
-    scanType !== "scan_snmp_verify"
-  ) {
-    // ping e altri sweep ICMP-only: marca offline. I sub-step UI additivi
-    // (nmap_base / snmp_verify) non devono flippare host non in target.
+  } else if (scanType === "ping") {
+    // Solo chi ha interrogato tutti può dire chi è spento. L'elenco è di tipi ammessi, non di esclusi (26/12/2026): `windows`
+    // e `ssh` provano solo gli host del loro tipo e spegnevano tutti gli altri IP scelti senza averli interrogati.
     progress.phase = "Aggiornamento host offline";
     const soglia = passaggioOfflineConSoglia(networkId, onlineIps, ipsDecisi, inizioGiro);
     codaStoriaSoglia = soglia.codaStoria;
@@ -3960,11 +3958,15 @@ async function runDiscovery(
 
   const totalPorts = Array.from(nmapResults.values()).reduce((sum, r) => sum + r.ports.length, 0);
   if (confrontoRete) controllaFermo();
+  // I giri d'accesso non dicono chi è spento: nella storia vanno gli entrati, non un «offline» che nessuno ha verificato.
+  const esitoStoria = scanType === "windows" || scanType === "ssh"
+    ? `${onlineIps.length} entrati`
+    : `${onlineIps.length} online, ${ips.length - onlineIps.length} offline`;
   addScanHistory({
     host_id: null,
     network_id: networkId,
     scan_type: scanType,
-    status: `${onlineIps.length} online, ${ips.length - onlineIps.length} offline${totalPorts > 0 ? `, ${totalPorts} porte aperte` : ""}${codaStoriaSoglia}`,
+    status: `${esitoStoria}${totalPorts > 0 ? `, ${totalPorts} porte aperte` : ""}${codaStoriaSoglia}`,
     ports_open: null,
     raw_output: null,
     duration_ms: Date.now() - startTime,

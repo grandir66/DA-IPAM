@@ -2,15 +2,15 @@
  * Sincronizzazione inventario DA-INVENT → LibreNMS.
  *
  * Regole:
- * - Solo gli host con SNMP attivo (snmp_data non null) vengono aggiunti a LibreNMS
- * - I parametri SNMP (community, versione, porta) vengono letti da snmp_data
- * - Fallback: community dalla rete (snmp_community)
+ * - Solo gli host con SNMP vengono aggiunti a LibreNMS: una credenziale SNMP validata sull'host, o i suoi snmp_data
+ *   (community loro o della rete); lo stesso criterio dell'aggiunta singola
+ * - Gli esclusi a mano («Non aggiungere a LibreNMS») non si aggiungono
  * - Gli host senza SNMP vengono ignorati (non aggiunti, non rimossi)
  * - Gli host rimossi dall'inventario locale vengono rimossi anche da LibreNMS
  * - Mai `force_add` (piano 2026-10-22 LibreNMS, task 1): LibreNMS prova l'SNMP (o il ping) e rifiuta chi non risponde; il
  *   rifiuto si scrive col motivo (`scriviRifiutoLibrenms`) e non lascia una riga di mappa nuova
  */
-import { credenzialeSnmpApparato, getCurrentTenantCode, getTenantDb, getHostsByNetwork, getNetworkById, getHostById, getNetworkDeviceById, getNetworks, haSnmpApparato } from "../db-tenant";
+import { credenzialeSnmpApparato, getCurrentTenantCode, getTenantDb, getHostsByNetwork, getNetworkById, getHostById, getNetworkDeviceById, getNetworkDevices, getNetworks, haSnmpApparato } from "../db-tenant";
 import { getIntegrationConfig } from "./config";
 import { createLibreNMSClient, LibreNMSApiError, type CampiAggiuntaLibreNms } from "./librenms-api";
 import {
@@ -19,6 +19,7 @@ import {
   getLibreNMSMapByDeviceIp,
   getLibreNMSMapForNetwork,
   deleteLibreNMSMap,
+  esclusoDaLibrenmsIl,
   scriviRifiutoLibrenms,
   togliRifiutoLibrenms,
   type CodiceRifiuto,
@@ -129,10 +130,15 @@ export async function syncNetworkToLibreNMS(networkId: number): Promise<LibreNMS
   const allHosts = getHostsByNetwork(networkId);
   if (!allHosts.length) return result;
 
-  // Solo host con SNMP attivo (snmp_data presente e con community risolvibile)
-  const snmpHosts = allHosts.filter((h) => {
-    const snmpData = parseSnmpData(h.snmp_data);
-    return resolveSnmpParams(snmpData, networkCommunity) !== null;
+  // Come nell'aggiunta singola: prima la credenziale validata sull'host, poi la community dei dati. Con il solo snmp_data
+  // gli host aggiunti grazie alla credenziale restavano fuori dall'elenco (26/12/2026).
+  const snmpHosts = allHosts.flatMap((host) => {
+    const daDati = resolveSnmpParams(parseSnmpData(host.snmp_data), networkCommunity);
+    const snmpParams: Record<string, unknown> | null = campiSnmpHostValidato(host.id)
+      ?? (daDati && { community: daDati.community, snmpver: daDati.snmpver, port: daDati.port });
+    if (!snmpParams) return [];
+    if (esclusoDaLibrenmsIl(host.ip) && !getLibreNMSMapByIp(networkId, host.ip)) return [];
+    return [{ host, snmpParams }];
   });
 
   if (snmpHosts.length === 0) {
@@ -160,16 +166,11 @@ export async function syncNetworkToLibreNMS(networkId: number): Promise<LibreNMS
   // LibreNMS quando il numero di host SNMP del network è grande. 50-150ms
   // tra host è invisibile all'utente ma evita burst su 50+ device.
   for (let hi = 0; hi < snmpHosts.length; hi++) {
-    const host = snmpHosts[hi];
+    const { host, snmpParams } = snmpHosts[hi];
     if (hi > 0) {
       await new Promise((r) => setTimeout(r, 50 + Math.floor(Math.random() * 100)));
     }
     try {
-      const snmpData   = parseSnmpData(host.snmp_data)!;
-      const daDati     = resolveSnmpParams(snmpData, networkCommunity)!;
-      // Come nell'aggiunta singola: prima la credenziale validata sull'host, poi la community dei dati.
-      const snmpParams: Record<string, unknown> = campiSnmpHostValidato(host.id)
-        ?? { community: daDati.community, snmpver: daDati.snmpver, port: daDati.port };
       const hostname   = pickHostname(host.ip);  // sempre IP per polling affidabile
       const sysName    = pickSysName(host.hostname, host.custom_name);
       const existing   = getLibreNMSMapByIp(networkId, host.ip);
@@ -227,12 +228,13 @@ export async function syncNetworkToLibreNMS(networkId: number): Promise<LibreNMS
     }
   }
 
-  // Rimuovi da LibreNMS gli host che non sono più nell'inventario locale
+  // Rimuovi da LibreNMS gli host che non sono più nell'inventario locale: solo quelli. Togliere un apparato cancella anche il
+  // suo storico, e un host in inventario che oggi non ha dati SNMP non è un host sparito (26/12/2026).
   try {
-    const snmpIps = new Set(snmpHosts.map((h) => h.ip));
+    const inInventario = new Set([...allHosts.map((h) => h.ip), ...getNetworkDevices().map((d) => d.host)]);
     const allMaps = getLibreNMSMapForNetwork(networkId);
     for (const map of allMaps) {
-      if (!snmpIps.has(map.host_ip)) {
+      if (!inInventario.has(map.host_ip)) {
         try {
           await client.deleteDevice(map.librenms_device_id);
         } catch { /* già rimosso da LibreNMS */ }

@@ -1,6 +1,13 @@
 # TASKS — DA-IPAM
 
 
+## 2026-12-26 — Prove rosse su GitHub (Riccardo: «Sì, correggi»)
+
+- [x] Fonte del sistema operativo scritta da scansioni a profilo, agente di inventario e Wazuh; prova in `hosts/__tests__/os-info-fonte.test.ts`, vista fallire prima.
+- [x] `neighbors-old-readers.test.ts` prepara il dato con la fonte, come le altre prove adeguate il 18/12.
+- [x] Guida `macchine-aggiungi.md`.
+- [ ] Le righe scritte senza fonte fra il 18 e il 26/12 non si correggono da sole a freddo: prendono la fonte quando una scansione rilegge lo stesso testo.
+
 ## 2026-12-26 — Revisione di fine anno: cinque correzioni
 
 - [x] Installazione che non cancella i dati, scansioni «windows»/«ssh», sincronia LibreNMS, segnalibro degli allarmi Wazuh, tempo massimo SSH. Ognuna ha una prova vista fallire sul codice di prima.

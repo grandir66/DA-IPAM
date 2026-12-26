@@ -84,7 +84,8 @@ export function enrichHostFromInventoryAgent(hostId: number, parsed: ParsedGlpiI
   }
 
   if (osInfo && shouldAgentSetAnagraphic(osInfo)) {
-    fields.push("os_info = ?");
+    // La fonte segue il testo: restando «scansione» l'attribuzione lo ripeterebbe come letto da nmap (18/12).
+    fields.push("os_info = ?", "os_info_fonte = 'agente'");
     values.push(osInfo);
   }
   if (model && shouldAgentSetAnagraphic(model)) {

@@ -113,6 +113,8 @@ export function salvaEsitoProfilo(esito: EsitoProfilo, hostPerIp: ReadonlyMap<st
           if (colonna === "hostname") {
             db.prepare("UPDATE hosts SET hostname_source = 'scan' WHERE id = ? AND (hostname_source IS NULL OR TRIM(hostname_source) = '')").run(hostId);
           }
+          /* Senza la fonte l'attribuzione non usa il sistema operativo (18/12). */
+          if (colonna === "os_info") db.prepare("UPDATE hosts SET os_info_fonte = 'scansione' WHERE id = ?").run(hostId);
         }
       }
     });

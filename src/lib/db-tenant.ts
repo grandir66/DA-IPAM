@@ -2369,7 +2369,7 @@ export function getTenantDb(tenantCode: string): Database.Database {
       { name: "attr_min_phase", sql: "ALTER TABLE hosts ADD COLUMN attr_min_phase TEXT" },
       { name: "attr_at", sql: "ALTER TABLE hosts ADD COLUMN attr_at TEXT" },
       { name: "attr_engine_version", sql: "ALTER TABLE hosts ADD COLUMN attr_engine_version TEXT" },
-      // Chi ha scritto os_info: «scansione» (nmap/SNMP del giro), «credenziale», «ad», «mdm», «prove». 18/12/2026.
+      // Chi ha scritto os_info: «scansione» (nmap/SNMP del giro), «credenziale», «ad», «mdm», «prove», «agente», «wazuh». 18/12/2026.
       { name: "os_info_fonte", sql: "ALTER TABLE hosts ADD COLUMN os_info_fonte TEXT" },
     ];
     for (const col of attrCols) {

@@ -141,7 +141,7 @@ test("fonti nuove: non entrano nemmeno nel ricalcolo dell'attribuzione da handle
 // expires_at): scritture in più nei dati di produzione a ogni lettura accesa. Ora parte solo per `device` e `unifi`.
 // L'host ha un segnale che produce un'evidenza (nmap), così un ricalcolo partito si vede; la controprova è la fonte di oggi.
 test("fonti nuove: la scrittura dei vicini non fa ripartire il ricalcolo dell'attribuzione; la fonte di oggi sì", () => {
-  db().prepare("UPDATE hosts SET os_info = 'Linux 5.4' WHERE id = 1").run();
+  db().prepare("UPDATE hosts SET os_info = 'Linux 5.4', os_info_fonte = 'scansione' WHERE id = 1").run();
   db().exec("DELETE FROM attribution_evidence");
   const evidenze = () => (db().prepare("SELECT COUNT(*) AS n FROM attribution_evidence WHERE host_id = 1").get() as { n: number }).n;
   for (const fonte of ["ssh", "snmp", "host"] as const) {

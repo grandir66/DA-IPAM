@@ -5,6 +5,15 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni h
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
+## 2026-12-26 — Riconoscimento: il sistema operativo torna a contare
+
+### Corretto
+- Le scansioni a profilo e il riconoscimento automatico degli sconosciuti segnano di nuovo che il sistema operativo l'hanno letto loro. Dal 18/12 l'attribuzione lo usa solo con quel segno, e loro scrivevano il testo senza: uno switch letto come «Cisco SG300» restava senza categoria.
+- L'agente di inventario e Wazuh, quando scrivono il sistema operativo, si segnano come fonte. Prima restava «scansione» e il loro testo passava per letto dalla rete.
+
+### Aggiunto
+- Manuale: la guida della pagina «Aggiungi hypervisor», che mancava dal 17/12.
+
 ## 2026-12-26 — Revisione di fine anno: cinque correzioni
 
 ### Corretto

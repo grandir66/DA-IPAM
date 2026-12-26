@@ -74,7 +74,7 @@ Senza il modulo la voce del menu resta grigia.
   [DNS](pagine/dns.md) e [DHCP](pagine/dhcp.md) con le sue [sorgenti](pagine/dhcp-sources.md).
 - **Apparati**: [Apparati](pagine/discovery.md), l'elenco di tutto quello che c'è in rete, ognuno con la sua
   [scheda](pagine/objects-id.md); [Asset](pagine/inventory.md), garanzia, fornitore, ubicazione e persona di ogni
-  apparato; [Hypervisor](pagine/macchine.md), con le loro macchine virtuali; [Classificazione](pagine/controllo-classificazione.md), per correggere che cos'è ogni apparato;
+  apparato; [Hypervisor](pagine/macchine.md), con le loro macchine virtuali, e [Aggiungi hypervisor](pagine/macchine-aggiungi.md); [Classificazione](pagine/controllo-classificazione.md), per correggere che cos'è ogni apparato;
   [Software](pagine/software.md); [Cambiamenti](pagine/network-changes.md) e [IP esclusi](pagine/excluded-ips.md).
 - **Assegnazione**: [Abbinamenti](pagine/inventory-abbinamenti.md) e [Assegnatari](pagine/inventory-assignees.md),
   chi usa quale apparato con le persone lette da Active Directory, e [Ubicazioni](pagine/inventory-locations.md).

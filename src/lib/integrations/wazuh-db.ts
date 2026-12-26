@@ -833,6 +833,7 @@ export function enrichHostFromWazuh(
 
   if (sets.length === 0) return 0;
   const updated = sets.length;
+  if (sets.includes("os_info = ?")) sets.push("os_info_fonte = 'wazuh'"); // fuori dal conto dei campi
   sets.push("updated_at = datetime('now')");
   d.prepare(`UPDATE hosts SET ${sets.join(", ")} WHERE id = ?`).run(...vals, hostId);
   return updated;

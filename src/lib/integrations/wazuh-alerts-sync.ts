@@ -243,7 +243,9 @@ export async function syncWazuhAlertsForTenant(opts?: {
 
       setAlertSyncState(db, {
         lastTimestamp: maxTs ?? since,
-        cursor: nextCursor,
+        // Nessun allarme nuovo: il cursore di prima resta. Perdendolo, il giro dopo ripartiva dall'ultimo orario
+        // compreso e rileggeva l'ultimo allarme come nuovo (26/12/2026).
+        cursor: nextCursor ?? state.cursor,
         lastError: null,
       });
 

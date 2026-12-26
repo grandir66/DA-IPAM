@@ -1,6 +1,12 @@
 # TASKS — DA-IPAM
 
 
+## 2026-12-26 — Revisione di fine anno: cinque correzioni
+
+- [x] Installazione che non cancella i dati, scansioni «windows»/«ssh», sincronia LibreNMS, segnalibro degli allarmi Wazuh, tempo massimo SSH. Ognuna ha una prova vista fallire sul codice di prima.
+- [ ] Alle appliance arrivano solo col rilascio su `main`, che firma Riccardo.
+- [ ] Mai provate su una rete vera: la sincronia di una rete con LibreNMS e un giro «ssh» o «windows» lanciato a mano.
+
 ## 2026-12-10 — SIEM, area Firewall: Palo Alto leggibile
 
 Primo cliente con Panorama (0.9.1543): 785 eventi in 7 giorni, tutti «Palo Alto SYSTEM: critical event.» (descrizione della regola di serie di Wazuh). Stavano tutti in «Altri firewall» e il clic sulla riga non apriva niente.

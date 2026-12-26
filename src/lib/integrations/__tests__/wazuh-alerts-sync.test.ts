@@ -137,3 +137,26 @@ test("Wazuh completamente disabilitato e repliche non configurate: la salute non
 
   assert.equal(healthCalled, false);
 });
+
+// 26/12/2026: una ricerca senza risultati azzerava il cursore salvato, e il giro dopo ripartiva dall'ultimo orario compreso:
+// l'ultimo allarme si rileggeva come nuovo e, se era già stato preso in carico, se ne apriva un altro e lo si rinotificava.
+test("nessun allarme nuovo: il cursore resta, e l'ultimo allarme non si rilegge", async () => {
+  setWazuhConfig({
+    enabled: true, url: "https://mgr.example", username: "u", password: "p",
+    indexerUrl: "https://idx.example", indexerUsername: "iu", indexerPassword: "ip",
+  });
+  _setHealthEvaluator(async () => ({ notified: 0 }));
+  const cursori: Array<unknown[] | undefined> = [];
+  const pagine: Array<unknown[] | null> = [[1766700000000, "ultimo-id"], null, null];
+  _setWazuhIndexerClientFactory(() => ({
+    searchAlerts: async (a) => {
+      cursori.push(a.searchAfter);
+      return { alerts: [], nextCursor: pagine.shift() ?? null };
+    },
+  }));
+  await withTenant(`${T}CURSORE`, async () => {
+    for (let i = 0; i < 3; i++) await syncWazuhAlertsForTenant();
+  });
+  deleteTenantDatabase(`${T}CURSORE`);
+  assert.deepEqual(cursori, [undefined, [1766700000000, "ultimo-id"], [1766700000000, "ultimo-id"]]);
+});

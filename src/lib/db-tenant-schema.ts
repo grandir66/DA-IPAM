@@ -326,8 +326,9 @@ export function ricostruisciHosts(db: Database.Database): EsitoRicostruzioneHost
       const ha = (n: string): boolean => nomi.includes(n);
       const valore = (n: string): string => {
         if (n === "status") return `CASE WHEN "status" IN ('online', 'offline', 'unknown') THEN "status" ELSE 'unknown' END`;
-        if (n === "created_at" && ha("first_seen")) return `COALESCE("created_at", "first_seen", datetime('now'))`;
-        if (n === "updated_at" && ha("last_seen")) return `COALESCE("updated_at", "last_seen", datetime('now'))`;
+        // Una data che non si sa resta vuota: con quella di adesso un host di sempre sembrerebbe entrato oggi.
+        if (n === "created_at") return `COALESCE("created_at"${ha("first_seen") ? ', "first_seen"' : ""}${ha("last_seen") ? ', "last_seen"' : ""})`;
+        if (n === "updated_at") return `COALESCE("updated_at"${ha("last_seen") ? ', "last_seen"' : ""})`;
         const predefinito = diSchema.get(n)?.dflt_value;
         return predefinito ? `COALESCE("${n}", ${predefinito})` : `"${n}"`;
       };

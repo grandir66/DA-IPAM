@@ -1,6 +1,14 @@
 # TASKS — DA-IPAM
 
 
+## 2026-12-26 — Database vecchi che non si aprono e trasporti WinRM
+
+- [x] Tabella `hosts` ricostruita dallo schema (`ricostruisciHosts` in `src/lib/db-tenant-schema.ts`), con recupero degli host rimasti in `hosts__os_fix`. Prove in `src/lib/__tests__/migrazione-hosts-definizione.test.ts`, viste fallire sul codice di prima.
+- [x] WinRM in automatico solo Kerberos e NTLM. Prove in `src/lib/devices/__tests__/winrm-bridge.test.ts`, viste fallire sul bridge di prima.
+- [ ] Mai provato su un Windows vero dopo il cambio: un inventario WinRM su una macchina di dominio e una fuori dominio.
+- [ ] Alle appliance arrivano solo col rilascio su `main`, che firma Riccardo.
+- [ ] Prove rosse trovate, non di questo lavoro (rosse anche su `origin/dev`): `neighbors-old-readers` (controprova del ricalcolo), `sconosciuti` («non ripete il giorno dopo»), `copertura` (manca la guida di `/macchine/aggiungi`). Cause non cercate.
+
 ## 2026-12-26 — Revisione di fine anno: cinque correzioni
 
 - [x] Installazione che non cancella i dati, scansioni «windows»/«ssh», sincronia LibreNMS, segnalibro degli allarmi Wazuh, tempo massimo SSH. Ognuna ha una prova vista fallire sul codice di prima.

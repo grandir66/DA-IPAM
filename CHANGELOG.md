@@ -5,6 +5,16 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni h
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
+## 2026-12-26 — Database vecchi che non si aprivano, e WinRM con Kerberos e NTLM
+
+### Corretto
+- Un database creato prima che esistesse la famiglia «Android» si apre di nuovo. L'aggiornamento della tabella `hosts` ricopiava una definizione scritta a mano, rimasta indietro rispetto allo schema: si fermava a metà e gli host restavano nella copia di lavoro. Ora la tabella si ricostruisce dallo schema, tutta o niente, e se gli host sono rimasti nella copia tornano al loro posto alla prima apertura. Id, storia, colonne aggiunte e indici restano.
+- Host di una rete cancellata: la ricostruzione li tiene e lo scrive nel registro, non li toglie.
+
+### Cambiato
+- WinRM: DA-IPAM prova da solo Kerberos e poi NTLM. CredSSP e Basic si usano solo se scelti con `WINRM_TRANSPORT`; Basic solo sulla 5986, e su HTTPS tutti e due con un certificato riconosciuto (`REQUESTS_CA_BUNDLE` per una CA interna). **Cosa cambia per chi aggiorna**: una macchina che rispondeva solo a CredSSP o a Basic ora dà «accesso rifiutato»; si abilita NTLM o Kerberos su quella macchina. In cambio un accesso sbagliato conta al massimo tre tentativi invece di quattro.
+- Le guide WinRM non suggeriscono più di accendere Basic e `AllowUnencrypted`.
+
 ## 2026-12-26 — Revisione di fine anno: cinque correzioni
 
 ### Corretto

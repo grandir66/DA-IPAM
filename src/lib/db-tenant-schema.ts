@@ -240,6 +240,127 @@ export function migraCheckNetworkDevices(db: Database.Database): boolean {
   return fatta;
 }
 
+export interface EsitoRicostruzioneHosts {
+  /** `ricostruita`: definizione rimessa a posto. `recuperata`: righe riprese da `hosts__os_fix`. */
+  fatto: "ricostruita" | "recuperata";
+  righe: number;
+  /** Host di una rete che non c'è più: restano, si contano e basta. */
+  senzaRete: number;
+}
+
+/** La `hosts` dello schema con un altro nome: una definizione sola, mai una copia scritta a mano. */
+function definizioneHosts(nome: string): string {
+  const m = TENANT_SCHEMA_SQL.match(/CREATE TABLE IF NOT EXISTS hosts \(\n[\s\S]*?\n\);/);
+  if (!m) throw new Error("hosts: definizione non trovata nello schema, ricostruzione non eseguita");
+  return m[0].replace("CREATE TABLE IF NOT EXISTS hosts (", `CREATE TABLE "${nome}" (`);
+}
+
+/**
+ * Ricostruisce `hosts` dalla definizione dello schema quando quella salvata è vecchia o rovinata (26/12/2026). Casi:
+ * - `os_family` con i valori fra doppi apici, o senza i rami Android/iOS;
+ * - la chiave verso `networks` che manca: la ricostruzione di prima (giugno-dicembre 2026) ricreava la tabella coi soli nomi
+ *   e tipi, senza valori predefiniti, CHECK e cancellazione a cascata. I campi rimasti NULL prendono il valore predefinito.
+ *
+ * Quella ricostruzione, dopo che `vuln_findings_attuali` ha cominciato a leggere `hosts` (28/10/2026), si fermava fra il DROP
+ * e il RENAME: righe in `hosts__os_fix`, `hosts` assente e poi rifatta vuota. Se `hosts` è vuota si riprendono da lì; se nel
+ * frattempo si è riempita non si mescolano due numerazioni di id: si lascia tutto e lo si scrive nel log.
+ *
+ * Forma di `migraCheckNetworkDevices`: tutto in una transazione, se qualcosa non torna la tabella resta com'era e l'errore
+ * sale. `null` = niente da fare.
+ */
+export function ricostruisciHosts(db: Database.Database): EsitoRicostruzioneHosts | null {
+  const NUOVA = "hosts__rifatta";
+  const LASCIATA = "hosts__os_fix";
+  const ddl = (t: string): string | null =>
+    (db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?").get(t) as { sql?: string } | undefined)?.sql ?? null;
+  const conta = (t: string): number => (db.prepare(`SELECT COUNT(*) AS n FROM "${t}"`).get() as { n: number }).n;
+  const daRifare = (sql: string): boolean =>
+    sql.includes('"Unknown"') || sql.includes('"Windows"')
+    || (sql.includes("os_family") && !sql.includes("'Android'"))
+    || !/REFERENCES\s+"?networks\b/i.test(sql);
+  const origine = (): string | null => {
+    const sql = ddl("hosts");
+    if (ddl(LASCIATA) && conta(LASCIATA) > 0) {
+      if (!sql || conta("hosts") === 0) return LASCIATA;
+      console.error(`[db-tenant] ${LASCIATA} ha ${conta(LASCIATA)} host di un aggiornamento interrotto e hosts ne ha già ${conta("hosts")}: non si uniscono da soli`);
+    }
+    return sql && daRifare(sql) ? "hosts" : null;
+  };
+  if (!origine()) return null;
+
+  // Le violazioni delle altre tabelle: quelle di `hosts` si vedono solo adesso che la chiave è tornata.
+  const violazioni = (): number =>
+    (db.prepare("PRAGMA foreign_key_check").all() as Array<{ table: string }>).filter((v) => v.table !== "hosts" && v.table !== LASCIATA).length;
+  let esito: EsitoRicostruzioneHosts | null = null;
+
+  // PRAGMA foreign_keys non ha effetto dentro una transazione: si spegne prima.
+  db.pragma("foreign_keys = OFF");
+  try {
+    db.transaction(() => {
+      const da = origine();
+      if (!da) return;
+      const righe = conta(da);
+      const collegati = db
+        .prepare("SELECT name, sql FROM sqlite_master WHERE tbl_name = 'hosts' AND type IN ('index', 'trigger') AND sql IS NOT NULL ORDER BY type, name")
+        .all() as Array<{ name: string; sql: string }>;
+      // Il RENAME ricontrolla viste e trigger di tutto il database: quelli che leggono hosts in quel momento non la trovano.
+      const lettori = db
+        .prepare("SELECT type, name, sql FROM sqlite_master WHERE type IN ('view', 'trigger') AND tbl_name <> 'hosts' AND sql LIKE '%hosts%' ORDER BY type DESC, name")
+        .all() as Array<{ type: string; name: string; sql: string }>;
+      const seq = db.prepare("SELECT MAX(seq) AS seq FROM sqlite_sequence WHERE name IN ('hosts', ?)").get(da) as { seq: number | null };
+      const violazioniPrima = violazioni();
+
+      db.exec(`DROP TABLE IF EXISTS "${NUOVA}"`);
+      db.exec(definizioneHosts(NUOVA));
+      type Colonna = { name: string; type: string; notnull: number; dflt_value: string | null; hidden: number };
+      const colonne = (t: string): Colonna[] => (db.prepare(`PRAGMA table_xinfo("${t}")`).all() as Colonna[]).filter((c) => c.hidden === 0);
+      const diSchema = new Map(colonne(NUOVA).map((c) => [c.name, c]));
+      const diPrima = colonne(da);
+      // Le colonne venute per ALTER, che lo schema non ha.
+      for (const c of diPrima) {
+        if (diSchema.has(c.name)) continue;
+        const obbligatoria = c.notnull && c.dflt_value !== null ? " NOT NULL" : "";
+        db.exec(`ALTER TABLE "${NUOVA}" ADD COLUMN "${c.name}" ${c.type || "TEXT"}${obbligatoria}${c.dflt_value !== null ? ` DEFAULT ${c.dflt_value}` : ""}`);
+      }
+      const nomi = diPrima.map((c) => c.name);
+      const ha = (n: string): boolean => nomi.includes(n);
+      const valore = (n: string): string => {
+        if (n === "status") return `CASE WHEN "status" IN ('online', 'offline', 'unknown') THEN "status" ELSE 'unknown' END`;
+        if (n === "created_at" && ha("first_seen")) return `COALESCE("created_at", "first_seen", datetime('now'))`;
+        if (n === "updated_at" && ha("last_seen")) return `COALESCE("updated_at", "last_seen", datetime('now'))`;
+        const predefinito = diSchema.get(n)?.dflt_value;
+        return predefinito ? `COALESCE("${n}", ${predefinito})` : `"${n}"`;
+      };
+      db.exec(`INSERT INTO "${NUOVA}" (${nomi.map((n) => `"${n}"`).join(", ")}) SELECT ${nomi.map(valore).join(", ")} FROM "${da}"`);
+      if (ha("physical_device_id")) {
+        db.exec(`UPDATE "${NUOVA}" SET physical_device_id = NULL WHERE physical_device_id IS NOT NULL AND physical_device_id NOT IN (SELECT id FROM physical_devices)`);
+      }
+      if (seq.seq) {
+        const upd = db.prepare("UPDATE sqlite_sequence SET seq = MAX(seq, ?) WHERE name = ?").run(seq.seq, NUOVA);
+        if (upd.changes === 0) db.prepare("INSERT INTO sqlite_sequence (name, seq) VALUES (?, ?)").run(NUOVA, seq.seq);
+      }
+
+      for (const l of lettori) db.exec(`DROP ${l.type === "view" ? "VIEW" : "TRIGGER"} "${l.name}"`);
+      db.exec("DROP TABLE IF EXISTS hosts");
+      if (da !== "hosts") db.exec(`DROP TABLE "${da}"`);
+      db.exec(`ALTER TABLE "${NUOVA}" RENAME TO hosts`);
+      for (const c of [...collegati, ...lettori]) db.exec(c.sql);
+
+      const dopo = conta("hosts");
+      if (dopo !== righe) throw new Error(`hosts: ${righe} righe prima, ${dopo} dopo: ricostruzione annullata`);
+      const violazioniDopo = violazioni();
+      if (violazioniDopo > violazioniPrima) {
+        throw new Error(`hosts: foreign_key_check da ${violazioniPrima} a ${violazioniDopo} violazioni: ricostruzione annullata`);
+      }
+      const senzaRete = (db.prepare("SELECT COUNT(*) AS n FROM hosts WHERE network_id NOT IN (SELECT id FROM networks)").get() as { n: number }).n;
+      esito = { fatto: da === "hosts" ? "ricostruita" : "recuperata", righe, senzaRete };
+    }).immediate();
+  } finally {
+    db.pragma("foreign_keys = ON");
+  }
+  return esito;
+}
+
 /**
  * L'esito dell'ultimo tentativo di accesso Windows per host, voce e strada (revisione finale del piano 2026-11-04).
  * Una riga in `host_credentials` mette la voce fra i candidati dell'host, e il motore non la crea per un esito che non è un

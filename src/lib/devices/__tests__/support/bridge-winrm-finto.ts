@@ -73,6 +73,7 @@ class Protocol:
 
 class Session:
     def __init__(self, target, auth, transport="plaintext", server_cert_validation="validate", read_timeout_sec=30):
+        scrivi("sessione:%s:%s:%s" % (transport, target.split(":")[0], server_cert_validation))
         self.protocol = Protocol(transport, auth[0])
 
     def run_cmd(self, command, args=()):

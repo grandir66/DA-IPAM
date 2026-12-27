@@ -21,7 +21,7 @@
 - [x] Installazione che non cancella i dati, scansioni «windows»/«ssh», sincronia LibreNMS, segnalibro degli allarmi Wazuh, tempo massimo SSH. Ognuna ha una prova vista fallire sul codice di prima.
 - [x] 27/12: altre tre, solo su `dev`: tabella ARP con una lettura vuota, presenza MeshCentral oltre 1000 host, rilievi oltre 100.000. Le prove falliscono sul codice di prima (una non finiva mai). Non sono nel ramo `fineanno-main`.
 - [x] Rilasciate su `main` il 27/12 alle 15:06, firmate da Riccardo sul Mac: `60729ee6`, 0.9.1551, ramo `fineanno-main`. Firma del commit e della build riverificate, contenuto identico al ramo provato; ramo riunito in `dev`.
-- [ ] Vedere 73322 e 79993-ipam-2 (le due su `main`) alla 0.9.1551, dall'elenco di DA-Link.
+- [x] 73322 e 79993-ipam-2 (le due su `main`) alla 0.9.1551 entro le 15:23, da sole, esito «riuscito» in DA-Link; 73322 riletta su `/api/health`: ok.
 - [ ] Mai provate su una rete vera: la sincronia di una rete con LibreNMS e un giro «ssh» o «windows» lanciato a mano.
 
 ## 2026-12-25 — Sonda di traffico: il disco che si riempie di notte

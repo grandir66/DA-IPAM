@@ -116,6 +116,7 @@ import { InstallAgentsDialog } from "@/components/patch/install-agents-dialog";
 import { SshTerminalDialog } from "@/components/ssh-terminal/ssh-terminal-dialog";
 import { MeshCentralHostBadge } from "@/components/integrations/meshcentral-host-badge";
 import { porteAperte } from "@/lib/integrations/meshcentral/senza-agente-porte";
+import { leggiPresenzaMesh, type MeshPresence } from "@/lib/integrations/meshcentral/presenza-client";
 import type { ClassPreset, IconName } from "./preset-types";
 import { BadgeAMano, BadgeSenzaProva } from "@/components/devices/credenziali-assegnate";
 import { CategoriaInRiga } from "@/components/networks/categoria-in-riga";
@@ -557,7 +558,6 @@ export default function DiscoveryPage() {
   const [hosts, setHosts] = useState<EnrichedHost[]>([]);
   const [librenmsMap, setLibrenmsMap] = useState<Map<string, LibreNMSHostMap>>(new Map());
   const [wazuhMap, setWazuhMap] = useState<Map<number, WazuhHostStatus | null>>(new Map());
-  type MeshPresence = { present: boolean; nodeId?: string; conn?: number; syncedAt?: string } | null;
   const [meshMap, setMeshMap] = useState<Map<number, MeshPresence>>(new Map());
   // RDP/VNC senza agente disponibili su questa appliance (modulo Mesh + flag), dal batch host-status.
   const [senzaAgenteOn, setSenzaAgenteOn] = useState(false);
@@ -945,25 +945,13 @@ export default function DiscoveryPage() {
           }
         } catch { /* non critico */ }
 
-        // Batch fetch presenza MeshCentral per tutti gli host della vista — singola query.
+        // Presenza MeshCentral di tutti gli host della vista, a blocchi di quanti ne accetta la rotta.
         try {
           const ids = data.map((h) => h.id).filter((v): v is number => Number.isFinite(v));
           if (ids.length > 0) {
-            const mr = await fetch("/api/integrations/meshcentral/host-status", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ host_ids: ids.slice(0, 1000) }),
-            });
-            if (mr.ok) {
-              const mj = (await mr.json()) as {
-                statuses: Record<string, { mesh: MeshPresence } | null>;
-                senzaAgente?: boolean;
-              };
-              setSenzaAgenteOn(mj.senzaAgente === true);
-              const mm = new Map<number, MeshPresence>();
-              for (const id of ids) mm.set(id, mj.statuses?.[id]?.mesh ?? null);
-              setMeshMap(mm);
-            }
+            const { senzaAgente, mappa } = await leggiPresenzaMesh(ids);
+            setSenzaAgenteOn(senzaAgente);
+            setMeshMap(mappa);
           }
         } catch { /* non critico */ }
       } else {

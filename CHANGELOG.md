@@ -5,6 +5,13 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni h
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
+## 2026-12-27 — Letture vuote e elenchi lunghi
+
+### Corretto
+- **Una lettura ARP senza nemmeno una voce non cancella più la tabella salvata.** Quando un router rispondeva con un messaggio d'errore, DA-IPAM lo leggeva come elenco vuoto e toglieva le voci di prima fino al giro buono. Ora la tabella resta com'era; il resoconto del giro ARP nomina il router, e lo dicono anche «Interroga» e la scansione dalla pagina Reti.
+- **Scoperta: la presenza di MeshCentral si legge per tutti gli host della vista.** Si chiedevano i primi 1000: dal 1001° in poi l'agente risultava assente anche dove c'era.
+- **Rilievi di vulnerabilità: l'elenco della sonda si legge fino in fondo.** Oltre 100.000 rilievi la sincronia smetteva e risultava riuscita, coi più vecchi persi. Se la sonda ripete sempre la stessa pagina ora è un errore, e il giro dopo rilegge.
+
 ## 2026-12-26 — Database vecchi che non si aprivano, e WinRM con Kerberos e NTLM
 
 ### Corretto

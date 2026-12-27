@@ -19,6 +19,7 @@
 ## 2026-12-26 — Revisione di fine anno: cinque correzioni
 
 - [x] Installazione che non cancella i dati, scansioni «windows»/«ssh», sincronia LibreNMS, segnalibro degli allarmi Wazuh, tempo massimo SSH. Ognuna ha una prova vista fallire sul codice di prima.
+- [x] 27/12: altre tre, solo su `dev`: tabella ARP con una lettura vuota, presenza MeshCentral oltre 1000 host, rilievi oltre 100.000. Le prove falliscono sul codice di prima (una non finiva mai). Non sono nel ramo `fineanno-main`.
 - [ ] Alle appliance arrivano solo col rilascio su `main`. Riccardo, 27/12: sì. Pronto il ramo `fineanno-main` (0.9.1551), da firmare sul Mac con `rilascia-main.sh --applica --ramo fineanno-main`.
 - [ ] Mai provate su una rete vera: la sincronia di una rete con LibreNMS e un giro «ssh» o «windows» lanciato a mano.
 

@@ -85,9 +85,9 @@ async function runRouterQuery(deviceId: number, device: Parameters<typeof create
   plog(p, `✓ ${entries.length} entry ARP ricevute`);
 
   p.phase = "Salvataggio ARP entries...";
-  upsertArpEntries(deviceId, entries);
+  const scritta = upsertArpEntries(deviceId, entries);
   p.scanned = entries.length;
-  plog(p, `✓ ARP entries salvate`);
+  plog(p, scritta ? `✓ ARP entries salvate` : `⚠ Nessuna voce ARP letta: resta la tabella di prima`);
 
   // Neighbors
   if (client.getNeighbors) {

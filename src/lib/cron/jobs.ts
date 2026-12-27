@@ -1051,6 +1051,8 @@ export interface ContestoArp {
   networks: ReturnType<typeof getNetworks>;
   enrichSet: Set<string> | null;
   porteNonLette: string[];
+  /** Router che stavolta non hanno dato nemmeno una voce ARP: la tabella di prima resta, il resoconto li nomina. */
+  arpVuote?: string[];
   esitiLetture: Array<EsitoGiro<unknown>>;
   /** Il job `apparati_scelti`: le porte fisiche di un router non lette, per apparato (solo il codice). Il giro ARP non lo passa. */
   porteErrore?: Map<number, string>;
@@ -1137,10 +1139,14 @@ async function corpoApparatoArp(apparato: NetworkDevice, ctx: ContestoArp,
           recomputeAttributionSafe(host.id, "scan");
         }
       }
-      upsertArpEntries(device.id, entries, (ip) => {
+      const sostituita = upsertArpEntries(device.id, entries, (ip) => {
         const n = networks.find((net) => isIpInCidr(ip, net.cidr));
         return n?.id ?? null;
       });
+      if (!sostituita) {
+        console.warn(`[ARP Poll] apparato #${device.id}: nessuna voce ARP letta, resta la tabella di prima`);
+        ctx.arpVuote?.push(device.name);
+      }
 
       // MikroTik: recupera lease DHCP per popolare hostname, MAC e altri campi
       if (client.getDhcpLeases && !options?.skipDhcpLeases) {
@@ -1540,7 +1546,8 @@ export async function runArpPoll(
   const porteNonLette: string[] = []; // router la cui bridge host non si è letta: nel resoconto
   const esitiLetture: Array<EsitoGiro<unknown>> = []; // letture in più (T2): numeri e codici, mai nomi
   const durate = { router: 0, switch: 0, nRouter: 0, nSwitch: 0 }; // la riga dei tempi del giro (misura del carico, T2)
-  const ctx: ContestoArp = { networks, enrichSet, porteNonLette, esitiLetture };
+  const arpVuote: string[] = [];
+  const ctx: ContestoArp = { networks, enrichSet, porteNonLette, arpVuote, esitiLetture };
   for (const device of devices) {
     if (device.device_type === "hypervisor") continue;
     const t0 = performance.now();
@@ -1571,7 +1578,8 @@ export async function runArpPoll(
     ? `ARP poll completato per ${network.name}`
     : "ARP poll completato";
   const letture = riassuntoLetture(esitiLetture);
-  const phase = [base, porteNonLette.length > 0 ? `porte fisiche non lette: ${porteNonLette.join(", ")}` : null, letture]
+  const phase = [base, arpVuote.length > 0 ? `nessuna voce ARP, resta la tabella di prima: ${arpVuote.join(", ")}` : null,
+    porteNonLette.length > 0 ? `porte fisiche non lette: ${porteNonLette.join(", ")}` : null, letture]
     .filter((x): x is string => !!x).join("; ");
   if (networkId == null) {
     const s = (ms: number): string => (ms / 1000).toFixed(1).replace(".", ",");

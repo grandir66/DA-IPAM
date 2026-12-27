@@ -55,6 +55,7 @@ function normalizzaData(d: string): string {
 const ORE_GIRO_ORFANO = 48;
 const PAGINA_RILIEVI = 1000;
 const OFFSET_MASSIMO = 100000;
+const RILIEVI_MASSIMI = 5_000_000;
 
 /**
  * Ripresa da capo (Edge cambia `gvm_report_id` a parità di id locale): i giri con quell'id locale ma
@@ -341,12 +342,13 @@ export async function runVulnSync(): Promise<{
       insertMany(page.items);
       if (page.items.length === 0) break;
       if (page.next_offset === null) break;
-      offset = page.next_offset;
-      if (offset > 100000) {
-        // safety: protezione runaway, oltre questo soglia c'è un bug
-        console.warn(`[vuln-sync] offset > 100k su scanner ${scanner.id}, abort`);
-        break;
+      // Un elenco lungo è normale (la prima sincronia di una rete grande): fino al 26/12/2026 oltre 100.000 rilievi si
+      // smetteva di leggere e il giro risultava riuscito, coi più vecchi persi. Ci si ferma solo se la sonda non va
+      // avanti o non finisce mai, e con un errore: `last_sync_at` non si muove e il giro dopo rilegge.
+      if (page.next_offset <= offset || page.next_offset > RILIEVI_MASSIMI) {
+        throw new Error(`elenco dei rilievi della sonda senza fine (da ${offset} a ${page.next_offset})`);
       }
+      offset = page.next_offset;
     }
 
     // Pull finito senza errori: i giri che chiudevano chiudono davvero. Se il pull fosse fallito sarebbero

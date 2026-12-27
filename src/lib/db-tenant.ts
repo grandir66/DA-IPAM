@@ -6217,7 +6217,10 @@ export function upsertArpEntries(
   deviceId: number,
   entries: { mac: string; ip: string | null; interface_name: string | null; status?: string | null; dynamic?: boolean | null }[],
   getNetworkIdForIp?: (ip: string) => number | null
-): void {
+): boolean {
+  // Nessuna voce letta non vuol dire tabella vuota: chi risponde ha almeno la voce di chi lo interroga. Di solito è un
+  // messaggio d'errore dell'apparato letto come elenco: resta la tabella di prima, e `false` lo dice a chi chiama.
+  if (entries.length === 0) return !db().prepare("SELECT 1 FROM arp_entries WHERE device_id = ? LIMIT 1").get(deviceId);
   const d = db();
 
   // Scheda MikroTik: stato e «dinamica» solo se lo schema ha le colonne; altrimenti l'INSERT di oggi.
@@ -6297,6 +6300,7 @@ export function upsertArpEntries(
   });
 
   replaceAll(entries);
+  return true;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

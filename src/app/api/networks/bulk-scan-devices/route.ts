@@ -47,7 +47,7 @@ export async function POST(request: Request) {
         if (networkDeviceUsesArpPoll(device)) {
           const client = await createRouterClient(device);
           const entries = await client.getArpTable();
-          upsertArpEntries(deviceId, entries);
+          const arpScritta = upsertArpEntries(deviceId, entries);
 
           const networks = getNetworks();
           // Batch vendor lookup per evitare N query sequenziali (performance)
@@ -179,7 +179,9 @@ export async function POST(request: Request) {
             }
           } catch { /* STP opzionale */ }
 
-          results.push({ device_id: deviceId, device_name: device.name, success: true });
+          results.push(arpScritta
+            ? { device_id: deviceId, device_name: device.name, success: true }
+            : { device_id: deviceId, device_name: device.name, success: false, error: "Nessuna voce ARP letta: resta la tabella di prima" });
         } else {
           const client = await createSwitchClient(device);
           const entries = await client.getMacTable();

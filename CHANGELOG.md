@@ -5,6 +5,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni h
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
+## 2026-12-26 — Revisione di fine anno: cinque correzioni
+
+### Corretto
+- `bootstrap-linux.sh` rilanciato su una macchina già installata non tocca più la cartella: si ferma e indica `scripts/update.sh`. Prima la cancellava e la riscaricava, database e chiave compresi. Per ripartire da zero c'è `DA_INVENT_REINSTALLA=1`, che sposta la cartella di prima invece di toglierla.
+- Le scansioni «windows» e «ssh» mettono online solo le macchine in cui sono entrate e non mettono più offline le altre. Provano solo gli host del loro tipo, quindi di chi è spento non sanno niente; prima un giro «ssh» senza server SSH segnava offline tutta la rete, e un giro «windows» segnava accesi anche i PC spenti con le porte salvate. Nella storia scrivono «N entrati».
+- LibreNMS, sincronia di una rete: si tolgono solo gli apparati usciti dall'inventario. Prima toglieva, con lo storico dei grafici, anche quelli entrati con la credenziale SNMP validata sull'host, che poi rientravano al giro dopo da zero. L'elenco usa ora lo stesso criterio dell'aggiunta singola e rispetta «Non aggiungere a LibreNMS».
+- Allarmi di Wazuh: quando non c'è niente di nuovo il segnalibro resta dov'è. Prima si perdeva, e il giro dopo rileggeva l'ultimo allarme come nuovo.
+- SSH: un comando ha un tempo massimo (30 secondi nelle scansioni, 5 minuti altrove). Una macchina che accetta l'accesso e poi tace teneva ferma la scansione fino al riavvio.
 
 ## 2026-12-25 — Sonda di traffico: Suricata non riempie più il disco
 

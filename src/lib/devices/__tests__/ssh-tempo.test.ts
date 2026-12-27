@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import type { Client as SshClient } from "ssh2";
+import { Server, type Client as SshClient, type Connection } from "ssh2";
 import { CODICE_TEMPO_SCADUTO, execConTempo } from "@/lib/devices/ssh-transport";
 import { codiceErrore } from "@/lib/devices/mikrotik-porte";
 
@@ -35,4 +35,34 @@ test("un comando che risponde: stdout, stderr e codice d'uscita, e il tempo non 
 test("il canale rifiutato è un errore, non un'uscita vuota", async () => {
   const { conn } = connFinta(() => undefined, Object.assign(new Error("Channel open failure"), { code: "CHANNEL_OPEN_FAILURE" }));
   await assert.rejects(execConTempo(conn, "x", 1000), (e: unknown) => codiceErrore(e) === "CHANNEL_OPEN_FAILURE");
+});
+
+// 26/12/2026: `sshExec`, che usano la scansione SSH e il giro ARP, non aveva nessun tempo massimo sul comando. Server SSH vero
+// (in memoria) che accetta il login e il comando e poi tace.
+test("sshExec: un host che accetta il login e non chiude il comando dà un errore, e la connessione si chiude", async () => {
+  let chiuse = 0;
+  const aperte: Connection[] = [];
+  const { ed25519Prova } = await import("./support/server-ssh-chiave");
+  const srv = new Server({ hostKeys: [ed25519Prova().private] }, (c) => {
+    aperte.push(c);
+    c.on("authentication", (ctx) => ctx.accept());
+    c.on("ready", () => c.on("session", (ok) => ok().on("exec", (accetta) => { accetta(); /* e non risponde più */ })));
+    c.on("close", () => { chiuse++; });
+    c.on("error", () => { /* il client taglia la connessione */ });
+  });
+  await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
+  const porta = (srv.address() as { port: number }).port;
+  try {
+    const { sshExec, SshError } = await import("@/lib/devices/ssh-transport");
+    const troppo = new Promise<never>((_, no) => setTimeout(() => no(new Error("ancora appeso dopo 3 secondi")), 3000).unref());
+    await assert.rejects(
+      Promise.race([sshExec({ host: "127.0.0.1", port: porta, username: "u", password: "p", tempoComando: 200 }, "hostname"), troppo]),
+      (e: unknown) => e instanceof SshError && e.kind === "command_error" && /non è finito/.test(e.message),
+    );
+    await new Promise((r) => setTimeout(r, 100));
+    assert.equal(chiuse, 1, "la connessione non resta aperta");
+  } finally {
+    for (const c of aperte) c.end();
+    srv.close();
+  }
 });

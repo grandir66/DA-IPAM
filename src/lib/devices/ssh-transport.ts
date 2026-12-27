@@ -83,6 +83,8 @@ export interface SshOptions {
   passphrase?: string;
   /** Timeout connessione (ms). Default 15000. */
   timeout?: number;
+  /** Tempo massimo del comando di `sshExec` (ms), dopo la connessione. Default `TEMPO_COMANDO_MS`. */
+  tempoComando?: number;
   /** Etichetta credenziale: appare nei messaggi d'errore (es. "SSH-FWL"). */
   credentialName?: string;
   /** Override algoritmi KEX (per device che richiedono kex legacy). */
@@ -346,14 +348,38 @@ async function chiaveDelleOpzioni(opts: SshOptions): Promise<ParsedKey | null> {
   return null;
 }
 
-/** Esegue un singolo comando exec e risolve con stdout/stderr/exitCode. */
+/**
+ * Il tempo massimo di un comando di `sshExec`, se chi chiama non ne dà uno (26/12/2026). È largo di proposito: non misura
+ * quanto deve durare un comando, impedisce che un host che accetta il login e poi tace tenga ferma la scansione e il suo
+ * lucchetto fino al riavvio.
+ */
+export const TEMPO_COMANDO_MS = 300_000;
+
+/** Esegue un singolo comando exec e risolve con stdout/stderr/exitCode. Allo scadere di `tempoComando` è un `SshError`. */
 export async function sshExec(opts: SshOptions, command: string): Promise<SshResult> {
+  const tempoMs = opts.tempoComando ?? TEMPO_COMANDO_MS;
   const conn = await connectSsh(opts);
   return new Promise((resolve, reject) => {
     let stdout = "";
     let stderr = "";
+    const timer = setTimeout(() => {
+      // `destroy` e non `end`: chi non risponde al comando non risponde nemmeno alla chiusura.
+      try { conn.destroy(); } catch { /* ignore */ }
+      reject(new SshError({
+        kind: "command_error",
+        message: `${opts.host}:${opts.port ?? 22}: il comando non è finito entro ${Math.round(tempoMs / 1000)} secondi.`,
+        hint: "L'accesso è riuscito, ma il dispositivo non chiude il comando: prova lo stesso comando a mano da un terminale.",
+        raw: CODICE_TEMPO_SCADUTO,
+        host: opts.host,
+        port: opts.port ?? 22,
+        username: opts.username,
+        credentialName: opts.credentialName,
+      }));
+    }, tempoMs);
+    timer.unref?.();
     conn.exec(command, (err, stream) => {
       if (err) {
+        clearTimeout(timer);
         try { conn.end(); } catch { /* ignore */ }
         const info = mapSshError(err, {
           host: opts.host,
@@ -366,6 +392,7 @@ export async function sshExec(opts: SshOptions, command: string): Promise<SshRes
       stream.on("data", (d: Buffer) => { stdout += d.toString(); });
       stream.stderr.on("data", (d: Buffer) => { stderr += d.toString(); });
       stream.on("close", (code: number | undefined) => {
+        clearTimeout(timer);
         try { conn.end(); } catch { /* ignore */ }
         resolve({ stdout, stderr, code });
       });
@@ -625,8 +652,8 @@ export class ComandoScaduto extends Error {
 
 /**
  * Un `exec` su una connessione già aperta (`withSshClient`), con un tempo massimo: allo scadere chiude il canale e dà
- * `ComandoScaduto` (codice `TEMPO_SCADUTO`). Lo usano solo i comandi nuovi delle letture in più (spec §13.5.1): quelli di
- * oggi restano senza finché non si misura la durata vera dei loro giri. Il codice d'uscita torna com'è: su RouterOS un
+ * `ComandoScaduto` (codice `TEMPO_SCADUTO`). Lo usano le letture in più (spec §13.5.1), che fanno più comandi sulla stessa
+ * connessione; `sshExec`, che ne apre una per comando, ha il suo tempo massimo (`TEMPO_COMANDO_MS`). Il codice d'uscita torna com'è: su RouterOS un
  * comando sbagliato esce con 0 e scrive l'errore su stdout, e chi chiama lo riconosce dal testo.
  */
 export function execConTempo(conn: Pick<SshClient, "exec">, command: string, tempoMs: number, stdin?: string): Promise<SshResult> {

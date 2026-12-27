@@ -17,6 +17,8 @@
 #   DA_INVENT_BRANCH        — branch (default: main)
 #   DA_INVENT_BOOTSTRAP_DIR — directory di installazione (default: /opt/da-invent)
 #   DA_INVENT_SKIP_SYSTEMD  — se 1, non installa/avvia il servizio systemd
+#   DA_INVENT_REINSTALLA    — se 1, reinstalla da zero anche sopra un'installazione con dati: la cartella
+#                             di prima non si cancella, si sposta in <directory>.prima-<data>
 #
 set -euo pipefail
 
@@ -45,9 +47,33 @@ ensure_git_curl() {
   apt-get install -y -qq git curl ca-certificates
 }
 
+# Dice se nella cartella ci sono i dati di un'installazione: i database o la chiave che li cifra.
+ha_dati() {
+  [[ -f "$1/.env.local" ]] && return 0
+  [[ -d "$1/data" ]] && [[ -n "$(find "$1/data/" -name '*.db' -print -quit)" ]]
+}
+
+# La riga del README rilanciata su una macchina in uso cancellava database e chiave (26/12/2026).
+libera_target() {
+  [[ -e "$TARGET" ]] || return 0
+  if ! ha_dati "$TARGET"; then
+    rm -rf "$TARGET"
+    return 0
+  fi
+  if [[ "${DA_INVENT_REINSTALLA:-}" != "1" ]]; then
+    die "in $TARGET c'è già un'installazione con i suoi dati: non la tocco.
+  Per aggiornarla:        sudo bash $TARGET/scripts/update.sh
+  Per ripartire da zero:  rilancia con DA_INVENT_REINSTALLA=1 (la cartella di adesso si sposta, non si cancella)"
+  fi
+  local prima
+  prima="${TARGET%/}.prima-$(date +%Y%m%d-%H%M%S)"
+  mv "$TARGET" "$prima" || die "non riesco a spostare $TARGET in $prima: non cancello niente."
+  info "Installazione di prima spostata in $prima (database e chiave compresi)."
+}
+
 clone_repo() {
   info "Clonazione repository in $TARGET (branch: $BRANCH)…"
-  rm -rf "$TARGET"
+  libera_target
   git clone --depth 1 --branch "$BRANCH" "$REPO" "$TARGET" || die "git clone fallito. Verifica URL e branch."
   [[ -f "$TARGET/scripts/install.sh" ]] || die "scripts/install.sh non trovato nel repository."
   chmod +x "$TARGET/scripts/install.sh"

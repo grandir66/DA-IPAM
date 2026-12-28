@@ -107,7 +107,7 @@ test("MINUTI_GRUPPO: gli stessi valori di STIMA_GRUPPO_MIN della sonda", (t) => 
     t.skip("sorgente della sonda non presente: confronto con STIMA_GRUPPO_MIN saltato");
     return;
   }
-  assert.equal(readFileSync(percorso, "utf8").match(/STIMA_GRUPPO_MIN = \{[^}]*\}/)?.[0], 'STIMA_GRUPPO_MIN = {"fast": 20, "balanced": 60, "deep": 120}');
+  assert.equal(readFileSync(percorso, "utf8").match(/STIMA_GRUPPO_MIN = \{[^}]*\}/)?.[0], 'STIMA_GRUPPO_MIN = {"fast": 120, "balanced": 180, "deep": 300}');
 });
 
 test("testoDistanzaRitento: un terzo della fascia, come distanza_ritento della sonda (anche oltre la mezzanotte e a 24 ore)", () => {

@@ -10,7 +10,8 @@ giorno («Sì a tutto»): `docs/proposte/2026-12-28-tavola-honeypot-distribuiti.
 - [x] IPAM: pagina «Honeypot distribuiti», reti senza honeypot, indirizzo proposto, «Prepara», «Ospita anche honeypot»
 - [x] Banco su DA-COLLECTOR-PX01 (28/12, sera): «Prepara» vero, i due honeypot di prima importati, uno di prova aggiunto, spento e tolto su
       VLAN 4 e 20, indirizzo già usato rifiutato; da un'altra sonda rispondono solo i finti servizi e il ping
-- [ ] Riccardo: guardare la pagina sull'hub e dire su quali altre sonde mettere honeypot (serve una scheda di rete in più, sul nodo)
+- [x] Riccardo, 28/12: «Sì, preparale» (da PX02 a PX05): scheda di rete e «Prepara», un honeypot temporaneo acceso, toccato e tolto su ognuna
+- [ ] Riccardo: guardare la pagina sull'hub e scegliere in quali reti accendere gli honeypot
 - [ ] La password provata, da una sonda vera fino a «Credenziali provate»: finora solo nelle prove, sul banco aprirebbe un caso in Murmura
 - [ ] «Ospita anche honeypot» su una VM nuova di Proxmox: script provato solo nella sintassi, non su un nodo vero
 - [ ] Secondo giro: i nove finti servizi che ha solo OpenCanary (SQL Server, Redis, VNC, Git…) anche sulle sonde

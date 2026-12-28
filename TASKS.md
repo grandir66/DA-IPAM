@@ -6,7 +6,7 @@ Riccardo, 28/12: «dovremmo aggiungere una sezione per la gestione degli honeypo
 giorno («Sì a tutto»): `docs/proposte/2026-12-28-tavola-honeypot-distribuiti.html`.
 
 - [x] Riccardo: tavola, finti servizi per honeypot, password provate conservate, si parte con gli 11 finti servizi della sonda
-- [x] Sonda 0.9.0: nome e finti servizi per indirizzo, controllo che l'indirizzo sia libero, password cifrate, indirizzi di IPAM mandati da IPAM
+- [x] Sonda 0.9.1: nome e finti servizi per indirizzo, controllo che l'indirizzo sia libero, password cifrate, indirizzi di IPAM mandati da IPAM
 - [x] IPAM: pagina «Honeypot distribuiti», reti senza honeypot, indirizzo proposto, «Prepara», «Ospita anche honeypot»
 - [ ] Banco su DA-COLLECTOR-PX01 (VLAN 4 e 20), poi le altre sonde
 - [ ] «Ospita anche honeypot» su una VM nuova di Proxmox: script provato solo nella sintassi, non su un nodo vero

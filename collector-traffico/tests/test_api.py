@@ -301,7 +301,7 @@ class ApiScrittura(unittest.TestCase):
 
     def test_versione(self):
         from collector import VERSIONE
-        self.assertEqual(VERSIONE, "0.9.0")
+        self.assertEqual(VERSIONE, "0.9.1")
 
 
 class ApiRiservati(unittest.TestCase):

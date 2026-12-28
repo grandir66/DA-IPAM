@@ -14,9 +14,11 @@ incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 - **Password provate anche sugli honeypot delle sonde**, con le regole di prima (spente di serie, cifrate, solo amministratori, a scadenza). La sonda le cifra appena arrivano e non le può rileggere.
 
 ### Cambiato
-- Sonda 0.9.0. Gli indirizzi di DA-IPAM da non contare fra i contatti li manda DA-IPAM: prima si scrivevano a mano in `ESCHE_ESCLUSI`. Le sonde già installate continuano a funzionare com'erano e la pagina le segna «va aggiornata».
+- Sonda 0.9.1. Gli indirizzi di DA-IPAM da non contare fra i contatti li manda DA-IPAM: prima si scrivevano a mano in `ESCHE_ESCLUSI`. Le sonde già installate continuano a funzionare com'erano e la pagina le segna «va aggiornata».
 - In «Chi ha provato a entrare» si legge il nome dell'honeypot toccato e la porta vista da chi si è collegato, non quella interna della sonda.
 - Il riquadro «Dove stanno le esche» lascia la pagina Esche: è la pagina nuova.
+- Su un indirizzo honeypot entra solo ciò che va a un suo finto servizio, più il ping: nella 0.9.0, rimasta qualche minuto sul banco, un honeypot senza finto SSH lasciava raggiungere quello della sonda.
+- I contatti partiti da DA-IPAM non si contano nemmeno se sono già nel registro.
 
 ## 2026-12-28 — Sonda di traffico: le esche senza le scansioni di DA-IPAM
 

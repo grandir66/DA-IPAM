@@ -30,10 +30,19 @@ export function statoHoneypot(h: Honeypot, v: VistaSonda | undefined, adesso = n
 
 const ipToccato = (t: Tentativo): string | null => (t.fonte === "esca" && t.dove?.startsWith("sonda ") ? t.dove.split(" · ").at(-1) ?? null : null);
 
+/**
+ * I contatti con gli honeypot degli ultimi 7 giorni, senza quelli partiti da questa macchina. La sonda li scarta dalla 0.8.4, ma il registro
+ * tiene ancora quelli di prima: sull'hub erano 27.295 su 27.309 (28/12/2026), e la pagina dice che le scansioni di DA-IPAM non si contano.
+ */
+function contattiVeri(adesso: Date): Tentativo[] {
+  const nostri = new Set(indirizziPropri());
+  return leggiTentativi(GIORNI_CONTATTI, adesso, 500_000).filter((t) => ipToccato(t) !== null && !(t.indirizzo && nostri.has(t.indirizzo)));
+}
+
 /** Contatti per indirizzo di honeypot, negli ultimi 7 giorni. */
 function contatti(adesso: Date): Map<string, { quanti: number; da: Set<string>; ultimo: string }> {
   const per = new Map<string, { quanti: number; da: Set<string>; ultimo: string }>();
-  for (const t of leggiTentativi(GIORNI_CONTATTI, adesso, 500_000)) {
+  for (const t of contattiVeri(adesso)) {
     const ip = ipToccato(t);
     if (!ip) continue;
     const c = per.get(ip) ?? { quanti: 0, da: new Set<string>(), ultimo: t.il };
@@ -129,7 +138,7 @@ export async function quadroHoneypot(rete?: Rete, adesso = new Date()): Promise<
 /** Gli ultimi contatti ricevuti da un honeypot, il più recente in cima. */
 export function contattiDi(h: Honeypot, adesso = new Date(), tetto = 100): Contatto[] {
   const ip = soloIp(h.indirizzo);
-  const suoi = leggiTentativi(GIORNI_CONTATTI, adesso, 500_000).filter((t) => ipToccato(t) === ip).sort((a, b) => b.il.localeCompare(a.il)).slice(0, tetto);
+  const suoi = contattiVeri(adesso).filter((t) => ipToccato(t) === ip).sort((a, b) => b.il.localeCompare(a.il)).slice(0, tetto);
   const nomi = new Map(getNomiHostPerIp([...new Set(suoi.map((t) => t.indirizzo).filter((x): x is string => Boolean(x)))]).map((n) => [n.ip, n.nome]));
   return suoi.map((t) => {
     const [, servizio, resto] = /^esca ([a-z]+)(?:: (.*))?$/.exec(t.cosa) ?? [null, "", t.cosa];

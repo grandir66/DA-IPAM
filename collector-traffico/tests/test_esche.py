@@ -162,6 +162,20 @@ class Distribuiti(unittest.TestCase):
         porte = sorted(r.split()[2] + ":" + r.split()[5] for r in out.splitlines() if "dnat ip to" in r)
         self.assertEqual(porte, ["192.0.2.50:3389", "192.0.2.50:445", "198.51.100.5:22"])
 
+    def test_su_un_honeypot_entrano_solo_i_finti_servizi(self):
+        """28/12/2026, DA-COLLECTOR-PX01: un honeypot senza SSH fra i finti servizi mostrava l'SSH vero della sonda."""
+        import subprocess
+        with open(self.conf, "w") as f:
+            f.write(esche.testo_conf("TRUNK=ens19\nESCHE=\n", self.SCELTA))
+        rete = os.path.join(self.QUI, "esche", "esche-rete.sh")
+        out = subprocess.run(["bash", rete, "prova", self.conf], capture_output=True, text=True, check=True).stdout
+        for ip in ("192.0.2.50", "198.51.100.5"):
+            righe = [r.strip() for r in out.splitlines() if r.strip().startswith(f"ip daddr {ip} ") and "dnat ip to" not in r]
+            self.assertEqual(righe, [f"ip daddr {ip} ct status dnat accept", f"ip daddr {ip} icmp type echo-request accept", f"ip daddr {ip} drop"])
+        with open(rete, encoding="utf-8") as f:
+            applica = f.read().split("\n  applica)")[1].split("\n  togli)")[0]
+        self.assertLess(applica.index("nft -f -"), applica.index("ip addr add"), "il filtro si carica prima di accendere gli indirizzi")
+
     def test_indirizzo_gia_usato_torna_a_prima(self):
         import subprocess
         from unittest import mock

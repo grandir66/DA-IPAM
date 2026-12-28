@@ -13,10 +13,12 @@ import { creaCollector, eliminaCollector } from "@/lib/traffico/lettura";
 import { chiudiPreparazione, creaPreparazione, elencoInviti, invitoDaCodice, passoInvito, preparazioniEsche } from "@/lib/traffico/inviti";
 import { credenzialiDaSonda, tentativiDaSonda, type EscaSonda } from "@/lib/traffico/esche-sonda";
 import { passwordInChiaro } from "@/lib/protezione/password-esche";
+import { scriviTentativi } from "@/lib/protezione/tentativi";
+import { indirizziPropri } from "@/lib/traffico/sonde";
 import { creaRiga, cambiaRiga, doveColNome, elencoHoneypot, nomiHoneypot } from "../archivio";
 import { apriSegreto, chiavePubblica } from "../chiave-password";
 import type { DatiHoneypot, Honeypot } from "../forma";
-import { statoHoneypot } from "../quadro";
+import { contattiDi, quadroHoneypot, statoHoneypot } from "../quadro";
 import { cambiaSullaSonda, guardaSonda, importaDaSonda, type Rete } from "../sonde";
 
 const T = "HONEYPOT2812";
@@ -120,6 +122,20 @@ test("la password cifrata dal servizio della sonda si legge solo qui, e finisce 
   } finally {
     fs.rmSync(cartella, { recursive: true, force: true });
   }
+});
+
+test("le scansioni di questa macchina non si contano, nemmeno quelle già nel registro", async () => {
+  await withTenant(T, async () => {
+    const riga = creaRiga(sonda(), dati(), "prova");
+    const h = elencoHoneypot().find((x) => x.id === riga);
+    assert.ok(h);
+    const da = (indirizzo: string) => ({ il: new Date().toISOString(), fonte: "esca" as const, indirizzo, porta: 445, cosa: "esca smb", dove: `sonda prova · ${h.indirizzo.split("/")[0]}` });
+    const nostri = indirizziPropri();
+    scriviTentativi([da("198.51.100.77"), ...nostri.map(da), da("198.51.100.77")]);
+    const q = await quadroHoneypot(finta().rete);
+    assert.equal(q.honeypot.find((x) => x.id === h.id)?.contatti, 2);
+    assert.deepEqual([...new Set(contattiDi(h).map((c) => c.indirizzo))], ["198.51.100.77"]);
+  });
 });
 
 test("«Dove» col nome dell'honeypot; un indirizzo che non è in elenco resta com'è", () => {

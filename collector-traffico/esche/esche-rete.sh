@@ -15,6 +15,10 @@
 #   (ip_forward resta 0, e le schede esca non hanno default route);
 # - le porte vere sono portate al servizio delle esche SOLO sugli indirizzi esca: SSH di gestione e API restano
 #   sull'indirizzo di gestione;
+# - su un indirizzo esca entra SOLO ciò che è stato portato a un finto servizio, più il ping: senza il filtro un honeypot
+#   che non presenta SSH lasciava vedere l'SSH vero della sonda (28/12/2026, DA-COLLECTOR-PX01). Il filtro guarda
+#   l'indirizzo e non la scheda: se la VLAN esca è anche quella di gestione, la gestione può arrivare da tutte e due;
+# - il filtro si carica prima di accendere gli indirizzi e si toglie per ultimo: mai un momento scoperto;
 # - un indirizzo già usato da un'altra macchina NON si prende (arping -D): si salta, si scrive in $CONFLITTI, e
 #   l'applicatore (`collector.esche applica`) torna alla configurazione di prima dicendo quale;
 # - `prova` stampa i comandi senza eseguirli (prova a vuoto e test).
@@ -57,7 +61,8 @@ while read -r parola resto; do
   fi
   # Rotta della rete locale con metrica alta: se la VLAN esca è anche quella di gestione (visto sul PX01, VLAN 4) la
   # gestione resta su eth0. Nessun gateway, mai.
-  COMANDI+=("sysctl -qw net.ipv4.conf.$dev.rp_filter=2" "sysctl -qw net.ipv6.conf.$dev.disable_ipv6=1" "ip addr add $ind dev $dev metric 1000")
+  # arp_ignore=1: la scheda esca risponde solo per i suoi indirizzi, non per quello di gestione della sonda.
+  COMANDI+=("sysctl -qw net.ipv4.conf.$dev.arp_ignore=1" "sysctl -qw net.ipv4.conf.$dev.rp_filter=2" "sysctl -qw net.ipv6.conf.$dev.disable_ipv6=1" "ip addr add $ind dev $dev metric 1000")
   INDIRIZZI+=("${ind%/*}")
   SERVIZI+=("$servizi")
 done < "$CONF"
@@ -75,6 +80,13 @@ nft_testo() {
     done
   done
   echo "  }"
+  echo "  chain ingresso { type filter hook input priority filter; policy accept;"
+  for i in ${INDIRIZZI[@]+"${INDIRIZZI[@]}"}; do
+    echo "    ip daddr $i ct status dnat accept"
+    echo "    ip daddr $i icmp type echo-request accept"
+    echo "    ip daddr $i drop"
+  done
+  echo "  }"
   echo "}"
 }
 
@@ -86,6 +98,7 @@ case "$AZIONE" in
     "$0" togli "$CONF" >/dev/null 2>&1 || true
     sysctl -qw net.ipv4.ip_forward=0
     : > "$CONFLITTI"
+    nft_testo | nft -f -
     for c in "${COMANDI[@]}"; do
       case "$c" in "ip addr add "*)
         read -r _ _ _ ind _ dev _ <<< "$c"
@@ -98,14 +111,13 @@ case "$AZIONE" in
       if ! err="$($c 2>&1)"; then
         case "$err" in *"File exists"*) ;; *) echo "esche-rete: fallito «$c»: $err" >&2; exit 1 ;; esac
       fi
-    done
-    nft_testo | nft -f - ;;
+    done ;;
   togli)
-    nft delete table inet collector_esche 2>/dev/null || true
     for d in $(ip -o link show | sed -n 's/^[0-9]*: \(esca[0-9]*\)@.*/\1/p'); do ip link del "$d"; done
     # Gli indirizzi esca senza VLAN stanno sulla scheda in trunk: si riconoscono dalla metrica messa qui sopra.
     if [ -n "$TRUNK" ]; then
       for a in $(ip -o -4 addr show dev "$TRUNK" 2>/dev/null | awk '/ metric 1000 /{print $4}'); do ip addr del "$a" dev "$TRUNK" || true; done
-    fi ;;
+    fi
+    nft delete table inet collector_esche 2>/dev/null || true ;;
   *) echo "Uso: $0 applica|togli|prova [file]" >&2; exit 1 ;;
 esac

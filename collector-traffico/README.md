@@ -223,13 +223,13 @@ anche i nomi, al più 200 diversi per host al giorno, contati per finestra di 5 
 
 ## Esche (`esche.py`, ruolo facoltativo)
 
-Dal 28/12/2026 (0.9.0) si gestiscono da IPAM, **Sicurezza › Honeypot distribuiti**: IPAM è la fonte, la sonda esegue. Il ruolo si
+Dal 28/12/2026 (0.9.1) si gestiscono da IPAM, **Sicurezza › Honeypot distribuiti**: IPAM è la fonte, la sonda esegue. Il ruolo si
 mette con «Ospita anche honeypot» (sonda nuova) o «Prepara» (sonda esistente, `esche/prepara-da-ipam.sh`); a mano con
 `bash /opt/collector-traffico/esche/installa-esche.sh <scheda in trunk>`. Aggiornando la sonda si aggiorna anche il ruolo.
 
 - `/etc/collector-esche.conf`: una riga per honeypot, `esca vlan=10 indirizzo=192.0.2.50/24 nome=SRV-X servizi=smb,rdp`. Senza
   `servizi=` valgono tutte le `ESCHE=`. Prima di accendere un indirizzo nuovo la sonda lo chiede alla rete (`arping -D`): se è
-  già usato torna alla configurazione di prima.
+  già usato torna alla configurazione di prima. Su un indirizzo honeypot entra solo ciò che va a un suo finto servizio, più il ping.
 - `GET /v1/esche/stato`: `forma` (2 = nome e servizi per indirizzo), pacchetti ricevuti per indirizzo, conflitti, servizio.
 - `PUT /v1/esche/scelte`, `PUT /v1/esche/impostazioni` (gettone di scrittura): honeypot; indirizzi di IPAM da non contare e chiave
   pubblica per le password. La password provata si cifra subito (RSA-3072 OAEP): la sonda non la può rileggere, sulla sonda resta due giorni.

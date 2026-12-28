@@ -3,7 +3,8 @@
 ## 2026-12-28 — Sonde di traffico rimesse in pari (Riccardo: «Fai la tappa 1»)
 
 - [x] Contatti di DA-IPAM fuori dalle esche: `ESCHE_ESCLUSI` in `collector.env`, collector 0.8.4, prova in `tests/test_esche.py`.
-- [ ] Le sei sonde nostre alla stessa versione, dal codice di `origin/dev`: stato nel documento delle sonde del parco (`docs/edge-e-sonde.md`, §2).
+- [x] Le sei sonde nostre alla stessa versione (0.8.4), dal codice di `origin/dev`; letti i servizi, i dati nuovi e il disco dopo l'aggiornamento. Stato nel documento delle sonde del parco (`docs/edge-e-sonde.md`, §2).
+- [ ] Accessi letti da più sonde: verificare che lo stesso accesso, visto da due punti, non conti due volte.
 
 
 ## 2026-12-26 — Database vecchi che non si aprono e trasporti WinRM

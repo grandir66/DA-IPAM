@@ -221,6 +221,14 @@ anche i nomi, al più 200 diversi per host al giorno, contati per finestra di 5 
 **Secondo gruppo** (riconoscere il protocollo su qualunque porta): c'è solo il filtro per misurarlo
 (`SECONDO_GRUPPO_MISURA=1` nell'env), nessun controllo. Non si accende senza il sì di Riccardo.
 
+## Esche (`esche.py`, ruolo facoltativo)
+
+Si aggiungono con `bash /opt/collector-traffico/esche/installa-esche.sh`; gli indirizzi esca stanno in
+`/etc/collector-esche.conf`, i contatti si leggono da `/v1/esche`. In `collector.env`, **`ESCHE_ESCLUSI`** tiene gli
+indirizzi di IPAM: le sue scansioni toccano le esche a ogni giro (0.8.4: erano 67.172 contatti su 67.195) e coprono i
+pochi veri. Quei contatti non si archiviano, si contano in `esche_escluse` di `/v1/stato`. È un elenco a parte da
+`SONDE_NOTE`: ci va solo chi scandisce per mestiere, non le macchine di monitoraggio. Vuoto = si archivia tutto.
+
 ## Valori riservati (`riservati.py`, v0.8.0, 09/12/2026)
 
 **Spenti di serie.** Si accendono solo quando il cliente (da IPAM) manda la sua chiave pubblica. Allora `collector-ascolto`

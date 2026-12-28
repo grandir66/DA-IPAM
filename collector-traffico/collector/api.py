@@ -336,6 +336,8 @@ def crea_server(percorso_db: str, gettone: str, nome: str, avviato: str,
                             # valori riservati (S7): acceso solo con la chiave del cliente; i guasti di cifratura (mai righe in chiaro)
                             "riservati": riservati.stato_pubblico(db, cartella_riservati),
                             "riservati_falliti": int(archivio.leggi_stato(db, "riservati_falliti", "0") or 0),
+                            # contatti con le esche fatti da IPAM (ESCHE_ESCLUSI): non archiviati, contati
+                            "esche_escluse": int(archivio.leggi_stato(db, "esche_escluse", "0") or 0),
                             "riservati_scartati": int(archivio.leggi_stato(db, "riservati_scartati", "0") or 0),
                         })
                     elif url.path == "/v1/esche/stato":

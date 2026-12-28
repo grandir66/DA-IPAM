@@ -4,6 +4,7 @@ Configurazione da variabili d'ambiente (systemd le carica da /etc/collector-traf
 MIRROR_IF, RETI_INTERNE (aggiunte, separate da virgola), MIRROR_DOPPIO=1, NOME, DATI, CONF,
 FLUSSI (no | netflow | sflow | netflow,sflow) ed ESPORTATORI (gli apparati ammessi a mandare flussi, separati da virgola),
 SONDE_NOTE (indirizzi che scandiscono per mestiere, separati da virgola: il loro traffico non si conta),
+ESCHE_ESCLUSI (indirizzi i cui contatti con le esche non si archiviano: IPAM che scandisce, separati da virgola),
 SURICATA (1 = avvisi di Suricata da DATI/suricata, solo con PROFILO=avanzato),
 PROFILO (avanzato = registri di Zeek in DATI/zeek; leggero = file di pmacct in DATI/in).
 """
@@ -179,6 +180,7 @@ def main() -> int:
     scheda = os.environ.get("MIRROR_IF", "")
     reti = piega.RETI_INTERNE_DI_SERIE + [r for r in os.environ.get("RETI_INTERNE", "").split(",") if r.strip()]
     sonde = piega.sonde_note(os.environ.get("SONDE_NOTE", ""))
+    esche_esclusi = piega.sonde_note(os.environ.get("ESCHE_ESCLUSI", ""))
     doppio = os.environ.get("MIRROR_DOPPIO", "0") == "1"
     # Flussi dagli apparati: elenco chiuso. Vuoto = nessuna riga di flussi entra, qualunque cosa arrivi.
     esportatori = apparati.ammessi(os.environ.get("ESPORTATORI", ""))
@@ -246,7 +248,7 @@ def main() -> int:
             cartella_esche = os.environ.get("CARTELLA_ESCHE", "/var/lib/da-ipam-esche")
             if os.environ.get("ESCHE", "0") == "1" and os.path.isdir(cartella_esche):
                 try:
-                    esche.gira(db, cartella_esche)
+                    esche.gira(db, cartella_esche, esche_esclusi)
                 except Exception as e:
                     print(f"collector: giro delle esche fallito ({type(e).__name__})", file=sys.stderr, flush=True)
             # Gli avvisi di Suricata hanno il loro giro: un guasto lì non ferma Zeek e le coppie.

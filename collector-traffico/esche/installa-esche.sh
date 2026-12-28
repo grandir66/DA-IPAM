@@ -36,6 +36,7 @@ install -d -o collector -g collector -m 750 /var/lib/collector-traffico/esche
 mkdir -p /etc/systemd/system/collector-traffico.service.d
 printf '[Service]\nSupplementaryGroups=esche\n' > /etc/systemd/system/collector-traffico.service.d/esche.conf
 grep -q '^ESCHE=' "$ENV" && sed -i 's/^ESCHE=.*/ESCHE=1/' "$ENV" || echo 'ESCHE=1' >> "$ENV"
+grep -q '^ESCHE_ESCLUSI=' "$ENV" || printf '# Indirizzi di IPAM, separati da virgola: le sue scansioni toccano le esche a ogni giro. I loro contatti si contano e basta\nESCHE_ESCLUSI=\n' >> "$ENV"
 systemctl daemon-reload
 systemctl enable -q collector-esche-rete.service collector-esche.service
 systemctl enable -q --now collector-esche-applica.path

@@ -38,6 +38,13 @@ class Esche(unittest.TestCase):
         self.assertEqual((righe[0]["locale"], righe[0]["segno"], ultimo, altri, buco), ("198.51.100.5", "NemesIIS", 4, False, False))
         self.assertEqual(esche.leggi(self.db, 2, 1)[0][0]["seq"], 3)
 
+    def test_i_contatti_di_ipam_si_contano_e_non_si_archiviano(self):
+        self.scrivi("2026-12-13", self.ev(1) + self.ev(2) + self.ev(1))
+        self.assertEqual(esche.gira(self.db, self.cartella, frozenset({"192.0.2.1"})), 1)
+        self.assertEqual([r["indirizzo"] for r in esche.leggi(self.db, 0, 10)[0]], ["192.0.2.2"])
+        self.assertEqual(archivio.leggi_stato(self.db, "esche_escluse", "0"), "2")
+        self.assertEqual(esche.gira(self.db, self.cartella, frozenset({"192.0.2.1"})), 0)  # la posizione avanza lo stesso
+
     def test_senza_cartella_niente(self):
         self.assertEqual(esche.gira(self.db, os.path.join(self.dir.name, "manca")), 0)
 

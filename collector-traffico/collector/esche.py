@@ -9,7 +9,10 @@ Regole da non rompere:
   un errore non perde e non raddoppia righe;
 - una riga storta o a metà (il servizio sta scrivendo) non sposta la posizione oltre di lei se è l'ultima, si salta
   se è in mezzo;
-- le password non arrivano mai in chiaro: il servizio ne scrive solo l'impronta, e qui non si aggiunge niente.
+- le password non arrivano mai in chiaro: il servizio ne scrive solo l'impronta, e qui non si aggiunge niente;
+- i contatti degli indirizzi in `ESCHE_ESCLUSI` (IPAM che scandisce la rete) non si archiviano, si contano: in due
+  settimane erano 67.172 su 67.195 e coprivano i pochi veri. Elenco a parte da SONDE_NOTE: una macchina di
+  monitoraggio che tocca un'esca non lo fa per mestiere, e si deve vedere.
 """
 from __future__ import annotations
 
@@ -57,8 +60,8 @@ def _riga(testo: str) -> dict | None:
     return r
 
 
-def gira(db: sqlite3.Connection, cartella: str) -> int:
-    """Porta le righe nuove nella tabella. Ritorna quante."""
+def gira(db: sqlite3.Connection, cartella: str, esclusi: frozenset[str] = frozenset()) -> int:
+    """Porta le righe nuove nella tabella. Ritorna quante. `esclusi`: indirizzi i cui contatti si contano e basta."""
     prepara(db)
     try:
         nomi = sorted(f for f in os.listdir(cartella) if NOME_FILE.match(f))
@@ -77,11 +80,13 @@ def gira(db: sqlite3.Connection, cartella: str) -> int:
         with open(os.path.join(cartella, nome), "rb") as f:
             f.seek(inizio)
             blocco = f.read()
-        righe, consumati = [], 0
+        righe, consumati, saltate = [], 0, 0
         for pezzo in blocco.split(b"\n")[:-1]:  # l'ultimo pezzo senza a-capo è una riga a metà: resta per il giro dopo
             consumati += len(pezzo) + 1
             r = _riga(pezzo.decode("utf-8", "replace"))
-            if r:
+            if r and r["indirizzo"] in esclusi:
+                saltate += 1
+            elif r:
                 righe.append(r)
             if len(righe) >= PER_GIRO:
                 break
@@ -90,6 +95,8 @@ def gira(db: sqlite3.Connection, cartella: str) -> int:
                 nomi_col = COLONNE[1:]
                 db.executemany(f"INSERT INTO esca_evento ({', '.join(nomi_col)}) VALUES ({', '.join('?' * len(nomi_col))})",
                                [tuple(r[c] for c in nomi_col) for r in righe])
+            if saltate:
+                archivio.aggiungi_stato(db, "esche_escluse", saltate)
             archivio.metti_stato(db, "esche_file", nome)
             archivio.metti_stato(db, "esche_posizione", str(inizio + consumati))
         scritte += len(righe)

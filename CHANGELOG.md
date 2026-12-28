@@ -5,6 +5,11 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni h
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
+## 2026-12-28 — Sonda di traffico: le esche senza le scansioni di DA-IPAM
+
+### Cambiato
+- **Sonda 0.8.4: i contatti con le esche fatti da DA-IPAM non si archiviano più, si contano.** Le sue scansioni erano quasi tutte le righe e coprivano i pochi contatti veri. Gli indirizzi si scrivono in `ESCHE_ESCLUSI` di `collector.env`; vuoto, si archivia tutto come prima. Le sonde già installate la prendono rilanciando `installa.sh` da una copia nuova.
+
 ## 2026-12-27 — Letture vuote e elenchi lunghi
 
 ### Corretto

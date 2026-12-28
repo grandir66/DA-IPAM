@@ -1,5 +1,21 @@
 # TASKS — DA-IPAM
 
+## 2026-12-28 — Honeypot distribuiti: la sezione per gestirli (tavola da approvare)
+
+Riccardo, 28/12: «dovremmo aggiungere una sezione per la gestione degli honeypot distribuiti», «dentro da-ipam».
+Base già scritta il 13/12: riquadro «Dove stanno le esche» in Honeypot › Esche, piano `docs/superpowers/plans/2026-12-13-sonda-esche.md`.
+Tavola: `docs/proposte/2026-12-28-tavola-honeypot-distribuiti.html` (+ `.png`). Nessun codice scritto.
+
+- [ ] Riccardo: approvare la tavola (voce «Honeypot distribuiti» nel menu Sicurezza, sette oggetti)
+- [ ] Riccardo: ogni honeypot ha i suoi finti servizi? (oggi `ESCHE=` è una sola per sonda)
+- [ ] Riccardo: conservare le password provate anche sulle sonde, con le regole dell'ADR 0046? (oggi `tentativiDaSonda` le scarta)
+- [ ] Riccardo: si parte con gli 11 finti servizi della sonda, i nove solo di OpenCanary dopo?
+- [ ] Sonda: nome e finti servizi per indirizzo in `/etc/collector-esche.conf`, `esche-rete.sh` e `valida_scelte`; le sonde vecchie continuano a funzionare
+- [ ] Sonda: gli indirizzi di IPAM in `ESCHE_ESCLUSI` li manda IPAM (oggi si scrivono a mano nel file)
+- [ ] IPAM: pagina «Honeypot distribuiti», reti senza honeypot, modulo con indirizzo libero proposto, «Prepara» per le sonde
+- [ ] IPAM: spunta «Ospita anche honeypot» in «Aggiungi una sonda» (oggi serve `installa-esche.sh` a mano)
+- [ ] Banco su DA-COLLECTOR-PX01 (VLAN 4 e 20), poi le altre sonde
+
 ## 2026-12-28 — Sonde di traffico rimesse in pari (Riccardo: «Fai la tappa 1»)
 
 - [x] Contatti di DA-IPAM fuori dalle esche: `ESCHE_ESCLUSI` in `collector.env`, collector 0.8.4, prova in `tests/test_esche.py`.

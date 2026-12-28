@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Tavola — Honeypot distribuiti (28/12/2026, da approvare)</title>
+<link href="https://fonts.googleapis.com/css2?family=Signika:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#0D2537; --cian:#00A7E7; --cianT:#006C96; --gold:#FFD400; --ok:#1F7A4D; --mut:#5B6B78; --bord:#D5DCE1; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Signika, sans-serif; background:#EDEDED; color:var(--navy); width:1920px; padding:24px 28px; }
+  h1 { margin:0 0 4px; font-size:26px; } .sott { margin:0 0 16px; font-size:15px; color:var(--mut); }
+  .pan { position:relative; background:#fff; border:1px solid var(--bord); border-radius:12px; padding:14px 16px; }
+  .pan h2 { margin:0 0 4px; font-size:14px; text-transform:uppercase; letter-spacing:.06em; }
+  .pan .st { margin:0 0 10px; font-size:13.5px; color:var(--mut); }
+  .n { position:absolute; left:-14px; top:-14px; width:30px; height:30px; border-radius:50%; background:var(--gold); color:var(--navy); border:2px solid var(--navy); font-weight:700; font-size:15px; display:flex; align-items:center; justify-content:center; z-index:5; }
+  .dom { background:#FFF8CC; border-color:#C9A800; margin-bottom:22px; }
+  .dom ol { margin:6px 0 0; padding-left:22px; font-size:15.5px; line-height:1.45; } .dom li { margin:8px 0; }
+  .sn { display:inline-block; border:2px solid var(--navy); border-radius:6px; padding:0 8px; font-weight:700; font-size:13px; margin-left:6px; background:#fff; }
+  .schede { display:flex; gap:8px; margin:0 0 12px; }
+  .sch { height:40px; padding:0 16px; display:flex; align-items:center; border:1px solid var(--bord); border-radius:8px; background:#F4F6F7; font-size:15px; }
+  .sch.sel { background:var(--navy); color:#fff; font-weight:700; border-color:var(--navy); }
+  .g3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin-bottom:14px; }
+  .gsbf { display:grid; grid-template-columns:860px 1fr 1fr; gap:14px; margin-bottom:14px; align-items:start; }
+  .riq .gr { font-size:22px; font-weight:700; margin:2px 0 4px; } .riq { font-size:14px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th { text-align:left; font-weight:600; color:var(--mut); border-bottom:1px solid var(--bord); padding:6px 8px; }
+  td { border-bottom:1px solid #EEF1F3; padding:6px 8px; }
+  .mono { font-family:ui-monospace,Menlo,monospace; font-size:13.5px; }
+  .seg { display:inline-flex; align-items:center; gap:5px; border:2px solid var(--navy); border-radius:6px; padding:1px 8px; font-size:13px; font-weight:600; white-space:nowrap; background:#fff; }
+  .seg.pieno { background:var(--navy); color:#fff; } .seg.avv { background:var(--gold); border-color:#C9A800; }
+  .btn { display:inline-flex; align-items:center; border:1px solid var(--bord); border-radius:8px; padding:4px 10px; font-size:13.5px; background:#fff; white-space:nowrap; }
+  .btn.pri { background:var(--cian); border-color:var(--cian); font-weight:600; }
+  .campo { display:inline-block; border:1px solid var(--mut); border-radius:6px; padding:2px 8px; min-width:52px; text-align:right; font-family:ui-monospace,Menlo,monospace; font-size:14px; background:#fff; }
+  .campo.largo { min-width:220px; text-align:left; color:var(--mut); }
+  .int { display:inline-flex; align-items:center; gap:8px; font-weight:600; font-size:14px; }
+  .lev { width:40px; height:22px; border-radius:11px; border:2px solid var(--navy); background:#fff; position:relative; display:inline-block; }
+  .lev::after { content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:var(--navy); }
+  .lev.on { background:var(--navy); } .lev.on::after { left:20px; background:#fff; }
+  .fila { display:flex; flex-wrap:wrap; gap:18px; align-items:center; padding:8px 0 0; font-size:14px; }
+  .nuovo { outline:3px solid var(--gold); outline-offset:2px; }
+  .piede { margin-top:8px; font-size:13px; color:var(--mut); }
+  .sep { margin:26px 0 12px; font-size:18px; font-weight:700; border-top:2px solid var(--navy); padding-top:12px; }
+  ul.l { list-style:none; margin:0; padding:0; font-size:14px; } ul.l li { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:4px 0; border-bottom:1px solid #EEF1F3; }
+
+  .corpo { display:grid; grid-template-columns:236px 1fr; gap:22px; align-items:start; }
+  .menu { background:var(--navy); color:#fff; border-radius:12px; padding:14px 10px; font-size:15px; position:relative; }
+  .menu .g { font-size:12.5px; text-transform:uppercase; letter-spacing:.08em; color:#B9C6D0; padding:4px 10px 8px; }
+  .menu .v { padding:8px 10px; border-radius:8px; margin:1px 0; } .menu .v.sel { background:#fff; color:var(--navy); font-weight:700; outline:3px solid var(--gold); }
+  .due { display:grid; grid-template-columns:1fr 1fr; gap:22px; margin-top:22px; align-items:start; }
+  .testa { display:flex; justify-content:space-between; align-items:flex-start; }
+  .modulo { display:grid; grid-template-columns:150px 1fr; gap:10px 14px; font-size:14.5px; align-items:center; }
+  .modulo b { font-weight:600; } .cx { border:1px solid var(--mut); border-radius:6px; padding:6px 10px; background:#fff; display:flex; justify-content:space-between; }
+  .sv { display:inline-flex; border:2px solid var(--navy); border-radius:6px; padding:2px 9px; margin:0 6px 6px 0; font-size:13.5px; font-weight:600; background:#fff; } .sv.on { background:var(--navy); color:#fff; }
+  .com { background:#0D2537; color:#fff; font-family:ui-monospace,Menlo,monospace; font-size:13px; border-radius:8px; padding:9px 12px; margin-top:8px; }
+  .m { color:var(--mut); } td.d { text-align:right; } th.d { text-align:right; }
+</style>
+</head>
+<body>
+<h1>Honeypot distribuiti: la sezione in DA-IPAM</h1>
+<p class="sott">28/12/2026 · da approvare · nomi, indirizzi e numeri sono d'esempio · nuova voce del menu «Sicurezza», solo amministratori</p>
+<div class="pan dom"><span class="n">?</span>
+  <h2>Domande (Sì / No)</h2>
+  <ol>
+    <li><b>Ogni honeypot ha i suoi finti servizi.</b> Oggi tutti gli indirizzi di una sonda presentano gli stessi. Così uno può sembrare un server Windows e un altro un sito web. Va bene? <span class="sn">Sì</span><span class="sn">No</span></li>
+    <li><b>Password provate anche sugli honeypot distribuiti</b>, con le regole già decise per l'hub: cifrate, solo amministratori, 30 giorni. Oggi dalle sonde non arrivano. Le accendiamo? <span class="sn">Sì</span><span class="sn">No</span></li>
+    <li><b>Si parte con gli 11 finti servizi che la sonda sa già fare.</b> Gli altri nove, che fa solo OpenCanary (SQL Server, Redis, VNC, Git…), in un secondo giro. Va bene? <span class="sn">Sì</span><span class="sn">No</span></li>
+  </ol>
+</div>
+<div class="corpo">
+ <div class="menu"><span class="n">1</span><div class="g">Sicurezza</div>
+  <div class="v">Findings</div><div class="v">Scansioni</div><div class="v">Esposizione</div><div class="v">Falle del momento</div><div class="v">Rapporto settimanale</div><div class="v">Honeypot</div><div class="v sel">Honeypot distribuiti</div><div class="v">Alert sicurezza</div></div>
+ <div>
+  <div class="g3">
+   <div class="pan riq"><span class="n">2</span><h2>Honeypot in rete</h2><div class="gr">4, su 2 sonde</div><span class="seg avv">▲ 1 non risponde</span></div>
+   <div class="pan riq"><h2>Reti coperte</h2><div class="gr">4 di 9</div><span class="m">Cinque reti non hanno nessun honeypot: sono elencate sotto.</span></div>
+   <div class="pan riq"><h2>Contatti negli ultimi 7 giorni</h2><div class="gr">5, da 2 indirizzi</div><span class="m">Le scansioni di DA-IPAM non si contano.</span> <u>Chi ha provato ▸</u></div>
+  </div>
+  <div class="pan"><span class="n">3</span>
+   <div class="testa"><div><h2>Honeypot · 4</h2><p class="st">Una riga per honeypot. Un clic apre i contatti ricevuti.</p></div><span class="btn pri">Aggiungi honeypot</span></div>
+   <table>
+    <tr><th>Nome</th><th>Rete</th><th class="d">VLAN</th><th>Indirizzo</th><th>Sembra</th><th class="d">Finti servizi</th><th>Sonda</th><th>Stato</th><th>Ultimo contatto</th><th class="d">Contatti (7 giorni)</th><th></th></tr>
+    <tr><td><b>SRV-ARCHIVIO</b></td><td>Server</td><td class="d mono">10</td><td class="mono">192.0.2.250</td><td>Server Windows</td><td class="d mono">3</td><td>SONDA-A</td><td><span class="seg pieno">● acceso</span></td><td>oggi 09:12</td><td class="d mono">4</td><td class="d"><span class="btn">Modifica</span> <span class="btn">Spegni</span></td></tr>
+    <tr><td><b>INTRANET-OLD</b></td><td>Uffici</td><td class="d mono">20</td><td class="mono">198.51.100.250</td><td>Sito web</td><td class="d mono">3</td><td>SONDA-A</td><td><span class="seg pieno">● acceso</span></td><td>24/12 18:40</td><td class="d mono">1</td><td class="d"><span class="btn">Modifica</span> <span class="btn">Spegni</span></td></tr>
+    <tr><td><b>NAS-BACKUP2</b></td><td>Backup</td><td class="d mono">30</td><td class="mono">203.0.113.60</td><td>NAS</td><td class="d mono">4</td><td>SONDA-B</td><td><span class="seg avv">▲ non risponde</span></td><td class="m">mai</td><td class="d mono">0</td><td class="d"><span class="btn">Modifica</span> <span class="btn">Spegni</span></td></tr>
+    <tr><td><b>FMG-01</b></td><td>Gestione</td><td class="d mono">99</td><td class="mono">203.0.113.130</td><td>FortiManager</td><td class="d mono">1</td><td>SONDA-B</td><td><span class="seg">○ spento</span></td><td class="m">mai</td><td class="d mono">0</td><td class="d"><span class="btn">Modifica</span> <span class="btn">Accendi</span></td></tr>
+   </table></div>
+ </div>
+</div>
+<div class="due">
+ <div class="pan"><span class="n">4</span><h2>Aggiungi honeypot</h2><p class="st">Si apre dal pulsante, o già compilato da una rete scoperta (oggetto 5).</p>
+  <div class="modulo">
+   <b>Rete</b><span class="cx"><span>Produzione · VLAN 40 · 192.0.2.0/25</span><span>▾</span></span>
+   <b>Sonda</b><span class="cx"><span>SONDA-A <span class="m">(porta già la VLAN 40)</span></span><span>▾</span></span>
+   <b>Indirizzo</b><span class="cx"><span class="mono">192.0.2.121</span><span class="m">proposto: libero in DA-IPAM</span></span>
+   <b>Nome</b><span class="cx"><span>SRV-PRODUZIONE2</span></span>
+   <b>Sembra</b><span class="cx"><span>Server Windows</span><span>▾</span></span>
+   <b>Finti servizi</b><span style="margin-bottom:-6px"><span class="sv on">● Condivisione (SMB)</span><span class="sv on">● Desktop remoto</span><span class="sv on">● Sito IIS</span><span class="sv">○ FTP</span><span class="sv">○ SSH</span><span class="sv">○ Telnet</span><span class="sv">○ MySQL</span><span class="sv">○ Login web</span><span class="sv">○ PHP</span><span class="sv">○ Java</span><span class="sv">○ FortiManager</span></span>
+  </div>
+  <div class="fila"><span class="btn pri">Accendi</span><span class="btn">Annulla</span><span class="m">Senza gateway: risponde solo nella sua rete. L'indirizzo resta segnato come honeypot nell'elenco degli IP.</span></div>
+ </div>
+ <div>
+  <div class="pan"><span class="n">5</span><h2>Reti senza honeypot · 5</h2><p class="st">Le reti censite in DA-IPAM dove nessuno se ne accorgerebbe.</p>
+   <table><tr><th>Rete</th><th class="d">VLAN</th><th class="d">Dispositivi</th><th>Sonda che ci arriva</th><th></th></tr>
+   <tr><td><b>Produzione</b></td><td class="d mono">40</td><td class="d mono">63</td><td>SONDA-A</td><td class="d"><span class="btn pri">Metti un honeypot</span></td></tr>
+   <tr><td><b>Telefoni</b></td><td class="d mono">50</td><td class="d mono">41</td><td>SONDA-A</td><td class="d"><span class="btn pri">Metti un honeypot</span></td></tr>
+   <tr><td><b>Ospiti</b></td><td class="d mono">60</td><td class="d mono">12</td><td class="m">nessuna</td><td class="d m">serve una sonda</td></tr>
+   <tr><td colspan="5" class="m">… e altre 2</td></tr></table></div>
+  <div class="pan" style="margin-top:22px"><span class="n">6</span><h2>Sonde · 3</h2><p class="st">Chi ospita gli honeypot. Le sonde nuove nascono già pronte, da «Aggiungi una sonda».</p>
+   <table><tr><th>Sonda</th><th>Versione</th><th class="d">Honeypot</th><th>Pronta</th><th></th></tr>
+   <tr><td><b>SONDA-A</b></td><td class="mono">0.9.0</td><td class="d mono">2</td><td><span class="seg pieno">● sì</span></td><td></td></tr>
+   <tr><td><b>SONDA-B</b></td><td class="mono">0.9.0</td><td class="d mono">2</td><td><span class="seg avv">▲ non risponde</span></td><td></td></tr>
+   <tr><td><b>SONDA-C</b></td><td class="mono">0.8.4</td><td class="d mono">0</td><td><span class="seg">○ da preparare</span></td><td class="d"><span class="btn">Prepara</span></td></tr></table>
+   <p class="piede">«Prepara» dà un comando solo, da incollare una volta sulla sonda. Poi si fa tutto da qui.</p></div>
+ </div>
+</div>
+<div class="pan" style="margin-top:22px"><span class="n">7</span><h2>Cosa cambia nelle pagine di oggi</h2>
+ <table><tr><th style="width:330px">Pagina</th><th>Cambia</th></tr>
+ <tr><td><b>Honeypot › Esche</b></td><td>Resta per i finti servizi di questa appliance. Il riquadro «Dove stanno le esche» passa qui, nella sezione nuova.</td></tr>
+ <tr><td><b>Honeypot › Chi ha provato a entrare</b></td><td>La colonna «Dove» dice il nome dell'honeypot (SRV-ARCHIVIO) invece di sonda e indirizzo. Soglie, avvisi e blocco restano quelli di oggi.</td></tr>
+ <tr><td><b>Traffico › Aggiungi una sonda</b></td><td>Una spunta in più: «Ospita anche honeypot».</td></tr></table></div>
+</body>
+</html>

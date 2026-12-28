@@ -4,7 +4,7 @@
 
 - [x] Contatti di DA-IPAM fuori dalle esche: `ESCHE_ESCLUSI` in `collector.env`, collector 0.8.4, prova in `tests/test_esche.py`.
 - [x] Le sei sonde nostre alla stessa versione (0.8.4), dal codice di `origin/dev`; letti i servizi, i dati nuovi e il disco dopo l'aggiornamento. Stato nel documento delle sonde del parco (`docs/edge-e-sonde.md`, §2).
-- [ ] Accessi letti da più sonde: verificare che lo stesso accesso, visto da due punti, non conti due volte.
+- [x] Accessi letti da più sonde: lo stesso accesso arriva da due punti, ma `elencoAccessi` prende il massimo fra i collector e non somma.
 
 
 ## 2026-12-26 — Database vecchi che non si aprono e trasporti WinRM

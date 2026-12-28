@@ -123,3 +123,84 @@ class Scelte(unittest.TestCase):
         with open(self.conf) as f:
             self.assertIn("ESCHE=ssh", f.read())
         self.assertEqual(esche.stato_pubblico(self.conf, self.stato)["applicazione"]["esito"], "fallita")
+
+
+class Distribuiti(unittest.TestCase):
+    """28/12/2026: ogni honeypot ha nome e finti servizi suoi; password cifrate con la chiave di IPAM; indirizzi di IPAM da IPAM."""
+
+    QUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    SCELTA = {"esche": ["smb", "rdp", "ssh"], "indirizzi": [
+        {"vlan": 10, "indirizzo": "192.0.2.50/24", "nome": "SRV-ARCHIVIO", "servizi": ["smb", "rdp"]},
+        {"vlan": None, "indirizzo": "198.51.100.5/24", "nome": "NAS-BACKUP", "servizi": ["ssh"]}]}
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.conf = os.path.join(self.dir.name, "collector-esche.conf")
+        with open(self.conf, "w") as f:
+            f.write("TRUNK=ens19\nESCHE=\n")
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def test_scelta_scritta_e_riletta_uguale(self):
+        self.assertEqual(esche.valida_scelte(self.SCELTA), [])
+        with open(self.conf, "w") as f:
+            f.write(esche.testo_conf("TRUNK=ens19\nESCHE=\n", self.SCELTA))
+        letto = esche.leggi_conf(self.conf)
+        self.assertEqual((letto["esche"], letto["indirizzi"]), (self.SCELTA["esche"], self.SCELTA["indirizzi"]))
+
+    def test_nome_e_servizi_storti_rifiutati(self):
+        for r in ({"nome": "a b"}, {"nome": "x\nesca"}, {"servizi": []}, {"servizi": ["iis"]}, {"servizi": ["smb", "smb"]}):
+            doc = {"esche": ["smb"], "indirizzi": [{"indirizzo": "192.0.2.50/24", **r}]}
+            self.assertTrue(esche.valida_scelte(doc), r)
+
+    def test_ogni_indirizzo_porta_solo_i_suoi_servizi(self):
+        import subprocess
+        with open(self.conf, "w") as f:
+            f.write(esche.testo_conf("TRUNK=ens19\nESCHE=\n", self.SCELTA))
+        out = subprocess.run(["bash", os.path.join(self.QUI, "esche", "esche-rete.sh"), "prova", self.conf], capture_output=True, text=True, check=True).stdout
+        porte = sorted(r.split()[2] + ":" + r.split()[5] for r in out.splitlines() if "dnat ip to" in r)
+        self.assertEqual(porte, ["192.0.2.50:3389", "192.0.2.50:445", "198.51.100.5:22"])
+
+    def test_indirizzo_gia_usato_torna_a_prima(self):
+        import subprocess
+        from unittest import mock
+        richiesta, stato, conflitti = (os.path.join(self.dir.name, n) for n in ("richiesta.json", "s/stato.json", "conflitti"))
+        with open(richiesta, "w") as f:
+            json.dump(self.SCELTA, f)
+        with open(conflitti, "w") as f:
+            f.write("192.0.2.50\n")
+        with mock.patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "", "")):
+            self.assertEqual(esche.applica(richiesta, self.conf, stato, conflitti), 1)
+        with open(self.conf) as f:
+            self.assertEqual(f.read(), "TRUNK=ens19\nESCHE=\n")
+        s = esche.leggi_stato_applicazione(stato)
+        self.assertEqual(s["esito"], "fallita")
+        self.assertIn("192.0.2.50 è già usato", s["errore"])
+
+    def test_impostazioni_da_ipam(self):
+        chiave = os.path.join(self.dir.name, "password.pem")
+        pem = "-----BEGIN PUBLIC KEY-----\nQUJD\n-----END PUBLIC KEY-----\n"
+        self.assertEqual(esche.valida_impostazioni({"esclusi": ["192.0.2.8"], "chiave_password": pem}), [])
+        for storto in ({"esclusi": []}, {"esclusi": ["192.0.2.999"], "chiave_password": None}, {"esclusi": [], "chiave_password": "-----BEGIN PRIVATE KEY-----"}):
+            self.assertTrue(esche.valida_impostazioni(storto), storto)
+        esche.salva_impostazioni({"esclusi": ["192.0.2.8"], "chiave_password": pem}, self.dir.name, chiave)
+        self.assertEqual(esche.leggi_esclusi(self.dir.name), frozenset({"192.0.2.8"}))
+        self.assertEqual(len(esche.impronta_chiave(chiave)), 64)
+        esche.salva_impostazioni({"esclusi": [], "chiave_password": None}, self.dir.name, chiave)
+        self.assertEqual((esche.leggi_esclusi(self.dir.name), esche.impronta_chiave(chiave)), (frozenset(), ""))
+
+    def test_segreto_arriva_intero_e_dopo_due_giorni_si_toglie(self):
+        db = archivio.apri(os.path.join(self.dir.name, "c.db"))
+        try:
+            segreto = "A" * 512
+            with open(os.path.join(self.dir.name, "eventi-2026-12-13.jsonl"), "w") as f:
+                f.write(json.dumps({"il": "2026-12-13T10:00:00.000Z", "esca": "ftp", "indirizzo": "192.0.2.1",
+                                    "password": {"lunga": 7, "impronta": "ab"}, "segreto": segreto}) + "\n")
+            esche.gira(db, self.dir.name)
+            r = esche.leggi(db, 0, 10)[0][0]
+            self.assertEqual((r["lunga"], r["segreto"]), (7, segreto))
+            esche.sfoltisci(db, 36500)
+            self.assertEqual(esche.leggi(db, 0, 10)[0][0]["segreto"], "")
+        finally:
+            db.close()

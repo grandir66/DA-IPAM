@@ -10,6 +10,7 @@ import { AzioniBlocco } from "@/components/protezione/azioni-blocco";
 import { CredenzialiEsche, type RigaCredenziale } from "@/components/protezione/credenziali-esche";
 import { SogliePannello } from "@/components/protezione/soglie-pannello";
 import { Segno, SoloAdmin } from "@/components/protezione/pezzi";
+import { doveColNome, nomiHoneypot } from "@/lib/honeypot/archivio";
 import { inElenco } from "@/lib/protezione/anteprima";
 import { DURATE_BLOCCO } from "@/lib/protezione/blocco";
 import { leggiStatoBloccoAuto } from "@/lib/protezione/blocco-auto";
@@ -44,8 +45,10 @@ export default async function TentativiPage() {
   const picco = picchi(tentativi, soglie.finestraMin);
   const credenziali = leggiCredenziali(soglie.passwordGiorni, adesso);
   let nomi = new Map<string, string | null>();
+  let honeypot = new Map<string, string>();
   try {
     const tenant = await getServerTenantCode();
+    honeypot = withTenant(tenant, () => nomiHoneypot());
     nomi = new Map(withTenant(tenant, () => getNomiHostPerIp([...new Set([...righe, ...credenziali].map((r) => r.indirizzo).filter((x): x is string => Boolean(x)))])).map((h) => [h.ip, h.nome]));
   } catch (e) {
     console.error("[protezione] nomi degli host non letti:", e);
@@ -73,7 +76,7 @@ export default async function TentativiPage() {
     il: c.il,
     indirizzo: c.indirizzo,
     chi: c.indirizzo ? nomi.get(c.indirizzo) ?? null : null,
-    esca: `${eNomeEsca(c.esca) ? ESCHE[c.esca].nome : c.esca}${c.porta !== undefined ? ` · ${c.porta}` : ""}`,
+    esca: `${eNomeEsca(c.esca) ? ESCHE[c.esca].nome : c.esca}${c.porta !== undefined ? ` · ${c.porta}` : ""}${c.dove ? ` · ${honeypot.get(c.dove) ?? c.dove}` : ""}`,
     cliente: c.cliente ?? null,
     utente: c.utente ?? null,
     lunga: c.lunga,
@@ -182,7 +185,7 @@ export default async function TentativiPage() {
                     <TableCell className="font-mono">{r.indirizzo ?? <span className="font-sans text-muted-foreground">non noto</span>}</TableCell>
                     <TableCell>{nostro ? (nostri.eContainer(r.indirizzo as string) ? "un container di questa macchina" : "questa macchina") : nome !== undefined ? nome ?? "sì, senza nome" : <span className="text-muted-foreground">sconosciuto</span>}</TableCell>
                     <TableCell>{NOME_FONTE[r.fonte]}</TableCell>
-                    <TableCell className="text-[13px]">{r.dove.map((d) => <span key={d} className="block">{d}</span>)}</TableCell>
+                    <TableCell className="text-[13px]">{r.dove.map((d) => <span key={d} className="block">{doveColNome(d, honeypot)}</span>)}</TableCell>
                     <TableCell className="font-mono font-semibold">{r.quanti}</TableCell>
                     <TableCell className="font-mono text-[13px]">{r.utenti.join(", ") || "—"}</TableCell>
                     <TableCell className="font-mono text-[13px]">{r.porte.slice(0, 8).join(" ") || "—"}{r.porte.length > 8 ? " …" : ""}</TableCell>
@@ -211,7 +214,7 @@ export default async function TentativiPage() {
       >
         {righeCredenziali.length === 0 ? (
           <div className="p-3">
-            <Vuoto titolo="Nessuna credenziale conservata" testo={soglie.password ? "Compaiono qui quando qualcuno prova un nome o una password su un'esca di OpenCanary." : "Accendi «Conserva le password provate sulle esche» e salva: da lì in poi compaiono qui."} />
+            <Vuoto titolo="Nessuna credenziale conservata" testo={soglie.password ? "Compaiono qui quando qualcuno prova un nome o una password su un'esca di OpenCanary o su un honeypot distribuito." : "Accendi «Conserva le password provate sulle esche» e salva: da lì in poi compaiono qui."} />
           </div>
         ) : <CredenzialiEsche righe={righeCredenziali} />}
       </Pannello>

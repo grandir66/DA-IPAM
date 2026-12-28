@@ -124,6 +124,8 @@ def crea_server(percorso_db: str, gettone: str, nome: str, avviato: str,
                 self._metti_scelte()
             elif metodo == "PUT" and url.path == "/v1/esche/scelte" and not url.query and cartella_regole:
                 self._metti_esche()
+            elif metodo == "PUT" and url.path == "/v1/esche/impostazioni" and not url.query and cartella_regole:
+                self._metti_impostazioni_esche()
             elif url.path == "/v1/riservati/chiave" and not url.query and cartella_riservati and metodo == "PUT":
                 self._metti_chiave()
             elif url.path == "/v1/riservati/chiave" and not url.query and cartella_riservati and metodo == "DELETE":
@@ -258,6 +260,30 @@ def crea_server(percorso_db: str, gettone: str, nome: str, avviato: str,
                 return
             self._rispondi(202, {"versione": documento["versione"], "stato": "in_applicazione"})
 
+        def _metti_impostazioni_esche(self) -> None:
+            """Indirizzi di IPAM da non contare e chiave pubblica per le password provate (28/12/2026)."""
+            corpo = self._corpo(16384, "16 KB")
+            if corpo is None:
+                return
+            try:
+                documento = json.loads(corpo.decode("utf-8"), object_pairs_hook=_senza_doppioni)
+            except (ValueError, RecursionError):
+                self._rispondi(400, {"errore": "il corpo non è JSON valido"})
+                return
+            errori = esche.valida_impostazioni(documento)
+            if errori:
+                self._rispondi(422, {"errore": "documento rifiutato", "motivi": errori[:20]})
+                return
+            if esche.leggi_conf() is None:
+                self._rispondi(409, {"errore": "esche non installate su questa sonda"})
+                return
+            try:
+                esche.salva_impostazioni(documento, os.path.join(os.path.dirname(cartella_regole), "esche"))
+            except OSError:
+                self._rispondi(500, {"errore": "impostazioni non scritte"})
+                return
+            self._rispondi(200, {"stato": "salvate"})
+
         def _metti_esche(self) -> None:
             """Le esche scelte da IPAM (13/12/2026): validate, scritte in `<dati>/esche/richiesta.json`; le applica root."""
             corpo = self._corpo(16384, "16 KB")
@@ -341,7 +367,7 @@ def crea_server(percorso_db: str, gettone: str, nome: str, avviato: str,
                             "riservati_scartati": int(archivio.leggi_stato(db, "riservati_scartati", "0") or 0),
                         })
                     elif url.path == "/v1/esche/stato":
-                        self._rispondi(200, esche.stato_pubblico())
+                        self._rispondi(200, esche.stato_pubblico(cartella=os.path.join(os.path.dirname(cartella_regole), "esche") if cartella_regole else ""))
                     elif url.path == "/v1/regole/stato":
                         self._rispondi(200, regole.stato_pubblico(regole.stato_visto(percorso_stato)))
                     elif url.path in LETTURE:

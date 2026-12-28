@@ -96,6 +96,7 @@ Senza il modulo la voce del menu resta grigia.
 - [Account fermi](pagine/account-fermi.md): utenti e computer di AD fermi da più di 60 giorni, per la pulizia.
 - [Rapporto settimanale](pagine/rapporto.md): cosa guardare questa settimana, per posta il lunedì e in due PDF.
 - [Honeypot](pagine/protezione-tentativi.md): chi ha provato a entrare, e le [esche](pagine/protezione-esche.md).
+- [Honeypot distribuiti](pagine/protezione-honeypot.md): macchine finte nelle reti, ospitate dalle sonde.
 - [Alert sicurezza](pagine/security-alerts.md): gli allarmi dei computer (Wazuh). Col SIEM acceso sono la voce
   **Allarmi** del SIEM.
 - **VA** (con Edge): il [Rapporto](pagine/vulnerabilities-scansioni-rapporto.md) e il

@@ -165,7 +165,7 @@ rm -f "$DATI/regole/stato.json"
 
 if [ "$QUI" != "$APP" ]; then
   install -d "$APP"
-  cp -R "$QUI/collector" "$QUI/zeek" "$QUI/suricata" "$APP/"
+  cp -R "$QUI/collector" "$QUI/zeek" "$QUI/suricata" "$QUI/esche" "$APP/"
   cp "$QUI"/*.conf "$QUI"/*.service "$QUI"/*.timer "$QUI"/*.path "$QUI/installa.sh" "$QUI/registra-da-ipam.sh" "$APP/"
 fi
 find "$APP" -name __pycache__ -type d -prune -exec rm -rf {} +
@@ -312,6 +312,12 @@ echo "Impronta SHA-256 del certificato (da dare a IPAM):"
 openssl x509 -in "$CONF/cert.pem" -noout -fingerprint -sha256 | cut -d= -f2
 echo "Il gettone sta in $CONF/gettone (non viene stampato)."
 echo "Il gettone di scrittura (regole di Suricata da IPAM) sta in $CONF/gettone-scrittura (non viene stampato)."
+
+# Ruolo «honeypot» (28/12/2026): chiesto da IPAM (ESCHE_TRUNK = scheda sulle reti), o gia' presente: allora si aggiorna col resto.
+if [ -n "${ESCHE_TRUNK:-}" ] || [ -f /etc/collector-esche.conf ]; then
+  echo
+  bash "$APP/esche/installa-esche.sh" "${ESCHE_TRUNK:-}"
+fi
 
 # Dal comando generato da IPAM: la sonda si registra da sola (impronta e gettoni vanno a IPAM, mai a schermo).
 if [ -n "$REGISTRA" ]; then

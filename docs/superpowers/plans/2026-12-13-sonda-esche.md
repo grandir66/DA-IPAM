@@ -28,6 +28,8 @@
 - **Configurazione da IPAM**: la scheda Esche, per una sonda, scrive le esche accese e gli indirizzi con
   `PUT /v1/esche/scelte` (gettone di scrittura), come le regole di Suricata. L'applicatore root sulla sonda
   rigenera esche, OpenCanary e nftables.
+- **Dal 28/12/2026** si gestiscono dalla pagina «Honeypot distribuiti» (tavola `docs/proposte/2026-12-28-tavola-honeypot-distribuiti.html`):
+  ogni indirizzo ha nome e finti servizi suoi, IPAM è la fonte, il riquadro «Dove stanno le esche» è tolto.
 - **Le esche sull'appliance restano** finché una sonda non è provata dal cliente.
 
 ## Passi

@@ -17,7 +17,7 @@ import { attesaRateLimitMs, checkRateLimit } from "@/lib/rate-limit";
 import { indirizzoRichiesta } from "@/lib/vetrina/freno";
 import { collectorGet, ImprontaCambiata, normalizzaImpronta } from "./collector-client";
 import { creaCollector, dbTraffico, type Lettore, type StatoCollector } from "./lettura";
-import { chiudiInvito, passoInvito, PORTA_SONDA, soloIndirizzo, type Invito } from "./inviti";
+import { chiudiInvito, chiudiPreparazione, passoInvito, PORTA_SONDA, soloIndirizzo, type Invito } from "./inviti";
 import { conInvito } from "./invito-tenant";
 import { inviaRegole, type RisultatoInvio } from "./regole";
 
@@ -118,10 +118,12 @@ export async function scriptInvito(codice: string, req: Request): Promise<Respon
   if (!pin || !host) return nonTrovato();
   const testo = conInvito(codice, (invito) => {
     let modello: string;
+    // Una sonda nuova, o una che c'è già da preparare a ospitare honeypot (28/12/2026).
+    const file = invito.tipo === "esche" ? ["esche", "prepara-da-ipam.sh"] : ["proxmox", "installa-da-ipam.sh"];
     try {
-      modello = leggiFile(unisci(cartellaCollector(), "proxmox", "installa-da-ipam.sh")).toString("utf8");
+      modello = leggiFile(unisci(cartellaCollector(), ...file)).toString("utf8");
     } catch {
-      console.error("[traffico] invito: manca collector-traffico/proxmox/installa-da-ipam.sh");
+      console.error(`[traffico] invito: manca collector-traffico/${file.join("/")}`);
       return null;
     }
     if (!modello.includes(SEGNO_DATI)) return null;
@@ -135,6 +137,7 @@ export async function scriptInvito(codice: string, req: Request): Promise<Respon
       `GATEWAY=${apici(invito.gateway)}`,
       `VLAN_FUORI=${apici(invito.vlan_fuori.join(" "))}`,
       `ESPORTATORI=${apici(invito.esportatori.join(","))}`,
+      `OSPITA_ESCHE=${apici(invito.esche ? "1" : "")}`,
     ].join("\n");
     passoInvito(invito.id, 1);
     return modello.replace(SEGNO_DATI, dati);
@@ -191,6 +194,7 @@ export async function passoDaNodo(codice: string, req: Request): Promise<Respons
     const dati = Passo.safeParse(letto);
     if (!dati.success) return "non_valido" as const;
     passoInvito(invito.id, dati.data.passo, dati.data.errore);
+    if (invito.tipo === "esche" && dati.data.passo === 4 && dati.data.errore === undefined) chiudiPreparazione(invito.id);
     return "fatto" as const;
   });
   if (esito === null) return nonTrovato();
@@ -233,6 +237,7 @@ export async function registraSonda(codice: string, req: Request, d: DipendenzeR
 }
 
 async function registra(invito: Invito, letto: unknown, leggi: Lettore, invia: (id: number) => Promise<RisultatoInvio>): Promise<Response> {
+  if (invito.tipo === "esche") return nonTrovato(); // prepara una sonda che c'è già: con quel codice non se ne registra un'altra
   const dati = Registra.safeParse(letto);
   if (!dati.success) return errore(400, "Dati non validi");
   const impronta = normalizzaImpronta(dati.data.impronta);

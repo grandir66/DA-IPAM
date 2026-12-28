@@ -14,6 +14,9 @@ quelle porte: chi lo fa sta cercando qualcosa che non dovrebbe, e compare in
 Si arriva da **Sicurezza › Honeypot**, scheda **Esche** (la seconda, staccata: la prima è [Chi ha provato a entrare](pagine/protezione-tentativi.md)) (le schede sono descritte in
 [Stato della protezione](pagine/protezione.md)). Solo amministratori. Nessuna schermata nel manuale.
 
+Queste esche stanno su questa appliance. Le macchine finte nelle altre reti sono gli
+[honeypot distribuiti](pagine/protezione-honeypot.md).
+
 Le scelte si fanno qui e si applicano con un pulsante solo: finché non si preme **Applica** niente cambia.
 
 ## La riga delle esche

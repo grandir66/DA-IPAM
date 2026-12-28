@@ -5,6 +5,19 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni h
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
+## 2026-12-28 — Honeypot distribuiti
+
+### Aggiunto
+- **Pagina «Honeypot distribuiti»** (Sicurezza): macchine finte nelle reti, ospitate dalle sonde di traffico. Si vedono e si gestiscono da un posto solo: honeypot, reti che non ne hanno, sonde. Prima gli indirizzi si scrivevano a mano sonda per sonda, e tutti quelli di una sonda presentavano gli stessi servizi.
+- **Ogni honeypot ha nome e finti servizi suoi.** DA-IPAM propone un indirizzo che non conosce come usato, e la sonda lo chiede alla rete prima di accenderlo: se è già di qualcuno non cambia niente. Un cambio che la sonda non applica non resta in elenco.
+- **«Prepara» e «Ospita anche honeypot»**: un comando solo porta una sonda esistente alla versione di DA-IPAM e la prepara; una sonda nuova può nascere già pronta. Prima serviva uno script a mano.
+- **Password provate anche sugli honeypot delle sonde**, con le regole di prima (spente di serie, cifrate, solo amministratori, a scadenza). La sonda le cifra appena arrivano e non le può rileggere.
+
+### Cambiato
+- Sonda 0.9.0. Gli indirizzi di DA-IPAM da non contare fra i contatti li manda DA-IPAM: prima si scrivevano a mano in `ESCHE_ESCLUSI`. Le sonde già installate continuano a funzionare com'erano e la pagina le segna «va aggiornata».
+- In «Chi ha provato a entrare» si legge il nome dell'honeypot toccato e la porta vista da chi si è collegato, non quella interna della sonda.
+- Il riquadro «Dove stanno le esche» lascia la pagina Esche: è la pagina nuova.
+
 ## 2026-12-28 — Sonda di traffico: le esche senza le scansioni di DA-IPAM
 
 ### Cambiato

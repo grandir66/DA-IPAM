@@ -223,8 +223,18 @@ anche i nomi, al più 200 diversi per host al giorno, contati per finestra di 5 
 
 ## Esche (`esche.py`, ruolo facoltativo)
 
-Si aggiungono con `bash /opt/collector-traffico/esche/installa-esche.sh`; gli indirizzi esca stanno in
-`/etc/collector-esche.conf`, i contatti si leggono da `/v1/esche`. In `collector.env`, **`ESCHE_ESCLUSI`** tiene gli
+Dal 28/12/2026 (0.9.0) si gestiscono da IPAM, **Sicurezza › Honeypot distribuiti**: IPAM è la fonte, la sonda esegue. Il ruolo si
+mette con «Ospita anche honeypot» (sonda nuova) o «Prepara» (sonda esistente, `esche/prepara-da-ipam.sh`); a mano con
+`bash /opt/collector-traffico/esche/installa-esche.sh <scheda in trunk>`. Aggiornando la sonda si aggiorna anche il ruolo.
+
+- `/etc/collector-esche.conf`: una riga per honeypot, `esca vlan=10 indirizzo=192.0.2.50/24 nome=SRV-X servizi=smb,rdp`. Senza
+  `servizi=` valgono tutte le `ESCHE=`. Prima di accendere un indirizzo nuovo la sonda lo chiede alla rete (`arping -D`): se è
+  già usato torna alla configurazione di prima.
+- `GET /v1/esche/stato`: `forma` (2 = nome e servizi per indirizzo), pacchetti ricevuti per indirizzo, conflitti, servizio.
+- `PUT /v1/esche/scelte`, `PUT /v1/esche/impostazioni` (gettone di scrittura): honeypot; indirizzi di IPAM da non contare e chiave
+  pubblica per le password. La password provata si cifra subito (RSA-3072 OAEP): la sonda non la può rileggere, sulla sonda resta due giorni.
+
+I contatti si leggono da `/v1/esche`. In `collector.env`, **`ESCHE_ESCLUSI`** tiene gli
 indirizzi di IPAM: le sue scansioni toccano le esche a ogni giro (0.8.4: erano 67.172 contatti su 67.195) e coprono i
 pochi veri. Quei contatti non si archiviano, si contano in `esche_escluse` di `/v1/stato`. È un elenco a parte da
 `SONDE_NOTE`: ci va solo chi scandisce per mestiere, non le macchine di monitoraggio. Vuoto = si archivia tutto.

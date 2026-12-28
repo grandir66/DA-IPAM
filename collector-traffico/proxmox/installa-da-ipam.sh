@@ -14,6 +14,7 @@
 set -Eeuo pipefail
 # @DATI_INVITO@
 
+OSPITA_ESCHE="${OSPITA_ESCHE:-}"  # 1 = la sonda ospita anche honeypot: una scheda in piu' sulle reti
 BASE="$IPAM_URL/api/traffico/sonde/invito/$CODICE"
 IP="${INDIRIZZO%/*}"
 PASSO=2
@@ -186,6 +187,7 @@ su_proxmox() {
   echo "  copia         $modo"
   [ -z "$scrivi_conf" ] || echo "  VLAN escluse  ${VLAN_FUORI:-nessuna}"
   echo "  scheda copia  dichiarata su $BRIDGE_VM e staccata all'avvio: riceve solo la copia"
+  [ "$OSPITA_ESCHE" != 1 ] || echo "  honeypot      una scheda in piu' su $BRIDGE_VM, senza tag: gli honeypot si mettono poi da IPAM"
   [ -z "$aggiungi_snippets" ] || echo "  storage       aggiungo «snippets» ai contenuti dello storage local (oggi: ${contenuti:-nessuno})"
   echo "  non tocco     le VM che ci sono"
   echo
@@ -217,8 +219,11 @@ su_proxmox() {
   fi
 
   di "Creo la VM $VMID"
+  local scheda_esche=()
+  [ "$OSPITA_ESCHE" != 1 ] || scheda_esche=(--net2 "virtio,bridge=$BRIDGE_VM")
   qm create "$VMID" --name "$nome_vm" --memory 4096 --cores 2 --cpu host --ostype l26 --scsihw virtio-scsi-single \
     --net0 "virtio,bridge=$BRIDGE_GESTIONE${VLAN_GESTIONE:+,tag=$VLAN_GESTIONE}" --net1 "virtio,bridge=$BRIDGE_VM" \
+    ${scheda_esche[@]+"${scheda_esche[@]}"} \
     --agent enabled=1 --onboot 1 --description "Sonda di traffico (collector) creata dal comando di IPAM il $(date +%F)" \
     || ferma "qm create non riuscito"
   VM_CREATA="$VMID"
@@ -254,9 +259,13 @@ su_proxmox() {
   PASSO=3
 
   di "Installo collector, Zeek e Suricata dentro la VM (10-15 minuti)"
-  local mac
+  local mac mac_esche=""
   mac="$(qm config "$VMID" | sed -n 's/^net1: [a-z0-9]*=\([0-9A-Fa-f:]*\).*/\1/p' | tr 'A-F' 'a-f')"
   [ -n "$mac" ] || ferma "non leggo il MAC della scheda in copia"
+  if [ "$OSPITA_ESCHE" = 1 ]; then
+    mac_esche="$(qm config "$VMID" | sed -n 's/^net2: [a-z0-9]*=\([0-9A-Fa-f:]*\).*/\1/p' | tr 'A-F' 'a-f')"
+    [ -n "$mac_esche" ] || ferma "non leggo il MAC della scheda per gli honeypot"
+  fi
   qm guest exec "$VMID" --pass-stdin 1 --timeout 30 -- tee /root/installa-sonda.sh >/dev/null <<DENTRO || ferma "non riesco a scrivere nella VM"
 #!/bin/bash
 # Scritto dal nodo Proxmox (installa-da-ipam.sh): scarica il collector da IPAM, lo installa, registra la sonda.
@@ -264,6 +273,12 @@ set -euo pipefail
 exec > /var/log/installa-sonda.log 2>&1
 SCHEDA="\$(grep -il '^$mac\$' /sys/class/net/*/address | head -1 | cut -d/ -f5)"
 [ -n "\$SCHEDA" ] || { echo "Non trovo la scheda in copia ($mac)"; exit 1; }
+ESCHE_TRUNK=""
+if [ -n '$mac_esche' ]; then
+  ESCHE_TRUNK="\$(grep -il '^$mac_esche\$' /sys/class/net/*/address | head -1 | cut -d/ -f5)"
+  [ -n "\$ESCHE_TRUNK" ] || { echo "Non trovo la scheda per gli honeypot ($mac_esche)"; exit 1; }
+fi
+export ESCHE_TRUNK
 command -v curl >/dev/null 2>&1 || { apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -y -q curl ca-certificates; }
 cd /root
 curl -fsSk --pinnedpubkey '$IPAM_PIN' --connect-timeout 10 --max-time 120 -o collector.tar.gz '$BASE/pacchetto'
@@ -329,6 +344,20 @@ su_debian() {
     fi
   fi
   [ -d "/sys/class/net/$SCHEDA" ] || ferma "la scheda $SCHEDA non esiste"
+  local trunk=""
+  if [ "$OSPITA_ESCHE" = 1 ]; then
+    local altre="" n=0
+    for s in $candidate; do [ "$s" = "$SCHEDA" ] || { altre="$altre $s"; n=$((n + 1)); }; done
+    [ "$n" -gt 0 ] || ferma "per gli honeypot serve una seconda scheda senza indirizzo, attaccata alle reti: aggiungerla e rilanciare"
+    trunk="${TRUNK:-${altre# }}"
+    if [ -z "${TRUNK:-}" ] && [ "$n" -gt 1 ]; then
+      { exec 3</dev/tty; } 2>/dev/null || ferma "ci sono piu' schede libere ($altre): rilanciare con TRUNK=<nome> davanti a bash"
+      printf 'Scheda attaccata alle reti, per gli honeypot (%s): ' "${altre# }" >&2
+      read -r trunk <&3 || true
+      exec 3<&-
+    fi
+    [ -n "$trunk" ] && [ -d "/sys/class/net/$trunk" ] || ferma "la scheda ${trunk:-senza nome} non esiste"
+  fi
   passo 2
   PASSO=3
 
@@ -338,7 +367,7 @@ su_debian() {
   ipam --max-time 120 -o "$LAVORO/collector.tar.gz" "$BASE/pacchetto" || ferma "non riesco a scaricare il collector da IPAM"
   tar -xzf "$LAVORO/collector.tar.gz" -C "$LAVORO"
   di "Installo collector, Zeek e Suricata (10-15 minuti)"
-  IPAM_PIN="$IPAM_PIN" ESPORTATORI_INIZIALI="$ESPORTATORI" bash "$LAVORO/collector-traffico/installa.sh" --registra "$BASE" "$SCHEDA" "$NOME" \
+  IPAM_PIN="$IPAM_PIN" ESPORTATORI_INIZIALI="$ESPORTATORI" ESCHE_TRUNK="$trunk" bash "$LAVORO/collector-traffico/installa.sh" --registra "$BASE" "$SCHEDA" "$NOME" \
     || ferma "l'installazione non e' riuscita (l'errore e' qui sopra)"
   echo
   di "Fatto. La sonda «$NOME» ($IP) si e' registrata in IPAM: la trovi nella pagina Traffico, fra le sonde."

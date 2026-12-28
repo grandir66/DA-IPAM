@@ -248,7 +248,7 @@ def main() -> int:
             cartella_esche = os.environ.get("CARTELLA_ESCHE", "/var/lib/da-ipam-esche")
             if os.environ.get("ESCHE", "0") == "1" and os.path.isdir(cartella_esche):
                 try:
-                    esche.gira(db, cartella_esche, esche_esclusi)
+                    esche.gira(db, cartella_esche, esche_esclusi | esche.leggi_esclusi(os.path.join(dati, "esche")))
                 except Exception as e:
                     print(f"collector: giro delle esche fallito ({type(e).__name__})", file=sys.stderr, flush=True)
             # Gli avvisi di Suricata hanno il loro giro: un guasto lì non ferma Zeek e le coppie.

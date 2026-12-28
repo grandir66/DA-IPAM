@@ -8,6 +8,7 @@ User=esche
 Group=esche
 Environment=ESCHE_CONF=/etc/collector-esche.conf
 Environment=ESCHE_STATO=/var/lib/da-ipam-esche
+Environment=ESCHE_CHIAVE_PASSWORD=/var/lib/collector-esche-chiave/password.pem
 ExecStart=/usr/bin/node /opt/collector-traffico/esche/da-ipam-esche.mjs
 Restart=on-failure
 RestartSec=5

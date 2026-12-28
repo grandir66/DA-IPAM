@@ -18,7 +18,7 @@ import type { Invito, SituazioneInvito } from "@/lib/traffico/inviti";
 type InvitoVisto = Invito & { situazione: SituazioneInvito };
 interface Risposta { inviti: InvitoVisto[]; passi: string[]; minuti: number; tls: boolean }
 const JSON_TESTA = { "Content-Type": "application/json" };
-const VUOTO = { tipo: "proxmox" as "proxmox" | "debian", nome: "", indirizzo: "", gateway: "", vlan_fuori: "", esportatori: "" };
+const VUOTO = { tipo: "proxmox" as "proxmox" | "debian", nome: "", indirizzo: "", gateway: "", vlan_fuori: "", esportatori: "", esche: false };
 const SEGNO = "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[13px] font-semibold whitespace-nowrap";
 
 /** La situazione di un invito, in parole. */
@@ -89,7 +89,7 @@ export function useInviti(onRegistrata: () => void): StatoInviti {
       method: "POST", headers: JSON_TESTA,
       body: JSON.stringify({
         tipo: d.tipo, nome: d.nome.trim(), indirizzo: d.indirizzo.trim(), gateway: d.gateway.trim(),
-        vlan_fuori: d.tipo === "proxmox" ? numeri : [], esportatori: d.esportatori.split(/[\s,]+/).filter(Boolean),
+        vlan_fuori: d.tipo === "proxmox" ? numeri : [], esportatori: d.esportatori.split(/[\s,]+/).filter(Boolean), esche: d.esche,
       }),
     });
     if (!r.ok) { toast.error(r.message); return false; }
@@ -139,7 +139,7 @@ export function AggiungiSonda({ stato, mostraModulo, onChiudi }: { stato: StatoI
   const [inInvio, setInInvio] = useState(false);
   const seguiti = stato.inviti.filter(daMostrare);
 
-  const campo = (k: keyof Omit<typeof VUOTO, "tipo">, etichetta: string, segnaposto: string, mono = true) => (
+  const campo = (k: keyof Omit<typeof VUOTO, "tipo" | "esche">, etichetta: string, segnaposto: string, mono = true) => (
     <label className="grid gap-1 text-[13px] font-semibold">
       {etichetta}
       <Input autoComplete="off" placeholder={segnaposto} className={mono ? "font-mono font-normal" : "font-normal"}
@@ -186,6 +186,13 @@ export function AggiungiSonda({ stato, mostraModulo, onChiudi }: { stato: StatoI
             {nuovo.tipo === "proxmox" && campo("vlan_fuori", "VLAN da non copiare (facoltativo)", "16 20")}
             {campo("esportatori", "Apparati che mandano flussi (facoltativo)", "192.0.2.1, 192.0.2.2")}
           </div>
+          <label className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" className="size-4" checked={nuovo.esche} onChange={(e) => setNuovo((v) => ({ ...v, esche: e.target.checked }))} />
+            Ospita anche honeypot
+            <span className="text-[13px] font-normal text-muted-foreground">
+              {nuovo.tipo === "proxmox" ? "La VM ha una scheda di rete in più; gli honeypot si mettono poi da Sicurezza › Honeypot distribuiti." : "Serve una seconda scheda senza indirizzo, attaccata alle reti; gli honeypot si mettono poi da Sicurezza › Honeypot distribuiti."}
+            </span>
+          </label>
           <div className="flex flex-wrap items-center gap-2">
             <Button disabled={inInvio || !stato.tls || !nuovo.nome.trim() || !nuovo.indirizzo.trim() || !nuovo.gateway.trim()}
               title={stato.tls ? undefined : "IPAM non trova il suo certificato HTTPS: il comando non si può generare"} onClick={() => void genera()}>

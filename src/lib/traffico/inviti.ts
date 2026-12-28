@@ -33,9 +33,13 @@ export interface DatiInvito {
   gateway: string;
   vlan_fuori: number[];
   esportatori: string[];
+  /** La sonda ospita anche honeypot (28/12/2026): una scheda di rete in più. */
+  esche?: boolean;
 }
-export interface Invito extends DatiInvito {
+export interface Invito extends Omit<DatiInvito, "tipo"> {
   id: number;
+  /** «esche» = prepara a ospitare honeypot una sonda che c'è già (`creaPreparazione`): non registra niente. */
+  tipo: DatiInvito["tipo"] | "esche";
   creato: string;
   scade: string;
   creato_da: string;
@@ -60,16 +64,17 @@ export class InvitoNonValido extends Error {
 interface RigaInvito {
   id: number; tipo: string; nome: string; indirizzo: string; gateway: string; vlan_fuori: string; esportatori: string;
   creato: string; scade: string; creato_da: string; stato: string; passo: number; errore: string | null;
-  errore_passo: number | null; aggiornato: string; collector_id: number | null;
+  errore_passo: number | null; aggiornato: string; collector_id: number | null; esche: number;
 }
-const CAMPI = "id, tipo, nome, indirizzo, gateway, vlan_fuori, esportatori, creato, scade, creato_da, stato, passo, errore, errore_passo, aggiornato, collector_id";
+const CAMPI = "id, tipo, nome, indirizzo, gateway, vlan_fuori, esportatori, esche, creato, scade, creato_da, stato, passo, errore, errore_passo, aggiornato, collector_id";
 
 function daRiga(r: RigaInvito, adesso: Date): Invito {
   const scaduto = r.stato === "aperto" && r.scade <= adesso.toISOString();
   return {
-    id: r.id, tipo: r.tipo === "debian" ? "debian" : "proxmox", nome: r.nome, indirizzo: r.indirizzo, gateway: r.gateway,
+    id: r.id, tipo: r.tipo === "debian" || r.tipo === "esche" ? r.tipo : "proxmox", nome: r.nome, indirizzo: r.indirizzo, gateway: r.gateway,
     vlan_fuori: r.vlan_fuori.split(" ").filter(Boolean).map(Number),
     esportatori: r.esportatori.split(",").filter(Boolean),
+    esche: r.esche === 1,
     creato: r.creato, scade: r.scade, creato_da: r.creato_da,
     stato: scaduto ? "scaduto" : (r.stato as Invito["stato"]),
     passo: r.passo, errore: r.errore, errore_passo: r.errore_passo, aggiornato: r.aggiornato, collector_id: r.collector_id,
@@ -125,7 +130,7 @@ function valida(d: DatiInvito): DatiInvito {
   }
   return {
     tipo: d.tipo, nome, indirizzo: `${m[1]}/${bit}`, gateway: d.gateway.trim(),
-    vlan_fuori: [...new Set(d.vlan_fuori)], esportatori: [...new Set(d.esportatori)],
+    vlan_fuori: [...new Set(d.vlan_fuori)], esportatori: [...new Set(d.esportatori)], esche: d.esche === true,
   };
 }
 
@@ -136,6 +141,12 @@ function normalizzaCodice(codice: string): string | null {
   for (const lettera of c) if (!ALFABETO_CODICE.includes(lettera)) return null;
   return c;
 }
+function nuovoCodice(): string {
+  let grezzo = "";
+  for (let i = 0; i < 12; i++) grezzo += ALFABETO_CODICE[randomInt(ALFABETO_CODICE.length)];
+  return grezzo;
+}
+const aGruppi = (grezzo: string) => `${grezzo.slice(0, 4)}-${grezzo.slice(4, 8)}-${grezzo.slice(8)}`;
 const hashCodice = (normalizzato: string) => createHash("sha256").update(normalizzato).digest("hex");
 
 /** Crea l'invito. Il codice (`XXXX-XXXX-XXXX`) esce solo da qui: non si può rileggere. */
@@ -150,15 +161,48 @@ export function creaInvito(d: DatiInvito, utente: string, adesso: Date = new Dat
   if (db.prepare("SELECT 1 FROM traffico_collector WHERE url = ?").get(`https://${ip}:${PORTA_SONDA}`)) {
     throw new InvitoNonValido("indirizzo", "A questo indirizzo c'è già una sonda registrata");
   }
-  let grezzo = "";
-  for (let i = 0; i < 12; i++) grezzo += ALFABETO_CODICE[randomInt(ALFABETO_CODICE.length)];
+  const grezzo = nuovoCodice();
   const scade = new Date(adesso.getTime() + MINUTI_INVITO * 60_000).toISOString();
   const r = db
-    .prepare(`INSERT INTO traffico_inviti (codice_hash, tipo, nome, indirizzo, gateway, vlan_fuori, esportatori, creato, scade, creato_da, stato, passo, aggiornato)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'aperto', 0, ?)`)
-    .run(hashCodice(grezzo), v.tipo, v.nome, v.indirizzo, v.gateway, v.vlan_fuori.join(" "), v.esportatori.join(","), ora, scade, utente.slice(0, 80), ora);
+    .prepare(`INSERT INTO traffico_inviti (codice_hash, tipo, nome, indirizzo, gateway, vlan_fuori, esportatori, esche, creato, scade, creato_da, stato, passo, aggiornato)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'aperto', 0, ?)`)
+    .run(hashCodice(grezzo), v.tipo, v.nome, v.indirizzo, v.gateway, v.vlan_fuori.join(" "), v.esportatori.join(","), v.esche ? 1 : 0, ora, scade, utente.slice(0, 80), ora);
   const riga = db.prepare(`SELECT ${CAMPI} FROM traffico_inviti WHERE id = ?`).get(Number(r.lastInsertRowid)) as RigaInvito;
-  return { invito: daRiga(riga, adesso), codice: `${grezzo.slice(0, 4)}-${grezzo.slice(4, 8)}-${grezzo.slice(8)}` };
+  return { invito: daRiga(riga, adesso), codice: aGruppi(grezzo) };
+}
+
+/**
+ * «Prepara» (Riccardo, 28/12/2026): un codice per una sonda già registrata, che la porta alla versione di IPAM e le mette il
+ * ruolo degli honeypot. Uno solo aperto per sonda: premendo di nuovo vale l'ultimo. Null se la sonda non c'è o è registrata
+ * con un nome invece che con un indirizzo (lo script controlla di essere sulla macchina giusta).
+ */
+export function creaPreparazione(collectorId: number, utente: string, adesso: Date = new Date()): string | null {
+  const db = dbTraffico();
+  const c = db.prepare("SELECT nome, url FROM traffico_collector WHERE id = ?").get(collectorId) as { nome: string; url: string } | undefined;
+  const ip = c ? /^https:\/\/([0-9.]+)(?::\d+)?\/?$/.exec(c.url)?.[1] ?? "" : "";
+  if (!c || ipv4(ip) === null) return null;
+  const grezzo = nuovoCodice();
+  const ora = adesso.toISOString();
+  const nome = c.nome.replace(/[^A-Za-z0-9 ._-]+/g, " ").trim().slice(0, 80) || "sonda";
+  db.transaction(() => {
+    db.prepare("DELETE FROM traffico_inviti WHERE tipo = 'esche' AND collector_id = ?").run(collectorId);
+    db.prepare(`INSERT INTO traffico_inviti (codice_hash, tipo, nome, indirizzo, gateway, esche, creato, scade, creato_da, stato, passo, aggiornato, collector_id)
+                VALUES (?, 'esche', ?, ?, '', 1, ?, ?, ?, 'aperto', 0, ?, ?)`)
+      .run(hashCodice(grezzo), nome, ip, ora, new Date(adesso.getTime() + MINUTI_INVITO * 60_000).toISOString(), utente.slice(0, 80), ora, collectorId);
+  })();
+  return aGruppi(grezzo);
+}
+/** La sonda ha detto di aver finito: il codice non vale più. */
+export function chiudiPreparazione(id: number, adesso: Date = new Date()): void {
+  dbTraffico().prepare("UPDATE traffico_inviti SET stato = 'usato', passo = 5, errore = NULL, errore_passo = NULL, aggiornato = ? WHERE id = ? AND tipo = 'esche'")
+    .run(adesso.toISOString(), id);
+}
+/** Per sonda, la preparazione non finita: aperta, o ferma su un errore da meno di un giorno. */
+export function preparazioniEsche(adesso: Date = new Date()): Map<number, { aperta: boolean; errore: string | null; scade: string }> {
+  const ieri = new Date(adesso.getTime() - 86_400_000).toISOString();
+  const righe = dbTraffico().prepare("SELECT collector_id, scade, errore FROM traffico_inviti WHERE tipo = 'esche' AND stato = 'aperto' AND scade > ? ORDER BY id LIMIT 200")
+    .all(ieri) as { collector_id: number; scade: string; errore: string | null }[];
+  return new Map(righe.map((r) => [r.collector_id, { aperta: r.scade > adesso.toISOString(), errore: r.errore, scade: r.scade }]));
 }
 
 /** L'invito di quel codice, solo se è aperto e non scaduto. Ogni altro caso è `null`, senza dire quale. */
@@ -175,8 +219,8 @@ export function invitoDaCodice(codice: string, adesso: Date = new Date()): Invit
 export function elencoInviti(adesso: Date = new Date()): Invito[] {
   const db = dbTraffico();
   const limite = new Date(adesso.getTime() - 7 * 86_400_000).toISOString();
-  db.prepare("DELETE FROM traffico_inviti WHERE collector_id IS NULL AND scade < ?").run(limite);
-  return (db.prepare(`SELECT ${CAMPI} FROM traffico_inviti ORDER BY id DESC LIMIT 50`).all() as RigaInvito[]).map((r) => daRiga(r, adesso));
+  db.prepare("DELETE FROM traffico_inviti WHERE (collector_id IS NULL OR tipo = 'esche') AND scade < ?").run(limite);
+  return (db.prepare(`SELECT ${CAMPI} FROM traffico_inviti WHERE tipo <> 'esche' ORDER BY id DESC LIMIT 50`).all() as RigaInvito[]).map((r) => daRiga(r, adesso));
 }
 
 /** Annulla un invito aperto. False se non c'è o non era più aperto. */

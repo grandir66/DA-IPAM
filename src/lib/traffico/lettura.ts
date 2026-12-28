@@ -20,7 +20,10 @@ import { GIORNI_IDENTITA, identitaValida, type IdentitaCollector } from "./ident
 import { registraNomiIp, sfoltisciEsterni, type EsternoCollector, type NomeIpCollector } from "./esterno";
 import { registraConnessioni, sfoltisciConnessioni, type ConnessioneCollector } from "./connessioni";
 import { scriviTentativi } from "@/lib/protezione/tentativi";
-import { tentativiDaSonda, type EscaSonda } from "./esche-sonda";
+import { credenzialiDaSonda, tentativiDaSonda, type EscaSonda } from "./esche-sonda";
+import { apriSegreto } from "@/lib/honeypot/chiave-password";
+import { scriviCredenziali } from "@/lib/protezione/password-esche";
+import { leggiSoglie } from "@/lib/protezione/soglie-impostazioni";
 import { accessiAccesi, registraAccessi, sfoltisciAccessi, type AccessoCollector } from "./accessi";
 import { ripulisciRumore, rumoreDiSonda } from "./sonde";
 import { aggiornaStatoRegoleCon } from "./regole";
@@ -240,6 +243,7 @@ export function eliminaCollector(id: number): boolean {
     d.prepare("DELETE FROM traffico_nat WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_fonti WHERE collector_id = ?").run(id);
     d.prepare("DELETE FROM traffico_inviti WHERE collector_id = ?").run(id);
+    d.prepare("DELETE FROM honeypot_distribuiti WHERE collector_id = ?").run(id);
     return d.prepare("DELETE FROM traffico_collector WHERE id = ?").run(id).changes > 0;
   })();
 }
@@ -480,6 +484,7 @@ async function leggiFattiENomi(
   // ripete al più una pagina, non la perde.
   await aPagine<EscaSonda>("/v1/esche", c.cursore_esche ?? 0, (p) => {
     scriviTentativi(tentativiDaSonda(p.righe, c.nome ?? `sonda ${c.id}`));
+    if (leggiSoglie().password) scriviCredenziali(credenzialiDaSonda(p.righe, apriSegreto));
     d.prepare("UPDATE traffico_collector SET cursore_esche = ? WHERE id = ?").run(p.ultimo_seq, c.id);
   });
 }

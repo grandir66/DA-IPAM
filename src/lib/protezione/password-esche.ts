@@ -18,6 +18,8 @@ export interface CredenzialeEsca {
   indirizzo: string | null;
   esca: string;
   porta?: number;
+  /** L'indirizzo dell'honeypot toccato, se l'esca sta su una sonda (28/12/2026); assente = questa appliance. */
+  dove?: string;
   utente?: string;
   cliente?: string;
   /** Quanto è lunga la password, in byte; `null` se l'esca non l'ha vista. */

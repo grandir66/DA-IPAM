@@ -14,6 +14,7 @@ const Nuovo = z.object({
   gateway: z.string().max(15),
   vlan_fuori: z.array(z.number().int()).max(32).default([]),
   esportatori: z.array(z.string().max(15)).max(16).default([]),
+  esche: z.boolean().default(false),
 });
 
 /** GET /api/traffico/sonde/inviti — gli inviti (mai il codice), con la situazione scritta e i nomi dei passi. */

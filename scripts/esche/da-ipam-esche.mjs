@@ -12,7 +12,9 @@
  *
  * Cosa scrive, una riga JSON per contatto in `<stato>/eventi-AAAA-MM-GG.jsonl`: quando, da dove, quale esca,
  * il nome provato (tagliato). LA PASSWORD MAI: solo quanto è lunga e un'impronta con una chiave che resta su
- * questa macchina, per dire «la stessa di prima» senza poterla rileggere.
+ * questa macchina, per dire «la stessa di prima» senza poterla rileggere. Sulla sonda, se IPAM ha mandato la sua chiave
+ * PUBBLICA (Riccardo, 28/12/2026: password provate anche sugli honeypot distribuiti), si aggiunge `segreto`: la password
+ * cifrata con quella chiave, che solo IPAM può riaprire. In chiaro non tocca mai il disco.
  *
  * Uso: da-ipam-esche.mjs            legge ESCHE_CONF (predefinito /etc/da-ipam/esche.conf) e ESCHE_STATO
  * Configurazione: `ESCHE=telnet,ftp,smb,rdp,mysql,ssh,web` (quelle accese), `ESCHE_LENTE=si|no` (risposte lente).
@@ -70,6 +72,30 @@ export function pulisci(testo) {
 export function improntaPassword(chiave, password) {
   if (!password) return null;
   return { lunga: Buffer.byteLength(password), impronta: crypto.createHmac("sha256", chiave).update(password).digest("hex").slice(0, 16) };
+}
+
+/** RSA-3072 con OAEP-SHA256 cifra al più 318 byte: una password più lunga si taglia. */
+const MAX_SEGRETO = 300;
+/** La password cifrata con la chiave pubblica di IPAM (base64), o `null`: chiave assente (conservazione spenta) o illeggibile. */
+export function segretoPassword(fileChiave, password) {
+  if (!fileChiave || !password) return null;
+  try {
+    const key = fs.readFileSync(fileChiave, "utf8");
+    return crypto.publicEncrypt({ key, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: "sha256" }, Buffer.from(password, "utf8").subarray(0, MAX_SEGRETO)).toString("base64");
+  } catch (e) {
+    if (e?.code !== "ENOENT") console.error("da-ipam-esche: password non cifrata:", e?.code ?? "errore");
+    return null;
+  }
+}
+
+/** I file degli eventi più vecchi di un mese si tolgono: chi li legge li ha già portati nel suo archivio. */
+export function pulisciEventi(dir, adesso = new Date(), giorni = 31) {
+  const soglia = `eventi-${new Date(adesso.getTime() - giorni * 86_400_000).toISOString().slice(0, 10)}.jsonl`;
+  try {
+    for (const f of fs.readdirSync(dir)) if (/^eventi-\d{4}-\d{2}-\d{2}\.jsonl$/.test(f) && f < soglia) fs.rmSync(path.join(dir, f), { force: true });
+  } catch (e) {
+    console.error("da-ipam-esche: eventi vecchi non tolti:", e.message);
+  }
 }
 
 /**
@@ -204,7 +230,7 @@ DIALOGHI.iis = dialogoWeb("iis");
 DIALOGHI.php = dialogoWeb("php");
 DIALOGHI.java = dialogoWeb("java");
 
-export function servi(nome, socket, { chiave, lente, scrivi, adesso = () => new Date() }) {
+export function servi(nome, socket, { chiave, lente, scrivi, chiavePassword, adesso = () => new Date() }) {
   const dialogo = DIALOGHI[nome];
   const evento = { il: adesso().toISOString(), esca: nome, porta: ESCHE[nome].porta, indirizzo: String(socket.remoteAddress ?? "").replace(/^::ffff:/, ""), tentativi: 0 };
   // Sulla sonda esche (13/12/2026) ogni VLAN ha il suo indirizzo esca: `locale` dice quale è stato toccato.
@@ -239,7 +265,7 @@ export function servi(nome, socket, { chiave, lente, scrivi, adesso = () => new 
     }
     if (esito.stato) stato = esito.stato;
     if (esito.nome !== undefined) { evento.utente = pulisci(esito.nome); evento.tentativi += 1; }
-    if (esito.password !== undefined) { const p = improntaPassword(chiave, esito.password); if (p) evento.password = p; }
+    if (esito.password !== undefined) { const p = improntaPassword(chiave, esito.password); if (p) evento.password = p; const s = segretoPassword(chiavePassword, esito.password); if (s) evento.segreto = s; }
     if (esito.nota !== undefined) evento.nota = pulisci(esito.nota);
     if (esito.segno !== undefined) evento.segno = String(esito.segno).slice(0, 120);
     if (esito.cliente !== undefined) evento.cliente = pulisci(esito.cliente);
@@ -291,20 +317,22 @@ function avvia() {
       console.error("da-ipam-esche: evento non scritto:", e.message);
     }
   };
+  const chiavePassword = process.env.ESCHE_CHIAVE_PASSWORD;
+  pulisciEventi(dirStato);
   let insieme = 0;
   for (const nome of conf.accese) {
     const server = net.createServer((socket) => {
       if (insieme >= MAX_INSIEME) return socket.destroy();
       insieme += 1;
       socket.once("close", () => { insieme -= 1; });
-      servi(nome, socket, { chiave, lente: conf.lente, scrivi });
+      servi(nome, socket, { chiave, lente: conf.lente, scrivi, chiavePassword });
     });
     server.on("error", (e) => console.error(`da-ipam-esche: ${nome} non ascolta su ${ESCHE[nome].ascolta}: ${e.message}`));
     server.listen(ESCHE[nome].ascolta, "0.0.0.0", () => console.log(`da-ipam-esche: ${nome} (porta finta ${ESCHE[nome].porta}) in ascolto su ${ESCHE[nome].ascolta}`));
   }
   if (conf.accese.length === 0) console.log("da-ipam-esche: nessuna esca accesa");
   // Resta vivo anche senza esche: il servizio non deve ripartire in continuazione.
-  setInterval(() => {}, 3_600_000);
+  setInterval(() => pulisciEventi(dirStato), 86_400_000);
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(new URL(import.meta.url).pathname)) avvia();

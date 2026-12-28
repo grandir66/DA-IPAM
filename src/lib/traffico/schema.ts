@@ -301,5 +301,17 @@ export function assicuraTabelleTraffico(db: Database.Database): void {
       creato TEXT NOT NULL, scade TEXT NOT NULL, creato_da TEXT NOT NULL DEFAULT '', stato TEXT NOT NULL DEFAULT 'aperto',
       passo INTEGER NOT NULL DEFAULT 0, errore TEXT, errore_passo INTEGER, aggiornato TEXT NOT NULL, collector_id INTEGER);
   `);
+  // «Ospita anche honeypot» (28/12/2026): lo script d'installazione aggiunge alla sonda la scheda per gli honeypot.
+  if (!(db.prepare("PRAGMA table_info(traffico_inviti)").all() as { name: string }[]).some((c) => c.name === "esche")) {
+    db.exec("ALTER TABLE traffico_inviti ADD COLUMN esche INTEGER NOT NULL DEFAULT 0");
+  }
+  // Honeypot distribuiti (Riccardo, 28/12/2026): IPAM è la fonte, la sonda esegue. Un indirizzo sta in un honeypot solo.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS honeypot_distribuiti (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, collector_id INTEGER NOT NULL, nome TEXT NOT NULL, vlan INTEGER,
+      ip TEXT NOT NULL UNIQUE, indirizzo TEXT NOT NULL, profilo TEXT NOT NULL, servizi TEXT NOT NULL,
+      acceso INTEGER NOT NULL DEFAULT 1, creato_il TEXT NOT NULL, creato_da TEXT NOT NULL DEFAULT '');
+    CREATE INDEX IF NOT EXISTS idx_honeypot_collector ON honeypot_distribuiti(collector_id);
+  `);
   pronte.add(db);
 }

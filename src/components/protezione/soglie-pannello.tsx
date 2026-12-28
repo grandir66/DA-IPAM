@@ -89,7 +89,7 @@ export function SogliePannello({ iniziali, canali, bloccoDisponibile }: { inizia
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t px-3.5 py-2.5 text-sm">
         <label className="flex items-center gap-2 font-semibold"><Switch checked={s.password} onCheckedChange={(v) => setS({ ...s, password: v })} /> Conserva le password provate sulle esche: {s.password ? "acceso" : "spento"}</label>
         <label className="flex items-center gap-2">per <Input aria-label="Giorni di conservazione delle password" type="number" min={1} max={365} className={CAMPO} disabled={!s.password} value={s.passwordGiorni} onChange={(e) => setS({ ...s, passwordGiorni: Math.min(365, numero(e.target.value)) })} /> giorni</label>
-        <span className="text-[13px] text-muted-foreground">Cifrate, solo amministratori. Solo le esche di OpenCanary.</span>
+        <span className="text-[13px] text-muted-foreground">Cifrate, solo amministratori. Dalle esche di OpenCanary e dagli honeypot distribuiti.</span>
       </div>
     </Pannello>
   );

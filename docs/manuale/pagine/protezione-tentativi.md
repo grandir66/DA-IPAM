@@ -60,6 +60,7 @@ Una riga per strada e indirizzo, negli ultimi 7 giorni.
 | **Indirizzo** | Da dove è arrivato il tentativo. |
 | **Chi è** | Il nome in inventario, «questa macchina», «un container di questa macchina» o «sconosciuto». |
 | **Da dove ha provato** | **Pagina web**, **SSH**, **Filtro di rete** o **Esca**. |
+| **Dove** | «questa appliance», oppure il nome dell'[honeypot](pagine/protezione-honeypot.md) toccato e il suo indirizzo. |
 | **Tentativi** | Quanti, nei 7 giorni. |
 | **Nomi provati** | I nomi utente usati. |
 | **Porte** | Le porte toccate. |
@@ -70,7 +71,7 @@ Una riga per strada e indirizzo, negli ultimi 7 giorni.
 
 ## Credenziali provate sulle esche
 
-Compare pieno solo se **Conserva le password** è acceso e le esche le fa OpenCanary. Una riga per tentativo: **Quando**,
+Compare pieno solo se **Conserva le password** è acceso e le esche le fa OpenCanary, o ci sono [honeypot distribuiti](pagine/protezione-honeypot.md). Una riga per tentativo: **Quando**,
 **Indirizzo**, **Chi è**, **Esca**, **Programma** (la versione del client SSH, il browser), **Nome**, **Password**.
 
 Le password sono nascoste (pallini e lunghezza). **Mostra le password** le fa vedere in chiaro: ogni apertura viene
@@ -101,7 +102,8 @@ si conserva mai nessuna password.
 ## Da dove arrivano i dati
 
 I login falliti della pagina, il registro di SSH, gli indirizzi scartati dal filtro e i contatti con le esche, raccolti
-ogni due minuti. Le password, solo dalle esche di OpenCanary e solo se accese.
+ogni due minuti; quelli con gli honeypot delle sonde ogni cinque. Le password, solo dalle esche di OpenCanary e dagli honeypot
+distribuiti, e solo se accese.
 
 ## Se la pagina è vuota
 

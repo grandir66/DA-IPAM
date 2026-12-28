@@ -6,6 +6,7 @@
 import cron from "node-cron";
 import { getActiveTenants } from "@/lib/db-hub";
 import { withTenant } from "@/lib/db-tenant";
+import { allineaSonde } from "@/lib/honeypot/sonde";
 import { aggiornaGeoSeServe } from "./geo";
 import { aggiornaListe, statoListe } from "./liste";
 import { contaCollectorAttivi, sincronizzaTraffico } from "./lettura";
@@ -34,6 +35,7 @@ export async function letturaTrafficoTutti(): Promise<void> {
         await withTenant(t.codice_cliente, async () => {
           if (contaCollectorAttivi() === 0) return;
           const esito = await sincronizzaTraffico(undefined, undefined, sondeNote());
+          await allineaSonde();
           if (esito.righe > 0 || esito.errori > 0) {
             console.info(`[traffico] ${t.codice_cliente}: ${esito.collector} collector, ${esito.righe} righe nuove, ${esito.errori} non letti`);
           }

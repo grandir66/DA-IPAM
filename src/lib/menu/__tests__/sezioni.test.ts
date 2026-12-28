@@ -88,4 +88,6 @@ test("Protezione è un gruppo del menu senza schede; Honeypot si apre su chi ha 
   assert.equal(nomeSezione("/protezione/esche"), "Honeypot");
   assert.equal(nomeSezione("/protezione/tentativi"), "Honeypot");
   assert.equal(voceAccesaDallaSezione("/protezione/esche", "/protezione/tentativi"), true);
+  // «Honeypot distribuiti» (28/12/2026) è una voce del menu sua, non una terza scheda.
+  assert.equal(sezioneDelPercorso("/protezione/honeypot"), null);
 });

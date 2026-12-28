@@ -16,6 +16,7 @@ import {
   AtSign,
   MailCheck,
   Network,
+  Target,
   Scan,
   Key,
   LockKeyhole,
@@ -227,6 +228,8 @@ const sicurezzaSubItems: readonly SubItem[] = [
   // «Honeypot» (Riccardo, 01/12/2026: «anche se è inglese è più chiaro»; prima «Esche e tentativi»): qui resta chi prova a entrare. Il resto di Protezione (ADR 0041) riguarda
   // l'installazione e sta in fondo al menu, accanto a Impostazioni e Config.
   { href: "/protezione/tentativi", label: "Honeypot", icon: Footprints },
+  // «Honeypot distribuiti» (Riccardo, 28/12/2026, tavola approvata): le macchine finte nelle reti, ospitate dalle sonde.
+  { href: "/protezione/honeypot", label: "Honeypot distribuiti", icon: Target },
   // Endpoint (Wazuh): grigia senza il modulo che la alimenta (`condizione`).
   // Col SIEM acceso esce dal gruppo (07/12/2026): è la stessa pagina di SIEM → Allarmi.
   { href: "/security-alerts", label: "Alert sicurezza", icon: Siren, condizione: "alert_sicurezza" },
@@ -686,7 +689,7 @@ export function Sidebar() {
   const [trafficoOpen, setTrafficoOpen] = useState(() => suPagina(trafficoSubItems));
   const [dominioOpen, setDominioOpen] = useState(() => suPagina(dominioSubItems));
   const [sicurezzaOpen, setSicurezzaOpen] = useState(() =>
-    ["/vulnerabilities", "/scans", "/falle", "/rapporto", "/protezione/esche", "/protezione/tentativi", "/esposizione"].some((h) => pathname.startsWith(h))
+    ["/vulnerabilities", "/scans", "/falle", "/rapporto", "/protezione/esche", "/protezione/tentativi", "/protezione/honeypot", "/esposizione"].some((h) => pathname.startsWith(h))
   );
   const [vaOpen, setVaOpen] = useState(() => pathname.startsWith(VA_SCANSIONI) || pathname === VA_CONFIGURAZIONE);
   const [esetOpen, setEsetOpen] = useState(() => pathname.startsWith("/eset"));

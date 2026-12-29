@@ -4,13 +4,11 @@ import { useState, useEffect, useCallback } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { accessoDomarcPossibileDa, urlAccessoDomarc } from "@/lib/daauth";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
+import { Campo, ConMicrosoft, PaginaAccesso } from "@/components/accesso/accesso";
 
 /**
- * Pagina d'accesso (Riccardo, 20/10; ADR 0023): due metà come DA-Template, navy col marchio a
- * sinistra e modulo a destra. Tre momenti nella stessa scheda: nome e password; poi, solo per chi
+ * Pagina d'accesso (ADR 0023), dal 29/12/2026 con la grafica unica di tutte le applicazioni, uguale a quella di Entra
+ * (tavola approvata da Riccardo). Sulle appliance dei clienti il pulsante Microsoft non compare. Tre momenti nella stessa scheda: nome e password; poi, solo per chi
  * l'admin ha chiesto la verifica in due passaggi, il codice a 6 cifre oppure (la prima volta) il QR
  * da inquadrare. Chi entra con l'account Domarc (entra.domarc.it) non vede né codice né QR.
  */
@@ -255,193 +253,125 @@ export default function LoginPage() {
     setError("");
   }
 
-  if (checking) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <p className="text-muted-foreground">Caricamento…</p>
-      </div>
-    );
-  }
-
   const bloccato = lockSec > 0;
-  return (
-    <div className="min-h-screen flex flex-col min-[900px]:flex-row bg-background">
-      {/* ── Metà sinistra: il marchio (sotto i 900 px diventa una testata) ── */}
-      <aside className="bg-[#0D2537] text-white flex flex-col justify-between px-8 py-6 min-[900px]:w-[44%] min-[900px]:px-14 min-[900px]:py-14">
-        <img src="/logo-white.png" alt="Domarc · Oltre l'ufficio IT" className="h-12 w-auto self-start object-contain min-[900px]:h-20" />
-        <div className="hidden min-[900px]:block">
-          <p aria-hidden className="text-[#00A7E7] text-3xl font-bold tracking-[0.3em] mb-6">›››</p>
-          <h1 className="text-4xl font-bold tracking-tight !text-white">DA-IPAM</h1>
-          <p className="mt-2 text-lg text-white/80 font-light">Inventario, rete e sicurezza dei sistemi</p>
-        </div>
-        <p className="hidden min-[900px]:block text-[13px] text-white/60">Domarc · Oltre l&apos;ufficio IT</p>
-      </aside>
+  const messaggi = bloccato ? (
+    <div className="errore" role="alert">
+      Troppi tentativi falliti. Riprova tra {Math.floor(lockSec / 60)}:{String(lockSec % 60).padStart(2, "0")} (alle {sbloccoAlle}).
+    </div>
+  ) : error ? <div className="errore" role="alert">{error}</div> : null;
 
-      {/* ── Metà destra: il modulo ── */}
-      <main className="flex-1 flex items-center justify-center px-6 py-10 bg-card">
-        <div className="w-full max-w-md">
+  return (
+    <PaginaAccesso nome="DA-IPAM" nota="inventario, rete e sicurezza dei sistemi" logo="/logo-white.png">
+      {checking ? <p className="spiega" role="status">Caricamento…</p> : (
+        <>
           {fase.tipo === "credenziali" && (
             <>
-              <h2 className="text-2xl font-bold tracking-tight mb-1">Accedi a DA-IPAM</h2>
-              <p className="text-sm text-muted-foreground mb-6">{daauthUrl ? "Con il tuo account Domarc o con nome e password." : "Con il tuo nome utente e la password."}</p>
+              {messaggi}
               {daauthDichiarato && !daauthUrl && (
-                <Avviso tono="attenzione">
-                  L&apos;accesso con l&apos;account Domarc funziona solo aprendo DA-IPAM col suo nome (per esempio da-ipam.domarc.it), non dall&apos;indirizzo IP.
-                </Avviso>
+                <div className="avviso" role="status">
+                  Con Microsoft si entra solo aprendo DA-IPAM col suo nome (per esempio da-ipam.domarc.it), non dall&apos;indirizzo IP.
+                </div>
               )}
+              {domarcErrore && <div className="errore" role="alert">{domarcErrore}</div>}
               {daauthUrl && (
-                <>
-                  <Button type="button" className="w-full" disabled={domarcInCorso} onClick={() => void entraConDomarc(true, daauthUrl)}>
-                    {domarcInCorso ? "Accesso in corso…" : "Accedi con l'account Domarc"}
-                  </Button>
-                  {domarcErrore && <Avviso tono="errore">{domarcErrore}</Avviso>}
-                  <div className="my-5 flex items-center gap-3 text-[13px] text-muted-foreground">
-                    <span className="h-px flex-1 bg-border" />
-                    oppure con nome e password
-                    <span className="h-px flex-1 bg-border" />
-                  </div>
-                </>
+                <ConMicrosoft inCorso={domarcInCorso} onClick={() => void entraConDomarc(true, daauthUrl)} />
               )}
-              <form onSubmit={passoUno} className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="username">Nome utente</Label>
-                  <Input id="username" name="username" required autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="password">Password</Label>
-                  <Input id="password" name="password" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-                </div>
-                <Messaggi bloccato={bloccato} lockSec={lockSec} sbloccoAlle={sbloccoAlle} error={error} />
-                <Button type="submit" variant={daauthUrl ? "outline" : "default"} className="w-full" disabled={loading || bloccato}>
-                  {loading ? "Verifica in corso…" : "Accedi"}
-                </Button>
+              <form onSubmit={passoUno}>
+                <Campo etichetta="Nome utente" id="username" name="username" required autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} />
+                <Campo etichetta="Password" id="password" name="password" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                <button type="submit" className={daauthUrl ? "bottone-riserva" : "bottone-primario"} disabled={loading || bloccato}>
+                  {loading ? "Verifica in corso…" : "Entra"}
+                </button>
               </form>
             </>
           )}
 
           {fase.tipo === "codice" && (
-            <form onSubmit={passoCodice} className="space-y-4">
-              <h2 className="text-2xl font-bold tracking-tight">Verifica in due passaggi</h2>
+            <form onSubmit={passoCodice}>
+              <h2 className="titolo">Verifica in due passaggi</h2>
+              {messaggi}
               {conRecupero ? (
                 <>
-                  <p className="text-sm text-muted-foreground">Scrivi uno dei codici di recupero stampati per <b className="text-foreground">{username}</b>. Ognuno vale una volta.</p>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="codice-recupero">Codice di recupero</Label>
-                    <Input
-                      id="codice-recupero"
-                      name="codice"
-                      autoFocus
-                      required
-                      autoComplete="off"
-                      autoCapitalize="characters"
-                      spellCheck={false}
-                      maxLength={24}
-                      placeholder="XXXX-XXXX-XXXX-XXXX"
-                      className="text-center font-mono text-lg"
-                      value={codice}
-                      onChange={(e) => setCodice(e.target.value.toUpperCase().replace(/[^A-Z0-9 -]/g, ""))}
-                    />
-                  </div>
+                  <p className="spiega">Scrivi uno dei codici di recupero stampati per <b>{username}</b>. Ognuno vale una volta.</p>
+                  <Campo
+                    etichetta="Codice di recupero"
+                    id="codice-recupero"
+                    name="codice"
+                    autoFocus
+                    required
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    maxLength={24}
+                    placeholder="XXXX-XXXX-XXXX-XXXX"
+                    value={codice}
+                    onChange={(e) => setCodice(e.target.value.toUpperCase().replace(/[^A-Z0-9 -]/g, ""))}
+                  />
                 </>
               ) : (
                 <>
-                  <p className="text-sm text-muted-foreground">Scrivi il codice a 6 cifre che mostra l&apos;app di autenticazione per <b className="text-foreground">{username}</b>.</p>
+                  <p className="spiega">Scrivi il codice a 6 cifre che mostra l&apos;app di autenticazione per <b>{username}</b>.</p>
                   <CampoCodice valore={codice} onCambia={setCodice} />
                 </>
               )}
-              <Messaggi bloccato={bloccato} lockSec={lockSec} sbloccoAlle={sbloccoAlle} error={error} />
-              <Button
+              <button
                 type="submit"
-                className="w-full"
+                className="bottone-primario"
                 disabled={loading || bloccato || codice.replace(/[\s-]/g, "").length !== (conRecupero ? 16 : 6)}
               >
-                {loading ? "Verifica in corso…" : "Accedi"}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full"
-                onClick={() => { setConRecupero((v) => !v); setCodice(""); setError(""); }}
-              >
+                {loading ? "Verifica in corso…" : "Entra"}
+              </button>
+              <button type="button" className="bottone-testo" onClick={() => { setConRecupero((v) => !v); setCodice(""); setError(""); }}>
                 {conRecupero ? "Usa il codice dell'app" : "Non hai il telefono? Usa un codice di recupero"}
-              </Button>
-              <Button type="button" variant="ghost" className="w-full" onClick={indietro}>← Indietro</Button>
+              </button>
+              <button type="button" className="bottone-testo" onClick={indietro}>← Indietro</button>
             </form>
           )}
 
           {fase.tipo === "attivazione" && (
-            <form onSubmit={passoCodice} className="space-y-4">
-              <h2 className="text-2xl font-bold tracking-tight">Attiva la verifica in due passaggi</h2>
-              <p className="text-sm text-muted-foreground">L&apos;amministratore l&apos;ha richiesta per <b className="text-foreground">{username}</b>. Serve una volta sola.</p>
-              <ol className="space-y-1 text-sm list-decimal pl-5">
+            <form onSubmit={passoCodice}>
+              <h2 className="titolo">Attiva la verifica in due passaggi</h2>
+              {messaggi}
+              <p className="spiega">L&apos;amministratore l&apos;ha richiesta per <b>{username}</b>. Serve una volta sola.</p>
+              <ol className="passi">
                 <li>Apri l&apos;app di autenticazione sul telefono (Microsoft Authenticator, Google Authenticator…).</li>
                 <li>Inquadra il QR, oppure inserisci a mano il codice qui sotto.</li>
                 <li>Scrivi il codice a 6 cifre che compare nell&apos;app.</li>
               </ol>
-              <div className="flex flex-col items-center gap-2 rounded-md border bg-white p-3">
+              <div className="qr">
                 <img src={fase.qr} alt="QR da inquadrare con l'app di autenticazione" width={200} height={200} />
-                <code className="font-mono text-[13px] text-[#0D2537] tracking-wider text-center break-all" title="Codice da inserire a mano nell'app">
-                  {fase.segreto.replace(/(.{4})/g, "$1 ").trim()}
-                </code>
+                <code title="Codice da inserire a mano nell'app">{fase.segreto.replace(/(.{4})/g, "$1 ").trim()}</code>
               </div>
-              <p className="text-[13px] text-muted-foreground">Il QR vale 10 minuti: se scade, torna indietro e rientra.</p>
+              <p className="spiega">Il QR vale 10 minuti: se scade, torna indietro e rientra.</p>
               <CampoCodice valore={codice} onCambia={setCodice} />
-              <Messaggi bloccato={bloccato} lockSec={lockSec} sbloccoAlle={sbloccoAlle} error={error} />
-              <Button type="submit" className="w-full" disabled={loading || bloccato || codice.replace(/\s/g, "").length !== 6}>
+              <button type="submit" className="bottone-primario" disabled={loading || bloccato || codice.replace(/\s/g, "").length !== 6}>
                 {loading ? "Verifica in corso…" : "Attiva ed entra"}
-              </Button>
-              <Button type="button" variant="ghost" className="w-full" onClick={indietro}>← Indietro</Button>
+              </button>
+              <button type="button" className="bottone-testo" onClick={indietro}>← Indietro</button>
             </form>
           )}
-        </div>
-      </main>
-    </div>
+        </>
+      )}
+    </PaginaAccesso>
   );
 }
 
 /** Campo del codice: 6 cifre, tastiera numerica sul telefono, compilabile dall'app (one-time-code). */
 function CampoCodice({ valore, onCambia }: { valore: string; onCambia: (v: string) => void }) {
   return (
-    <div className="space-y-1.5">
-      <Label htmlFor="codice">Codice a 6 cifre</Label>
-      <Input
-        id="codice"
-        name="codice"
-        autoFocus
-        required
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        maxLength={7}
-        placeholder="123 456"
-        className="text-center font-mono text-xl tracking-[0.3em]"
-        value={valore}
-        onChange={(e) => onCambia(e.target.value.replace(/[^\d ]/g, ""))}
-      />
-    </div>
-  );
-}
-
-function Messaggi({ bloccato, lockSec, sbloccoAlle, error }: { bloccato: boolean; lockSec: number; sbloccoAlle: string; error: string }) {
-  if (bloccato) {
-    return (
-      <Avviso tono="attenzione">
-        Troppi tentativi falliti. Riprova tra {Math.floor(lockSec / 60)}:{String(lockSec % 60).padStart(2, "0")} (alle {sbloccoAlle}).
-      </Avviso>
-    );
-  }
-  return error ? <Avviso tono="errore">{error}</Avviso> : null;
-}
-
-/** Avviso col simbolo e il bordo del token (Riccardo è daltonico: mai solo il colore). */
-function Avviso({ tono, children }: { tono: "errore" | "attenzione"; children: React.ReactNode }) {
-  const stile =
-    tono === "errore"
-      ? { segno: "✕", classi: "border-[#8E1B20] text-[#8E1B20] dark:border-[#E8625A] dark:text-[#E8625A]" }
-      : { segno: "▲", classi: "border-[#C9A800] bg-[#FFD400] text-[#0D2537]" };
-  return (
-    <p role="alert" className={`mt-2 flex items-start gap-2 rounded-md border-l-4 border px-3 py-2 text-sm ${stile.classi}`}>
-      <span aria-hidden className="font-bold">{stile.segno}</span>
-      <span>{children}</span>
-    </p>
+    <Campo
+      etichetta="Codice a 6 cifre"
+      className="codice"
+      id="codice"
+      name="codice"
+      autoFocus
+      required
+      inputMode="numeric"
+      autoComplete="one-time-code"
+      maxLength={7}
+      placeholder="123 456"
+      value={valore}
+      onChange={(e) => onCambia(e.target.value.replace(/[^\d ]/g, ""))}
+    />
   );
 }

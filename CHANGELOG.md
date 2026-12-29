@@ -5,6 +5,13 @@ Formato: [Keep a Changelog](https://keepachangelog.com/it/1.1.0/) — versioni h
 incrementale, versioni agent indipendenti (`agent-vX.Y.Z`).
 
 
+## 2026-12-29 — La pagina di accesso è quella di tutte le applicazioni
+
+### Cambiato
+- **Accesso con la grafica di Entra**: logo, nome dell'applicazione, «Accedi con Microsoft» dove è configurato, poi nome utente e password.
+  Perché: Riccardo, 29/12: «puoi uniformare la UI di accesso», per tutte le applicazioni. Codice a sei cifre, QR, codici di recupero e
+  blocco dei tentativi funzionano come prima. Sulle appliance dei clienti il pulsante Microsoft non compare.
+
 ## 2026-12-28 — Honeypot distribuiti
 
 ### Aggiunto
